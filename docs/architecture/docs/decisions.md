@@ -16,7 +16,7 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; consequence settled by D-009 (Wiki is dropped, nothing is migrated) |
 | Decision | Docs is a new, independent module built from scratch. It shares no code or tables with Wiki, beyond the generic Tag/Tagged tagging. |
 | Rationale | Wiki is kept unchanged while Docs is built, so neither module constrains the other. |
 | Consequence | Once the Docs module is complete, the Wiki code is retired. Whether existing wiki content is migrated into Docs or dropped is decided at retirement, once the Docs body format is settled. |
@@ -56,3 +56,39 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Decision | While `Doc.locked` is true, its `Doccontent` row cannot be created or changed (`doccontentBehavior` fails validation, 422) or deleted (its `beforeDelete` cancels the delete before the soft delete runs, 409). Only the doc's stored `ownerId`, or a user whose ACL allows `project.update` (the project admin capability, as in RBAC D-052 privilege is a grant, not a role name), may change `locked`; `docBehavior` fails validation (422) for anyone else. The same rule guards a change of `ownerId`, and the owner is read from the stored row, so an editor cannot make itself the owner and then change the lock. Every other doc write still needs `doc.update`, and content writes `doccontent.update`, like any resource. |
 | Rationale | Gaia owns authorization (D-003), so the collab server and the UI cannot be trusted to honor the lock. A validation rule in the model's behaviour holds for every write path, not only REST. |
 | Consequence | Outside a request (no ACL loaded, e.g. a workflow) only the owner may change the lock. Under the permissive resolution mode (RBAC D-011) a role with no row for `doc.update` or `doccontent.update` is allowed, so a role meant to only read or create docs needs explicit deny rows. |
+
+### D-006 — Version history is a separate Docversion resource
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | A doc's version history lives in its own resource, Docversion. Each version is a full snapshot of the Yjs state, with a kind (auto, named, checkpoint or restore), its author and an optional name. Older versions are thinned over time, so auto versions grow sparser with age while named versions are kept. `Doccontent` stays one merged state. |
+| Rationale | Full snapshots restore without replaying anything, and keeping them in their own resource leaves `Doccontent` small and the merged state the single master copy (D-002). |
+| Consequence | D-004 is unchanged: Docversion is the "separate resource later" it names. Restoring a version writes its state back into `Doccontent` and records a version of kind restore; like any content write, a restore is refused while the doc is locked (D-005). |
+
+### D-007 — AI changes enter a doc only through the doc server
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | Agents never write `Doccontent`, its `html` or its `plainText` directly. They send intents to the doc server, which applies them to the doc as suggestions or notes that a person accepts or rejects (Hermes D-027). |
+| Rationale | The doc server holds the live Yjs state, so only it can merge an AI change with what people are typing at the same moment. Making every AI change a suggestion keeps a person in charge of what the doc says. |
+| Consequence | No agent or service needs write access to `Doccontent`. An accepted suggestion is saved like any other edit, with the accepting user's token (D-003) and under the doc lock (D-005). |
+
+### D-008 — Docassist is a request log and budget
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | Docassist records each AI request on a doc. Gaia checks access, rate and budget, records who the agent acted for, forwards the request to Ares and answers 202. The result arrives in the doc live, through the doc server (D-007). Docassist never returns content for the browser to apply. |
+| Rationale | Gaia owns authorization and accounting, so the request is checked and logged there. Returning content to the browser would give the AI a second write path that bypasses the doc server. |
+| Consequence | The browser shows a pending request until the suggestion appears in the doc. The log gives the rate and budget checks their counts and keeps an audit trail of who asked for what. |
+
+### D-009 — Wiki is dropped
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | Wiki is retired without migrating its content into Docs. |
+| Rationale | A migration would need a converter from wiki markup to the Yjs state (D-002). Dropping the content keeps the retirement a clean removal. |
+| Consequence | This settles the open question in D-001's consequence; D-001's decision text is left as written, and only its Status points here. The Wiki code and tables are removed when Docs is complete. |
