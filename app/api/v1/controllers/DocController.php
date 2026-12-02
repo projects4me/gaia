@@ -24,5 +24,5 @@ class DocController extends RestController
      * @var $uses
      * @type array
      */
-    public $uses = array('Events\\DocLiveEvents');
+    public $uses = array('Events\\DocLiveEvents', 'Collab\\DocAccess');
 }

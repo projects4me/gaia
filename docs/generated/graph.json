@@ -31363,6 +31363,39 @@
       }
     },
     {
+      "id": "component:Collab\\CollabNotifier",
+      "type": "component",
+      "key": "Collab\\CollabNotifier",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Collab\\CollabNotifier",
+        "file": "app/api/v1/controllers/components/collab/CollabNotifier.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "isEnabled",
+          "notifyAccessChanged"
+        ]
+      }
+    },
+    {
+      "id": "component:Collab\\DocAccess",
+      "type": "component",
+      "key": "Collab\\DocAccess",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Collab\\DocAccessComponent",
+        "file": "app/api/v1/controllers/components/collab/DocAccessComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterUpdate",
+          "afterDelete",
+          "flush"
+        ]
+      }
+    },
+    {
       "id": "component:Conversationactivities",
       "type": "component",
       "key": "Conversationactivities",
@@ -111599,6 +111632,11 @@
       "from": "controller:doc",
       "type": "serves",
       "to": "model:Doc"
+    },
+    {
+      "from": "controller:doc",
+      "type": "uses_component",
+      "to": "component:Collab\\DocAccess"
     },
     {
       "from": "controller:doc",
