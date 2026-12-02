@@ -29,6 +29,7 @@ class ProjectIdResolver
         'project' => 'Project',
         'milestone' => 'Milestone',
         'idea' => 'Idea',
+        'doc' => 'Doc',
     );
 
     /**

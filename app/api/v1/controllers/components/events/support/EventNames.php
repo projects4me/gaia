@@ -200,6 +200,27 @@ class EventNames
     const USER_MENTIONED = 'user.mentioned';
 
     /**
+     * Doc created.
+     *
+     * @var string
+     */
+    const DOC_CREATED = 'doc.created';
+
+    /**
+     * Doc updated.
+     *
+     * @var string
+     */
+    const DOC_UPDATED = 'doc.updated';
+
+    /**
+     * Doc deleted.
+     *
+     * @var string
+     */
+    const DOC_DELETED = 'doc.deleted';
+
+    /**
      * A searchable record's semantic text changed, so Ares re-embeds it.
      * Scoped to service:ares; carries the search type, the resource and the
      * record id only.

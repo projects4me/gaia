@@ -144,7 +144,7 @@ class EventRegistryTest extends TestCase
 
         $this->assertSame($declared, $hermes);
         $this->assertSame((new EventRegistry())->names(EventRegistry::CHANNEL_HERMES), EventNames::allowed());
-        $this->assertCount(26, $declared);
+        $this->assertCount(29, $declared);
     }
 
     public function testTheFileRaisesEveryWorkflowTriggerWithTheCatalogsSource()
@@ -170,7 +170,7 @@ class EventRegistryTest extends TestCase
             $registry->names(EventRegistry::CHANNEL_WORKFLOW)
         ));
 
-        $this->assertCount(31, $everyName);
+        $this->assertCount(34, $everyName);
         foreach ($everyName as $name) {
             $definition = $registry->definition($name);
             $this->assertNotEmpty($definition['description'], $name);
@@ -187,15 +187,15 @@ class EventRegistryTest extends TestCase
         }
     }
 
-    public function testTheFilePlansTheDocEventsAndRaisesTheSemanticSearchEvent()
+    public function testTheFilePublishesTheDocEventsAndRaisesTheSemanticSearchEvent()
     {
         $registry = new EventRegistry();
         $hermes = $registry->names(EventRegistry::CHANNEL_HERMES);
 
         foreach (['doc.created', 'doc.updated', 'doc.deleted'] as $name) {
-            $this->assertTrue($registry->planned($name), $name);
+            $this->assertFalse($registry->planned($name), $name);
             $this->assertSame(['project'], $registry->scopes($name), $name);
-            $this->assertNotContains($name, $hermes);
+            $this->assertContains($name, $hermes);
         }
         $this->assertFalse($registry->planned('search.semantic.changed'));
         $this->assertSame(['service'], $registry->scopes('search.semantic.changed'));
