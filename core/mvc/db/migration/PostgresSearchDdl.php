@@ -85,6 +85,15 @@ class PostgresSearchDdl
     public const WORD_SEPARATORS = array('/', '.', '_', '\\');
 
     /**
+     * A lower-case letter or a digit followed by a capital: where a camelCase name (LedgerSyncWorker, getHTTP2Client)
+     * starts its next word. A tsvector also indexes its text with a space put there; a run of capitals stays whole.
+     * The ranges are ASCII (Postgres compares them by code point), so the vector does not depend on the locale.
+     *
+     * @var string
+     */
+    public const CAMEL_CASE_BOUNDARY = '([a-z0-9])([A-Z])';
+
+    /**
      * This function tells whether a metadata field type is built by this class.
      *
      * @param string $type Field type from model metadata
@@ -297,9 +306,10 @@ class PostgresSearchDdl
     }
 
     /**
-     * This function returns the tsvector of a text with, after its own tokens, the words its paths and file names split
-     * into (the separators read as spaces). Only the words the text has not got already are added, so a plain word is
-     * not counted twice and its rank stays as it was. Every function in it is immutable, as a generated column needs.
+     * This function returns the tsvector of a text with, after its own tokens, the words its paths, file names and
+     * camelCase names split into (the separators read as spaces, a space before a capital that follows a lower-case
+     * letter or a digit). Only the words the text has not got already are added, so a plain word is not counted twice
+     * and its rank stays as it was. Every function in it is immutable, as a generated column needs.
      *
      * @param string $config Text search config
      * @param string $text SQL of the text
@@ -309,8 +319,9 @@ class PostgresSearchDdl
     {
         $vector = "to_tsvector('{$config}'::regconfig, {$text})";
         $separators = implode('', self::WORD_SEPARATORS);
-        $split = "to_tsvector('{$config}'::regconfig, translate({$text}, '{$separators}', '"
-            . str_repeat(' ', strlen($separators)) . "'))";
+        $spaced = "translate({$text}, '{$separators}', '" . str_repeat(' ', strlen($separators)) . "')";
+        $split = "to_tsvector('{$config}'::regconfig, regexp_replace({$spaced}, '" . self::CAMEL_CASE_BOUNDARY
+            . "', '\\1 \\2', 'g'))";
 
         return "{$vector} || ts_delete({$split}, tsvector_to_array({$vector}))";
     }

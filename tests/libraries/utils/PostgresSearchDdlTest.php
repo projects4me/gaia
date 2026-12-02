@@ -123,14 +123,16 @@ class PostgresSearchDdlTest extends TestCase
 
         $this->assertStringContainsString(
             "|| ts_delete(to_tsvector('english'::regconfig,"
-            . " translate(coalesce(\"subject\"::text, ''), '/._\\', '    ')),"
+            . " regexp_replace(translate(coalesce(\"subject\"::text, ''), '/._\\', '    '),"
+            . " '([a-z0-9])([A-Z])', '\\1 \\2', 'g')),"
             . " tsvector_to_array(to_tsvector('english'::regconfig, coalesce(\"subject\"::text, ''))))",
             $sql
         );
     }
 
     /**
-     * The tsvector of a text: its own tokens, then the words of its paths and file names it has not got already.
+     * The tsvector of a text: its own tokens, then the words of its paths, file names and camelCase names it has not
+     * got already.
      *
      * @param string $config
      * @param string $text
@@ -140,7 +142,8 @@ class PostgresSearchDdlTest extends TestCase
     {
         $vector = "to_tsvector('{$config}'::regconfig, {$text})";
 
-        return "{$vector} || ts_delete(to_tsvector('{$config}'::regconfig, translate({$text}, '/._\\', '    ')),"
+        return "{$vector} || ts_delete(to_tsvector('{$config}'::regconfig, regexp_replace(translate({$text},"
+            . " '/._\\', '    '), '([a-z0-9])([A-Z])', '\\1 \\2', 'g')),"
             . " tsvector_to_array({$vector}))";
     }
 

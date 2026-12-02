@@ -155,6 +155,36 @@ class PostgresSearchMigrationTest extends TestCase
         $this->assertMatchesRegularExpression("/'search':\\d+B /", $row['v']);
     }
 
+    public function testACamelCaseNameIsIndexedWholeAndAsItsWords()
+    {
+        $meta = $this->fixtureMeta(false);
+        $this->migrate($meta);
+        $this->db->execute(
+            'INSERT INTO "' . self::TABLE . '" ("id", "subject", "description") VALUES (?, ?, ?)',
+            array('fixture-1', 'LedgerSyncWorker retries ledger', 'the OAuth flow of getHTTP2Client in iPhone ledger')
+        );
+        $row = $this->db->fetchOne(
+            'SELECT "searchVector"::text AS v FROM "' . self::TABLE . '" WHERE "id" = ?',
+            \PDO::FETCH_ASSOC,
+            array('fixture-1')
+        );
+
+        $this->assertStringContainsString("'ledgersyncwork':1A", $row['v']);
+        $this->assertStringContainsString("'retri':2A", $row['v']);
+        foreach (array('ledger', 'sync', 'worker') as $word) {
+            $this->assertMatchesRegularExpression("/'{$word}':\\d+A/", $row['v']);
+        }
+        // A lower-case letter or a digit before a capital starts a new word; a run of capitals stays whole.
+        foreach (array('get', 'http2', 'client', 'phone') as $word) {
+            $this->assertMatchesRegularExpression("/'{$word}':\\d+B/", $row['v']);
+        }
+        $this->assertMatchesRegularExpression("/'oauth':\\d+B/", $row['v']);
+        $this->assertStringNotContainsString("'auth'", $row['v']);
+        $this->assertStringNotContainsString("'http'", $row['v']);
+        // A word the text has already (the subject's plain "ledger", 3A) is not added again from its camelCase name.
+        $this->assertMatchesRegularExpression("/'ledger':3A,\\d+B /", $row['v']);
+    }
+
     /**
      * Runs against a server with pgvector (image pgvector/pgvector:pg16). On a server
      * without it, only the skip report of createExtensions can be checked.
