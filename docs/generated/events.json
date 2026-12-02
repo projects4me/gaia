@@ -92,8 +92,8 @@
             "hermes"
         ],
         "enabled": true,
-        "planned": true,
-        "description": "Doc created; planned, Gaia does not publish it yet (agaia-4531)."
+        "planned": false,
+        "description": "Doc created; scoped to its project; title, ownerId and locked only, never the content."
     },
     {
         "name": "doc.deleted",
@@ -104,8 +104,8 @@
             "hermes"
         ],
         "enabled": true,
-        "planned": true,
-        "description": "Doc deleted; planned, Gaia does not publish it yet (agaia-4531)."
+        "planned": false,
+        "description": "Doc deleted; scoped to its project; title, ownerId and locked only, never the content."
     },
     {
         "name": "doc.updated",
@@ -116,8 +116,8 @@
             "hermes"
         ],
         "enabled": true,
-        "planned": true,
-        "description": "Doc updated; planned, Gaia does not publish it yet (agaia-4531)."
+        "planned": false,
+        "description": "Doc updated; scoped to its project; title, ownerId and locked only, never the content."
     },
     {
         "name": "idea.created",

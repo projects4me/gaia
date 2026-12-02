@@ -18,5 +18,11 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
  */
 class DocController extends RestController
 {
-
+    /**
+     * Components that this controller uses.
+     *
+     * @var $uses
+     * @type array
+     */
+    public $uses = array('Events\\DocLiveEvents');
 }

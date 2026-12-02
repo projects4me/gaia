@@ -14,6 +14,7 @@ use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\NotificationLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\MentionLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\SearchLiveEvents;
+use Gaia\MVC\REST\Controllers\Components\Events\DocLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\IdeaLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\IdeamessageLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\IdeaplanLiveEventsComponent;
@@ -692,6 +693,65 @@ class LiveEventsComponentsTest extends TestCase
         $this->assertEquals('idea-1', $posted[0]['meta']['ideaId']);
     }
 
+    public function testDocCreatePublishesTitleOwnerAndLockedWithoutContent()
+    {
+        $posted = array();
+        $this->fire($this->make(DocLiveEventsComponent::class, $posted), 'afterCreate', (object) array(
+            'id' => 'doc-1',
+            'projectId' => 'project-3',
+            'title' => 'Spec',
+            'ownerId' => 'user-1',
+            'locked' => false,
+            'html' => '<p>secret</p>',
+        ));
+
+        $this->assertCount(1, $posted);
+        $this->assertEquals('doc.created', $posted[0]['eventName']);
+        $this->assertEquals('project-3', $posted[0]['projectId']);
+        $this->assertEquals('doc', $posted[0]['resource']['type']);
+        $this->assertEquals('doc-1', $posted[0]['resource']['id']);
+        $this->assertEquals(array('title' => 'Spec', 'ownerId' => 'user-1', 'locked' => false), $posted[0]['changes']);
+        $this->assertEquals(array('docId' => 'doc-1'), $this->metaWithoutActor($posted[0]));
+    }
+
+    public function testDocUpdatePublishesOnlyChangedTrackedFields()
+    {
+        $posted = array();
+        $component = $this->make(DocLiveEventsComponent::class, $posted);
+        $this->fire($component, 'afterUpdate', (object) array(
+            'id' => 'doc-1',
+            'projectId' => 'project-1',
+            'audit' => array(
+                'locked' => array('old' => false, 'new' => true),
+                'modifiedUser' => array('old' => 'u1', 'new' => 'u2'),
+            ),
+        ));
+        $this->fire($component, 'afterUpdate', (object) array(
+            'id' => 'doc-1',
+            'projectId' => 'project-1',
+            'audit' => array('modifiedUser' => array('old' => 'u1', 'new' => 'u2')),
+        ));
+
+        $this->assertCount(1, $posted);
+        $this->assertEquals('doc.updated', $posted[0]['eventName']);
+        $this->assertEquals(array('locked' => true), $posted[0]['changes']);
+        $this->assertEquals('doc-1', $posted[0]['meta']['docId']);
+    }
+
+    public function testDocDeletePublishesDocDeleted()
+    {
+        $posted = array();
+        $this->fire($this->make(DocLiveEventsComponent::class, $posted), 'afterDelete', (object) array(
+            'id' => 'doc-1',
+            'projectId' => 'project-1',
+        ));
+
+        $this->assertCount(1, $posted);
+        $this->assertEquals('doc.deleted', $posted[0]['eventName']);
+        $this->assertEquals('doc-1', $posted[0]['resource']['id']);
+        $this->assertEquals('doc-1', $posted[0]['meta']['docId']);
+    }
+
     public function testIdeaMessageCreatePublishesKindWithoutBody()
     {
         $posted = array();
@@ -835,7 +895,7 @@ class LiveEventsComponentsTest extends TestCase
     {
         $posted = array();
         $registry = new EventRegistry(array(
-            'doc.created' => array(
+            'thing.created' => array(
                 'scopes' => array('project'), 'channels' => array('hermes'), 'enabled' => true, 'planned' => true,
             ),
         ));
@@ -843,10 +903,10 @@ class LiveEventsComponentsTest extends TestCase
             $posted[] = $envelope;
         }, $registry);
 
-        $this->assertNull($publisher->publishDomainEvent('doc.created', 'project-1', 'doc', 'doc-1'));
+        $this->assertNull($publisher->publishDomainEvent('thing.created', 'project-1', 'thing', 'thing-1'));
         $this->assertSame(array(), $posted);
-        $this->assertFalse(EventNames::isAllowed('doc.created'));
-        $this->assertNotContains('doc.created', EventNames::allowed());
+        $this->assertFalse(EventNames::isAllowed('thing.created'));
+        $this->assertNotContains('thing.created', EventNames::allowed());
     }
 
     public function testPublisherDropsAWorkflowOnlyEvent()

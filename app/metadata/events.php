@@ -278,28 +278,25 @@ return [
         'enabled' => true,
     ],
     'doc.created' => [
-        'description' => 'Doc created; planned, Gaia does not publish it yet (agaia-4531).',
+        'description' => 'Doc created; scoped to its project; title, ownerId and locked only, never the content.',
         'scopes' => ['project'],
         'channels' => ['hermes'],
         'consumers' => ['prometheus', 'collab'],
         'enabled' => true,
-        'planned' => true,
     ],
     'doc.updated' => [
-        'description' => 'Doc updated; planned, Gaia does not publish it yet (agaia-4531).',
+        'description' => 'Doc updated; scoped to its project; title, ownerId and locked only, never the content.',
         'scopes' => ['project'],
         'channels' => ['hermes'],
         'consumers' => ['prometheus', 'collab'],
         'enabled' => true,
-        'planned' => true,
     ],
     'doc.deleted' => [
-        'description' => 'Doc deleted; planned, Gaia does not publish it yet (agaia-4531).',
+        'description' => 'Doc deleted; scoped to its project; title, ownerId and locked only, never the content.',
         'scopes' => ['project'],
         'channels' => ['hermes'],
         'consumers' => ['prometheus', 'collab'],
         'enabled' => true,
-        'planned' => true,
     ],
     'search.semantic.changed' => [
         'description' => "A searchable record's semantic text changed; scoped to service:ares; the search type, "

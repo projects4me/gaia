@@ -45,7 +45,7 @@ class EventsExportTest extends TestCase
         }
     }
 
-    public function testItListsThePlannedEventsAndTheRuntimesScope()
+    public function testItListsTheDocEventsAndTheRuntimesScope()
     {
         $events = [];
         foreach (json_decode((new EventsExport(self::ROOT))->build()['events.json'], true) as $event) {
@@ -53,7 +53,7 @@ class EventsExportTest extends TestCase
         }
 
         foreach (['doc.created', 'doc.updated', 'doc.deleted'] as $name) {
-            $this->assertTrue($events[$name]['planned'], $name);
+            $this->assertFalse($events[$name]['planned'], $name);
             $this->assertSame(['project'], $events[$name]['scopes'], $name);
             $this->assertSame(['hermes'], $events[$name]['channels'], $name);
         }
