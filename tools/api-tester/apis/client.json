@@ -18006,6 +18006,120 @@
         "status": 404,
         "shape": "error"
       }
+    },
+    {
+      "id": "docassist-create-ok",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{docId}",
+            "kind": "ask",
+            "prompt": "What is this doc about?",
+            "agentId": "evil-agent",
+            "agentUserId": "evil-user",
+            "status": "done",
+            "projectId": "{projectId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.docassistId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "queued",
+          "projectId": "{projectId}",
+          "agentId": "api-test-agent-000002",
+          "agentUserId": "api-test-user-agent2"
+        }
+      }
+    },
+    {
+      "id": "docassist-create-ask-needs-prompt",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{docId}",
+            "kind": "ask"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "prompt is required for ask."
+        }
+      }
+    },
+    {
+      "id": "docassist-create-rejects-ai-disabled",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{otherProjectDocId}",
+            "kind": "review"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "ai_disabled: AI is not enabled for the project of the doc."
+        }
+      }
+    },
+    {
+      "id": "docassist-patch-by-other-user-refused",
+      "method": "PATCH",
+      "path": "/api/v1/docassist/{runtime.docassistId}",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "id": "{runtime.docassistId}",
+          "attributes": {
+            "status": "sent"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "Only the acting agent can update a request."
+        }
+      }
+    },
+    {
+      "id": "docassist-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/docassist/{docassistId}",
+      "resource": "docassist",
+      "auth": true,
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
     }
   ]
 }

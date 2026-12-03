@@ -491,7 +491,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1551,6 +1551,18 @@ INSERT INTO projectais (
   ('api-test-projectai-002', 'api-test-project-002', FALSE, NULL, NULL, NULL, NULL, NULL, NULL,
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW());
 
+-- Doc AI requests (Docs AI, Docassist D-008): one queued request per project, acting agent 2 (the Projectai agent of
+-- project 001). Rows the cases create are cleared, so a re-run starts from these two.
+DELETE FROM docassists;
+INSERT INTO docassists (
+  id, "docId", "projectId", kind, prompt, "requestedBy", "agentId", "agentUserId", status,
+  deleted, "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docassist-001', 'api-test-doc-000001', 'api-test-project-001', 'ask', 'Seeded question', 'api-test-user-0001',
+   'api-test-agent-000002', 'api-test-user-agent2', 'queued', FALSE, 'api-test-user-0001', 'API Tester', NOW()),
+  ('api-test-docassist-002', 'api-test-doc-000002', 'api-test-project-002', 'ask', 'Seeded question', 'api-test-user-0001',
+   'api-test-agent-000002', 'api-test-user-agent2', 'queued', FALSE, 'api-test-user-0001', 'API Tester', NOW());
+
 -- Repository: the no-setting role may create and update repositories but not read or delete them,
 -- and holds no workspace.update, so a create or update is denied on the workspace grant
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
@@ -1880,6 +1892,8 @@ data = {
     "docversionId": "api-test-docversion-001",
     "otherProjectDocversionId": "api-test-docversion-002",
     "docversionSpareStateId": "api-test-docverstate-003",
+    "docassistId": "api-test-docassist-001",
+    "otherProjectDocassistId": "api-test-docassist-002",
     "projectaiId": "api-test-projectai-001",
     "otherProjectProjectaiId": "api-test-projectai-002",
     "scheduletickId": "api-test-scheduletick-001",

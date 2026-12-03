@@ -1,0 +1,311 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Models\Behaviors;
+
+use PHPUnit\Framework\TestCase;
+use Gaia\MVC\Models\Behaviors\docassistBehavior;
+use Phalcon\Mvc\ModelInterface;
+
+/**
+ * Unit tests for docassistBehavior: the create checks (doc, lock, AI switch, agent copied from Projectai) and the
+ * update rules (acting agent only, fixed fields, forward-only status, closed rows).
+ *
+ * @author   Agent Odysseus <agent.odysseus@projects4.me>
+ * @package  Gaia\Tests
+ * @category Tests
+ * @license  http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class DocassistBehaviorTest extends TestCase
+{
+    /**
+     * @var mixed
+     */
+    private $previousUser;
+
+    /**
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        global $currentUser;
+        $this->previousUser = $currentUser ?? null;
+        $currentUser = (object) ['id' => 'user-1', 'name' => 'Ann'];
+    }
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        global $currentUser;
+        $currentUser = $this->previousUser;
+    }
+
+    /**
+     * @return void
+     */
+    public function testAskOnAnOpenDocWithAiEnabledIsQueuedWithTheAgentFromProjectai()
+    {
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'Why?']);
+
+        $this->assertTrue($this->create($model));
+        $this->assertSame('queued', $model->status);
+        $this->assertSame('project-1', $model->projectId);
+        $this->assertSame('user-1', $model->requestedBy);
+        $this->assertSame('agent-1', $model->agentId);
+        $this->assertSame('agent-user-1', $model->agentUserId);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAgentStatusAndProjectInThePayloadAreOverwritten()
+    {
+        $model = $this->model([
+            'kind' => 'review', 'projectId' => 'project-1', 'agentId' => 'evil', 'agentUserId' => 'evil-user',
+            'requestedBy' => 'someone', 'status' => 'done', 'inputTokens' => 5,
+        ]);
+
+        $this->assertTrue($this->create($model));
+        $this->assertSame('project-1', $model->projectId);
+        $this->assertSame('agent-1', $model->agentId);
+        $this->assertSame('agent-user-1', $model->agentUserId);
+        $this->assertSame('user-1', $model->requestedBy);
+        $this->assertSame('queued', $model->status);
+        $this->assertNull($model->inputTokens);
+    }
+
+    /**
+     * @return void
+     */
+    public function testPayloadProjectOfAnotherProjectIsRefused()
+    {
+        $this->assertFalse($this->create($this->model(['kind' => 'review', 'projectId' => 'other'])));
+    }
+
+    /**
+     * @return void
+     */
+    public function testLockedDocIsRefused()
+    {
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 1]];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'review'], 'locked'), $found));
+    }
+
+    /**
+     * @return void
+     */
+    public function testMissingDocIsRefused()
+    {
+        $this->assertFalse($this->create($this->model(['kind' => 'review'], 'docId'), ['doc' => null]));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAiDisabledIsRefused()
+    {
+        $off = ['settings' => (object) ['enabled' => 0, 'agentId' => 'agent-1']];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'review'], 'ai_disabled'), $off));
+        $this->assertFalse($this->create($this->model(['kind' => 'review'], 'ai_disabled'), ['settings' => null]));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAskNeedsAPromptButReviewDoesNot()
+    {
+        $this->assertFalse($this->create($this->model(['kind' => 'ask'], 'prompt')));
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => '  '], 'prompt')));
+        $this->assertTrue($this->create($this->model(['kind' => 'review'])));
+    }
+
+    /**
+     * @return void
+     */
+    public function testPromptIsLimitedTo4000Characters()
+    {
+        $this->assertTrue($this->create($this->model(['kind' => 'ask', 'prompt' => str_repeat('a', 4000)])));
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => str_repeat('a', 4001)], 'prompt')));
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnknownKindIsRefused()
+    {
+        $this->assertFalse($this->create($this->model(['kind' => 'chat'], 'kind')));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAgentUserMayMoveForwardAndRecordUsage()
+    {
+        $model = $this->stored(['status' => 'running', 'inputTokens' => 10, 'outputTokens' => '20', 'costUsd' => '0.5']);
+
+        $this->assertTrue($this->update($model, 'agent-user-1'));
+        $this->assertSame(20, $model->outputTokens);
+        $this->assertSame(0.5, $model->costUsd);
+    }
+
+    /**
+     * @return void
+     */
+    public function testClosingStampsDateFinished()
+    {
+        $model = $this->stored(['status' => 'done']);
+
+        $this->assertTrue($this->update($model, 'agent-user-1'));
+        $this->assertNotEmpty($model->dateFinished);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAnotherUserCannotUpdate()
+    {
+        $this->assertFalse($this->update($this->stored(['status' => 'running'], 'agentUserId'), 'user-1'));
+    }
+
+    /**
+     * @return void
+     */
+    public function testFieldsOutsideStatusReasonAndUsageCannotChange()
+    {
+        $this->assertFalse($this->update($this->stored(['prompt' => 'changed'], 'prompt'), 'agent-user-1'));
+        $this->assertFalse($this->update($this->stored(['agentId' => 'agent-2'], 'agentId'), 'agent-user-1'));
+        $this->assertFalse($this->update($this->stored(['requestedBy' => 'user-2'], 'requestedBy'), 'agent-user-1'));
+    }
+
+    /**
+     * @return void
+     */
+    public function testStatusCannotMoveBackward()
+    {
+        $this->assertFalse($this->update($this->stored(['status' => 'queued'], 'status', 'running'), 'agent-user-1'));
+        $this->assertFalse($this->update($this->stored(['status' => 'queued'], 'status', 'sent'), 'agent-user-1'));
+    }
+
+    /**
+     * @return void
+     */
+    public function testClosedAndRejectedRowsCannotChange()
+    {
+        foreach (['done', 'failed', 'stopped', 'rejected'] as $closed) {
+            $model = $this->stored(['status' => 'running'], 'status', $closed);
+            $this->assertFalse($this->update($model, 'agent-user-1'), $closed);
+        }
+    }
+
+    /**
+     * @return void
+     */
+    public function testNegativeUsageAndLongReasonAreRefused()
+    {
+        $this->assertFalse($this->update($this->stored(['inputTokens' => -1], 'inputTokens'), 'agent-user-1'));
+        $this->assertFalse($this->update($this->stored(['costUsd' => -0.1], 'costUsd'), 'agent-user-1'));
+        $this->assertFalse($this->update($this->stored(['reason' => str_repeat('r', 51)], 'reason'), 'agent-user-1'));
+    }
+
+    /**
+     * @param  ModelInterface $model
+     * @param  array          $found
+     * @return bool
+     */
+    private function create($model, array $found = [])
+    {
+        return $this->behavior($found)->notify('beforeValidationOnCreate', $model);
+    }
+
+    /**
+     * @param  ModelInterface $model
+     * @param  string         $userId
+     * @return bool
+     */
+    private function update($model, $userId)
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => $userId, 'name' => 'Acting'];
+        return $this->behavior([])->notify('beforeValidationOnUpdate', $model);
+    }
+
+    /**
+     * @param  array $found
+     * @return docassistBehavior
+     */
+    private function behavior(array $found)
+    {
+        $found += [
+            'doc' => (object) ['projectId' => 'project-1', 'locked' => 0],
+            'settings' => (object) ['enabled' => 1, 'agentId' => 'agent-1'],
+            'agent' => (object) ['id' => 'agent-1', 'userId' => 'agent-user-1'],
+        ];
+        $behavior = $this->getMockBuilder(docassistBehavior::class)
+            ->onlyMethods(['findDoc', 'findProjectai', 'findAgent'])
+            ->getMock();
+        $behavior->method('findDoc')->willReturn($found['doc']);
+        $behavior->method('findProjectai')->willReturn($found['settings']);
+        $behavior->method('findAgent')->willReturn($found['agent']);
+        return $behavior;
+    }
+
+    /**
+     * @param  array       $attributes
+     * @param  string|null $expect     Text the one expected message contains (a field name or words); null for none
+     * @return ModelInterface
+     */
+    private function model(array $attributes, $expect = null)
+    {
+        $model = $this->getMockBuilder(DynamicModelStub::class)
+            ->addMethods(['getSnapshotData'])
+            ->getMockForAbstractClass();
+        if ($expect !== null) {
+            $model->expects($this->once())->method('appendMessage')->with(
+                $this->callback(function ($message) use ($expect) {
+                    return $message->getField() === $expect || str_contains($message->getMessage(), $expect);
+                })
+            );
+        }
+        $model->docId = 'doc-1';
+        foreach ($attributes as $field => $value) {
+            $model->$field = $value;
+        }
+        return $model;
+    }
+
+    /**
+     * A stored row in the given status (default queued), with the attributes applied as the update's changes.
+     *
+     * @param  array       $changes
+     * @param  string|null $expect
+     * @param  string|null $storedStatus The stored status, when it is not the default
+     * @return ModelInterface
+     */
+    private function stored(array $changes, $expect = null, $storedStatus = null)
+    {
+        $snapshot = [
+            'docId' => 'doc-1', 'projectId' => 'project-1', 'kind' => 'ask', 'prompt' => 'Why?',
+            'requestedBy' => 'user-1', 'agentId' => 'agent-1', 'agentUserId' => 'agent-user-1',
+            'createdUser' => 'user-1', 'status' => 'queued',
+        ];
+        if ($storedStatus !== null) {
+            $snapshot['status'] = $storedStatus;
+        }
+        $model = $this->model([], $expect);
+        foreach ($snapshot as $field => $value) {
+            $model->$field = $value;
+        }
+        foreach ($changes as $field => $value) {
+            $model->$field = $value;
+        }
+        $model->method('getSnapshotData')->willReturn($snapshot);
+        return $model;
+    }
+}
