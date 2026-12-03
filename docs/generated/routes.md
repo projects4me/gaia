@@ -234,6 +234,17 @@
 | PUT | /api/v1/doccontent | rest | doccontent.putCollection |
 | PUT | /api/v1/doccontent/{id} | rest | doccontent.put |
 
+<a id="docversionstate"></a>
+## docversionstate
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/docversionstate | rest | docversionstate.list |
+| GET | /api/v1/docversionstate/{id} | rest | docversionstate.get |
+| GET | /api/v1/docversionstate/{id}/{relation} | rest | docversionstate.related |
+| OPTIONS | /api/v1/docversionstate | rest | docversionstate.options |
+| POST | /api/v1/docversionstate | rest | docversionstate.post |
+
 <a id="download"></a>
 ## download
 

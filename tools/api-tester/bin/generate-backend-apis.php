@@ -87,6 +87,7 @@ $fixtureIds = [
     'conversationroomcount' => '{conversationroomId}',
     'doc' => '{docId}',
     'doccontent' => '{doccontentId}',
+    'docversionstate' => '{docversionstateId}',
     'idea' => '{ideaId}',
     'ideamessage' => '{ideamessageId}',
     'ideaplan' => '{ideaplanId}',

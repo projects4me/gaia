@@ -17168,6 +17168,129 @@
         }
       },
       "note": "agaia-4987: a tag filter lists each record once, counted and paged right"
+    },
+    {
+      "id": "client-docversionstate-create",
+      "method": "POST",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "state": "SGVsbG8="
+          }
+        }
+      },
+      "store": {
+        "runtime.clientDocversionstateId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "byteSize": 8,
+          "projectId": "{projectId}"
+        }
+      }
+    },
+    {
+      "id": "client-docversionstate-get-by-doc",
+      "method": "GET",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "query": {
+        "query": "((Docversionstate.docId : {doccontentDocId}))"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.clientDocversionstateId}"
+        ]
+      }
+    },
+    {
+      "id": "client-docversionstate-unknown-doc-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "attributes": {
+            "docId": "api-test-doc-missing",
+            "projectId": "{projectId}",
+            "state": "SGVsbG8="
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-docversionstate-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/docversionstate/{docversionstateId}",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "id": "{docversionstateId}",
+          "attributes": {
+            "state": "eA=="
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "client-docversionstate-put-not-routed",
+      "method": "PUT",
+      "path": "/api/v1/docversionstate/{docversionstateId}",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "id": "{docversionstateId}",
+          "attributes": {
+            "state": "eA=="
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "client-docversionstate-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/docversionstate/{docversionstateId}",
+      "resource": "docversionstate",
+      "auth": true,
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
     }
   ]
 }

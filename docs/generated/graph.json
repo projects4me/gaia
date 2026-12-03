@@ -855,6 +855,36 @@
       "attributes": {}
     },
     {
+      "id": "action:docversionstate.get",
+      "type": "action",
+      "key": "docversionstate.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:docversionstate.list",
+      "type": "action",
+      "key": "docversionstate.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:docversionstate.options",
+      "type": "action",
+      "key": "docversionstate.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:docversionstate.post",
+      "type": "action",
+      "key": "docversionstate.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:docversionstate.related",
+      "type": "action",
+      "key": "docversionstate.related",
+      "attributes": {}
+    },
+    {
       "id": "action:download.get",
       "type": "action",
       "key": "download.get",
@@ -4348,6 +4378,18 @@
       }
     },
     {
+      "id": "behaviour:docversionstateBehavior",
+      "type": "behaviour",
+      "key": "docversionstateBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\docversionstateBehavior",
+        "file": "core/mvc/models/behaviors/docversionstateBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:encryptPasswordBehavior",
       "type": "behaviour",
       "key": "encryptPasswordBehavior",
@@ -5670,6 +5712,41 @@
       }
     },
     {
+      "id": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "case",
+      "key": "acl/acl-docversionstate-create-locked-doc-rejected",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "doc-lock",
+        "placeholders": [
+          "lockedDocId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "case",
+      "key": "acl/acl-docversionstate-denied-without-project-group",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-field-default-select-keeps-structural-projectId",
       "type": "case",
       "key": "acl/acl-field-default-select-keeps-structural-projectId",
@@ -6639,6 +6716,80 @@
         "source": "acl-action",
         "placeholders": [
           "doccontentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "case",
+      "key": "acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "doccontentDocId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "case",
+      "key": "acl/acl-members-docversionstate-detail-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-docversionstate-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{otherProjectDocversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectDocversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-docversionstate-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docversionstateId",
+          "otherProjectDocversionstateId"
         ],
         "stores": []
       }
@@ -11375,6 +11526,58 @@
       }
     },
     {
+      "id": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "case",
+      "key": "backend/get-docversionstate-api-v1-docversionstate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "case",
+      "key": "backend/get-docversionstate-api-v1-docversionstate-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "case",
+      "key": "backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{runtime.docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "runtime.docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-forgetpassword-api-v1-forgetpassword",
       "type": "case",
       "key": "backend/get-forgetpassword-api-v1-forgetpassword",
@@ -14143,6 +14346,27 @@
       }
     },
     {
+      "id": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "case",
+      "key": "backend/post-docversionstate-api-v1-docversionstate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "docId",
+          "projectId"
+        ],
+        "stores": [
+          "runtime.docversionstateId"
+        ]
+      }
+    },
+    {
       "id": "case:backend/post-idea-api-v1-idea",
       "type": "case",
       "key": "backend/post-idea-api-v1-idea",
@@ -16200,6 +16424,118 @@
         "source": null,
         "placeholders": [
           "runtime.clientDoccontentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-create",
+      "type": "case",
+      "key": "client/client-docversionstate-create",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId",
+          "projectId"
+        ],
+        "stores": [
+          "runtime.clientDocversionstateId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-delete-not-routed",
+      "type": "case",
+      "key": "client/client-docversionstate-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/docversionstate/{docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-get-by-doc",
+      "type": "case",
+      "key": "client/client-docversionstate-get-by-doc",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId",
+          "runtime.clientDocversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-patch-not-routed",
+      "type": "case",
+      "key": "client/client-docversionstate-patch-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/docversionstate/{docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-put-not-routed",
+      "type": "case",
+      "key": "client/client-docversionstate-put-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PUT",
+        "path": "/api/v1/docversionstate/{docversionstateId}",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docversionstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "case",
+      "key": "client/client-docversionstate-unknown-doc-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docversionstate",
+        "resource": "docversionstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId"
         ],
         "stores": []
       }
@@ -32382,6 +32718,17 @@
       }
     },
     {
+      "id": "controller:docversionstate",
+      "type": "controller",
+      "key": "docversionstate",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\DocversionstateController",
+        "file": "app/api/v1/controllers/DocversionstateController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:download",
       "type": "controller",
       "key": "download",
@@ -35160,6 +35507,109 @@
       "key": "Doccontent.state",
       "attributes": {
         "label": "LBL_DOCCONTENT_STATE",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docversionstate.byteSize",
+      "type": "field",
+      "key": "Docversionstate.byteSize",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_BYTE_SIZE",
+        "type": "int",
+        "null": false,
+        "default": 0
+      }
+    },
+    {
+      "id": "field:Docversionstate.createdUser",
+      "type": "field",
+      "key": "Docversionstate.createdUser",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docversionstate.createdUserName",
+      "type": "field",
+      "key": "Docversionstate.createdUserName",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Docversionstate.dateCreated",
+      "type": "field",
+      "key": "Docversionstate.dateCreated",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docversionstate.deleted",
+      "type": "field",
+      "key": "Docversionstate.deleted",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Docversionstate.docId",
+      "type": "field",
+      "key": "Docversionstate.docId",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_DOC",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docversionstate.id",
+      "type": "field",
+      "key": "Docversionstate.id",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Docversionstate.projectId",
+      "type": "field",
+      "key": "Docversionstate.projectId",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docversionstate.state",
+      "type": "field",
+      "key": "Docversionstate.state",
+      "attributes": {
+        "label": "LBL_DOCVERSIONSTATE_STATE",
         "type": "text",
         "null": true
       }
@@ -43901,6 +44351,14 @@
       }
     },
     {
+      "id": "fixture:docversionstateId",
+      "type": "fixture",
+      "key": "docversionstateId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:doneIssuestatusId",
       "type": "fixture",
       "key": "doneIssuestatusId",
@@ -44128,6 +44586,14 @@
       "id": "fixture:otherProjectDoccontentId",
       "type": "fixture",
       "key": "otherProjectDoccontentId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectDocversionstateId",
+      "type": "fixture",
+      "key": "otherProjectDocversionstateId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -44915,6 +45381,30 @@
           ],
           "groupKeys": {
             "Project": "projectId"
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Docversionstate",
+      "type": "model",
+      "key": "Docversionstate",
+      "attributes": {
+        "file": "app/metadata/model/Docversionstate.php",
+        "tableName": "docversionstate",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          },
+          "permissions": {
+            "get": "doc.get",
+            "create": "doccontent.update"
           }
         }
       }
@@ -46603,6 +47093,42 @@
       "id": "permission:doccontent.update",
       "type": "permission",
       "key": "doccontent.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docversionstate.create",
+      "type": "permission",
+      "key": "docversionstate.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docversionstate.delete",
+      "type": "permission",
+      "key": "docversionstate.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docversionstate.get",
+      "type": "permission",
+      "key": "docversionstate.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docversionstate.update",
+      "type": "permission",
+      "key": "docversionstate.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -49272,6 +49798,36 @@
       "id": "relationship:Doccontent.project",
       "type": "relationship",
       "key": "Doccontent.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docversionstate.createdBy",
+      "type": "relationship",
+      "key": "Docversionstate.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docversionstate.doc",
+      "type": "relationship",
+      "key": "Docversionstate.doc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "docId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docversionstate.project",
+      "type": "relationship",
+      "key": "Docversionstate.project",
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "projectId",
@@ -53054,6 +53610,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/docversionstate",
+      "type": "route",
+      "key": "GET /api/v1/docversionstate",
+      "attributes": {
+        "type": "rest",
+        "name": "docversionstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docversionstate"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docversionstate/{id}",
+      "type": "route",
+      "key": "GET /api/v1/docversionstate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docversionstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docversionstate/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/docversionstate/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "docversionstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docversionstate/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/forgetpassword",
       "type": "route",
       "key": "GET /api/v1/forgetpassword",
@@ -55175,6 +55767,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/doccontent"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/docversionstate",
+      "type": "route",
+      "key": "OPTIONS /api/v1/docversionstate",
+      "attributes": {
+        "type": "rest",
+        "name": "docversionstate",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/docversionstate"
       }
     },
     {
@@ -57311,6 +57915,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/doccontent"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/docversionstate",
+      "type": "route",
+      "key": "POST /api/v1/docversionstate",
+      "attributes": {
+        "type": "rest",
+        "name": "docversionstate",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/docversionstate"
       }
     },
     {
@@ -59497,6 +60113,26 @@
       "from": "action:doccontent.related",
       "type": "requires",
       "to": "permission:doccontent.get"
+    },
+    {
+      "from": "action:docversionstate.get",
+      "type": "requires",
+      "to": "permission:docversionstate.get"
+    },
+    {
+      "from": "action:docversionstate.list",
+      "type": "requires",
+      "to": "permission:docversionstate.get"
+    },
+    {
+      "from": "action:docversionstate.post",
+      "type": "requires",
+      "to": "permission:docversionstate.create"
+    },
+    {
+      "from": "action:docversionstate.related",
+      "type": "requires",
+      "to": "permission:docversionstate.get"
     },
     {
       "from": "action:forgetpassword.get",
@@ -63074,6 +63710,71 @@
       "to": "fixture:lockedDoccontentId"
     },
     {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docversionstate"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:lockedDocId"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-create-locked-doc-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate"
+    },
+    {
+      "from": "case:acl/acl-docversionstate-denied-without-project-group",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
       "from": "case:acl/acl-field-default-select-keeps-structural-projectId",
       "type": "asserts",
       "to": "assertion:attributesPresent"
@@ -64947,6 +65648,161 @@
       "from": "case:acl/acl-members-doccontent-update-denied-without-doccontent-update",
       "type": "uses_fixture",
       "to": "fixture:doccontentId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-create-denied-without-doccontent-update",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-member-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocversionstateId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:acl/acl-members-docversionstate-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocversionstateId"
     },
     {
       "from": "case:acl/acl-members-idea-create-non-member-project-denied",
@@ -73824,6 +74680,101 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate/{id}"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-id",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "depends_on",
+      "to": "case:backend/post-docversionstate-api-v1-docversionstate"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate/{id}"
+    },
+    {
+      "from": "case:backend/get-docversionstate-api-v1-docversionstate-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-forgetpassword-api-v1-forgetpassword",
       "type": "asserts",
       "to": "assertion:shape"
@@ -78769,6 +79720,41 @@
       "to": "fixture:projectId"
     },
     {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docversionstate"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:backend/post-docversionstate-api-v1-docversionstate",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
       "from": "case:backend/post-idea-api-v1-idea",
       "type": "asserts",
       "to": "assertion:shape"
@@ -82497,6 +83483,176 @@
       "from": "case:client/client-doccontent-update",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/client-docversionstate-create",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/client-docversionstate-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-delete-not-routed",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-delete-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "depends_on",
+      "to": "case:client/client-docversionstate-create"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-get-by-doc",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/client-docversionstate-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-patch-not-routed",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-patch-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-patch-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:client/client-docversionstate-put-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-put-not-routed",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-put-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-put-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:docversionstateId"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "covers",
+      "to": "controller:docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docversionstate"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/client-docversionstate-unknown-doc-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
     },
     {
       "from": "case:client/client-idea-create",
@@ -111704,6 +112860,36 @@
       "to": "model:Doccontent"
     },
     {
+      "from": "controller:docversionstate",
+      "type": "has_action",
+      "to": "action:docversionstate.get"
+    },
+    {
+      "from": "controller:docversionstate",
+      "type": "has_action",
+      "to": "action:docversionstate.list"
+    },
+    {
+      "from": "controller:docversionstate",
+      "type": "has_action",
+      "to": "action:docversionstate.options"
+    },
+    {
+      "from": "controller:docversionstate",
+      "type": "has_action",
+      "to": "action:docversionstate.post"
+    },
+    {
+      "from": "controller:docversionstate",
+      "type": "has_action",
+      "to": "action:docversionstate.related"
+    },
+    {
+      "from": "controller:docversionstate",
+      "type": "serves",
+      "to": "model:Docversionstate"
+    },
+    {
       "from": "controller:download",
       "type": "has_action",
       "to": "action:download.get"
@@ -114734,6 +115920,11 @@
       "to": "field:Doccontent.modifiedUser"
     },
     {
+      "from": "field:Docversionstate.createdUserName",
+      "type": "linked_to",
+      "to": "field:Docversionstate.createdUser"
+    },
+    {
       "from": "field:Idea.createdUserName",
       "type": "linked_to",
       "to": "field:Idea.createdUser"
@@ -116802,6 +117993,81 @@
       "from": "model:Doccontent",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.byteSize"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.createdUser"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.createdUserName"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.dateCreated"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.deleted"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.docId"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.id"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.projectId"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_field",
+      "to": "field:Docversionstate.state"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_relationship",
+      "to": "relationship:Docversionstate.createdBy"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_relationship",
+      "to": "relationship:Docversionstate.doc"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "has_relationship",
+      "to": "relationship:Docversionstate.project"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Docversionstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:docversionstateBehavior"
     },
     {
       "from": "model:Downloadtoken",
@@ -124231,6 +125497,26 @@
     {
       "from": "profile:default",
       "type": "grants",
+      "to": "permission:docversionstate.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docversionstate.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docversionstate.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docversionstate.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
       "to": "permission:idea.create"
     },
     {
@@ -125400,6 +126686,21 @@
     },
     {
       "from": "relationship:Doccontent.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Docversionstate.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Docversionstate.doc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Docversionstate.project",
       "type": "targets",
       "to": "model:Project"
     },
@@ -127164,6 +128465,21 @@
       "to": "action:doccontent.related"
     },
     {
+      "from": "route:GET /api/v1/docversionstate",
+      "type": "handled_by",
+      "to": "action:docversionstate.list"
+    },
+    {
+      "from": "route:GET /api/v1/docversionstate/{id}",
+      "type": "handled_by",
+      "to": "action:docversionstate.get"
+    },
+    {
+      "from": "route:GET /api/v1/docversionstate/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:docversionstate.related"
+    },
+    {
       "from": "route:GET /api/v1/forgetpassword",
       "type": "handled_by",
       "to": "action:forgetpassword.list"
@@ -128047,6 +129363,11 @@
       "from": "route:OPTIONS /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/docversionstate",
+      "type": "handled_by",
+      "to": "action:docversionstate.options"
     },
     {
       "from": "route:OPTIONS /api/v1/forgetpassword",
@@ -128937,6 +130258,11 @@
       "from": "route:POST /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.post"
+    },
+    {
+      "from": "route:POST /api/v1/docversionstate",
+      "type": "handled_by",
+      "to": "action:docversionstate.post"
     },
     {
       "from": "route:POST /api/v1/forgetpassword",
