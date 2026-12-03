@@ -491,7 +491,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -823,6 +823,26 @@ INSERT INTO docversionstate (
   ('api-test-docverstate-001', 'api-test-doc-000003', 'api-test-project-001', 'c2VlZA==', 8, FALSE,
    'api-test-user-0001', 'API Tester', NOW()),
   ('api-test-docverstate-002', 'api-test-doc-000002', 'api-test-project-002', 'c2VlZA==', 8, FALSE,
+   'api-test-user-0001', 'API Tester', NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+-- Doc versions (Docs D-006): one per project on the seeded states, plus a spare state
+-- on the generated-POST doc that no version uses yet.
+INSERT INTO docversionstate (
+  id, "docId", "projectId", state, "byteSize", deleted,
+  "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docverstate-003', 'api-test-doc-000001', 'api-test-project-001', 'c2VlZA==', 8, FALSE,
+   'api-test-user-0001', 'API Tester', NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+DELETE FROM docversion WHERE "stateId" = 'api-test-docverstate-003';
+INSERT INTO docversion (
+  id, "docId", "projectId", "stateId", kind, "byteSize", "schemaVersion", deleted,
+  "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docversion-001', 'api-test-doc-000003', 'api-test-project-001', 'api-test-docverstate-001', 'auto', 8, 1, FALSE,
+   'api-test-user-0001', 'API Tester', NOW()),
+  ('api-test-docversion-002', 'api-test-doc-000002', 'api-test-project-002', 'api-test-docverstate-002', 'auto', 8, 1, FALSE,
    'api-test-user-0001', 'API Tester', NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
@@ -1837,6 +1857,9 @@ data = {
     "lockedDoccontentId": "api-test-doccontent-0003",
     "docversionstateId": "api-test-docverstate-001",
     "otherProjectDocversionstateId": "api-test-docverstate-002",
+    "docversionId": "api-test-docversion-001",
+    "otherProjectDocversionId": "api-test-docversion-002",
+    "docversionSpareStateId": "api-test-docverstate-003",
     "ideaId": "api-test-idea-000001",
     "otherProjectIdeaId": "api-test-idea-000002",
     "ideamessageId": "api-test-ideamsg-00001",

@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 267,
-        "enabled": 243,
+        "total": 271,
+        "enabled": 247,
         "disabled": 24,
-        "routeResources": 75,
-        "withMetadata": 57,
+        "routeResources": 76,
+        "withMetadata": 58,
         "skippedResources": 16
     },
     "apis": [
@@ -647,6 +647,79 @@
                     204
                 ],
                 "shape": "json"
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docversion-api-v1-docversion",
+            "method": "GET",
+            "path": "/api/v1/docversion",
+            "resource": "docversion",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docversion-api-v1-docversion-id",
+            "method": "GET",
+            "path": "/api/v1/docversion/{docversionId}",
+            "resource": "docversion",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{docversionId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-docversion-api-v1-docversion",
+            "method": "POST",
+            "path": "/api/v1/docversion",
+            "resource": "docversion",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "docversion",
+                    "attributes": {
+                        "docId": "{docId}",
+                        "projectId": "{projectId}",
+                        "stateId": "{docversionSpareStateId}",
+                        "kind": "auto",
+                        "schemaVersion": 1
+                    }
+                }
+            },
+            "source": "backend-metadata",
+            "store": {
+                "runtime.docversionId": "data.id"
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            }
+        },
+        {
+            "id": "get-docversion-api-v1-docversion-runtime-id",
+            "method": "GET",
+            "path": "/api/v1/docversion/{runtime.docversionId}",
+            "resource": "docversion",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{runtime.docversionId}"
+                ]
             },
             "source": "backend-metadata"
         },

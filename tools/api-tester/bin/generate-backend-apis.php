@@ -87,6 +87,7 @@ $fixtureIds = [
     'conversationroomcount' => '{conversationroomId}',
     'doc' => '{docId}',
     'doccontent' => '{doccontentId}',
+    'docversion' => '{docversionId}',
     'docversionstate' => '{docversionstateId}',
     'idea' => '{ideaId}',
     'ideamessage' => '{ideamessageId}',
@@ -129,6 +130,8 @@ $relatedDefaults = [
     'vote' => ['relatedTo' => 'conversationrooms', 'relatedId' => '{conversationroomId}'],
     'membership' => ['projectId' => '{projectId}', 'userId' => '{memberUserId}'],
     // A seeded tag of the doc's project that the doc doesn't have yet (Tags D-001).
+    // An unused seeded state of the doc the generated POST uses (Docs D-006).
+    'docversion' => ['kind' => 'auto', 'stateId' => '{docversionSpareStateId}', 'schemaVersion' => 1],
     'tagged' => ['relatedTo' => 'doc', 'relatedId' => '{docId}', 'tagId' => '{tagId}'],
 ];
 
