@@ -220,7 +220,7 @@ class ClientCredentialsGrantTest extends TestCase
     {
         $client = $this->createServiceClient('hermes-2', 'hermes');
 
-        $this->assertSame('["token.introspect","serviceclient.rotate"]', $client->scopes);
+        $this->assertSame('["token.introspect","serviceclient.rotate","scheduletick.get","scheduletick.create"]', $client->scopes);
         $this->assertSame(ServiceClients::STATUS_ACTIVE, $client->status);
     }
 

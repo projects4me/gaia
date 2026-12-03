@@ -17635,6 +17635,79 @@
           405
         ]
       }
+    },
+    {
+      "id": "scheduletick-create-rejects-duplicate-slot",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "body": {
+        "name": "docs.reconcile",
+        "slot": "2026-01-01T00:00:00Z"
+      },
+      "expects": {
+        "status": 409,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "conflict",
+          "error_description": "The tick of docs.reconcile for 2026-01-01 00:00:00 is already recorded."
+        }
+      }
+    },
+    {
+      "id": "scheduletick-create-rejects-unknown-name",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "body": {
+        "name": "docs.unknown",
+        "slot": "2026-01-02T06:00:00Z"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "name must be one of the schedules: docs.reconcile"
+        }
+      }
+    },
+    {
+      "id": "scheduletick-create-rejects-slot-off-interval",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "body": {
+        "name": "docs.reconcile",
+        "slot": "2026-01-02T06:30:00Z"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "slot must be on the 3600-second interval of docs.reconcile"
+        }
+      }
+    },
+    {
+      "id": "scheduletick-create-rejects-bad-slot",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "body": {
+        "name": "docs.reconcile",
+        "slot": "tomorrow"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "slot must be an ISO 8601 date and time, e.g. 2026-12-03T10:00:00Z"
+        }
+      }
     }
   ]
 }

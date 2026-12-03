@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 271,
+        "total": 272,
         "enabled": 247,
-        "disabled": 24,
-        "routeResources": 76,
+        "disabled": 25,
+        "routeResources": 77,
         "withMetadata": 58,
-        "skippedResources": 16
+        "skippedResources": 17
     },
     "apis": [
         {
@@ -4160,6 +4160,20 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-scheduletick-api-v1-scheduletick",
+            "method": "GET",
+            "path": "/api/v1/scheduletick",
+            "resource": "scheduletick",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

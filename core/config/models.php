@@ -42,6 +42,7 @@ $config['models'] = [
     'Repository',
     'Role',
     'Savedsearch',
+    'Scheduletick',
     'Scoreboard',
     'Serviceclient',
     'Serviceenrollment',

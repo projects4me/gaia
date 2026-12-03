@@ -21,9 +21,10 @@ $config['serviceClients'] = array(
                 'serviceclient.rotate',
             ),
         ),
-        // The Hermes relay: checks the tokens of the sockets it serves.
+        // The Hermes relay: checks the tokens of the sockets it serves, and
+        // posts the ticks of the named schedules (Schedules D-001).
         'hermes' => array(
-            'scopes' => array('token.introspect', 'serviceclient.rotate'),
+            'scopes' => array('token.introspect', 'serviceclient.rotate', 'scheduletick.get', 'scheduletick.create'),
         ),
         // The Ares AI service: reads the semantic text of searchable records
         // and stores their embeddings (D-072), and lists the records whose

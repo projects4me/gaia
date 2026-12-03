@@ -846,6 +846,14 @@ INSERT INTO docversion (
    'api-test-user-0001', 'API Tester', NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
+-- Schedule ticks (Schedules D-001): one posted by the serviceHermes client and one by another client,
+-- which Hermes may not read (service filter). Ticks the cases post are cleared, so a re-run can post
+-- the same slots again.
+DELETE FROM scheduleticks;
+INSERT INTO scheduleticks (id, name, slot, status, "serviceClientId", deleted, "dateCreated") VALUES
+  ('api-test-scheduletick-001', 'docs.reconcile', '2026-01-01 00:00:00', 'received', 'service-api-tester-hermes', FALSE, NOW()),
+  ('api-test-scheduletick-002', 'docs.reconcile', '2026-01-01 01:00:00', 'received', 'service-api-tester-other', FALSE, NOW());
+
 -- Tags (Tags D-001): the same name in each project, so per-project names and the
 -- members scope can be checked; one tagging per project on its seeded issue.
 INSERT INTO tags (
@@ -1270,7 +1278,7 @@ ON CONFLICT (client_id) DO UPDATE SET
 INSERT INTO serviceclients (
   id, name, kind, status, scopes, "clientId", "lastUsedAt", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
@@ -1860,6 +1868,8 @@ data = {
     "docversionId": "api-test-docversion-001",
     "otherProjectDocversionId": "api-test-docversion-002",
     "docversionSpareStateId": "api-test-docverstate-003",
+    "scheduletickId": "api-test-scheduletick-001",
+    "otherClientScheduletickId": "api-test-scheduletick-002",
     "ideaId": "api-test-idea-000001",
     "otherProjectIdeaId": "api-test-idea-000002",
     "ideamessageId": "api-test-ideamsg-00001",

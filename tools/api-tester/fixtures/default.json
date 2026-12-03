@@ -108,6 +108,8 @@
     "docversionId": "api-test-docversion-001",
     "otherProjectDocversionId": "api-test-docversion-002",
     "docversionSpareStateId": "api-test-docverstate-003",
+    "scheduletickId": "api-test-scheduletick-001",
+    "otherClientScheduletickId": "api-test-scheduletick-002",
     "ideaId": "api-test-idea-000001",
     "otherProjectIdeaId": "api-test-idea-000002",
     "ideamessageId": "api-test-ideamsg-00001",

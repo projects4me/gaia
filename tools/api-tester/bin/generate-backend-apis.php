@@ -57,6 +57,7 @@ $skipResources = [
     'badge' => 'No route identifier; nonstandard ACL resource',
     'scoreboard' => 'No route identifier; nonstandard ACL resource',
     'bulk' => 'Runs a batch of other REST calls; acl and client cases cover it',
+    'scheduletick' => 'Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it',
 ];
 
 /** Resources where mutations are unsafe even if metadata exists (GET still enabled). */
@@ -101,6 +102,7 @@ $fixtureIds = [
     'project' => '{projectId}',
     'role' => '{roleId}',
     'savedsearch' => '{savedSearchId}',
+    'scheduletick' => '{scheduletickId}',
     'skill' => '{skillId}',
     'systemnotificationrecipient' => '{systemnotificationrecipientId}',
     'timelog' => '{timelogId}',

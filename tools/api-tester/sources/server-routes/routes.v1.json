@@ -561,6 +561,14 @@
             ],
             "identifier": "id"
         },
+        "scheduletick": {
+            "path": "/api/:version/scheduletick",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "savedsearch": {
             "path": "/api/:version/savedsearch",
             "allowedMethods": [
