@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Docs\DocassistLimits;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Doc;
 use Gaia\MVC\Models\Projectai;
@@ -20,7 +21,8 @@ use Phalcon\Mvc\Model\Behavior;
  * Create: the doc exists and is not locked (D-005), the kind and prompt are valid, and the project's Projectai exists
  * and is enabled (ai_disabled). The project, the requesting user and the acting agent are never taken from the
  * payload: they come from the doc, the current user and the Projectai. The status starts queued. A refusal saves
- * no row.
+ * no row, except a request over one of the project's rate or budget limits (DocassistLimits): it is saved as rejected
+ * with the limit's reason code.
  *
  * Update: only the user named in agentUserId may update; only status, reason, usage and dateFinished change; the
  * status only moves forward; a closed or rejected row never changes.
@@ -117,7 +119,36 @@ class docassistBehavior extends Behavior implements BehaviorInterface
         $model->outputTokens = null;
         $model->costUsd = null;
         $model->dateFinished = null;
+        $this->applyLimits($model, $settings);
         return true;
+    }
+
+    /**
+     * A request over one of the project's limits is still saved, as rejected with the limit's reason code, so usage
+     * and abuse show up in one place; the limit hit is left on the model as limitHit for the response.
+     *
+     * @param  ModelInterface $model
+     * @param  object         $settings The project's Projectai
+     * @return void
+     */
+    protected function applyLimits($model, $settings)
+    {
+        $hit = $this->limits()->check($settings, (string) $model->requestedBy, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        if ($hit === null) {
+            return;
+        }
+        $model->status = 'rejected';
+        $model->reason = $hit['reason'];
+        $model->dateFinished = gmdate('Y-m-d H:i:s');
+        $model->limitHit = $hit;
+    }
+
+    /**
+     * @return DocassistLimits
+     */
+    protected function limits()
+    {
+        return new DocassistLimits();
     }
 
     /**

@@ -430,6 +430,11 @@ INSERT INTO projects (
   'api-test-project-002', 'Projects4Me Mirror', 'P4MM', 'software',
   'api-test-user-0001', 0, 'new',
   'api-test-user-0001', 'API Tester', 'API Tester', 0, 'api-test-user-0001'
+),
+(
+  'api-test-project-003', 'AI Limits Project', 'AILP', 'software',
+  'api-test-user-0001', 0, 'new',
+  'api-test-user-0001', 'API Tester', 'API Tester', 0, 'api-test-user-0001'
 )
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, deleted = 0, status = EXCLUDED.status;
 
@@ -445,6 +450,10 @@ INSERT INTO memberships (
 (
   'api-test-membership-2', 'api-test-user-0001', 'api-test-user-0001',
   'api-test-user-0001', 'API Tester', 'API Tester', 'api-test-project-002'
+),
+(
+  'api-test-membership-3', 'api-test-user-0001', 'api-test-user-0001',
+  'api-test-user-0001', 'API Tester', 'API Tester', 'api-test-project-003'
 ),
 (
   'api-test-membership-mem', 'api-test-user-0001', 'api-test-user-0001',
@@ -789,6 +798,8 @@ INSERT INTO doc (
   ('api-test-doc-000001', 'api-test-project-001', 'API Tester Doc', 'api-test-user-0001', FALSE, FALSE,
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-doc-000002', 'api-test-project-002', 'API Tester Other Doc', 'api-test-user-0001', FALSE, FALSE,
+   'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-doc-000008', 'api-test-project-003', 'API Tester AI Limits Doc', 'api-test-user-0001', FALSE, FALSE,
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-doc-000003', 'api-test-project-001', 'API Tester Doc With Content', 'api-test-user-0001', FALSE, FALSE,
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
@@ -1540,7 +1551,8 @@ UPDATE agents SET "workspaceId" = 'api-test-workspace-000002' WHERE id = 'api-te
 UPDATE workflows SET "workspaceId" = 'api-test-workspace-000001' WHERE id = 'api-test-workflow-000001';
 
 -- Project AI settings (Docs AI): project 001 has AI on with agent 2 (delegable, same workspace); project 002 has it off with no
--- agent. Rows the cases create are cleared, so a re-run starts from these two.
+-- agent; project 003 has it on with a project rate of 0, so every request there is refused over the limit. Rows the cases
+-- create are cleared, so a re-run starts from these three.
 DELETE FROM projectais;
 INSERT INTO projectais (
   id, "projectId", enabled, provider, "agentId", "userRequestsPerHour", "projectRequestsPerHour", "userBudgetUsd", "projectBudgetUsd",
@@ -1549,6 +1561,8 @@ INSERT INTO projectais (
   ('api-test-projectai-001', 'api-test-project-001', TRUE, 'anthropic', 'api-test-agent-000002', 20, 100, 5, 25,
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-projectai-002', 'api-test-project-002', FALSE, NULL, NULL, NULL, NULL, NULL, NULL,
+   FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-projectai-003', 'api-test-project-003', TRUE, 'anthropic', 'api-test-agent-000002', NULL, 0, NULL, NULL,
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW());
 
 -- Doc AI requests (Docs AI, Docassist D-008): one queued request per project, acting agent 2 (the Projectai agent of
@@ -1886,6 +1900,7 @@ data = {
     "membersDocId": "api-test-doc-000005",
     "membersLockedDocId": "api-test-doc-000006",
     "lockedDocId": "api-test-doc-000007",
+    "aiLimitedDocId": "api-test-doc-000008",
     "lockedDoccontentId": "api-test-doccontent-0003",
     "docversionstateId": "api-test-docverstate-001",
     "otherProjectDocversionstateId": "api-test-docverstate-002",

@@ -7,6 +7,7 @@
 namespace Gaia\Tests\Models\Behaviors;
 
 use PHPUnit\Framework\TestCase;
+use Gaia\Libraries\Docs\DocassistLimits;
 use Gaia\MVC\Models\Behaviors\docassistBehavior;
 use Phalcon\Mvc\ModelInterface;
 
@@ -25,6 +26,13 @@ class DocassistBehaviorTest extends TestCase
      * @var mixed
      */
     private $previousUser;
+
+    /**
+     * The user the limits were checked for, by the last create.
+     *
+     * @var string|null
+     */
+    private $lastLimitsUser;
 
     /**
      * @return void
@@ -58,6 +66,34 @@ class DocassistBehaviorTest extends TestCase
         $this->assertSame('user-1', $model->requestedBy);
         $this->assertSame('agent-1', $model->agentId);
         $this->assertSame('agent-user-1', $model->agentUserId);
+    }
+
+    /**
+     * @return void
+     */
+    public function testARequestOverALimitIsSavedAsRejectedWithTheReason()
+    {
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'Why?']);
+
+        $this->assertTrue($this->create($model, ['hit' => ['reason' => 'project_rate', 'limit' => 5]]));
+        $this->assertSame('rejected', $model->status);
+        $this->assertSame('project_rate', $model->reason);
+        $this->assertNotEmpty($model->dateFinished);
+        $this->assertSame(['reason' => 'project_rate', 'limit' => 5], $model->limitHit);
+        $this->assertSame('user-1', $this->lastLimitsUser);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAReasonInThePayloadIsClearedWhenNoLimitIsHit()
+    {
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'Why?', 'reason' => 'user_rate']);
+
+        $this->assertTrue($this->create($model));
+        $this->assertSame('queued', $model->status);
+        $this->assertNull($model->reason);
+        $this->assertNull($model->dateFinished);
     }
 
     /**
@@ -246,13 +282,20 @@ class DocassistBehaviorTest extends TestCase
             'doc' => (object) ['projectId' => 'project-1', 'locked' => 0],
             'settings' => (object) ['enabled' => 1, 'agentId' => 'agent-1'],
             'agent' => (object) ['id' => 'agent-1', 'userId' => 'agent-user-1'],
+            'hit' => null,
         ];
+        $limits = $this->createMock(DocassistLimits::class);
+        $limits->method('check')->willReturnCallback(function ($settings, $userId) use ($found) {
+            $this->lastLimitsUser = $userId;
+            return $found['hit'];
+        });
         $behavior = $this->getMockBuilder(docassistBehavior::class)
-            ->onlyMethods(['findDoc', 'findProjectai', 'findAgent'])
+            ->onlyMethods(['findDoc', 'findProjectai', 'findAgent', 'limits'])
             ->getMock();
         $behavior->method('findDoc')->willReturn($found['doc']);
         $behavior->method('findProjectai')->willReturn($found['settings']);
         $behavior->method('findAgent')->willReturn($found['agent']);
+        $behavior->method('limits')->willReturn($limits);
         return $behavior;
     }
 
