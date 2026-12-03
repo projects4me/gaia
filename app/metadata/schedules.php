@@ -26,6 +26,7 @@ return [
     'docs.reconcile' => [
         'description' => 'Thin out the automatic versions of docs (Docs D-006).',
         'interval' => 3600,
+        'handler' => \Gaia\Libraries\Docs\DocsReconcileHandler::class,
         'consumers' => ['docs'],
     ],
 ];
