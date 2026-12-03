@@ -34,6 +34,8 @@ class FileModelMetadataSource implements ModelMetadataSource
         $metadata = isset($metadata[$model]) ? $metadata[$model] : array();
         // A search block adds its system columns (D-071) before the fields are parsed
         $metadata = SearchBlock::apply($model, $metadata);
+        // A permission map naming an unknown action or resource fails here, at load (D-075)
+        $metadata = PermissionMap::apply($model, $metadata);
         $fields = $this->fieldParser->parseFields($metadata);
 
         return array(

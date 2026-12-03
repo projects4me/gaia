@@ -37,6 +37,12 @@ class AclQuery implements Query
         $models = $graph->out($controller, 'serves');
         if ($models && !empty($models[0]['attributes']['acl'])) {
             $answer['model acl'] = json_encode($models[0]['attributes']['acl'], JSON_UNESCAPED_SLASHES);
+            $map = $models[0]['attributes']['acl']['permissions'] ?? null;
+            if (is_array($map) && $map) {
+                $answer['permission map'] = implode(' ', array_map(function ($action, $permission) {
+                    return $action . ' by ' . $permission;
+                }, array_keys($map), $map)) . ' (RBAC D-075; other actions need their own permission)';
+            }
         }
         $scoped = array_keys(array_filter($permissions, function ($permission) {
             return !empty($permission['attributes']['scoped']);

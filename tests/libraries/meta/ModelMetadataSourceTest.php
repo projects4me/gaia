@@ -102,6 +102,56 @@ class ModelMetadataSourceTest extends TestCase
         $this->assertSame($fromSource, $manager->getModelMeta('Agaia4970File'));
     }
 
+    public function testFileSourceLoadsAPermissionMapAndTheManagerResolvesIt()
+    {
+        $di = $this->diWithAcl(array('permissions' => array('get' => 'Doc.get')));
+        $manager = new Manager($di);
+
+        $this->assertSame('doc.get', $manager->getActionPermission('Agaia5288Mapped', 'get'));
+        $this->assertNull($manager->getActionPermission('Agaia5288Mapped', 'create'));
+    }
+
+    public function testFileSourceRejectsAnInvalidPermissionMapAtLoad()
+    {
+        $di = $this->diWithAcl(array('permissions' => array('get' => 'nosuchmodel.get')));
+
+        $this->expectException(\Gaia\Exception\Exception::class);
+        $this->expectExceptionMessage("Permission map of model Agaia5288Invalid maps 'get' to 'nosuchmodel.get'");
+        (new FileModelMetadataSource($di, new Manager($di)))->get('Agaia5288Invalid');
+    }
+
+    /**
+     * A container whose metadata files hold the given acl block.
+     *
+     * @param array $acl
+     * @return \Phalcon\Di\FactoryDefault
+     */
+    private function diWithAcl(array $acl): \Phalcon\Di\FactoryDefault
+    {
+        $di = $this->di();
+        $di->set('fileHandler', new class ($acl) {
+            private $acl;
+
+            public function __construct(array $acl)
+            {
+                $this->acl = $acl;
+            }
+
+            public function readFile($path)
+            {
+                return array(basename($path, '.php') => array(
+                    'tableName' => 'agaia5288s',
+                    'fields' => array(
+                        'id' => array('type' => 'varchar', 'length' => 36, 'primary' => true, 'null' => false),
+                    ),
+                    'acl' => $this->acl,
+                ));
+            }
+        });
+
+        return $di;
+    }
+
     public function testCachedSourceBuildsOnceAndThenReadsTheCache()
     {
         $cache = $this->memoryCache();

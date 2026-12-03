@@ -70,6 +70,20 @@ class ServiceAcl extends Acl
     }
 
     /**
+     * A permission map borrows role permissions, which never apply to a
+     * service: a service reaches a resource only through that resource's own
+     * `acl.service` opt-in, scope and fields (D-066, D-075).
+     *
+     * @param  string $modelName
+     * @param  string $action
+     * @return null
+     */
+    protected function getActionPermission($modelName, $action)
+    {
+        return null;
+    }
+
+    /**
      * No user, so no permissions to load.
      *
      * @param  string|null $userId
