@@ -122,6 +122,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'docversionstate' => array(
+                'path' => '/api/:version/docversionstate',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'idea' => array(
                 'path' => '/api/:version/idea',
                 'allowedMethods' => array(

@@ -95,6 +95,14 @@
             ],
             "identifier": "id"
         },
+        "docversionstate": {
+            "path": "/api/:version/docversionstate",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "idea": {
             "path": "/api/:version/idea",
             "allowedMethods": [

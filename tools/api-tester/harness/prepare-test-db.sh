@@ -491,7 +491,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -813,6 +813,17 @@ INSERT INTO doccontent (
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-doccontent-0003', 'api-test-doc-000007', 'api-test-project-001', 'c2VlZA==', '<p>Seed</p>', 'Seed', 8, FALSE,
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+-- Doc version states: one per project so the members scope can be checked
+INSERT INTO docversionstate (
+  id, "docId", "projectId", state, "byteSize", deleted,
+  "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docverstate-001', 'api-test-doc-000003', 'api-test-project-001', 'c2VlZA==', 8, FALSE,
+   'api-test-user-0001', 'API Tester', NOW()),
+  ('api-test-docverstate-002', 'api-test-doc-000002', 'api-test-project-002', 'c2VlZA==', 8, FALSE,
+   'api-test-user-0001', 'API Tester', NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
 -- Tags (Tags D-001): the same name in each project, so per-project names and the
@@ -1824,6 +1835,8 @@ data = {
     "membersLockedDocId": "api-test-doc-000006",
     "lockedDocId": "api-test-doc-000007",
     "lockedDoccontentId": "api-test-doccontent-0003",
+    "docversionstateId": "api-test-docverstate-001",
+    "otherProjectDocversionstateId": "api-test-docverstate-002",
     "ideaId": "api-test-idea-000001",
     "otherProjectIdeaId": "api-test-idea-000002",
     "ideamessageId": "api-test-ideamsg-00001",
