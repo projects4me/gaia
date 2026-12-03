@@ -62,7 +62,7 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | | |
 |---|---|
 | Status | Proposed |
-| Decision | A doc's version history lives in its own resource, Docversion. Each version is a full snapshot of the Yjs state, with a kind (auto, named, checkpoint or restore), its author and an optional name. Older versions are thinned over time, so auto versions grow sparser with age while named versions are kept. `Doccontent` stays one merged state. |
+| Decision | A doc's version history lives in its own resource, Docversion. Each version is a full snapshot of the Yjs state, with a kind (auto, named, checkpoint or restore), its author and an optional name. Older versions are thinned over time, so auto versions grow sparser with age while named versions are kept (retention policy: D-010). `Doccontent` stays one merged state. |
 | Rationale | Full snapshots restore without replaying anything, and keeping them in their own resource leaves `Doccontent` small and the merged state the single master copy (D-002). |
 | Consequence | D-004 is unchanged: Docversion is the "separate resource later" it names. Restoring a version writes its state back into `Doccontent` and records a version of kind restore; like any content write, a restore is refused while the doc is locked (D-005). |
 
@@ -92,3 +92,12 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Decision | Wiki is retired without migrating its content into Docs. |
 | Rationale | A migration would need a converter from wiki markup to the Yjs state (D-002). Dropping the content keeps the retirement a clean removal. |
 | Consequence | This settles the open question in D-001's consequence; D-001's decision text is left as written, and only its Status points here. The Wiki code and tables are removed when Docs is complete. |
+
+### D-010 — Version retention thins old versions with a hard delete
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | The `docs.reconcile` schedule thins each doc's versions, with ages from `dateCreated` in UTC. Named and restore versions are always kept. Auto and checkpoint versions under 24 hours are all kept; from 24 hours to 7 days one per clock hour is kept; from 7 to 90 days one per day; over 90 days one per ISO week. In each bucket the latest is kept, auto and checkpoint together. Docversionstate rows no Docversion points at and older than 1 hour (the second create failed) are removed too. Thinned versions and their states are hard-deleted, in batches of 500 versions, one transaction per batch. A version a restore points at is also kept. |
+| Rationale | Version history must not grow without bound, and the goal of thinning is to reclaim space, which a soft delete would not do. The selection is a pure function of a doc's versions and the time, and repeating it finds nothing more, so the handler needs no stored progress and stops at the deadline. |
+| Consequence | This is a deliberate exception to Gaia's soft-delete rule, limited to Docversion and Docversionstate rows. A removed version cannot be restored. |
