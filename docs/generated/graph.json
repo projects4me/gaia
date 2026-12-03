@@ -32527,6 +32527,21 @@
       }
     },
     {
+      "id": "component:Docs\\DocHistory",
+      "type": "component",
+      "key": "Docs\\DocHistory",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Docs\\DocHistoryComponent",
+        "file": "app/api/v1/controllers/components/docs/DocHistoryComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterDelete"
+        ]
+      }
+    },
+    {
       "id": "component:Events\\AgentRunLiveEvents",
       "type": "component",
       "key": "Events\\AgentRunLiveEvents",
@@ -115461,6 +115476,11 @@
       "from": "controller:doc",
       "type": "uses_component",
       "to": "component:Collab\\DocAccess"
+    },
+    {
+      "from": "controller:doc",
+      "type": "uses_component",
+      "to": "component:Docs\\DocHistory"
     },
     {
       "from": "controller:doc",

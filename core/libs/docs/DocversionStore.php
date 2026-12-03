@@ -7,7 +7,8 @@
 namespace Gaia\Libraries\Docs;
 
 /**
- * The data source of version retention (Docs D-010). Its deletes are hard,
+ * The data source of version retention and of doc history cleanup on doc
+ * delete (Docs D-010). Its deletes are hard,
  * the deliberate exception to soft delete: the goal is to reclaim space. All
  * values are bound parameters.
  *
@@ -97,6 +98,25 @@ class DocversionStore
         }
 
         return $removed;
+    }
+
+    /**
+     * Hard-deletes every version and every state of a deleted doc, in one
+     * transaction. Versions go first, then the states, so no state is left
+     * pointing at a removed version.
+     *
+     * @param  string $docId
+     * @return int versions removed
+     */
+    public function deleteAllForDoc(string $docId): int
+    {
+        return $this->transactional(function ($db) use ($docId) {
+            $db->execute('DELETE FROM docversion WHERE "docId" = ?', [$docId]);
+            $removed = $db->affectedRows();
+            $db->execute('DELETE FROM docversionstate WHERE "docId" = ?', [$docId]);
+
+            return $removed;
+        });
     }
 
     /**
