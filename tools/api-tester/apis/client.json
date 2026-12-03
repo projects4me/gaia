@@ -17708,6 +17708,304 @@
           "messages.0": "slot must be an ISO 8601 date and time, e.g. 2026-12-03T10:00:00Z"
         }
       }
+    },
+    {
+      "id": "projectai-create-project",
+      "method": "POST",
+      "path": "/api/v1/project",
+      "resource": "project",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "project",
+          "attributes": {
+            "name": "Project AI Project",
+            "status": "new",
+            "type": "software",
+            "projectManager": "{userId}",
+            "done": 0,
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.projectaiProjectId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "projectai-create-enabled-needs-agent",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "enabled": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "An agent is required when AI is enabled."
+        }
+      }
+    },
+    {
+      "id": "projectai-create-rejects-non-delegable-agent",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "enabled": 1,
+            "agentId": "{agentId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The agent is not delegable (it has no delegation scopes)."
+        }
+      }
+    },
+    {
+      "id": "projectai-create-rejects-agent-of-another-workspace",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "enabled": 1,
+            "agentId": "{inactiveAgentId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The agent is not live."
+        }
+      }
+    },
+    {
+      "id": "projectai-create-rejects-negative-limit",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "userRequestsPerHour": -1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "userRequestsPerHour must be a whole number of 0 or more, or empty for no limit."
+        }
+      }
+    },
+    {
+      "id": "projectai-create-rejects-negative-budget",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "projectBudgetUsd": -0.5
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "projectBudgetUsd must be a number of 0 or more, or empty for no limit."
+        }
+      }
+    },
+    {
+      "id": "projectai-create-ok",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}",
+            "enabled": 1,
+            "provider": "anthropic",
+            "agentId": "{otherAgentId}",
+            "userRequestsPerHour": 10,
+            "userBudgetUsd": 2.5
+          }
+        }
+      },
+      "store": {
+        "runtime.projectaiId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "provider": "anthropic",
+          "agentId": "{otherAgentId}",
+          "userRequestsPerHour": 10
+        }
+      }
+    },
+    {
+      "id": "projectai-create-rejects-second-row-for-project",
+      "method": "POST",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "attributes": {
+            "projectId": "{runtime.projectaiProjectId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The project already has its AI settings."
+        }
+      }
+    },
+    {
+      "id": "projectai-patch-switch-off",
+      "method": "PATCH",
+      "path": "/api/v1/projectai/{runtime.projectaiId}",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "id": "{runtime.projectaiId}",
+          "attributes": {
+            "enabled": 0,
+            "agentId": null
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "enabled": false
+        }
+      }
+    },
+    {
+      "id": "projectai-patch-rejects-enable-without-agent",
+      "method": "PATCH",
+      "path": "/api/v1/projectai/{runtime.projectaiId}",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "id": "{runtime.projectaiId}",
+          "attributes": {
+            "enabled": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "An agent is required when AI is enabled."
+        }
+      }
+    },
+    {
+      "id": "projectai-patch-rejects-project-change",
+      "method": "PATCH",
+      "path": "/api/v1/projectai/{runtime.projectaiId}",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "id": "{runtime.projectaiId}",
+          "attributes": {
+            "projectId": "{projectId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "projectId cannot be changed."
+        }
+      }
+    },
+    {
+      "id": "projectai-list-seeded",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{projectaiId}",
+          "{otherProjectProjectaiId}"
+        ]
+      }
+    },
+    {
+      "id": "projectai-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/projectai/{projectaiId}",
+      "resource": "projectai",
+      "auth": true,
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
     }
   ]
 }

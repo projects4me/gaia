@@ -73,6 +73,15 @@
             ],
             "identifier": "id"
         },
+        "projectai": {
+            "path": "/api/:version/projectai",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "doc": {
             "path": "/api/:version/doc",
             "allowedMethods": [

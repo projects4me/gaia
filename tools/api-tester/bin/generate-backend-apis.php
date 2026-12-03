@@ -57,6 +57,7 @@ $skipResources = [
     'badge' => 'No route identifier; nonstandard ACL resource',
     'scoreboard' => 'No route identifier; nonstandard ACL resource',
     'bulk' => 'Runs a batch of other REST calls; acl and client cases cover it',
+    'projectai' => 'One row per project: the seeded rows and the project of a create are fixed; acl and client cases cover it',
     'scheduletick' => 'Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it',
 ];
 
@@ -100,6 +101,7 @@ $fixtureIds = [
     'membership' => '{membershipId}',
     'milestone' => '{milestoneId}',
     'project' => '{projectId}',
+    'projectai' => '{projectaiId}',
     'role' => '{roleId}',
     'savedsearch' => '{savedSearchId}',
     'scheduletick' => '{scheduletickId}',
