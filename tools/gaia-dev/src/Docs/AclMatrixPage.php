@@ -39,10 +39,11 @@ class AclMatrixPage implements PageBuilder
         }
 
         $rows = [];
-        foreach (array_keys($graph->nodes('controller')) as $resource) {
+        foreach ($graph->nodes('controller') as $resource => $controller) {
             $row = [$resource];
+            $map = $this->permissionMap($graph, $controller);
             foreach ($profiles as $profile) {
-                $row[] = $this->cell($allowed, $profile, $resource);
+                $row[] = $this->cell($allowed, $profile, $resource, $map);
             }
             $rows[] = $row;
         }
@@ -52,6 +53,7 @@ class AclMatrixPage implements PageBuilder
             '- One row per resource, one column per api-tester auth profile.',
             '- A cell lists the actions the profile may perform: `g` get, `c` create, `u` update, `d` delete.',
             '- An upper case letter allows the action on project members only; `-` means not granted.',
+            '- An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission.',
             '- `gaia-dev acl <resource> [profile]` explains one resource, including field permissions.',
         ]));
         $lines = array_merge(
@@ -66,13 +68,14 @@ class AclMatrixPage implements PageBuilder
      * @param array $allowed profile => permission key => whether limited to members
      * @param string $profile
      * @param string $resource
+     * @param array $map action => the permission that authorizes it (RBAC D-075)
      * @return string e.g. "gC--"
      */
-    private function cell(array $allowed, string $profile, string $resource): string
+    private function cell(array $allowed, string $profile, string $resource, array $map): string
     {
         $cell = '';
         foreach (self::ACTIONS as $action => $letter) {
-            $key = $resource . '.' . $action;
+            $key = isset($map[$action]) ? strtolower($map[$action]) : $resource . '.' . $action;
             if (!isset($allowed[$profile][$key])) {
                 $cell .= '-';
             } else {
@@ -81,5 +84,20 @@ class AclMatrixPage implements PageBuilder
         }
 
         return $cell;
+    }
+
+    /**
+     * The permission map of the model a controller serves.
+     *
+     * @param GraphReader $graph
+     * @param array $controller
+     * @return array action => permission
+     */
+    private function permissionMap(GraphReader $graph, array $controller): array
+    {
+        $models = $graph->out($controller, 'serves');
+        $map = $models ? ($models[0]['attributes']['acl']['permissions'] ?? null) : null;
+
+        return is_array($map) ? $map : [];
     }
 }

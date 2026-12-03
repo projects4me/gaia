@@ -562,6 +562,15 @@ These scenarios are settled and should become tests later:
 | Rationale | D-073 lets a runtime act only for the agents of its bound workspaces; reading should follow the same boundary, and a runtime needs its workspace and repositories to do the work. |
 | Implications | The filters stay literal PHQL in the metadata (D-069). Runtimes enrolled before this need `workspace.get` and `repository.get` added to their scopes by hand. Skill files (`Upload`) and any write access stay closed to runtimes. |
 
+### D-075 — A resource can authorize its actions by another resource's permission (permission map)
+
+| | |
+|---|---|
+| Status | Accepted |
+| Decision | Model metadata may declare `acl.permissions`, a map of ACL action (`get`, `create`, `update`, `delete`) to the `{resource}.{action}` permission that authorizes it, e.g. `'permissions' => ['get' => 'doc.get', 'create' => 'doccontent.update']`. A mapped action is authorized by the named permission instead of `{resource}.{action}` everywhere the action permission is checked: the REST action (list, detail and related reads are all `get`), related reads (`authorizeRelated`), included relationships (`filterAuthorizedRelationships`), query clauses on the related alias, and token scopes (D-064: a scoped token must cover the mapped permission). Unmapped actions keep `{resource}.{action}`. The named permission is checked as it is; a map on the named resource is not followed. Fields of a mapped action are readable or writable whenever the mapped action is allowed: the resource has no field permissions of its own for that action (system and computed fields keep their rules, D-071, Workspaces D-013). Record scope is unchanged: authorization groups (D-028) and project scopes still decide which rows are visible. The map is validated when the metadata is loaded (`core/libs/meta/PermissionMap.php`): a key outside the four actions, a value that is not `{resource}.{action}`, a resource without a model metadata file, or a map on an authorization group (`acl.group`, whose record scope and member prerequisite check the group's own `get`, D-028) fails at once. |
+| Rationale | Some resources are only parts of another one (doc versions belong to a doc) and should not need permissions an admin must grant separately. Workspacemember and Workspacemilestone asked for the same (Workspaces D-014, D-020). A declarative map keeps this open/closed: no resource-specific code in the ACL or the controller. |
+| Implications | Services ignore the map (`ServiceAcl`): a service reaches a resource only through its own `acl.service` opt-in, scope and fields (D-066), since the map borrows role permissions, which never apply to services. `gaia-dev acl <resource>` shows the map and the ACL matrix reads a mapped action's cell from the mapped permission. The map's own `{resource}.{action}` rows, and its `{resource}.{field}.{action}` field rows for a mapped action, stay in the permission catalog but no longer decide anything: a resource should be mapped only when it has no field it must hide from holders of the mapped permission. Mapping a list separately from a detail read is not possible: both are the `get` action. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -582,6 +591,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-03 | D-075: `acl.permissions` maps an action to another resource's permission (REST action, related reads, includes, token scopes; fields follow the mapped action); validated at metadata load; services ignore it |
 | 2026-11-21 | D-074 (amends D-069): a runtime reads only the agents, grants, skills, workspaces and repositories of the workspaces bound to it; `workspace.get` and `repository.get` join the runtime kind's default scopes |
 | 2026-11-21 | D-073 (amends D-067): a workspace is bound to one runtime (`Workspace.runtimeId`, an active service client of kind `runtime`, 422 otherwise); the agent-delegation grant requires the agent's workspace to be bound to the calling runtime, and an agent without a workspace cannot be delegated |
 | 2026-11-20 | D-072: the hash columns are named after the state they record: `searchDesiredHash` (current semantic text) and `searchActualHash` (the stored embedding's text); an existing database renames them in place |

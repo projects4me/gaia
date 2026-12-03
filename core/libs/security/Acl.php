@@ -22,6 +22,8 @@ use Gaia\MVC\Models\Project;
  * - Filter relationship aliases the user may not read (denial omits)
  * - Authorize related-resource routes (denial throws)
  * - Authorize and filter field-level ACL (`{module}.{field}.{action}`)
+ * - Resolve the permission of a mapped action from the model's permission
+ *   map (`acl.permissions`, D-075); unmapped actions need `{module}.{action}`
  * - Orchestrate record scopes (none/all/members); Project membership semantics
  *   live on {@see Project}
  *
@@ -306,7 +308,7 @@ class Acl
                 if (!$this->isModelActionAllowed($targetModel, $action)) {
                     $this->denyAccess(
                         'Access denied to query criteria for '
-                        . $this->buildResourceName($targetModel, $action)
+                        . $this->buildActionResourceName($targetModel, $action)
                     );
                 }
             }
@@ -352,6 +354,11 @@ class Acl
 
         if (!$this->isModelActionAllowed($modelName, $action)) {
             return false;
+        }
+
+        // A mapped action opens every field with it: the resource has no field permissions of its own (D-075).
+        if ($this->getActionPermission($modelName, $action) !== null) {
+            return true;
         }
 
         if ($this->isResourceAllowed(
@@ -481,12 +488,13 @@ class Acl
      */
     public function isModelActionAllowed($modelName, $action)
     {
-        $resourceName = $this->buildResourceName($modelName, $action);
+        $resourceName = $this->buildActionResourceName($modelName, $action);
         if (!$this->isTokenScopeCovering($resourceName) || !$this->isResourceAllowed($resourceName)) {
             return false;
         }
 
         foreach ($this->getAuthorizationGroups($modelName) as $groupModel) {
+            // A group's own get: a group cannot carry a permission map (D-075)
             if (!$this->isResourceAllowed($this->buildResourceName($groupModel, 'get'))) {
                 return false;
             }
@@ -510,7 +518,7 @@ class Acl
         }
 
         $this->denyAccess(
-            'Access denied to ' . $this->buildResourceName($modelName, $action)
+            'Access denied to ' . $this->buildActionResourceName($modelName, $action)
         );
     }
 
@@ -553,6 +561,34 @@ class Acl
         }
 
         throw new \Gaia\Exception\Access('Access Denied');
+    }
+
+    /**
+     * The permission that authorizes an action on a model: the one its
+     * permission map names (D-075), else `{model}.{action}`.
+     *
+     * @param  string $modelName
+     * @param  string $action
+     * @return string e.g. doc.get for a Docversionstate get
+     */
+    protected function buildActionResourceName($modelName, $action)
+    {
+        $mapped = $this->getActionPermission($modelName, $action);
+
+        return $mapped !== null ? $mapped : $this->buildResourceName($modelName, $action);
+    }
+
+    /**
+     * The permission a model's permission map names for an action, or null
+     * when the action is not mapped (D-075).
+     *
+     * @param  string $modelName
+     * @param  string $action
+     * @return string|null
+     */
+    protected function getActionPermission($modelName, $action)
+    {
+        return $this->di->get('metaManager')->getActionPermission($modelName, $action);
     }
 
     /**
@@ -1172,6 +1208,7 @@ class Acl
         }
 
         if (!empty($aclMeta['group'])) {
+            // A group's own get: a group cannot carry a permission map (D-075)
             $resource = isset($aclMeta['recordScopeResource'])
                 ? (string) $aclMeta['recordScopeResource']
                 : $this->buildResourceName($modelName, 'get');
