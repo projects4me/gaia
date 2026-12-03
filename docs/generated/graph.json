@@ -33284,6 +33284,21 @@
       }
     },
     {
+      "id": "component:Schedules\\ScheduleDispatch",
+      "type": "component",
+      "key": "Schedules\\ScheduleDispatch",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Schedules\\ScheduleDispatchComponent",
+        "file": "app/api/v1/controllers/components/schedules/ScheduleDispatchComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreate"
+        ]
+      }
+    },
+    {
       "id": "component:Timelogged",
       "type": "component",
       "key": "Timelogged",
@@ -116826,6 +116841,11 @@
       "from": "controller:scheduletick",
       "type": "serves",
       "to": "model:Scheduletick"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "uses_component",
+      "to": "component:Schedules\\ScheduleDispatch"
     },
     {
       "from": "controller:scoreboard",

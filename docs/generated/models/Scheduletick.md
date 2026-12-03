@@ -23,5 +23,5 @@
 - acl: users=false; service={"actions":["get","create"],"kinds":["hermes"],"filter":"Scheduletick.serviceClientId = :serviceClientId:","fields":["name","slot"]}
 - controller: Gaia\MVC\REST\Controllers\ScheduletickController
 - routes: GET /api/v1/scheduletick, GET /api/v1/scheduletick/{id}, GET /api/v1/scheduletick/{id}/{relation}, OPTIONS /api/v1/scheduletick, POST /api/v1/scheduletick
-- components: -
+- components: Schedules\ScheduleDispatch
 - cases: 12 (acl 7, backend 1, client 4); gaia-dev cases scheduletick
