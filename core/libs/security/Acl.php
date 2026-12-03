@@ -990,6 +990,34 @@ class Acl
     }
 
     /**
+     * Deny a create whose attributes fall outside the caller's scope. For a
+     * user this is the membership project scope of a new record.
+     *
+     * @param  string $modelName
+     * @param  array  $attributes
+     * @return void
+     * @throws \Gaia\Exception\Access
+     */
+    public function assertCreateInScope($modelName, array $attributes)
+    {
+        $this->assertWriteInScope($modelName, $attributes, null);
+    }
+
+    /**
+     * The attributes of a new row, with whatever the caller's identity records
+     * on it. A user's rows are stamped by the model behaviours, so nothing is
+     * added here (see `ServiceAcl::stampCreate()`).
+     *
+     * @param  string $modelName
+     * @param  array  $attributes
+     * @return array
+     */
+    public function stampCreate($modelName, array $attributes)
+    {
+        return $attributes;
+    }
+
+    /**
      * Deny when write attributes target a project outside membership scope.
      *
      * @param  string $modelName

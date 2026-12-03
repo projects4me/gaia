@@ -20,7 +20,8 @@ use PHPUnit\Framework\TestCase;
  * `Widget` opts in for runtime reads and updates with a record filter,
  * `Gizmo` for runtime reads grouped under `Widget`, `Gear` for updates
  * without a filter, `Rotor` for updates of the calling client's own record
- * through a dedicated scope (D-068), and `Gadget` does not opt in.
+ * through a dedicated scope (D-068), `Sprocket` for hermes creates of its
+ * `name` (D-076), and `Gadget` does not opt in.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Tests\Libraries\Security
@@ -67,14 +68,74 @@ class ServiceAclTest extends TestCase
         $this->assertFalse($this->newAcl('widget.get', 'hermes')->isModelActionAllowed('Widget', 'get'));
     }
 
-    public function testCreateIsDeniedAndUpdateNeedsARecordFilter()
+    public function testUpdateNeedsARecordFilter()
     {
         $acl = $this->newAcl('widget.* gear.*');
 
         $this->assertTrue($acl->isModelActionAllowed('Widget', 'update'));
         $this->assertFalse($acl->isModelActionAllowed('Gear', 'update'));
+    }
+
+    public function testCreateNeedsTheOptInTheScopeAndTheKind()
+    {
+        $this->assertTrue($this->newAcl('sprocket.create', 'hermes')->isModelActionAllowed('Sprocket', 'create'));
+        $this->assertTrue($this->newAcl('sprocket.*', 'hermes')->isModelActionAllowed('Sprocket', 'create'));
+
+        $this->assertFalse($this->newAcl('gear.*', 'hermes')->isModelActionAllowed('Gear', 'create'), 'no opt-in');
+        $this->assertFalse($this->newAcl('sprocket.get', 'hermes')->isModelActionAllowed('Sprocket', 'create'), 'no scope');
+        $this->assertFalse($this->newAcl('sprocket.create')->isModelActionAllowed('Sprocket', 'create'), 'other kind');
+        $this->assertFalse($this->newAcl('sprocket.*', 'hermes')->isModelActionAllowed('Sprocket', 'delete'), 'delete');
+
         $this->expectException(UnAuthorized::class);
-        $acl->checkModelAccess('Widget', 'create');
+        $this->newAcl('gear.*')->checkModelAccess('Gear', 'create');
+    }
+
+    public function testACreateWritesOnlyTheListedFields()
+    {
+        $written = $this->newAcl('sprocket.create', 'hermes')->authorizeWritableFields(
+            'Sprocket',
+            ['name' => 'nightly', 'slot' => '2026-12-03T00:00', 'serviceClientId' => 'forged'],
+            'create'
+        );
+
+        $this->assertSame(['name' => 'nightly'], $written);
+    }
+
+    public function testACreateDropsUnlistedLinkageIdsAndNestedPayloads()
+    {
+        $written = $this->newAcl('sprocket.create', 'hermes')->authorizeWritableFields(
+            'Sprocket',
+            ['id' => 'chosen', 'name' => 'nightly', 'projectId' => 'other', 'children' => [['name' => 'x']]],
+            'create'
+        );
+
+        $this->assertSame(['name' => 'nightly'], $written);
+    }
+
+    public function testACreateIsInScopeOnlyWhereCreateIsOpen()
+    {
+        $this->newAcl('sprocket.create', 'hermes')->assertCreateInScope('Sprocket', ['name' => 'nightly']);
+        $this->addToAssertionCount(1);
+
+        $this->expectException(UnAuthorized::class);
+        $this->newAcl('sprocket.create')->assertCreateInScope('Sprocket', ['name' => 'nightly']);
+    }
+
+    public function testAnUpdateWithoutARecordStaysDeniedWhereCreateIsOpen()
+    {
+        $this->expectException(UnAuthorized::class);
+        $this->newAcl('sprocket.*', 'hermes')->assertWriteInScope('Sprocket', ['name' => 'nightly'], null);
+    }
+
+    public function testACreateRecordsTheCallingClientOnlyWhereTheModelDeclaresTheField()
+    {
+        $acl = $this->newAcl('cog.create sprocket.create', 'hermes');
+
+        $this->assertSame(
+            ['name' => 'nightly', 'serviceClientId' => 'svc-self'],
+            $acl->stampCreate('Cog', ['name' => 'nightly', 'serviceClientId' => 'forged'])
+        );
+        $this->assertSame(['name' => 'nightly'], $acl->stampCreate('Sprocket', ['name' => 'nightly']));
     }
 
     public function testDedicatedScopeAloneGrantsTheAction()
@@ -198,6 +259,15 @@ class ServiceAclTest extends TestCase
                         'fields' => ['rotateSecret'],
                         'scopes' => ['update' => 'rotor.rotate'],
                     ]]],
+                    'Sprocket' => ['acl' => ['service' => [
+                        'actions' => ['create'],
+                        'kinds' => ['hermes'],
+                        'fields' => ['name'],
+                    ]]],
+                    'Cog' => [
+                        'fields' => ['name' => [], 'serviceClientId' => ['system' => true]],
+                        'acl' => ['service' => ['actions' => ['create'], 'kinds' => ['hermes'], 'fields' => ['name']]],
+                    ],
                     'Gadget' => ['acl' => []],
                 ];
 
