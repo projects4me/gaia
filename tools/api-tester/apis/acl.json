@@ -4155,6 +4155,119 @@
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-group",
       "note": "a member of another project gets neither the thread nor its tags through rels=tag"
+    },
+    {
+      "id": "acl-docversion-denied-without-project-group",
+      "method": "GET",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": "aclNoProject",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docversion-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": "aclMembers",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docversionId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectDocversionId}"
+        ]
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docversion-detail-member-allowed",
+      "method": "GET",
+      "path": "/api/v1/docversion/{docversionId}",
+      "resource": "docversion",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{docversionId}"
+        ]
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docversion-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/docversion/{otherProjectDocversionId}",
+      "resource": "docversion",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docversion-create-denied-without-doccontent-update",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "stateId": "{docversionSpareStateId}",
+            "kind": "auto",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-docversion-create-locked-doc-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{lockedDocId}",
+            "projectId": "{projectId}",
+            "stateId": "api-test-docverstate-missing",
+            "kind": "auto",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": { "status": 422, "shape": "error" },
+      "source": "doc-lock"
     }
   ]
 }

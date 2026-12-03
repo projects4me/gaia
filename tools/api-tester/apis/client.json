@@ -17291,6 +17291,350 @@
           405
         ]
       }
+    },
+    {
+      "id": "client-docversion-prepare-state-auto",
+      "method": "POST",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "state": "SGVsbG8="
+          }
+        }
+      },
+      "store": {
+        "runtime.docversionAutoStateId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "client-docversion-create",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionAutoStateId}",
+            "kind": "auto",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "store": {
+        "runtime.clientDocversionId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "byteSize": 8,
+          "projectId": "{projectId}",
+          "kind": "auto"
+        }
+      }
+    },
+    {
+      "id": "client-docversion-state-reuse-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionAutoStateId}",
+            "kind": "auto",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-docversion-prepare-state-named",
+      "method": "POST",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "state": "SGVsbG8="
+          }
+        }
+      },
+      "store": {
+        "runtime.docversionNamedStateId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "client-docversion-named-without-name-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionNamedStateId}",
+            "kind": "named",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-docversion-named-create",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionNamedStateId}",
+            "kind": "named",
+            "schemaVersion": 1,
+            "name": "Release 1"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "name": "Release 1",
+          "kind": "named"
+        }
+      }
+    },
+    {
+      "id": "client-docversion-prepare-state-restore",
+      "method": "POST",
+      "path": "/api/v1/docversionstate",
+      "resource": "docversionstate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversionstate",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "state": "SGVsbG8="
+          }
+        }
+      },
+      "store": {
+        "runtime.docversionRestoreStateId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "client-docversion-restore-without-source-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionRestoreStateId}",
+            "kind": "restore",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-docversion-restore-create",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{doccontentDocId}",
+            "projectId": "{projectId}",
+            "stateId": "{runtime.docversionRestoreStateId}",
+            "kind": "restore",
+            "schemaVersion": 1,
+            "restoredFromId": "{runtime.clientDocversionId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "restore"
+        }
+      }
+    },
+    {
+      "id": "client-docversion-state-of-other-doc-rejected",
+      "method": "POST",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "attributes": {
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "stateId": "{docversionstateId}",
+            "kind": "auto",
+            "schemaVersion": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-docversion-list-by-doc",
+      "method": "GET",
+      "path": "/api/v1/docversion",
+      "resource": "docversion",
+      "auth": true,
+      "query": {
+        "query": "((Docversion.docId : {doccontentDocId}))"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.clientDocversionId}"
+        ]
+      }
+    },
+    {
+      "id": "client-docversion-get-with-state",
+      "method": "GET",
+      "path": "/api/v1/docversion/{runtime.clientDocversionId}",
+      "resource": "docversion",
+      "auth": true,
+      "query": {
+        "include": "state"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.clientDocversionId}"
+        ],
+        "includedTypesPresent": [
+          "docversionstate"
+        ]
+      }
+    },
+    {
+      "id": "client-docversion-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/docversion/{docversionId}",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "id": "{docversionId}",
+          "attributes": {
+            "name": "x"
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "client-docversion-put-not-routed",
+      "method": "PUT",
+      "path": "/api/v1/docversion/{docversionId}",
+      "resource": "docversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docversion",
+          "id": "{docversionId}",
+          "attributes": {
+            "name": "x"
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "client-docversion-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/docversion/{docversionId}",
+      "resource": "docversion",
+      "auth": true,
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
     }
   ]
 }

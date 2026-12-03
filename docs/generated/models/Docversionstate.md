@@ -26,4 +26,4 @@
 - controller: Gaia\MVC\REST\Controllers\DocversionstateController
 - routes: GET /api/v1/docversionstate, GET /api/v1/docversionstate/{id}, GET /api/v1/docversionstate/{id}/{relation}, OPTIONS /api/v1/docversionstate, POST /api/v1/docversionstate
 - components: -
-- cases: 16 (acl 6, backend 4, client 6); gaia-dev cases docversionstate
+- cases: 19 (acl 6, backend 4, client 9); gaia-dev cases docversionstate

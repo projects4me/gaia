@@ -18,6 +18,7 @@ $config['models'] = [
     'Downloadtoken',
     'Doc',
     'Doccontent',
+    'Docversion',
     'Docversionstate',
     'Idea',
     'Ideamessage',
