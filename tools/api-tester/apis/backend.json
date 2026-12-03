@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 273,
+        "total": 274,
         "enabled": 247,
-        "disabled": 26,
-        "routeResources": 78,
+        "disabled": 27,
+        "routeResources": 79,
         "withMetadata": 58,
-        "skippedResources": 18
+        "skippedResources": 19
     },
     "apis": [
         {
@@ -662,6 +662,20 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docassist-api-v1-docassist",
+            "method": "GET",
+            "path": "/api/v1/docassist",
+            "resource": "docassist",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

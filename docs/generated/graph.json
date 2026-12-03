@@ -789,6 +789,48 @@
       "attributes": {}
     },
     {
+      "id": "action:docassist.get",
+      "type": "action",
+      "key": "docassist.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.list",
+      "type": "action",
+      "key": "docassist.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.options",
+      "type": "action",
+      "key": "docassist.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.patch",
+      "type": "action",
+      "key": "docassist.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.patchCollection",
+      "type": "action",
+      "key": "docassist.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.post",
+      "type": "action",
+      "key": "docassist.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassist.related",
+      "type": "action",
+      "key": "docassist.related",
+      "attributes": {}
+    },
+    {
       "id": "action:doccontent.delete",
       "type": "action",
       "key": "doccontent.delete",
@@ -4468,6 +4510,18 @@
       }
     },
     {
+      "id": "behaviour:docassistBehavior",
+      "type": "behaviour",
+      "key": "docassistBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\docassistBehavior",
+        "file": "core/mvc/models/behaviors/docassistBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:doccontentBehavior",
       "type": "behaviour",
       "key": "doccontentBehavior",
@@ -5779,6 +5833,40 @@
       }
     },
     {
+      "id": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "case",
+      "key": "acl/acl-docassist-create-locked-doc-rejected",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "doc-lock",
+        "placeholders": [
+          "lockedDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "case",
+      "key": "acl/acl-docassist-denied-without-project-group",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doccontent-create-locked-doc-rejected",
       "type": "case",
       "key": "acl/acl-doccontent-create-locked-doc-rejected",
@@ -6816,6 +6904,79 @@
         "source": "doc-lock",
         "placeholders": [
           "membersLockedDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "case",
+      "key": "acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "case",
+      "key": "acl/acl-members-docassist-detail-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassist/{docassistId}",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docassistId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-docassist-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassist/{otherProjectDocassistId}",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectDocassistId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassist-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-docassist-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docassistId",
+          "otherProjectDocassistId"
         ],
         "stores": []
       }
@@ -11908,6 +12069,22 @@
         "placeholders": [
           "runtime.docId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docassist-api-v1-docassist",
+      "type": "case",
+      "key": "backend/get-docassist-api-v1-docassist",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -18662,6 +18839,99 @@
         "source": null,
         "placeholders": [
           "runtime.voteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-ask-needs-prompt",
+      "type": "case",
+      "key": "client/docassist-create-ask-needs-prompt",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-ok",
+      "type": "case",
+      "key": "client/docassist-create-ok",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId",
+          "projectId"
+        ],
+        "stores": [
+          "runtime.docassistId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "case",
+      "key": "client/docassist-create-rejects-ai-disabled",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-delete-not-routed",
+      "type": "case",
+      "key": "client/docassist-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/docassist/{docassistId}",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassistId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-patch-by-other-user-refused",
+      "type": "case",
+      "key": "client/docassist-patch-by-other-user-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/docassist/{runtime.docassistId}",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.docassistId"
         ],
         "stores": []
       }
@@ -33886,6 +34156,17 @@
       }
     },
     {
+      "id": "controller:docassist",
+      "type": "controller",
+      "key": "docassist",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\DocassistController",
+        "file": "app/api/v1/controllers/DocassistController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:doccontent",
       "type": "controller",
       "key": "doccontent",
@@ -36563,6 +36844,207 @@
         "label": "LBL_DOC_TITLE",
         "type": "varchar",
         "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassist.agentId",
+      "type": "field",
+      "key": "Docassist.agentId",
+      "attributes": {
+        "label": "LBL_DOCASSIST_AGENT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassist.agentUserId",
+      "type": "field",
+      "key": "Docassist.agentUserId",
+      "attributes": {
+        "label": "LBL_DOCASSIST_AGENT_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.costUsd",
+      "type": "field",
+      "key": "Docassist.costUsd",
+      "attributes": {
+        "label": "LBL_DOCASSIST_COST_USD",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.createdUser",
+      "type": "field",
+      "key": "Docassist.createdUser",
+      "attributes": {
+        "label": "LBL_DOCASSIST_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.createdUserName",
+      "type": "field",
+      "key": "Docassist.createdUserName",
+      "attributes": {
+        "label": "LBL_DOCASSIST_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Docassist.dateCreated",
+      "type": "field",
+      "key": "Docassist.dateCreated",
+      "attributes": {
+        "label": "LBL_DOCASSIST_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.dateFinished",
+      "type": "field",
+      "key": "Docassist.dateFinished",
+      "attributes": {
+        "label": "LBL_DOCASSIST_DATE_FINISHED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.deleted",
+      "type": "field",
+      "key": "Docassist.deleted",
+      "attributes": {
+        "label": "LBL_DOCASSIST_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Docassist.docId",
+      "type": "field",
+      "key": "Docassist.docId",
+      "attributes": {
+        "label": "LBL_DOCASSIST_DOC",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.id",
+      "type": "field",
+      "key": "Docassist.id",
+      "attributes": {
+        "label": "LBL_DOCASSIST_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.inputTokens",
+      "type": "field",
+      "key": "Docassist.inputTokens",
+      "attributes": {
+        "label": "LBL_DOCASSIST_INPUT_TOKENS",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.kind",
+      "type": "field",
+      "key": "Docassist.kind",
+      "attributes": {
+        "label": "LBL_DOCASSIST_KIND",
+        "type": "varchar",
+        "length": "10",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassist.outputTokens",
+      "type": "field",
+      "key": "Docassist.outputTokens",
+      "attributes": {
+        "label": "LBL_DOCASSIST_OUTPUT_TOKENS",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.projectId",
+      "type": "field",
+      "key": "Docassist.projectId",
+      "attributes": {
+        "label": "LBL_DOCASSIST_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassist.prompt",
+      "type": "field",
+      "key": "Docassist.prompt",
+      "attributes": {
+        "label": "LBL_DOCASSIST_PROMPT",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.reason",
+      "type": "field",
+      "key": "Docassist.reason",
+      "attributes": {
+        "label": "LBL_DOCASSIST_REASON",
+        "type": "varchar",
+        "length": "50",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docassist.requestedBy",
+      "type": "field",
+      "key": "Docassist.requestedBy",
+      "attributes": {
+        "label": "LBL_DOCASSIST_REQUESTED_BY",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.status",
+      "type": "field",
+      "key": "Docassist.status",
+      "attributes": {
+        "label": "LBL_DOCASSIST_STATUS",
+        "type": "varchar",
+        "length": "10",
         "null": false
       }
     },
@@ -45967,6 +46449,14 @@
       }
     },
     {
+      "id": "fixture:docassistId",
+      "type": "fixture",
+      "key": "docassistId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:doccontentDocId",
       "type": "fixture",
       "key": "doccontentDocId",
@@ -46234,6 +46724,14 @@
       "id": "fixture:otherProjectDocId",
       "type": "fixture",
       "key": "otherProjectDocId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectDocassistId",
+      "type": "fixture",
+      "key": "otherProjectDocassistId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -47049,6 +47547,30 @@
           ],
           "groupKeys": {
             "Project": "projectId"
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Docassist",
+      "type": "model",
+      "key": "Docassist",
+      "attributes": {
+        "file": "app/metadata/model/Docassist.php",
+        "tableName": "docassists",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          },
+          "permissions": {
+            "get": "doc.get",
+            "create": "doccontent.update"
           }
         }
       }
@@ -48818,6 +49340,42 @@
       "id": "permission:doc.update",
       "type": "permission",
       "key": "doc.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docassist.create",
+      "type": "permission",
+      "key": "docassist.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docassist.delete",
+      "type": "permission",
+      "key": "docassist.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docassist.get",
+      "type": "permission",
+      "key": "docassist.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docassist.update",
+      "type": "permission",
+      "key": "docassist.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -51613,6 +52171,66 @@
         "primaryKey": "id",
         "relatedKey": "relatedId",
         "condition": "tagged.relatedTo = \"doc\""
+      }
+    },
+    {
+      "id": "relationship:Docassist.agent",
+      "type": "relationship",
+      "key": "Docassist.agent",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "agentId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassist.agentUser",
+      "type": "relationship",
+      "key": "Docassist.agentUser",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "agentUserId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassist.createdBy",
+      "type": "relationship",
+      "key": "Docassist.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassist.doc",
+      "type": "relationship",
+      "key": "Docassist.doc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "docId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassist.project",
+      "type": "relationship",
+      "key": "Docassist.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassist.requester",
+      "type": "relationship",
+      "key": "Docassist.requester",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "requestedBy",
+        "relatedKey": "id"
       }
     },
     {
@@ -55505,6 +56123,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/docassist",
+      "type": "route",
+      "key": "GET /api/v1/docassist",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassist"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docassist/{id}",
+      "type": "route",
+      "key": "GET /api/v1/docassist/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassist/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docassist/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/docassist/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassist/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/doccontent",
       "type": "route",
       "key": "GET /api/v1/doccontent",
@@ -57797,6 +58451,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/docassist",
+      "type": "route",
+      "key": "OPTIONS /api/v1/docassist",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/docassist"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/doccontent",
       "type": "route",
       "key": "OPTIONS /api/v1/doccontent",
@@ -58826,6 +59492,30 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/doc/{id}"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/docassist",
+      "type": "route",
+      "key": "PATCH /api/v1/docassist",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/docassist"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/docassist/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/docassist/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/docassist/{id}"
       }
     },
     {
@@ -60002,6 +60692,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/doc"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/docassist",
+      "type": "route",
+      "key": "POST /api/v1/docassist",
+      "attributes": {
+        "type": "rest",
+        "name": "docassist",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/docassist"
       }
     },
     {
@@ -62208,6 +62910,36 @@
       "from": "action:doc.related",
       "type": "requires",
       "to": "permission:doc.get"
+    },
+    {
+      "from": "action:docassist.get",
+      "type": "requires",
+      "to": "permission:docassist.get"
+    },
+    {
+      "from": "action:docassist.list",
+      "type": "requires",
+      "to": "permission:docassist.get"
+    },
+    {
+      "from": "action:docassist.patch",
+      "type": "requires",
+      "to": "permission:docassist.update"
+    },
+    {
+      "from": "action:docassist.patchCollection",
+      "type": "requires",
+      "to": "permission:docassist.update"
+    },
+    {
+      "from": "action:docassist.post",
+      "type": "requires",
+      "to": "permission:docassist.create"
+    },
+    {
+      "from": "action:docassist.related",
+      "type": "requires",
+      "to": "permission:docassist.get"
     },
     {
       "from": "action:doccontent.delete",
@@ -65795,6 +66527,66 @@
       "to": "fixture:docId"
     },
     {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-docassist-create-locked-doc-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:lockedDocId"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist"
+    },
+    {
+      "from": "case:acl/acl-docassist-denied-without-project-group",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
       "from": "case:acl/acl-doccontent-create-locked-doc-rejected",
       "type": "asserts",
       "to": "assertion:shape"
@@ -67768,6 +68560,156 @@
       "from": "case:acl/acl-members-doc-unlock-by-owner-allowed",
       "type": "uses_fixture",
       "to": "fixture:membersLockedDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-member-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:docassistId"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocassistId"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:docassistId"
+    },
+    {
+      "from": "case:acl/acl-members-docassist-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocassistId"
     },
     {
       "from": "case:acl/acl-members-doccontent-detail-member-allowed",
@@ -77386,6 +78328,31 @@
     },
     {
       "from": "case:backend/get-doc-api-v1-doc-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docassist-api-v1-docassist",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docassist-api-v1-docassist",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docassist-api-v1-docassist",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:backend/get-docassist-api-v1-docassist",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist"
+    },
+    {
+      "from": "case:backend/get-docassist-api-v1-docassist",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -89546,6 +90513,176 @@
     },
     {
       "from": "case:client/delete-vote-api-v1-vote-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-ask-needs-prompt",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docassist-create-ok",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-rejects-ai-disabled",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/docassist-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-delete-not-routed",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-delete-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:docassistId"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "depends_on",
+      "to": "case:client/docassist-create-ok"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/docassist/{id}"
+    },
+    {
+      "from": "case:client/docassist-patch-by-other-user-refused",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -116930,6 +118067,46 @@
       "to": "component:Events\\DocLiveEvents"
     },
     {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.get"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.list"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.options"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.patch"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.patchCollection"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.post"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "has_action",
+      "to": "action:docassist.related"
+    },
+    {
+      "from": "controller:docassist",
+      "type": "serves",
+      "to": "model:Docassist"
+    },
+    {
       "from": "controller:doccontent",
       "type": "has_action",
       "to": "action:doccontent.delete"
@@ -120145,6 +121322,11 @@
       "to": "field:Doc.modifiedUser"
     },
     {
+      "from": "field:Docassist.createdUserName",
+      "type": "linked_to",
+      "to": "field:Docassist.createdUser"
+    },
+    {
       "from": "field:Doccontent.createdUserName",
       "type": "linked_to",
       "to": "field:Doccontent.createdUser"
@@ -122123,6 +123305,141 @@
       "from": "model:Doc",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.agentId"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.agentUserId"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.costUsd"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.createdUser"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.createdUserName"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.dateCreated"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.dateFinished"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.deleted"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.docId"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.id"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.inputTokens"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.kind"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.outputTokens"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.projectId"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.prompt"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.reason"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.requestedBy"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.status"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.agent"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.agentUser"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.createdBy"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.doc"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.project"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_relationship",
+      "to": "relationship:Docassist.requester"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "uses_behaviour",
+      "to": "behaviour:docassistBehavior"
     },
     {
       "from": "model:Doccontent",
@@ -130012,6 +131329,26 @@
     {
       "from": "profile:default",
       "type": "grants",
+      "to": "permission:docassist.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docassist.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docassist.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:docassist.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
       "to": "permission:doccontent.create"
     },
     {
@@ -131243,6 +132580,36 @@
       "from": "relationship:Doc.tagged",
       "type": "targets",
       "to": "model:Tagged"
+    },
+    {
+      "from": "relationship:Docassist.agent",
+      "type": "targets",
+      "to": "model:Agent"
+    },
+    {
+      "from": "relationship:Docassist.agentUser",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Docassist.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Docassist.doc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Docassist.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Docassist.requester",
+      "type": "targets",
+      "to": "model:User"
     },
     {
       "from": "relationship:Doccontent.createdBy",
@@ -133065,6 +134432,21 @@
       "to": "action:doc.related"
     },
     {
+      "from": "route:GET /api/v1/docassist",
+      "type": "handled_by",
+      "to": "action:docassist.list"
+    },
+    {
+      "from": "route:GET /api/v1/docassist/{id}",
+      "type": "handled_by",
+      "to": "action:docassist.get"
+    },
+    {
+      "from": "route:GET /api/v1/docassist/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:docassist.related"
+    },
+    {
       "from": "route:GET /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.list"
@@ -134020,6 +135402,11 @@
       "to": "action:doc.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/docassist",
+      "type": "handled_by",
+      "to": "action:docassist.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.options"
@@ -134448,6 +135835,16 @@
       "from": "route:PATCH /api/v1/doc/{id}",
       "type": "handled_by",
       "to": "action:doc.patch"
+    },
+    {
+      "from": "route:PATCH /api/v1/docassist",
+      "type": "handled_by",
+      "to": "action:docassist.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/docassist/{id}",
+      "type": "handled_by",
+      "to": "action:docassist.patch"
     },
     {
       "from": "route:PATCH /api/v1/doccontent",
@@ -134938,6 +136335,11 @@
       "from": "route:POST /api/v1/doc",
       "type": "handled_by",
       "to": "action:doc.post"
+    },
+    {
+      "from": "route:POST /api/v1/docassist",
+      "type": "handled_by",
+      "to": "action:docassist.post"
     },
     {
       "from": "route:POST /api/v1/doccontent",

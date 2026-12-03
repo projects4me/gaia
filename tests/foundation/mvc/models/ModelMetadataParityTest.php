@@ -96,6 +96,7 @@ class ModelMetadataParityTest extends TestCase
         'User.bindTypes.failedLoginAttempts' => self::BIGINT_BIND_TYPE,
 
         'Ideamessage.dataTypes.costUsd' => self::DOUBLE,
+        'Docassist.dataTypes.costUsd' => self::DOUBLE,
         'Project.dataTypes.estimatedBudget' => self::DOUBLE,
         'Project.dataTypes.spentBudget' => self::DOUBLE,
         'Projectai.dataTypes.userBudgetUsd' => self::DOUBLE,

@@ -58,6 +58,7 @@ $skipResources = [
     'scoreboard' => 'No route identifier; nonstandard ACL resource',
     'bulk' => 'Runs a batch of other REST calls; acl and client cases cover it',
     'projectai' => 'One row per project: the seeded rows and the project of a create are fixed; acl and client cases cover it',
+    'docassist' => 'Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it',
     'scheduletick' => 'Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it',
 ];
 
@@ -89,6 +90,7 @@ $fixtureIds = [
     'conversationroomcount' => '{conversationroomId}',
     'doc' => '{docId}',
     'doccontent' => '{doccontentId}',
+    'docassist' => '{docassistId}',
     'docversion' => '{docversionId}',
     'docversionstate' => '{docversionstateId}',
     'idea' => '{ideaId}',

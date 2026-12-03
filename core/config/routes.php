@@ -131,6 +131,15 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'docassist' => array(
+                'path' => '/api/:version/docassist',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'docversion' => array(
                 'path' => '/api/:version/docversion',
                 'allowedMethods' => array(

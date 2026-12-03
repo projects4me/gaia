@@ -217,6 +217,19 @@
 | PUT | /api/v1/doc | rest | doc.putCollection |
 | PUT | /api/v1/doc/{id} | rest | doc.put |
 
+<a id="docassist"></a>
+## docassist
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/docassist | rest | docassist.list |
+| GET | /api/v1/docassist/{id} | rest | docassist.get |
+| GET | /api/v1/docassist/{id}/{relation} | rest | docassist.related |
+| OPTIONS | /api/v1/docassist | rest | docassist.options |
+| PATCH | /api/v1/docassist | rest | docassist.patchCollection |
+| PATCH | /api/v1/docassist/{id} | rest | docassist.patch |
+| POST | /api/v1/docassist | rest | docassist.post |
+
 <a id="doccontent"></a>
 ## doccontent
 

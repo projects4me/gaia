@@ -104,6 +104,15 @@
             ],
             "identifier": "id"
         },
+        "docassist": {
+            "path": "/api/:version/docassist",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "docversion": {
             "path": "/api/:version/docversion",
             "allowedMethods": [
