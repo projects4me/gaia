@@ -18883,6 +18883,24 @@
       }
     },
     {
+      "id": "case:client/docassist-create-over-limit-refused",
+      "type": "case",
+      "key": "client/docassist-create-over-limit-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "aiLimitedDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/docassist-create-rejects-ai-disabled",
       "type": "case",
       "key": "client/docassist-create-rejects-ai-disabled",
@@ -18914,6 +18932,24 @@
         "source": null,
         "placeholders": [
           "docassistId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "case",
+      "key": "client/docassist-over-limit-logged-as-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "aiLimitedDocId"
         ],
         "stores": []
       }
@@ -46388,6 +46424,14 @@
       "id": "fixture:agenttoolId",
       "type": "fixture",
       "key": "agenttoolId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:aiLimitedDocId",
+      "type": "fixture",
+      "key": "aiLimitedDocId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -90592,6 +90636,41 @@
       "to": "fixture:projectId"
     },
     {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-over-limit-refused",
+      "type": "uses_fixture",
+      "to": "fixture:aiLimitedDocId"
+    },
+    {
       "from": "case:client/docassist-create-rejects-ai-disabled",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -90650,6 +90729,41 @@
       "from": "case:client/docassist-delete-not-routed",
       "type": "uses_fixture",
       "to": "fixture:docassistId"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-over-limit-logged-as-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:aiLimitedDocId"
     },
     {
       "from": "case:client/docassist-patch-by-other-user-refused",

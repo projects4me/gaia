@@ -38,4 +38,4 @@
 - controller: Gaia\MVC\REST\Controllers\DocassistController
 - routes: GET /api/v1/docassist, GET /api/v1/docassist/{id}, GET /api/v1/docassist/{id}/{relation}, OPTIONS /api/v1/docassist, PATCH /api/v1/docassist, PATCH /api/v1/docassist/{id}, POST /api/v1/docassist
 - components: -
-- cases: 12 (acl 6, backend 1, client 5); gaia-dev cases docassist
+- cases: 14 (acl 6, backend 1, client 7); gaia-dev cases docassist

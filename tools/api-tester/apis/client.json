@@ -18088,6 +18088,50 @@
       }
     },
     {
+      "id": "docassist-create-over-limit-refused",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{aiLimitedDocId}",
+            "kind": "review"
+          }
+        }
+      },
+      "expects": {
+        "status": 429,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "tooManyRequests",
+          "reason": "project_rate",
+          "limit": 0
+        }
+      }
+    },
+    {
+      "id": "docassist-over-limit-logged-as-rejected",
+      "method": "GET",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "query": {
+        "query": "((Docassist.docId : {aiLimitedDocId}))"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.status": "rejected",
+          "data.0.attributes.reason": "project_rate",
+          "data.0.attributes.projectId": "api-test-project-003"
+        }
+      }
+    },
+    {
       "id": "docassist-patch-by-other-user-refused",
       "method": "PATCH",
       "path": "/api/v1/docassist/{runtime.docassistId}",

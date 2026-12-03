@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models;
 
 use Gaia\Core\MVC\Models\Model;
+use Gaia\Libraries\Utils\TransactionScope;
 
 /**
  * Docassist Model
@@ -18,5 +19,27 @@ use Gaia\Core\MVC\Models\Model;
  */
 class Docassist extends Model
 {
+    /**
+     * Save in a transaction, so the project's Docassist lock that docassistBehavior takes before checking the
+     * project's limits holds until the request is stored. A save inside a caller's transaction joins it.
+     *
+     * @return bool
+     * @throws \Throwable
+     */
+    public function save(): bool
+    {
+        $connection = $this->getWriteConnection();
+        if ($connection->isUnderTransaction()) {
+            return parent::save();
+        }
 
+        return (new TransactionScope($connection))->run(
+            function () {
+                return parent::save();
+            },
+            function ($saved) {
+                return $saved === true;
+            }
+        );
+    }
 }
