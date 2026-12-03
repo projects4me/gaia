@@ -94,6 +94,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Mentions" => APP_PATH . '/core/libs/mentions/',
         "Gaia\\Libraries\\Issues" => APP_PATH . '/core/libs/issues/',
         "Gaia\\Libraries\\Tags" => APP_PATH . '/core/libs/tags/',
+        "Gaia\\Libraries\\Schedules" => APP_PATH . '/core/libs/schedules/',
         "Gaia\\Libraries\\Workspaces" => APP_PATH . '/core/libs/workspaces/',
         "Gaia\\Exception" => APP_PATH . '/core/exceptions/',
         "Gaia\\Events\\Notification" => APP_PATH . '/core/events/notifications/',

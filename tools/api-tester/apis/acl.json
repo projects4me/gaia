@@ -4268,6 +4268,76 @@
       },
       "expects": { "status": 422, "shape": "error" },
       "source": "doc-lock"
+    },
+    {
+      "id": "acl-service-token-hermes-scheduletick-create-allowed",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "body": {"name": "docs.reconcile", "slot": "2026-01-02T03:00:00Z", "status": "done"},
+      "expects": {"status": 201, "shape": "jsonapi.resource", "attributesEqual": {"name": "docs.reconcile", "status": "received"}},
+      "store": {"runtime.scheduletickId": "data.id"},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-scheduletick-list-own-only",
+      "method": "GET",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "query": {"limit": 50, "page": 1},
+      "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{scheduletickId}"], "idsExcludes": ["{otherClientScheduletickId}"]},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "method": "GET",
+      "path": "/api/v1/scheduletick/{otherClientScheduletickId}",
+      "resource": "scheduletick",
+      "auth": "serviceHermes",
+      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-ares-scheduletick-create-denied",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceAres",
+      "body": {"name": "docs.reconcile", "slot": "2026-01-02T04:00:00Z"},
+      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-runtime-scheduletick-list-denied",
+      "method": "GET",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": "serviceRuntime",
+      "query": {"limit": 50, "page": 1},
+      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-scheduletick-create-denied-user",
+      "method": "POST",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": true,
+      "body": {"name": "docs.reconcile", "slot": "2026-01-02T05:00:00Z"},
+      "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-scheduletick"
+    },
+    {
+      "id": "acl-scheduletick-list-denied-user",
+      "method": "GET",
+      "path": "/api/v1/scheduletick",
+      "resource": "scheduletick",
+      "auth": true,
+      "query": { "limit": 50, "page": 1 },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-scheduletick"
     }
   ]
 }

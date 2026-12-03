@@ -1,0 +1,7 @@
+[
+    {
+        "name": "docs.reconcile",
+        "interval": 3600,
+        "description": "Thin out the automatic versions of docs (Docs D-006)."
+    }
+]

@@ -488,6 +488,10 @@ class Acl
      */
     public function isModelActionAllowed($modelName, $action)
     {
+        if ($this->isModelClosedToActor($modelName)) {
+            return false;
+        }
+
         $resourceName = $this->buildActionResourceName($modelName, $action);
         if (!$this->isTokenScopeCovering($resourceName) || !$this->isResourceAllowed($resourceName)) {
             return false;
@@ -520,6 +524,21 @@ class Acl
         $this->denyAccess(
             'Access denied to ' . $this->buildActionResourceName($modelName, $action)
         );
+    }
+
+    /**
+     * Whether the model is closed to this request's actor. A user or agent is
+     * refused a model whose metadata sets `acl.users` to false (D-077), even
+     * where no permission row exists and the resolution mode is permissive.
+     *
+     * @param  string $modelName
+     * @return bool
+     */
+    protected function isModelClosedToActor($modelName)
+    {
+        $metadata = $this->di->get('metaManager')->getModelMeta($modelName);
+
+        return isset($metadata['acl']['users']) && $metadata['acl']['users'] === false;
     }
 
     /**

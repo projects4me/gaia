@@ -616,6 +616,17 @@
 | PUT | /api/v1/savedsearch | rest | savedsearch.putCollection |
 | PUT | /api/v1/savedsearch/{id} | rest | savedsearch.put |
 
+<a id="scheduletick"></a>
+## scheduletick
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/scheduletick | rest | scheduletick.list |
+| GET | /api/v1/scheduletick/{id} | rest | scheduletick.get |
+| GET | /api/v1/scheduletick/{id}/{relation} | rest | scheduletick.related |
+| OPTIONS | /api/v1/scheduletick | rest | scheduletick.options |
+| POST | /api/v1/scheduletick | rest | scheduletick.post |
+
 <a id="scoreboard"></a>
 ## scoreboard
 

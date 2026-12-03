@@ -2139,6 +2139,36 @@
       "attributes": {}
     },
     {
+      "id": "action:scheduletick.get",
+      "type": "action",
+      "key": "scheduletick.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:scheduletick.list",
+      "type": "action",
+      "key": "scheduletick.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:scheduletick.options",
+      "type": "action",
+      "key": "scheduletick.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:scheduletick.post",
+      "type": "action",
+      "key": "scheduletick.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:scheduletick.related",
+      "type": "action",
+      "key": "scheduletick.related",
+      "attributes": {}
+    },
+    {
       "id": "action:scoreboard.delete",
       "type": "action",
       "key": "scoreboard.delete",
@@ -4585,6 +4615,18 @@
       "attributes": {
         "class": "Gaia\\MVC\\Models\\Behaviors\\repositoryBehavior",
         "file": "core/mvc/models/behaviors/repositoryBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "behaviour:scheduletickBehavior",
+      "type": "behaviour",
+      "key": "scheduletickBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\scheduletickBehavior",
+        "file": "core/mvc/models/behaviors/scheduletickBehavior.php",
         "hooks": [
           "notify"
         ]
@@ -8409,6 +8451,38 @@
       }
     },
     {
+      "id": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "case",
+      "key": "acl/acl-scheduletick-create-denied-user",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-scheduletick",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "case",
+      "key": "acl/acl-scheduletick-list-denied-user",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-scheduletick",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-scoped-token-comment-list-denied",
       "type": "case",
       "key": "acl/acl-scoped-token-comment-list-denied",
@@ -8930,6 +9004,22 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-scheduletick-create-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-hermes-agent-list-denied",
       "type": "case",
       "key": "acl/acl-service-token-hermes-agent-list-denied",
@@ -8959,6 +9049,61 @@
         "source": "acl-service-token",
         "placeholders": [
           "issueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "case",
+      "key": "acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": [
+          "runtime.scheduletickId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/scheduletick/{otherClientScheduletickId}",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherClientScheduletickId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "case",
+      "key": "acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherClientScheduletickId",
+          "scheduletickId"
         ],
         "stores": []
       }
@@ -9050,6 +9195,22 @@
         "placeholders": [
           "issueId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtime-scheduletick-list-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -12568,6 +12729,22 @@
         "placeholders": [
           "runtime.savedsearchId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-scheduletick-api-v1-scheduletick",
+      "type": "case",
+      "key": "backend/get-scheduletick-api-v1-scheduletick",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -25096,6 +25273,70 @@
       }
     },
     {
+      "id": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "case",
+      "key": "client/scheduletick-create-rejects-bad-slot",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "case",
+      "key": "client/scheduletick-create-rejects-duplicate-slot",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "case",
+      "key": "client/scheduletick-create-rejects-slot-off-interval",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "case",
+      "key": "client/scheduletick-create-rejects-unknown-name",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/scheduletick",
+        "resource": "scheduletick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/search-by-id-not-found",
       "type": "case",
       "key": "client/search-by-id-not-found",
@@ -33551,6 +33792,17 @@
       }
     },
     {
+      "id": "controller:scheduletick",
+      "type": "controller",
+      "key": "scheduletick",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\ScheduletickController",
+        "file": "app/api/v1/controllers/ScheduletickController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:scoreboard",
       "type": "controller",
       "key": "scoreboard",
@@ -39315,6 +39567,86 @@
         "label": "LBL_SAVED_SEARCHES_SEARCH_QUERY",
         "type": "text",
         "null": false
+      }
+    },
+    {
+      "id": "field:Scheduletick.dateCreated",
+      "type": "field",
+      "key": "Scheduletick.dateCreated",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Scheduletick.deleted",
+      "type": "field",
+      "key": "Scheduletick.deleted",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Scheduletick.id",
+      "type": "field",
+      "key": "Scheduletick.id",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Scheduletick.name",
+      "type": "field",
+      "key": "Scheduletick.name",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_NAME",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Scheduletick.serviceClientId",
+      "type": "field",
+      "key": "Scheduletick.serviceClientId",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_SERVICE_CLIENT",
+        "type": "varchar",
+        "length": "80",
+        "null": true,
+        "system": true
+      }
+    },
+    {
+      "id": "field:Scheduletick.slot",
+      "type": "field",
+      "key": "Scheduletick.slot",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_SLOT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Scheduletick.status",
+      "type": "field",
+      "key": "Scheduletick.status",
+      "attributes": {
+        "label": "LBL_SCHEDULETICK_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "received"
       }
     },
     {
@@ -45277,6 +45609,14 @@
       }
     },
     {
+      "id": "fixture:otherClientScheduletickId",
+      "type": "fixture",
+      "key": "otherClientScheduletickId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherProjectConversationroomId",
       "type": "fixture",
       "key": "otherProjectConversationroomId",
@@ -45536,6 +45876,14 @@
       "id": "fixture:savedsearchId",
       "type": "fixture",
       "key": "savedsearchId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:scheduletickId",
+      "type": "fixture",
+      "key": "scheduletickId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -46597,6 +46945,35 @@
           ],
           "groupKeys": {
             "Project": "projectId"
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Scheduletick",
+      "type": "model",
+      "key": "Scheduletick",
+      "attributes": {
+        "file": "app/metadata/model/Scheduletick.php",
+        "tableName": "scheduleticks",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "users": false,
+          "service": {
+            "actions": [
+              "get",
+              "create"
+            ],
+            "kinds": [
+              "hermes"
+            ],
+            "filter": "Scheduletick.serviceClientId = :serviceClientId:",
+            "fields": [
+              "name",
+              "slot"
+            ]
           }
         }
       }
@@ -48659,6 +49036,24 @@
       "id": "permission:savedsearch.update",
       "type": "permission",
       "key": "savedsearch.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:scheduletick.create",
+      "type": "permission",
+      "key": "scheduletick.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:scheduletick.get",
+      "type": "permission",
+      "key": "scheduletick.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -55184,6 +55579,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/scheduletick",
+      "type": "route",
+      "key": "GET /api/v1/scheduletick",
+      "attributes": {
+        "type": "rest",
+        "name": "scheduletick",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/scheduletick"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/scheduletick/{id}",
+      "type": "route",
+      "key": "GET /api/v1/scheduletick/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "scheduletick",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/scheduletick/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/scheduletick/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/scheduletick/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "scheduletick",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/scheduletick/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/scoreboard",
       "type": "route",
       "key": "GET /api/v1/scoreboard",
@@ -56909,6 +57340,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/savedsearch"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/scheduletick",
+      "type": "route",
+      "key": "OPTIONS /api/v1/scheduletick",
+      "attributes": {
+        "type": "rest",
+        "name": "scheduletick",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/scheduletick"
       }
     },
     {
@@ -59045,6 +59488,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/savedsearch"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/scheduletick",
+      "type": "route",
+      "key": "POST /api/v1/scheduletick",
+      "attributes": {
+        "type": "rest",
+        "name": "scheduletick",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/scheduletick"
       }
     },
     {
@@ -61756,6 +62211,26 @@
       "from": "action:savedsearch.related",
       "type": "requires",
       "to": "permission:savedsearch.get"
+    },
+    {
+      "from": "action:scheduletick.get",
+      "type": "requires",
+      "to": "permission:scheduletick.get"
+    },
+    {
+      "from": "action:scheduletick.list",
+      "type": "requires",
+      "to": "permission:scheduletick.get"
+    },
+    {
+      "from": "action:scheduletick.post",
+      "type": "requires",
+      "to": "permission:scheduletick.create"
+    },
+    {
+      "from": "action:scheduletick.related",
+      "type": "requires",
+      "to": "permission:scheduletick.get"
     },
     {
       "from": "action:scoreboard.delete",
@@ -69798,6 +70273,66 @@
       "to": "profile:default"
     },
     {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-create-denied-user",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "exercises",
+      "to": "route:GET /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-scheduletick-list-denied-user",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:acl/acl-scoped-token-comment-list-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -70808,6 +71343,36 @@
       "to": "profile:serviceAres"
     },
     {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
       "from": "case:acl/acl-service-token-hermes-agent-list-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -70871,6 +71436,116 @@
       "from": "case:acl/acl-service-token-hermes-issue-embedding-denied",
       "type": "uses_fixture",
       "to": "fixture:issueId"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-create-allowed",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/scheduletick/{id}"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherClientScheduletickId"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherClientScheduletickId"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-scheduletick-list-own-only",
+      "type": "uses_fixture",
+      "to": "fixture:scheduletickId"
     },
     {
       "from": "case:acl/acl-service-token-issue-list-denied",
@@ -71056,6 +71731,36 @@
       "from": "case:acl/acl-service-token-runtime-issue-denied",
       "type": "uses_fixture",
       "to": "fixture:issueId"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/scheduletick"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
     },
     {
       "from": "case:acl/acl-service-token-serviceclient-list-denied",
@@ -77404,6 +78109,31 @@
     },
     {
       "from": "case:backend/get-savedsearch-api-v1-savedsearch-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-scheduletick-api-v1-scheduletick",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-scheduletick-api-v1-scheduletick",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-scheduletick-api-v1-scheduletick",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:backend/get-scheduletick-api-v1-scheduletick",
+      "type": "exercises",
+      "to": "route:GET /api/v1/scheduletick"
+    },
+    {
+      "from": "case:backend/get-scheduletick-api-v1-scheduletick",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -100268,6 +100998,126 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-bad-slot",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-duplicate-slot",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-slot-off-interval",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "covers",
+      "to": "controller:scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "exercises",
+      "to": "route:POST /api/v1/scheduletick"
+    },
+    {
+      "from": "case:client/scheduletick-create-rejects-unknown-name",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
       "from": "case:client/search-by-id-not-found",
       "type": "asserts",
       "to": "assertion:shape"
@@ -115948,6 +116798,36 @@
       "to": "model:Savedsearch"
     },
     {
+      "from": "controller:scheduletick",
+      "type": "has_action",
+      "to": "action:scheduletick.get"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "has_action",
+      "to": "action:scheduletick.list"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "has_action",
+      "to": "action:scheduletick.options"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "has_action",
+      "to": "action:scheduletick.post"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "has_action",
+      "to": "action:scheduletick.related"
+    },
+    {
+      "from": "controller:scheduletick",
+      "type": "serves",
+      "to": "model:Scheduletick"
+    },
+    {
       "from": "controller:scoreboard",
       "type": "has_action",
       "to": "action:scoreboard.delete"
@@ -122241,6 +123121,51 @@
       "from": "model:Savedsearch",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.dateCreated"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.deleted"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.id"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.name"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.serviceClientId"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.slot"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "has_field",
+      "to": "field:Scheduletick.status"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "uses_behaviour",
+      "to": "behaviour:scheduletickBehavior"
     },
     {
       "from": "model:Scoreboard",
@@ -130763,6 +131688,21 @@
       "to": "action:savedsearch.related"
     },
     {
+      "from": "route:GET /api/v1/scheduletick",
+      "type": "handled_by",
+      "to": "action:scheduletick.list"
+    },
+    {
+      "from": "route:GET /api/v1/scheduletick/{id}",
+      "type": "handled_by",
+      "to": "action:scheduletick.get"
+    },
+    {
+      "from": "route:GET /api/v1/scheduletick/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:scheduletick.related"
+    },
+    {
       "from": "route:GET /api/v1/scoreboard",
       "type": "handled_by",
       "to": "action:scoreboard.list"
@@ -131481,6 +132421,11 @@
       "from": "route:OPTIONS /api/v1/savedsearch",
       "type": "handled_by",
       "to": "action:savedsearch.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/scheduletick",
+      "type": "handled_by",
+      "to": "action:scheduletick.options"
     },
     {
       "from": "route:OPTIONS /api/v1/scoreboard",
@@ -132371,6 +133316,11 @@
       "from": "route:POST /api/v1/savedsearch",
       "type": "handled_by",
       "to": "action:savedsearch.post"
+    },
+    {
+      "from": "route:POST /api/v1/scheduletick",
+      "type": "handled_by",
+      "to": "action:scheduletick.post"
     },
     {
       "from": "route:POST /api/v1/scoreboard",

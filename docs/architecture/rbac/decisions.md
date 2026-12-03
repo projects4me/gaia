@@ -580,6 +580,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Hermes posts schedule ticks to Gaia with its service token (D-063, D-066). D-066 and D-068 kept writes closed because the write behaviours stamp a user a service does not have. A resource built for service writes needs no user stamp, so the rule moves from "never" to "only where nothing stamps a user", and checking it at load keeps a mistake from reaching a request. Recording the client is the service's equivalent of `createdUser`; naming the field like the filter placeholder lets `{Model}.serviceClientId = :serviceClientId:` limit a service to the rows it created. |
 | Implications | `ServiceAccess::FIELD_WRITE_ACTIONS` lists the actions limited to `fields`; `WRITE_ACTIONS` (update) still needs a filter. `RestController::postAction()` calls two `Acl` hooks on a create: `assertCreateInScope()` (a user's project scope; for a service, the resource must open create to the kind) and `stampCreate()` (nothing for a user; for a service, `serviceClientId` when `ServiceAccess::recordsClient()` says the resource declares it). An update with no record id stays denied to services. As a system field, `serviceClientId` is hidden from reads unless the resource opens it in `systemFields` (D-072). The client id is the oauth `client_id` (as bound to `:serviceClientId:`), not the Serviceclient record id. A kind's default scopes (`config/serviceclients.php`) must add `{resource}.create` for new enrollments; existing clients need it added by hand. |
 
+### D-077 — A resource may close itself to users and agents
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5292) |
+| Decision | Model metadata `'acl' => ['users' => false]` closes the resource to every user and agent token: `Acl::isModelActionAllowed()` refuses each action (403) before any permission row is read, so neither a role nor the permissive resolution mode opens it. `ServiceAcl` overrides `isModelClosedToActor()`, so services keep their `acl.service` opt-in (D-066, D-076). Such a resource's controller sets `$aclAllowed = false`, which keeps it out of the permission catalog, so no role is offered or seeded its permissions. The first such resource is `Scheduletick` (Schedules D-001). |
+| Rationale | A resource built only for services (Hermes posting schedule ticks) had no way to refuse users: with no permission rows the permissive mode allows the action, so any user, admins included, could post ticks. A flag in the metadata keeps the rule declarative and next to `acl.service`, instead of a check in one controller. |
+| Implications | The check covers every REST action and the related reads that go through `isModelActionAllowed()`. A resource without the key, or with `users` true, is unchanged. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -600,6 +609,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-03 | D-077: `acl.users` false closes a resource to user and agent tokens (403 whatever the roles and resolution mode); its controller sets `$aclAllowed = false` so the catalog publishes no permission for it |
 | 2026-12-03 | D-076: services may create on resources that list `create` in `acl.service` (scope and kind as before, no filter needed, only the listed `fields`); such a resource may not use a user-stamping behaviour (checked at metadata load) and records the creating client in a `serviceClientId` system field when it declares one |
 | 2026-12-03 | D-075: `acl.permissions` maps an action to another resource's permission (REST action, related reads, includes, token scopes; fields follow the mapped action); validated at metadata load; services ignore it |
 | 2026-11-21 | D-074 (amends D-069): a runtime reads only the agents, grants, skills, workspaces and repositories of the workspaces bound to it; `workspace.get` and `repository.get` join the runtime kind's default scopes |
