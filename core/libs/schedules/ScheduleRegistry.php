@@ -78,6 +78,23 @@ class ScheduleRegistry
     }
 
     /**
+     * The class that runs the schedule's ticks, or null when it names none.
+     *
+     * @param  string $name
+     * @return string|null
+     * @throws \OutOfBoundsException when the registry does not record the schedule
+     */
+    public function handler($name)
+    {
+        if (!$this->has($name)) {
+            throw new \OutOfBoundsException("Unknown schedule '{$name}'");
+        }
+        $class = $this->schedules[$name]['handler'] ?? null;
+
+        return is_string($class) && $class !== '' ? ltrim($class, '\\') : null;
+    }
+
+    /**
      * The names of the recorded schedules, in registry order.
      *
      * @return string[]

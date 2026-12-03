@@ -4275,8 +4275,8 @@
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
       "auth": "serviceHermes",
-      "body": {"name": "docs.reconcile", "slot": "2026-01-02T03:00:00Z", "status": "done"},
-      "expects": {"status": 201, "shape": "jsonapi.resource", "attributesEqual": {"name": "docs.reconcile", "status": "received"}},
+      "body": {"name": "docs.reconcile", "slot": "2026-01-02T03:00:00Z", "status": "received"},
+      "expects": {"status": 201, "shape": "jsonapi.resource", "attributesEqual": {"name": "docs.reconcile", "status": "done"}},
       "store": {"runtime.scheduletickId": "data.id"},
       "source": "acl-service-token"
     },

@@ -14,6 +14,8 @@
  * - interval:    seconds between ticks, a positive whole number. A tick's slot
  *                is its scheduled time cut to this interval (whole multiples
  *                of it since the Unix epoch, in UTC).
+ * - handler:     optional class implementing Gaia\Libraries\Schedules\ScheduleHandler,
+ *                run once for each new tick; without one a tick has no work.
  * - consumers:   who acts on the tick, for documentation only.
  *
  * Hermes keeps its own allowlist of the schedules it ticks: every name there
