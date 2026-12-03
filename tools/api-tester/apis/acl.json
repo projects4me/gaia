@@ -4338,6 +4338,44 @@
       "query": { "limit": 50, "page": 1 },
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-scheduletick"
+    },
+    {
+      "id": "acl-projectai-denied-without-project-group",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": "aclNoProject",
+      "query": { "limit": 50, "page": 1 },
+      "source": "acl-group",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
+      "id": "acl-members-projectai-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": "aclMembers",
+      "query": { "limit": 50, "page": 1 },
+      "source": "acl-group",
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{projectaiId}"], "idsExcludes": ["{otherProjectProjectaiId}"] }
+    },
+    {
+      "id": "acl-members-projectai-detail-member-allowed",
+      "method": "GET",
+      "path": "/api/v1/projectai/{projectaiId}",
+      "resource": "projectai",
+      "auth": "aclMembers",
+      "source": "acl-group",
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{projectaiId}"] }
+    },
+    {
+      "id": "acl-members-projectai-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/projectai/{otherProjectProjectaiId}",
+      "resource": "projectai",
+      "auth": "aclMembers",
+      "source": "acl-group",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
     }
   ]
 }

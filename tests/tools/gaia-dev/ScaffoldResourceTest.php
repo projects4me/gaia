@@ -98,7 +98,7 @@ class ScaffoldResourceTest extends TestCase
         $spec = new ResourceSpec('Report', ['fields' => 'title:varchar:100:required', 'parent' => 'Project']);
         $changes = (new ResourceScaffold(self::ROOT))->plan($spec, []);
 
-        $this->assertStringContainsString("    'Project',\n    'Report',\n    'Repository',", $changes['core/config/models.php']);
+        $this->assertStringContainsString("    'Project',\n    'Projectai',\n    'Report',\n    'Repository',", $changes['core/config/models.php']);
         $this->assertStringContainsString("'path' => '/api/:version/report'", $changes['core/config/routes.php']);
         $generator = $changes['tools/api-tester/bin/generate-backend-apis.php'];
         $this->assertStringContainsString("    'report' => '{reportId}',", $generator);

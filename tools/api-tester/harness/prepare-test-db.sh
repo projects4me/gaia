@@ -491,7 +491,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1539,6 +1539,18 @@ UPDATE agents SET "workspaceId" = 'api-test-workspace-000001' WHERE id IN ('api-
 UPDATE agents SET "workspaceId" = 'api-test-workspace-000002' WHERE id = 'api-test-agent-000003';
 UPDATE workflows SET "workspaceId" = 'api-test-workspace-000001' WHERE id = 'api-test-workflow-000001';
 
+-- Project AI settings (Docs AI): project 001 has AI on with agent 2 (delegable, same workspace); project 002 has it off with no
+-- agent. Rows the cases create are cleared, so a re-run starts from these two.
+DELETE FROM projectais;
+INSERT INTO projectais (
+  id, "projectId", enabled, provider, "agentId", "userRequestsPerHour", "projectRequestsPerHour", "userBudgetUsd", "projectBudgetUsd",
+  deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-projectai-001', 'api-test-project-001', TRUE, 'anthropic', 'api-test-agent-000002', 20, 100, 5, 25,
+   FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-projectai-002', 'api-test-project-002', FALSE, NULL, NULL, NULL, NULL, NULL, NULL,
+   FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW());
+
 -- Repository: the no-setting role may create and update repositories but not read or delete them,
 -- and holds no workspace.update, so a create or update is denied on the workspace grant
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
@@ -1868,6 +1880,8 @@ data = {
     "docversionId": "api-test-docversion-001",
     "otherProjectDocversionId": "api-test-docversion-002",
     "docversionSpareStateId": "api-test-docverstate-003",
+    "projectaiId": "api-test-projectai-001",
+    "otherProjectProjectaiId": "api-test-projectai-002",
     "scheduletickId": "api-test-scheduletick-001",
     "otherClientScheduletickId": "api-test-scheduletick-002",
     "ideaId": "api-test-idea-000001",

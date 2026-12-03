@@ -553,6 +553,19 @@
 | PUT | /api/v1/project | rest | project.putCollection |
 | PUT | /api/v1/project/{id} | rest | project.put |
 
+<a id="projectai"></a>
+## projectai
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/projectai | rest | projectai.list |
+| GET | /api/v1/projectai/{id} | rest | projectai.get |
+| GET | /api/v1/projectai/{id}/{relation} | rest | projectai.related |
+| OPTIONS | /api/v1/projectai | rest | projectai.options |
+| PATCH | /api/v1/projectai | rest | projectai.patchCollection |
+| PATCH | /api/v1/projectai/{id} | rest | projectai.patch |
+| POST | /api/v1/projectai | rest | projectai.post |
+
 <a id="repository"></a>
 ## repository
 

@@ -98,6 +98,8 @@ class ModelMetadataParityTest extends TestCase
         'Ideamessage.dataTypes.costUsd' => self::DOUBLE,
         'Project.dataTypes.estimatedBudget' => self::DOUBLE,
         'Project.dataTypes.spentBudget' => self::DOUBLE,
+        'Projectai.dataTypes.userBudgetUsd' => self::DOUBLE,
+        'Projectai.dataTypes.projectBudgetUsd' => self::DOUBLE,
 
         'Issue.dataTypes.searchEmbedding' => self::SEARCH_COLUMN,
         'Issue.dataTypes.searchVector' => self::SEARCH_COLUMN,

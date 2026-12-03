@@ -100,6 +100,15 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'projectai' => array(
+                'path' => '/api/:version/projectai',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'doc' => array(
                 'path' => '/api/:version/doc',
                 'allowedMethods' => array(

@@ -1905,6 +1905,48 @@
       "attributes": {}
     },
     {
+      "id": "action:projectai.get",
+      "type": "action",
+      "key": "projectai.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.list",
+      "type": "action",
+      "key": "projectai.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.options",
+      "type": "action",
+      "key": "projectai.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.patch",
+      "type": "action",
+      "key": "projectai.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.patchCollection",
+      "type": "action",
+      "key": "projectai.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.post",
+      "type": "action",
+      "key": "projectai.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:projectai.related",
+      "type": "action",
+      "key": "projectai.related",
+      "attributes": {}
+    },
+    {
       "id": "action:repository.delete",
       "type": "action",
       "key": "repository.delete",
@@ -4603,6 +4645,18 @@
       "attributes": {
         "class": "Gaia\\MVC\\Models\\Behaviors\\projectWorkspaceBehavior",
         "file": "core/mvc/models/behaviors/projectWorkspaceBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "behaviour:projectaiBehavior",
+      "type": "behaviour",
+      "key": "projectaiBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\projectaiBehavior",
+        "file": "core/mvc/models/behaviors/projectaiBehavior.php",
         "hooks": [
           "notify"
         ]
@@ -7659,6 +7713,61 @@
       }
     },
     {
+      "id": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "case",
+      "key": "acl/acl-members-projectai-detail-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/{projectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-projectai-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/{otherProjectProjectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectProjectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-projectai-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-projectai-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectProjectaiId",
+          "projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-members-tag-create-member-allowed",
       "type": "case",
       "key": "acl/acl-members-tag-create-member-allowed",
@@ -8305,6 +8414,22 @@
         "placeholders": [
           "runtime.noSettingProjectTypeId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "case",
+      "key": "acl/acl-projectai-denied-without-project-group",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -12557,6 +12682,22 @@
         "placeholders": [
           "runtime.projectId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-projectai-api-v1-projectai",
+      "type": "case",
+      "key": "backend/get-projectai-api-v1-projectai",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -24471,6 +24612,250 @@
       }
     },
     {
+      "id": "case:client/projectai-create-enabled-needs-agent",
+      "type": "case",
+      "key": "client/projectai-create-enabled-needs-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-create-ok",
+      "type": "case",
+      "key": "client/projectai-create-ok",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.projectaiProjectId"
+        ],
+        "stores": [
+          "runtime.projectaiId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/projectai-create-project",
+      "type": "case",
+      "key": "client/projectai-create-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "userId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.projectaiProjectId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "case",
+      "key": "client/projectai-create-rejects-agent-of-another-workspace",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "inactiveAgentId",
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-create-rejects-negative-budget",
+      "type": "case",
+      "key": "client/projectai-create-rejects-negative-budget",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-create-rejects-negative-limit",
+      "type": "case",
+      "key": "client/projectai-create-rejects-negative-limit",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "case",
+      "key": "client/projectai-create-rejects-non-delegable-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "case",
+      "key": "client/projectai-create-rejects-second-row-for-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-delete-not-routed",
+      "type": "case",
+      "key": "client/projectai-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/projectai/{projectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-list-seeded",
+      "type": "case",
+      "key": "client/projectai-list-seeded",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectProjectaiId",
+          "projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "case",
+      "key": "client/projectai-patch-rejects-enable-without-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/projectai/{runtime.projectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-patch-rejects-project-change",
+      "type": "case",
+      "key": "client/projectai-patch-rejects-project-change",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/projectai/{runtime.projectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runtime.projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/projectai-patch-switch-off",
+      "type": "case",
+      "key": "client/projectai-patch-switch-off",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/projectai/{runtime.projectaiId}",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/put-systemnotification-api-v1-systemnotification-id",
       "type": "case",
       "key": "client/put-systemnotification-api-v1-systemnotification-id",
@@ -33778,6 +34163,17 @@
       }
     },
     {
+      "id": "controller:projectai",
+      "type": "controller",
+      "key": "projectai",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\ProjectaiController",
+        "file": "app/api/v1/controllers/ProjectaiController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:repository",
       "type": "controller",
       "key": "repository",
@@ -39195,6 +39591,186 @@
       "attributes": {
         "label": "LBL_PROJECTS_WORKSPACE_JOINED_AT",
         "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.agentId",
+      "type": "field",
+      "key": "Projectai.agentId",
+      "attributes": {
+        "label": "LBL_PROJECTAI_AGENT",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.createdUser",
+      "type": "field",
+      "key": "Projectai.createdUser",
+      "attributes": {
+        "label": "LBL_PROJECTAI_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Projectai.createdUserName",
+      "type": "field",
+      "key": "Projectai.createdUserName",
+      "attributes": {
+        "label": "LBL_PROJECTAI_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Projectai.dateCreated",
+      "type": "field",
+      "key": "Projectai.dateCreated",
+      "attributes": {
+        "label": "LBL_PROJECTAI_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.dateModified",
+      "type": "field",
+      "key": "Projectai.dateModified",
+      "attributes": {
+        "label": "LBL_PROJECTAI_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.deleted",
+      "type": "field",
+      "key": "Projectai.deleted",
+      "attributes": {
+        "label": "LBL_PROJECTAI_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Projectai.enabled",
+      "type": "field",
+      "key": "Projectai.enabled",
+      "attributes": {
+        "label": "LBL_PROJECTAI_ENABLED",
+        "type": "bool",
+        "length": "1",
+        "default": 0,
+        "null": false
+      }
+    },
+    {
+      "id": "field:Projectai.id",
+      "type": "field",
+      "key": "Projectai.id",
+      "attributes": {
+        "label": "LBL_PROJECTAI_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Projectai.modifiedUser",
+      "type": "field",
+      "key": "Projectai.modifiedUser",
+      "attributes": {
+        "label": "LBL_PROJECTAI_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Projectai.modifiedUserName",
+      "type": "field",
+      "key": "Projectai.modifiedUserName",
+      "attributes": {
+        "label": "LBL_PROJECTAI_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Projectai.projectBudgetUsd",
+      "type": "field",
+      "key": "Projectai.projectBudgetUsd",
+      "attributes": {
+        "label": "LBL_PROJECTAI_PROJECT_BUDGET_USD",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.projectId",
+      "type": "field",
+      "key": "Projectai.projectId",
+      "attributes": {
+        "label": "LBL_PROJECTAI_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Projectai.projectRequestsPerHour",
+      "type": "field",
+      "key": "Projectai.projectRequestsPerHour",
+      "attributes": {
+        "label": "LBL_PROJECTAI_PROJECT_REQUESTS_PER_HOUR",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.provider",
+      "type": "field",
+      "key": "Projectai.provider",
+      "attributes": {
+        "label": "LBL_PROJECTAI_PROVIDER",
+        "type": "varchar",
+        "length": "50",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.userBudgetUsd",
+      "type": "field",
+      "key": "Projectai.userBudgetUsd",
+      "attributes": {
+        "label": "LBL_PROJECTAI_USER_BUDGET_USD",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Projectai.userRequestsPerHour",
+      "type": "field",
+      "key": "Projectai.userRequestsPerHour",
+      "attributes": {
+        "label": "LBL_PROJECTAI_USER_REQUESTS_PER_HOUR",
+        "type": "int",
         "null": true
       }
     },
@@ -45759,6 +46335,14 @@
       }
     },
     {
+      "id": "fixture:otherProjectProjectaiId",
+      "type": "fixture",
+      "key": "otherProjectProjectaiId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherProjectTagId",
       "type": "fixture",
       "key": "otherProjectTagId",
@@ -45882,6 +46466,14 @@
       "id": "fixture:projectShortcode",
       "type": "fixture",
       "key": "projectShortcode",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:projectaiId",
+      "type": "fixture",
+      "key": "projectaiId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -46920,6 +47512,26 @@
         "acl": {
           "group": true,
           "recordScopeResource": "project.get"
+        }
+      }
+    },
+    {
+      "id": "model:Projectai",
+      "type": "model",
+      "key": "Projectai",
+      "attributes": {
+        "file": "app/metadata/model/Projectai.php",
+        "tableName": "projectais",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          }
         }
       }
     },
@@ -48940,6 +49552,42 @@
       "id": "permission:project.update",
       "type": "permission",
       "key": "project.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:projectai.create",
+      "type": "permission",
+      "key": "projectai.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:projectai.delete",
+      "type": "permission",
+      "key": "projectai.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:projectai.get",
+      "type": "permission",
+      "key": "projectai.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:projectai.update",
+      "type": "permission",
+      "key": "projectai.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -51746,6 +52394,46 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "workspaceId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Projectai.agent",
+      "type": "relationship",
+      "key": "Projectai.agent",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "agentId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Projectai.createdBy",
+      "type": "relationship",
+      "key": "Projectai.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Projectai.modifiedBy",
+      "type": "relationship",
+      "key": "Projectai.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Projectai.project",
+      "type": "relationship",
+      "key": "Projectai.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
         "relatedKey": "id"
       }
     },
@@ -55465,6 +56153,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/projectai",
+      "type": "route",
+      "key": "GET /api/v1/projectai",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/projectai"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/projectai/{id}",
+      "type": "route",
+      "key": "GET /api/v1/projectai/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/projectai/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/projectai/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/projectai/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/projectai/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/repository",
       "type": "route",
       "key": "GET /api/v1/repository",
@@ -57325,6 +58049,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/projectai",
+      "type": "route",
+      "key": "OPTIONS /api/v1/projectai",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/projectai"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/repository",
       "type": "route",
       "key": "OPTIONS /api/v1/repository",
@@ -58453,6 +59189,30 @@
       }
     },
     {
+      "id": "route:PATCH /api/v1/projectai",
+      "type": "route",
+      "key": "PATCH /api/v1/projectai",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/projectai"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/projectai/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/projectai/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/projectai/{id}"
+      }
+    },
+    {
       "id": "route:PATCH /api/v1/repository",
       "type": "route",
       "key": "PATCH /api/v1/repository",
@@ -59482,6 +60242,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/project"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/projectai",
+      "type": "route",
+      "key": "POST /api/v1/projectai",
+      "attributes": {
+        "type": "rest",
+        "name": "projectai",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/projectai"
       }
     },
     {
@@ -62096,6 +62868,36 @@
       "from": "action:project.related",
       "type": "requires",
       "to": "permission:project.get"
+    },
+    {
+      "from": "action:projectai.get",
+      "type": "requires",
+      "to": "permission:projectai.get"
+    },
+    {
+      "from": "action:projectai.list",
+      "type": "requires",
+      "to": "permission:projectai.get"
+    },
+    {
+      "from": "action:projectai.patch",
+      "type": "requires",
+      "to": "permission:projectai.update"
+    },
+    {
+      "from": "action:projectai.patchCollection",
+      "type": "requires",
+      "to": "permission:projectai.update"
+    },
+    {
+      "from": "action:projectai.post",
+      "type": "requires",
+      "to": "permission:projectai.create"
+    },
+    {
+      "from": "action:projectai.related",
+      "type": "requires",
+      "to": "permission:projectai.get"
     },
     {
       "from": "action:repository.delete",
@@ -68743,6 +69545,121 @@
       "to": "fixture:projectId"
     },
     {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-member-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:projectaiId"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectProjectaiId"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectProjectaiId"
+    },
+    {
+      "from": "case:acl/acl-members-projectai-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:projectaiId"
+    },
+    {
       "from": "case:acl/acl-members-tag-create-member-allowed",
       "type": "asserts",
       "to": "assertion:attributesEqual"
@@ -70041,6 +70958,36 @@
       "from": "case:acl/acl-project-type-update-allowed-without-setting",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:acl/acl-projectai-denied-without-project-group",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
     },
     {
       "from": "case:acl/acl-repository-create-denied-without-workspace-update",
@@ -77834,6 +78781,31 @@
     },
     {
       "from": "case:backend/get-project-api-v1-project-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-projectai-api-v1-projectai",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-projectai-api-v1-projectai",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-projectai-api-v1-projectai",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:backend/get-projectai-api-v1-projectai",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:backend/get-projectai-api-v1-projectai",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -99528,6 +100500,476 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-enabled-needs-agent",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-ok",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/project"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/projectai-create-project",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-agent-of-another-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:inactiveAgentId"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-budget",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-negative-limit",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-non-delegable-agent",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-project"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-create-rejects-second-row-for-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-delete-not-routed",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-delete-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:projectaiId"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectProjectaiId"
+    },
+    {
+      "from": "case:client/projectai-list-seeded",
+      "type": "uses_fixture",
+      "to": "fixture:projectaiId"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-ok"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-enable-without-agent",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-ok"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/projectai-patch-rejects-project-change",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "depends_on",
+      "to": "case:client/projectai-create-ok"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/projectai-patch-switch-off",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/put-systemnotification-api-v1-systemnotification-id",
       "type": "asserts",
       "to": "assertion:shape"
@@ -116618,6 +118060,46 @@
       "to": "component:ProjectActivities"
     },
     {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.get"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.list"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.options"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.patch"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.patchCollection"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.post"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "has_action",
+      "to": "action:projectai.related"
+    },
+    {
+      "from": "controller:projectai",
+      "type": "serves",
+      "to": "model:Projectai"
+    },
+    {
       "from": "controller:repository",
       "type": "has_action",
       "to": "action:repository.delete"
@@ -118806,6 +120288,16 @@
       "from": "field:Project.name",
       "type": "linked_to",
       "to": "field:Project.id"
+    },
+    {
+      "from": "field:Projectai.createdUserName",
+      "type": "linked_to",
+      "to": "field:Projectai.createdUser"
+    },
+    {
+      "from": "field:Projectai.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Projectai.modifiedUser"
     },
     {
       "from": "field:Repository.createdUserName",
@@ -122869,6 +124361,141 @@
     },
     {
       "from": "model:Project",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.agentId"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.createdUser"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.createdUserName"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.dateCreated"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.dateModified"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.deleted"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.enabled"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.id"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.modifiedUser"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.modifiedUserName"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.projectBudgetUsd"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.projectId"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.projectRequestsPerHour"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.provider"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.userBudgetUsd"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_field",
+      "to": "field:Projectai.userRequestsPerHour"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_relationship",
+      "to": "relationship:Projectai.agent"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_relationship",
+      "to": "relationship:Projectai.createdBy"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_relationship",
+      "to": "relationship:Projectai.modifiedBy"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "has_relationship",
+      "to": "relationship:Projectai.project"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Projectai",
+      "type": "uses_behaviour",
+      "to": "behaviour:projectaiBehavior"
+    },
+    {
+      "from": "model:Projectai",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -128685,6 +130312,26 @@
     {
       "from": "profile:default",
       "type": "grants",
+      "to": "permission:projectai.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:projectai.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:projectai.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:projectai.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
       "to": "permission:repository.create"
     },
     {
@@ -129986,6 +131633,26 @@
       "from": "relationship:Project.workspace",
       "type": "targets",
       "to": "model:Workspace"
+    },
+    {
+      "from": "relationship:Projectai.agent",
+      "type": "targets",
+      "to": "model:Agent"
+    },
+    {
+      "from": "relationship:Projectai.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Projectai.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Projectai.project",
+      "type": "targets",
+      "to": "model:Project"
     },
     {
       "from": "relationship:Repository.createdBy",
@@ -131668,6 +133335,21 @@
       "to": "action:project.related"
     },
     {
+      "from": "route:GET /api/v1/projectai",
+      "type": "handled_by",
+      "to": "action:projectai.list"
+    },
+    {
+      "from": "route:GET /api/v1/projectai/{id}",
+      "type": "handled_by",
+      "to": "action:projectai.get"
+    },
+    {
+      "from": "route:GET /api/v1/projectai/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:projectai.related"
+    },
+    {
       "from": "route:GET /api/v1/repository",
       "type": "handled_by",
       "to": "action:repository.list"
@@ -132443,6 +134125,11 @@
       "to": "action:project.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/projectai",
+      "type": "handled_by",
+      "to": "action:projectai.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/repository",
       "type": "handled_by",
       "to": "action:repository.options"
@@ -132913,6 +134600,16 @@
       "to": "action:project.patch"
     },
     {
+      "from": "route:PATCH /api/v1/projectai",
+      "type": "handled_by",
+      "to": "action:projectai.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/projectai/{id}",
+      "type": "handled_by",
+      "to": "action:projectai.patch"
+    },
+    {
       "from": "route:PATCH /api/v1/repository",
       "type": "handled_by",
       "to": "action:repository.patchCollection"
@@ -133341,6 +135038,11 @@
       "from": "route:POST /api/v1/project",
       "type": "handled_by",
       "to": "action:project.post"
+    },
+    {
+      "from": "route:POST /api/v1/projectai",
+      "type": "handled_by",
+      "to": "action:projectai.post"
     },
     {
       "from": "route:POST /api/v1/repository",

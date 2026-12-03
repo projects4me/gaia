@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 272,
+        "total": 273,
         "enabled": 247,
-        "disabled": 25,
-        "routeResources": 77,
+        "disabled": 26,
+        "routeResources": 78,
         "withMetadata": 58,
-        "skippedResources": 17
+        "skippedResources": 18
     },
     "apis": [
         {
@@ -453,6 +453,20 @@
             },
             "enabled": false,
             "skipReason": "Custom auth endpoint; no model metadata",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-projectai-api-v1-projectai",
+            "method": "GET",
+            "path": "/api/v1/projectai",
+            "resource": "projectai",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "One row per project: the seeded rows and the project of a create are fixed; acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

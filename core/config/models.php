@@ -39,6 +39,7 @@ $config['models'] = [
     'Oauthscope',
     'Permission',
     'Project',
+    'Projectai',
     'Repository',
     'Role',
     'Savedsearch',
