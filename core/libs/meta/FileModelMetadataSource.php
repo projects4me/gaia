@@ -36,6 +36,8 @@ class FileModelMetadataSource implements ModelMetadataSource
         $metadata = SearchBlock::apply($model, $metadata);
         // A permission map naming an unknown action or resource fails here, at load (D-075)
         $metadata = PermissionMap::apply($model, $metadata);
+        // A model opening create to services may not stamp the current user, which a service lacks (D-076)
+        $metadata = ServiceCreate::apply($model, $metadata);
         $fields = $this->fieldParser->parseFields($metadata);
 
         return array(

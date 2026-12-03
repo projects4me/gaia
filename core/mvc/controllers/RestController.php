@@ -1115,16 +1115,19 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
             if ($this->getDI()->has('acl')) {
                 $acl = $this->getDI()->get('acl');
                 $value = $acl->authorizeWritableFields($modelAlias, $value, $writeAction);
-                $acl->assertWriteInScope(
-                    $modelAlias,
-                    $value,
-                    isset($this->id) ? $this->id : null
-                );
+                if ($writeAction === 'create') {
+                    $acl->assertCreateInScope($modelAlias, $value);
+                } else {
+                    $acl->assertWriteInScope($modelAlias, $value, $this->id);
+                }
                 $acl->assertSystemRecordWrite(
                     $modelAlias,
                     $value,
                     isset($this->id) ? $this->id : null
                 );
+                if ($writeAction === 'create') {
+                    $value = $acl->stampCreate($modelAlias, $value);
+                }
             }
 
             //if have param then update

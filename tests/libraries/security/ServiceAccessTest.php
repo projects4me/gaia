@@ -44,11 +44,17 @@ class ServiceAccessTest extends TestCase
         $this->assertFalse($this->access()->allows('Reading', 'get', 'runtime'));
     }
 
-    public function testCreateAndDeleteAreDeniedEvenWhenListed()
+    public function testCreateIsOpenWhenListedWithoutAFilter()
     {
-        foreach (['create', 'delete'] as $action) {
-            $this->assertFalse($this->access()->allows('Widget', $action, 'runtime'), $action);
-        }
+        $this->assertTrue($this->access()->allows('Widget', 'create', 'runtime'));
+        $this->assertTrue($this->access()->allows('Sprocket', 'create', 'hermes'));
+        $this->assertFalse($this->access()->allows('Sprocket', 'create', 'runtime'));
+        $this->assertFalse($this->access()->allows('Gear', 'create', 'runtime'));
+    }
+
+    public function testDeleteIsDeniedEvenWhenListed()
+    {
+        $this->assertFalse($this->access()->allows('Widget', 'delete', 'runtime'));
     }
 
     public function testUpdateIsOpenOnlyWithARecordFilter()
@@ -101,6 +107,11 @@ class ServiceAccessTest extends TestCase
                     'Reading' => ['acl' => ['service' => [
                         'actions' => ['list'],
                         'kinds' => ['runtime'],
+                    ]]],
+                    'Sprocket' => ['acl' => ['service' => [
+                        'actions' => ['create'],
+                        'kinds' => ['hermes'],
+                        'fields' => ['name'],
                     ]]],
                     'Gadget' => ['acl' => ['group' => 'Gadget']],
                 ];

@@ -142,7 +142,7 @@ class ServiceAcl extends Acl
             return false;
         }
 
-        if (count($parts) === 3 && in_array($action, ServiceAccess::WRITE_ACTIONS, true)) {
+        if (count($parts) === 3 && in_array($action, ServiceAccess::FIELD_WRITE_ACTIONS, true)) {
             return $this->serviceAccess->allowsFieldWrite($modelName, $parts[1]);
         }
 
@@ -174,6 +174,36 @@ class ServiceAcl extends Acl
     protected function isFieldWriteExplicitlyAllowed($modelName, $field)
     {
         return false;
+    }
+
+    /**
+     * A service create has no record filter to bound it, so it writes only
+     * the fields listed in the resource's service `fields` (D-076): linkage
+     * ids, structural fields and nested relationship payloads that are not
+     * listed are dropped. Other actions keep the user rules.
+     *
+     * @param  string $modelName
+     * @param  array  $payload
+     * @param  string $action
+     * @return array
+     */
+    public function authorizeWritableFields($modelName, array $payload, $action)
+    {
+        if ($action !== 'create') {
+            return parent::authorizeWritableFields($modelName, $payload, $action);
+        }
+
+        $filtered = [];
+        foreach ($payload as $field => $value) {
+            if ($this->isSystemField($modelName, $field, $action)) {
+                continue;
+            }
+            if ($this->isFieldActionAllowed($modelName, $field, $action)) {
+                $filtered[$field] = $value;
+            }
+        }
+
+        return $filtered;
     }
 
     /**
@@ -243,6 +273,40 @@ class ServiceAcl extends Acl
         }
 
         $this->assertRecordIdInScope($modelName, $existingId);
+    }
+
+    /**
+     * A service create is in scope when the model opens create to the
+     * service's kind (D-076); a new row has no filter to match yet.
+     *
+     * @param  string $modelName
+     * @param  array  $attributes
+     * @return void
+     * @throws \Gaia\Exception\UnAuthorized
+     */
+    public function assertCreateInScope($modelName, array $attributes)
+    {
+        if (!$this->serviceAccess->allows($modelName, 'create', $this->kind)) {
+            $this->denyAccess("Access denied: a service may not create {$modelName}");
+        }
+    }
+
+    /**
+     * A row a service creates records the calling client's oauth client id in
+     * `serviceClientId` when the model declares that field, whatever the body
+     * says (D-076).
+     *
+     * @param  string $modelName
+     * @param  array  $attributes
+     * @return array
+     */
+    public function stampCreate($modelName, array $attributes)
+    {
+        if ($this->serviceAccess->recordsClient($modelName)) {
+            $attributes[\Gaia\Libraries\Meta\ServiceCreate::CLIENT_FIELD] = (string) $this->clientId;
+        }
+
+        return $attributes;
     }
 
     /**
