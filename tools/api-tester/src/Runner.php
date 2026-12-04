@@ -426,6 +426,7 @@ class Runner
      * Supported selectors:
      * - data.id
      * - data.attributes.<field>
+     * - any other dotted path to a scalar, e.g. docassistId in an error body
      *
      * Example:
      *   "store": { "runtime.milestoneId": "data.id" }
@@ -461,7 +462,15 @@ class Runner
             $field = substr($selector, strlen('data.attributes.'));
             return isset($json['data']['attributes'][$field]) ? $json['data']['attributes'][$field] : null;
         }
-        return null;
+        // Any other dotted path into the body, e.g. "docassistId" from an error body.
+        $value = $json;
+        foreach (explode('.', (string) $selector) as $key) {
+            if (!is_array($value) || !array_key_exists($key, $value)) {
+                return null;
+            }
+            $value = $value[$key];
+        }
+        return is_scalar($value) ? $value : null;
     }
 
     private function getToken($profile = null)

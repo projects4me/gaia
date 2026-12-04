@@ -18008,7 +18008,7 @@
       }
     },
     {
-      "id": "docassist-create-ok",
+      "id": "docassist-create-ares-unavailable",
       "method": "POST",
       "path": "/api/v1/docassist",
       "resource": "docassist",
@@ -18028,13 +18028,29 @@
         }
       },
       "store": {
-        "runtime.docassistId": "data.id"
+        "runtime.docassistId": "docassistId"
       },
       "expects": {
-        "status": 201,
+        "status": 502,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "badGateway",
+          "reason": "ares_unavailable"
+        }
+      }
+    },
+    {
+      "id": "docassist-ares-unavailable-logged-as-failed",
+      "method": "GET",
+      "path": "/api/v1/docassist/{runtime.docassistId}",
+      "resource": "docassist",
+      "auth": true,
+      "expects": {
+        "status": 200,
         "shape": "jsonapi.resource",
         "attributesEqual": {
-          "status": "queued",
+          "status": "failed",
+          "reason": "ares_unavailable",
           "projectId": "{projectId}",
           "agentId": "api-test-agent-000002",
           "agentUserId": "api-test-user-agent2"

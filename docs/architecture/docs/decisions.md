@@ -82,7 +82,7 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Status | Proposed |
 | Decision | Docassist records each AI request on a doc. Gaia checks access, rate and budget, records who the agent acted for, forwards the request to Ares and answers 202. The result arrives in the doc live, through the doc server (D-007). Docassist never returns content for the browser to apply. |
 | Rationale | Gaia owns authorization and accounting, so the request is checked and logged there. Returning content to the browser would give the AI a second write path that bypasses the doc server. |
-| Consequence | The browser shows a pending request until the suggestion appears in the doc. The log gives the rate and budget checks their counts and keeps an audit trail of who asked for what. |
+| Consequence | The browser shows a pending request until the suggestion appears in the doc. The log gives the rate and budget checks their counts and keeps an audit trail of who asked for what. Ares taking the request moves the row to sent; Ares unavailable or refusing it moves the row to failed (ares_unavailable, ares_refused) and the create answers 502, never success. |
 
 ### D-009 — Wiki is dropped
 
