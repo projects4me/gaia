@@ -178,14 +178,47 @@ class SearchBlockTest extends TestCase
         ], $acl['service']);
     }
 
+    public function testASemanticModelKeepsItsOwnRulesForOtherKinds()
+    {
+        $runtime = ['actions' => ['get'], 'kinds' => ['runtime']];
+        $hermes = ['actions' => ['get'], 'kinds' => ['hermes']];
+
+        $metadata = self::metadata();
+        $metadata['acl'] = ['service' => $runtime];
+        $rules = SearchBlock::apply(self::MODEL, $metadata)['acl']['service'];
+        $this->assertCount(2, $rules);
+        $this->assertSame($runtime, $rules[0]);
+        $this->assertSame(['ares'], $rules[1]['kinds']);
+
+        $metadata['acl'] = ['service' => [$runtime, $hermes]];
+        $rules = SearchBlock::apply(self::MODEL, $metadata)['acl']['service'];
+        $this->assertCount(3, $rules);
+        $this->assertSame([$runtime, $hermes], array_slice($rules, 0, 2));
+        $this->assertSame(['ares'], $rules[2]['kinds']);
+    }
+
     public function testASemanticModelCannotDeclareItsOwnServiceAccess()
     {
         $metadata = self::metadata();
-        $metadata['acl'] = ['service' => ['actions' => ['get'], 'kinds' => ['runtime']]];
+        $metadata['acl'] = ['service' => [
+            ['actions' => ['get'], 'kinds' => ['runtime']],
+            ['actions' => ['get'], 'kinds' => ['ares']],
+        ]];
 
         $this->expectException(\Gaia\Exception\Exception::class);
         $this->expectExceptionMessage('Search block of model ' . self::MODEL
-            . ' has semantic fields, which open acl.service to the ares service; the model cannot declare its own.');
+            . ' has semantic fields, which open acl.service to the ares service; the model cannot declare its own rule for that kind.');
+
+        SearchBlock::apply(self::MODEL, $metadata);
+    }
+
+    public function testASemanticModelWithAMalformedServiceFailsInsteadOfBeingOverwritten()
+    {
+        $metadata = self::metadata();
+        $metadata['acl'] = ['service' => 'runtime'];
+
+        $this->expectException(\Gaia\Exception\Exception::class);
+        $this->expectExceptionMessage('Model ' . self::MODEL . ' has an invalid acl.service');
 
         SearchBlock::apply(self::MODEL, $metadata);
     }

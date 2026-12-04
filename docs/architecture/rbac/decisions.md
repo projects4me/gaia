@@ -589,6 +589,15 @@ These scenarios are settled and should become tests later:
 | Rationale | A resource built only for services (Hermes posting schedule ticks) had no way to refuse users: with no permission rows the permissive mode allows the action, so any user, admins included, could post ticks. A flag in the metadata keeps the rule declarative and next to `acl.service`, instead of a check in one controller. |
 | Implications | The check covers every REST action and the related reads that go through `isModelActionAllowed()`. A resource without the key, or with `users` true, is unchanged. |
 
+### D-078 — A resource's service access is one rule per service kind
+
+| | |
+|---|---|
+| Status | Accepted (amends D-066; agaia-5346) |
+| Decision | `acl.service` may be a list of rules, each with its own `kinds`, `actions`, `filter`, `fields`, `systemFields`, `scopes` and `ignoreGroups`. The single-rule form stays valid and means a list of that one rule, so existing metadata is unchanged. Every question `ServiceAccess` answers (`allows`, `allowsFieldWrite`, `opensSystemField`, `ignoresGroups`, `requiredScope`, `recordFilter`) is answered by the rule that names the calling client's kind; `ServiceAcl` passes the kind to each. A kind named by no rule reaches nothing (D-066). A kind may be named in one rule of a model only: a model naming it twice fails when its metadata is loaded, with a message naming the model and the kind (`core/libs/meta/ServiceRules.php`). A malformed `acl.service` fails at load too: it must be one rule or a non-empty list of rules, and every rule must name its `kinds` as a non-empty list of strings, so a typo cannot silently deny a kind. The search block checks the model's own rules before it adds the `ares` rule, so a malformed value is not overwritten. The create check (D-076) applies when any rule opens `create`. A semantic search block (D-072) adds its `ares` rule to the model's own rules instead of refusing them; a model that names `ares` itself still fails at load. |
+| Rationale | Each kind needs its own row filter: `Workspace` and `Repository` are filtered to the workspaces bound to the calling runtime (D-074), and a second reader kind (Mnemosyne) must see different rows. One shared filter cannot serve both without bending it. Rejecting a kind named twice keeps the answer from depending on the order of the rules. |
+| Implications | `ServiceRules::of()` reads either form; `ServiceRules::forKind()` picks a kind's rule. `ServiceAccess::recordsClient()` depends on the model's fields, not on a rule, so it takes no kind. A semantic model with its own rules carries them as a list with the `ares` rule last; one without keeps the single-rule form. Graph and docs show `acl.service` as declared (an object or a list). |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -609,6 +618,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-05 | D-078: `acl.service` may be a list of rules, one per service kind (own actions, filter, fields, scopes); each question is answered by the calling kind's rule; a kind in two rules fails at metadata load; a semantic search block appends its `ares` rule |
 | 2026-12-03 | D-077: `acl.users` false closes a resource to user and agent tokens (403 whatever the roles and resolution mode); its controller sets `$aclAllowed = false` so the catalog publishes no permission for it |
 | 2026-12-03 | D-076: services may create on resources that list `create` in `acl.service` (scope and kind as before, no filter needed, only the listed `fields`); such a resource may not use a user-stamping behaviour (checked at metadata load) and records the creating client in a `serviceClientId` system field when it declares one |
 | 2026-12-03 | D-075: `acl.permissions` maps an action to another resource's permission (REST action, related reads, includes, token scopes; fields follow the mapped action); validated at metadata load; services ignore it |

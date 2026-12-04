@@ -112,7 +112,7 @@ class ServiceAcl extends Acl
         // needs exactly that word (D-068).
         $parts = explode('.', (string) $resourceName);
         if (count($parts) === 2) {
-            $requiredScope = $this->serviceAccess->requiredScope(ucfirst($parts[0]), $parts[1]);
+            $requiredScope = $this->serviceAccess->requiredScope(ucfirst($parts[0]), $parts[1], $this->kind);
             if ($requiredScope !== null) {
                 return $this->tokenScope->names($requiredScope);
             }
@@ -143,7 +143,7 @@ class ServiceAcl extends Acl
         }
 
         if (count($parts) === 3 && in_array($action, ServiceAccess::FIELD_WRITE_ACTIONS, true)) {
-            return $this->serviceAccess->allowsFieldWrite($modelName, $parts[1]);
+            return $this->serviceAccess->allowsFieldWrite($modelName, $parts[1], $this->kind);
         }
 
         return true;
@@ -238,7 +238,11 @@ class ServiceAcl extends Acl
      */
     protected function getAuthorizationGroups($modelName)
     {
-        return $this->serviceAccess->ignoresGroups($modelName) ? [] : parent::getAuthorizationGroups($modelName);
+        if ($this->serviceAccess->ignoresGroups($modelName, $this->kind)) {
+            return [];
+        }
+
+        return parent::getAuthorizationGroups($modelName);
     }
 
     /**
@@ -261,7 +265,7 @@ class ServiceAcl extends Acl
      */
     public function applyRecordScope($modelName, array &$params)
     {
-        $filter = $this->serviceAccess->recordFilter($modelName);
+        $filter = $this->serviceAccess->recordFilter($modelName, $this->kind);
         if ($filter !== null) {
             $params['aclWhere'] = '(' . $filter . ')';
             $params['aclBind'] = $this->filterBind($filter);
@@ -332,7 +336,7 @@ class ServiceAcl extends Acl
      */
     public function assertRecordIdInScope($modelName, $recordId)
     {
-        $filter = $this->serviceAccess->recordFilter($modelName);
+        $filter = $this->serviceAccess->recordFilter($modelName, $this->kind);
         if ($filter === null) {
             return;
         }

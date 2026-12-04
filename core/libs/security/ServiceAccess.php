@@ -6,6 +6,8 @@
 
 namespace Gaia\Libraries\Security;
 
+use Gaia\Libraries\Meta\ServiceRules;
+
 /**
  * Which resources a service token may reach, as the resources declare it in
  * their model ACL metadata (D-066). A resource opts in with:
@@ -23,6 +25,11 @@ namespace Gaia\Libraries\Security;
  *     ),
  * ),
  * ```
+ *
+ * `service` may also be a list of such rules, one per service kind, each
+ * with its own actions, filter, fields and scopes (D-078,
+ * `Gaia\Libraries\Meta\ServiceRules`). Every question is answered by the
+ * rule that names the calling client's kind.
  *
  * Nothing is reachable unless declared: a resource without `service`, an
  * action or kind not listed, or an action outside `ACTIONS` is denied.
@@ -111,29 +118,29 @@ class ServiceAccess
      */
     public function allows($modelName, $action, $kind)
     {
-        $service = $this->serviceMeta($modelName);
-        if ($service === [] || !in_array($action, self::ACTIONS, true)) {
+        $rule = $this->rule($modelName, $kind);
+        if ($rule === [] || !in_array($action, self::ACTIONS, true)) {
             return false;
         }
 
-        if (in_array($action, self::WRITE_ACTIONS, true) && $this->recordFilter($modelName) === null) {
+        if (in_array($action, self::WRITE_ACTIONS, true) && $this->recordFilter($modelName, $kind) === null) {
             return false;
         }
 
-        return in_array($action, $this->stringList($service, 'actions'), true)
-            && in_array((string) $kind, $this->stringList($service, 'kinds'), true);
+        return in_array($action, $this->stringList($rule, 'actions'), true);
     }
 
     /**
-     * Whether a service may write the field (fields are closed unless listed).
+     * Whether a service of the kind may write the field (fields are closed unless listed).
      *
      * @param  string $modelName
      * @param  string $field
+     * @param  string $kind
      * @return bool
      */
-    public function allowsFieldWrite($modelName, $field)
+    public function allowsFieldWrite($modelName, $field, $kind)
     {
-        return in_array((string) $field, $this->stringList($this->serviceMeta($modelName), 'fields'), true);
+        return in_array((string) $field, $this->stringList($this->rule($modelName, $kind), 'fields'), true);
     }
 
     /**
@@ -154,52 +161,55 @@ class ServiceAccess
             return false;
         }
 
-        return in_array((string) $field, $this->stringList($this->serviceMeta($modelName), $key), true);
+        return in_array((string) $field, $this->stringList($this->rule($modelName, $kind), $key), true);
     }
 
     /**
-     * Whether the resource opens its rows to services whatever its
-     * authorization groups (an issue's project): the row filter alone limits
-     * them (D-072). Otherwise every group must be open to the service (D-066).
+     * Whether the resource opens its rows to services of the kind whatever
+     * its authorization groups (an issue's project): the row filter alone
+     * limits them (D-072). Otherwise every group must be open to the service (D-066).
      *
      * @param  string $modelName
+     * @param  string $kind
      * @return bool
      */
-    public function ignoresGroups($modelName)
+    public function ignoresGroups($modelName, $kind)
     {
-        return ($this->serviceMeta($modelName)['ignoreGroups'] ?? false) === true;
+        return ($this->rule($modelName, $kind)['ignoreGroups'] ?? false) === true;
     }
 
     /**
-     * The scope word that alone grants the action, if the resource names one.
+     * The scope word that alone grants the action to the kind, if the resource names one.
      *
      * @param  string $modelName
      * @param  string $action
+     * @param  string $kind
      * @return string|null
      */
-    public function requiredScope($modelName, $action)
+    public function requiredScope($modelName, $action, $kind)
     {
-        $service = $this->serviceMeta($modelName);
-        $scopes = isset($service['scopes']) && is_array($service['scopes']) ? $service['scopes'] : [];
+        $rule = $this->rule($modelName, $kind);
+        $scopes = isset($rule['scopes']) && is_array($rule['scopes']) ? $rule['scopes'] : [];
         $scope = $scopes[$action] ?? null;
 
         return is_string($scope) && trim($scope) !== '' ? $scope : null;
     }
 
     /**
-     * The PHQL condition that limits the rows services see, if any.
+     * The PHQL condition that limits the rows services of the kind see, if any.
      *
      * @param  string $modelName
+     * @param  string $kind
      * @return string|null
      */
-    public function recordFilter($modelName)
+    public function recordFilter($modelName, $kind)
     {
-        $service = $this->serviceMeta($modelName);
-        if (!isset($service['filter']) || !is_string($service['filter']) || trim($service['filter']) === '') {
+        $rule = $this->rule($modelName, $kind);
+        if (!isset($rule['filter']) || !is_string($rule['filter']) || trim($rule['filter']) === '') {
             return null;
         }
 
-        return $service['filter'];
+        return $rule['filter'];
     }
 
     /**
@@ -221,12 +231,14 @@ class ServiceAccess
     }
 
     /**
-     * The model's `acl.service` metadata; empty when it did not opt in or is unknown.
+     * The model's `acl.service` rule for the kind; empty when the model did
+     * not open itself to the kind or is unknown.
      *
      * @param  string $modelName
+     * @param  string $kind
      * @return array
      */
-    protected function serviceMeta($modelName)
+    protected function rule($modelName, $kind)
     {
         $modelName = self::VIEWS[$modelName] ?? $modelName;
 
@@ -236,12 +248,7 @@ class ServiceAccess
             return [];
         }
 
-        $service = $metadata['acl']['service'] ?? null;
-        if (is_object($service) && method_exists($service, 'toArray')) {
-            $service = $service->toArray();
-        }
-
-        return is_array($service) ? $service : [];
+        return ServiceRules::forKind($metadata['acl']['service'] ?? null, $kind);
     }
 
     /**

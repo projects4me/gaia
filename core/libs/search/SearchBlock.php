@@ -8,6 +8,7 @@ namespace Gaia\Libraries\Search;
 
 use Gaia\Db\Migration\PostgresSearchDdl;
 use Gaia\Libraries\Meta\Manager;
+use Gaia\Libraries\Meta\ServiceRules;
 
 /**
  * A model's search block: the `search` key of its metadata, which makes the model searchable.
@@ -198,23 +199,27 @@ class SearchBlock
     /**
      * This function opens a semantic model to the Ares service (D-072): get, with the stored text and hashes readable
      * through fields=, and update of the embedding alone, on every record that is not deleted, whatever its
-     * authorization groups. The service's write is performed by SearchEmbeddings, never by a model save.
+     * authorization groups. The service's write is performed by SearchEmbeddings, never by a model save. A model that
+     * opens itself to other kinds keeps its rules; the Ares rule is added to them (D-078).
      *
      * @param string $model
      * @param array $metadata
      * @return array
-     * @throws \Gaia\Exception\Exception When the model declares its own service access
+     * @throws \Gaia\Exception\Exception When the model declares its own rule for the Ares service
      */
     private static function openToService($model, array $metadata)
     {
+        // The model's own rules are checked before the Ares rule is added, so a malformed one is not overwritten.
+        $metadata = ServiceRules::apply($model, $metadata);
         $acl = isset($metadata['acl']) && is_array($metadata['acl']) ? $metadata['acl'] : array();
-        if (isset($acl['service'])) {
+        $rules = ServiceRules::of(isset($acl['service']) ? $acl['service'] : null);
+        if (ServiceRules::forKind($rules, self::SERVICE_KIND) !== array()) {
             self::fail($model, "has semantic fields, which open acl.service to the " . self::SERVICE_KIND
-                . " service; the model cannot declare its own");
+                . " service; the model cannot declare its own rule for that kind");
         }
 
         // deleted is smallint on some tables and boolean on others, hence the cast.
-        $acl['service'] = array(
+        $rule = array(
             'actions' => array('get', 'update'),
             'kinds' => array(self::SERVICE_KIND),
             'filter' => "CAST({$model}.deleted AS INTEGER) = 0",
@@ -223,6 +228,7 @@ class SearchBlock
             // Ares indexes the issues of every project; it is no project member.
             'ignoreGroups' => true,
         );
+        $acl['service'] = $rules === array() ? $rule : array_merge($rules, array($rule));
         $metadata['acl'] = $acl;
 
         return $metadata;

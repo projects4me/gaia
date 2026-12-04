@@ -65,23 +65,56 @@ class ServiceAccessTest extends TestCase
 
     public function testOnlyListedFieldsMayBeWritten()
     {
-        $this->assertTrue($this->access()->allowsFieldWrite('Widget', 'rotateSecret'));
-        $this->assertFalse($this->access()->allowsFieldWrite('Widget', 'status'));
-        $this->assertFalse($this->access()->allowsFieldWrite('Gear', 'rotateSecret'));
+        $this->assertTrue($this->access()->allowsFieldWrite('Widget', 'rotateSecret', 'runtime'));
+        $this->assertFalse($this->access()->allowsFieldWrite('Widget', 'status', 'runtime'));
+        $this->assertFalse($this->access()->allowsFieldWrite('Gear', 'rotateSecret', 'runtime'));
     }
 
     public function testRequiredScopeComesFromMetadata()
     {
-        $this->assertSame('widget.rotate', $this->access()->requiredScope('Widget', 'update'));
-        $this->assertNull($this->access()->requiredScope('Widget', 'get'));
-        $this->assertNull($this->access()->requiredScope('Gadget', 'update'));
+        $this->assertSame('widget.rotate', $this->access()->requiredScope('Widget', 'update', 'runtime'));
+        $this->assertNull($this->access()->requiredScope('Widget', 'get', 'runtime'));
+        $this->assertNull($this->access()->requiredScope('Gadget', 'update', 'runtime'));
     }
 
     public function testRecordFilterComesFromMetadata()
     {
-        $this->assertSame('Widget.shared = 1', $this->access()->recordFilter('Widget'));
-        $this->assertNull($this->access()->recordFilter('Reading'));
-        $this->assertNull($this->access()->recordFilter('Gadget'));
+        $this->assertSame('Widget.shared = 1', $this->access()->recordFilter('Widget', 'runtime'));
+        $this->assertNull($this->access()->recordFilter('Reading', 'runtime'));
+        $this->assertNull($this->access()->recordFilter('Gadget', 'runtime'));
+    }
+
+    public function testEachKindIsAnsweredByItsOwnRule()
+    {
+        $access = $this->access();
+
+        $this->assertSame('Shelf.bound = 1', $access->recordFilter('Shelf', 'runtime'));
+        $this->assertSame('Shelf.deleted = 0', $access->recordFilter('Shelf', 'mnemosyne'));
+        $this->assertNull($access->recordFilter('Shelf', 'hermes'));
+
+        $this->assertTrue($access->allows('Shelf', 'get', 'runtime'));
+        $this->assertFalse($access->allows('Shelf', 'update', 'runtime'));
+        $this->assertTrue($access->allows('Shelf', 'update', 'mnemosyne'));
+        $this->assertFalse($access->allows('Shelf', 'get', 'hermes'));
+
+        $this->assertFalse($access->allowsFieldWrite('Shelf', 'label', 'runtime'));
+        $this->assertTrue($access->allowsFieldWrite('Shelf', 'label', 'mnemosyne'));
+        $this->assertNull($access->requiredScope('Shelf', 'update', 'runtime'));
+        $this->assertSame('shelf.label', $access->requiredScope('Shelf', 'update', 'mnemosyne'));
+        $this->assertFalse($access->ignoresGroups('Shelf', 'runtime'));
+        $this->assertTrue($access->ignoresGroups('Shelf', 'mnemosyne'));
+        $this->assertTrue($access->opensSystemField('Shelf', 'shelfHash', 'get', 'runtime'));
+        $this->assertFalse($access->opensSystemField('Shelf', 'shelfHash', 'get', 'mnemosyne'));
+    }
+
+    public function testTheSingleRuleFormAnswersOnlyItsKinds()
+    {
+        $access = $this->access();
+
+        $this->assertFalse($access->ignoresGroups('Widget', 'runtime'));
+        $this->assertNull($access->recordFilter('Widget', 'hermes'));
+        $this->assertFalse($access->allowsFieldWrite('Widget', 'rotateSecret', 'hermes'));
+        $this->assertNull($access->requiredScope('Widget', 'update', 'hermes'));
     }
 
     /**
@@ -112,6 +145,22 @@ class ServiceAccessTest extends TestCase
                         'actions' => ['create'],
                         'kinds' => ['hermes'],
                         'fields' => ['name'],
+                    ]]],
+                    'Shelf' => ['acl' => ['service' => [
+                        [
+                            'actions' => ['get'],
+                            'kinds' => ['runtime'],
+                            'filter' => 'Shelf.bound = 1',
+                            'systemFields' => ['shelfHash'],
+                        ],
+                        [
+                            'actions' => ['get', 'update'],
+                            'kinds' => ['mnemosyne'],
+                            'filter' => 'Shelf.deleted = 0',
+                            'fields' => ['label'],
+                            'scopes' => ['update' => 'shelf.label'],
+                            'ignoreGroups' => true,
+                        ],
                     ]]],
                     'Gadget' => ['acl' => ['group' => 'Gadget']],
                 ];
