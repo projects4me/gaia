@@ -1277,6 +1277,8 @@ VALUES
   ('api-test-oauth-client-delegator', 'service-api-tester-delegator',
    '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service'),
   ('api-test-oauth-client-ares', 'service-api-tester-ares',
+   '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service'),
+  ('api-test-oauth-client-mnemosyne', 'service-api-tester-mnemosyne',
    '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service')
 ON CONFLICT (client_id) DO UPDATE SET
   client_secret = EXCLUDED.client_secret,
@@ -1291,7 +1293,8 @@ INSERT INTO serviceclients (
 ) VALUES
   ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 INSERT INTO oauth_access_tokens (access_token, client_id, user_id, expires, scope)
@@ -1849,6 +1852,11 @@ data = {
     "serviceHermes": {
       "grantType": "client_credentials",
       "clientId": "service-api-tester-hermes",
+      "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
+    },
+    "serviceMnemosyne": {
+      "grantType": "client_credentials",
+      "clientId": "service-api-tester-mnemosyne",
       "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
     },
     "serviceAres": {

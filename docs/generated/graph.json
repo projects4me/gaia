@@ -9411,6 +9411,97 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-mnemosyne-issue-list-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "case",
+      "key": "acl/acl-service-token-mnemosyne-project-list-all",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherProjectId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-mnemosyne-repository-create-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/repository",
+        "resource": "repository",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "case",
+      "key": "acl/acl-service-token-mnemosyne-repository-list-all",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/repository",
+        "resource": "repository",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherRepositoryId",
+          "repositoryId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "case",
+      "key": "acl/acl-service-token-mnemosyne-workspace-list-all",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/workspace",
+        "resource": "workspace",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherWorkspaceId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-repository-detail-other-denied",
       "type": "case",
       "key": "acl/acl-service-token-repository-detail-other-denied",
@@ -20214,6 +20305,22 @@
         "method": "GET",
         "path": "/api/v1/wiki",
         "resource": "wiki",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "case",
+      "key": "client/introspect-mnemosyne-caller-user-token",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/introspect",
+        "resource": "introspect",
         "enabled": true,
         "source": null,
         "placeholders": [],
@@ -48178,7 +48285,17 @@
         "hasMetadata": true,
         "acl": {
           "group": true,
-          "recordScopeResource": "project.get"
+          "recordScopeResource": "project.get",
+          "service": {
+            "actions": [
+              "get"
+            ],
+            "kinds": [
+              "mnemosyne"
+            ],
+            "filter": "Project.deleted = 0",
+            "ignoreGroups": true
+          }
         }
       }
     },
@@ -48213,15 +48330,27 @@
         "registered": true,
         "hasMetadata": true,
         "acl": {
-          "service": {
-            "actions": [
-              "get"
-            ],
-            "kinds": [
-              "runtime"
-            ],
-            "filter": "Repository.deleted = false AND Repository.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:))"
-          }
+          "service": [
+            {
+              "actions": [
+                "get"
+              ],
+              "kinds": [
+                "runtime"
+              ],
+              "filter": "Repository.deleted = false AND Repository.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:))"
+            },
+            {
+              "actions": [
+                "get"
+              ],
+              "kinds": [
+                "mnemosyne"
+              ],
+              "filter": "Repository.deleted = false",
+              "ignoreGroups": true
+            }
+          ]
         }
       }
     },
@@ -48318,7 +48447,8 @@
             "kinds": [
               "runtime",
               "hermes",
-              "ares"
+              "ares",
+              "mnemosyne"
             ],
             "filter": "Serviceclient.clientId = :serviceClientId:",
             "fields": [
@@ -48967,15 +49097,27 @@
         "registered": true,
         "hasMetadata": true,
         "acl": {
-          "service": {
-            "actions": [
-              "get"
-            ],
-            "kinds": [
-              "runtime"
-            ],
-            "filter": "Workspace.deleted = false AND Workspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)"
-          }
+          "service": [
+            {
+              "actions": [
+                "get"
+              ],
+              "kinds": [
+                "runtime"
+              ],
+              "filter": "Workspace.deleted = false AND Workspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)"
+            },
+            {
+              "actions": [
+                "get"
+              ],
+              "kinds": [
+                "mnemosyne"
+              ],
+              "filter": "Workspace.deleted = false",
+              "ignoreGroups": true
+            }
+          ]
         }
       }
     },
@@ -51763,6 +51905,14 @@
       "id": "profile:serviceHermes",
       "type": "profile",
       "key": "serviceHermes",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "profile:serviceMnemosyne",
+      "type": "profile",
+      "key": "serviceMnemosyne",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -73642,6 +73792,191 @@
       "to": "profile:serviceRuntime"
     },
     {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-issue-list-denied",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "exercises",
+      "to": "route:GET /api/v1/project"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-project-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "covers",
+      "to": "controller:repository"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/repository"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-create-denied",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "covers",
+      "to": "controller:repository"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "exercises",
+      "to": "route:GET /api/v1/repository"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:otherRepositoryId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-repository-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:repositoryId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workspace"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:otherWorkspaceId"
+    },
+    {
+      "from": "case:acl/acl-service-token-mnemosyne-workspace-list-all",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:acl/acl-service-token-repository-detail-other-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -93150,6 +93485,36 @@
       "from": "case:client/get-wiki-api-v1-wiki",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "covers",
+      "to": "controller:introspect"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "exercises",
+      "to": "route:POST /api/v1/introspect"
+    },
+    {
+      "from": "case:client/introspect-mnemosyne-caller-user-token",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
     },
     {
       "from": "case:client/introspect-service-caller-agent-token",

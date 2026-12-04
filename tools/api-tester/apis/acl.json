@@ -2850,6 +2850,56 @@
       "source": "acl-service-token"
     },
     {
+      "id": "acl-service-token-mnemosyne-repository-list-all",
+      "method": "GET",
+      "path": "/api/v1/repository",
+      "resource": "repository",
+      "query": {"limit": 50, "page": 1},
+      "auth": "serviceMnemosyne",
+      "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{repositoryId}", "{otherRepositoryId}"]},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-workspace-list-all",
+      "method": "GET",
+      "path": "/api/v1/workspace",
+      "resource": "workspace",
+      "query": {"limit": 50, "page": 1},
+      "auth": "serviceMnemosyne",
+      "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{workspaceId}", "{otherWorkspaceId}"]},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-project-list-all",
+      "method": "GET",
+      "path": "/api/v1/project",
+      "resource": "project",
+      "query": {"limit": 50, "page": 1},
+      "auth": "serviceMnemosyne",
+      "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{projectId}", "{otherProjectId}"]},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-issue-list-denied",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "query": {"limit": 50, "page": 1},
+      "auth": "serviceMnemosyne",
+      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-repository-create-denied",
+      "method": "POST",
+      "path": "/api/v1/repository",
+      "resource": "repository",
+      "body": {"name": "mnemosyne-denied", "url": "https://example.com/x.git", "workspaceId": "{workspaceId}"},
+      "auth": "serviceMnemosyne",
+      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
+      "source": "acl-service-token"
+    },
+    {
       "id": "acl-service-token-issue-list-denied",
       "method": "GET",
       "path": "/api/v1/issue",

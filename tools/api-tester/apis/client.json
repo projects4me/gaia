@@ -5096,6 +5096,26 @@
       }
     },
     {
+      "id": "introspect-mnemosyne-caller-user-token",
+      "method": "POST",
+      "path": "/api/v1/introspect",
+      "resource": "introspect",
+      "auth": "serviceMnemosyne",
+      "body": {
+        "token": "api-test-introspect-user"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "json",
+        "jsonEqual": {
+          "active": true,
+          "actorType": "user",
+          "sub": "api-test-user-0001",
+          "clientId": "projects4me"
+        }
+      }
+    },
+    {
       "id": "introspect-service-caller-user-token",
       "method": "POST",
       "path": "/api/v1/introspect",
@@ -8014,7 +8034,7 @@
       "expects": {
         "status": 400,
         "shape": "error",
-        "errorEqual": "kind must be one of: runtime, hermes, ares"
+        "errorEqual": "kind must be one of: runtime, hermes, ares, mnemosyne"
       },
       "source": "client"
     },

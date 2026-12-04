@@ -598,6 +598,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Each kind needs its own row filter: `Workspace` and `Repository` are filtered to the workspaces bound to the calling runtime (D-074), and a second reader kind (Mnemosyne) must see different rows. One shared filter cannot serve both without bending it. Rejecting a kind named twice keeps the answer from depending on the order of the rules. |
 | Implications | `ServiceRules::of()` reads either form; `ServiceRules::forKind()` picks a kind's rule. `ServiceAccess::recordsClient()` depends on the model's fields, not on a rule, so it takes no kind. A semantic model with its own rules carries them as a list with the `ares` rule last; one without keeps the single-rule form. Graph and docs show `acl.service` as declared (an object or a list). |
 
+### D-079 — The Mnemosyne service kind reads repositories, workspaces and projects
+
+| | |
+|---|---|
+| Status | Accepted (amends D-066, D-074; agaia-5347) |
+| Decision | Service kind `mnemosyne` with scopes `token.introspect`, `repository.get`, `workspace.get`, `project.get` and `serviceclient.rotate`. `Repository`, `Workspace` and `Project` each get a second `acl.service` rule (D-078) for the kind: action `get`, filter `{Model}.deleted = false` (`= 0` for Project, whose column is a smallint), `ignoreGroups`. The runtime rules are unchanged. Nothing else opens to the kind: issues, comments, credentials and every write stay denied (401). |
+| Rationale | Mnemosyne answers agents with facts mined from repositories and must never return facts from a repository or project the caller cannot see. It introspects the caller's token (D-065, `projectIds`) and matches it against every repository (`projectId`, or workspace-wide when null), so it needs all live rows of the three resources, not the rows of bound workspaces. `Project.workspaceId` lets it resolve workspace-wide repositories. |
+| Implications | Enrolls like Hermes and Talos (D-066, D-070). Projects are read whatever their authorization groups (`ignoreGroups`); membership scoping stays with user tokens. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -618,6 +627,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-05 | D-079: service kind `mnemosyne` (introspects tokens; reads live repositories, workspaces and projects of every workspace) |
 | 2026-12-05 | D-078: `acl.service` may be a list of rules, one per service kind (own actions, filter, fields, scopes); each question is answered by the calling kind's rule; a kind in two rules fails at metadata load; a semantic search block appends its `ares` rule |
 | 2026-12-03 | D-077: `acl.users` false closes a resource to user and agent tokens (403 whatever the roles and resolution mode); its controller sets `$aclAllowed = false` so the catalog publishes no permission for it |
 | 2026-12-03 | D-076: services may create on resources that list `create` in `acl.service` (scope and kind as before, no filter needed, only the listed `fields`); such a resource may not use a user-stamping behaviour (checked at metadata load) and records the creating client in a `serviceClientId` system field when it declares one |
