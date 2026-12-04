@@ -110,3 +110,12 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Decision | A Docassist create checks the project's Projectai limits in the order user_rate, project_rate, user_budget, project_budget; an empty limit is skipped and a limit is hit when the usage has reached it. A rate counts the requests of the rolling last hour, rejected ones not counted; a budget sums `costUsd` of the current calendar month in UTC. A request over a limit is still saved, with status `rejected` and the limit's code as `reason`, and the create answers 429 naming the reason, the limit and the Docassist id; it is never forwarded to Ares. Access refusals (no edit permission, a locked doc, AI off) stay plain errors with no row. The check lives in `DocassistLimits`, called from `docassistBehavior`; `DocassistController` only turns the rejected row into the 429. The count and the insert run in one transaction under a per-project advisory lock (`pg_advisory_xact_lock`), taken in `DocassistUsage`. |
 | Rationale | Saving refused requests keeps usage and abuse in one log. Not counting rejected rows for a rate means retries while blocked do not extend the block. The lock stops two requests at once from both taking the last free slot. |
 | Consequence | A budget is soft by the requests in flight: their cost is only known when they finish, so requests accepted under the budget can together end up over it. A limit of 0 refuses every request. |
+
+### D-012 — A Docassist ask may carry the person's selection as blockIds
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | `Docassist.blockIds` is optional: a JSON list of 1 to 50 editor block ids (12 characters of `[0-9a-z]`, Hermes contract §2.1), consecutive blocks in doc order as the client sends them. It is only for kind `ask`; on `review` a non-empty list is refused with 422. Gaia validates the format and count only and stores it unchanged, an empty list as null. It is fixed after create. The forward to Ares (`POST /clio/requests`) adds `blockIds`; omitted or empty means no selection. |
+| Rationale | Clio's Ask rewrites what the person selected and needs to know where to put the answer. Existence of the blocks is the collab server's to check, as it owns the doc state (D-007). |
+| Consequence | Ares and Gaia change together: Ares accepts the field. The Prometheus Ask menu that sends it comes later (aprom-4540). |

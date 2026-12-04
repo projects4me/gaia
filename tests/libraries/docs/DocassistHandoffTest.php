@@ -46,6 +46,7 @@ class DocassistHandoffTest extends TestCase
             'projectId' => 'p-1',
             'kind' => 'review',
             'prompt' => null,
+            'blockIds' => [],
             'agentId' => 'agent-1',
             'actedFor' => 'user-1',
         ]);
@@ -55,6 +56,20 @@ class DocassistHandoffTest extends TestCase
         $outcome = (new DocassistHandoff($gateway, $queue))->send($this->row());
 
         $this->assertSame(['accepted' => true, 'status' => 'sent', 'reason' => null], $outcome);
+    }
+
+    public function testTheStoredSelectionIsSentAsAList(): void
+    {
+        $row = $this->row();
+        $row->kind = 'ask';
+        $row->blockIds = '["abc123def456"]';
+        $gateway = $this->createMock(LLM::class);
+        $gateway->expects($this->once())->method('requestDocAssist')
+            ->with($this->callback(fn ($r) => $r['blockIds'] === ['abc123def456']));
+        $queue = $this->createMock(DocassistQueue::class);
+        $queue->method('leave')->willReturn('sent');
+
+        (new DocassistHandoff($gateway, $queue))->send($row);
     }
 
     /**

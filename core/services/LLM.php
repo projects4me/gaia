@@ -119,7 +119,7 @@ class LLM
      * Clio reports progress and the end by updating the Docassist row itself; nothing comes back here but the 202.
      * The timeouts are short because the user's create waits on this call. The prompt is never logged.
      *
-     * @param array $request requestId, docId, projectId, kind, prompt, agentId and actedFor (the requesting user)
+     * @param array $request requestId, docId, projectId, kind, prompt, blockIds (optional list), agentId and actedFor (the requesting user)
      * @return void
      * @throws AresRequestException When Ares is unavailable (no answer in time, 5xx, 408, 429) or refuses the request (any
      *                              other status than 202)
@@ -130,6 +130,8 @@ class LLM
         foreach (self::DOC_ASSIST_FIELDS as $field) {
             $payload[$field] = $request[$field] ?? null;
         }
+        // The selection: a list of block ids, empty when the person selected nothing.
+        $payload['blockIds'] = array_values((array) ($request['blockIds'] ?? []));
 
         try {
             $response = $this->client->post($this->llmServiceUrl . '/clio/requests', [

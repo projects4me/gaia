@@ -18902,6 +18902,60 @@
       }
     },
     {
+      "id": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "case",
+      "key": "client/docassist-create-ask-with-block-ids-reaches-ares",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-block-ids-bad-id",
+      "type": "case",
+      "key": "client/docassist-create-block-ids-bad-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-block-ids-too-many",
+      "type": "case",
+      "key": "client/docassist-create-block-ids-too-many",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/docassist-create-over-limit-refused",
       "type": "case",
       "key": "client/docassist-create-over-limit-refused",
@@ -18933,6 +18987,24 @@
         "source": null,
         "placeholders": [
           "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "case",
+      "key": "client/docassist-create-review-rejects-block-ids",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
         ],
         "stores": []
       }
@@ -36923,6 +36995,16 @@
         "length": "36",
         "null": false,
         "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassist.blockIds",
+      "type": "field",
+      "key": "Docassist.blockIds",
+      "attributes": {
+        "label": "LBL_DOCASSIST_BLOCK_IDS",
+        "type": "text",
+        "null": true
       }
     },
     {
@@ -90695,6 +90777,111 @@
       "to": "fixture:docId"
     },
     {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-ask-with-block-ids-reaches-ares",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-bad-id",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-block-ids-too-many",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
       "from": "case:client/docassist-create-over-limit-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -90763,6 +90950,41 @@
       "from": "case:client/docassist-create-rejects-ai-disabled",
       "type": "uses_fixture",
       "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-review-rejects-block-ids",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
     },
     {
       "from": "case:client/docassist-delete-not-routed",
@@ -123488,6 +123710,11 @@
       "from": "model:Docassist",
       "type": "has_field",
       "to": "field:Docassist.agentUserId"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
+      "to": "field:Docassist.blockIds"
     },
     {
       "from": "model:Docassist",

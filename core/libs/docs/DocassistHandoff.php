@@ -47,6 +47,18 @@ class DocassistHandoff
     }
 
     /**
+     * The stored selection as a list; empty when the request has none.
+     *
+     * @param  mixed $stored JSON list or null
+     * @return string[]
+     */
+    private static function blockIds($stored): array
+    {
+        $ids = is_string($stored) ? json_decode($stored, true) : $stored;
+        return is_array($ids) ? array_values($ids) : [];
+    }
+
+    /**
      * Send one queued request to Ares and record what happened.
      *
      * @param  object $request the stored Docassist: id, docId, projectId, kind, prompt, agentId and requestedBy
@@ -63,6 +75,7 @@ class DocassistHandoff
                 'projectId' => (string) $request->projectId,
                 'kind' => (string) $request->kind,
                 'prompt' => $request->prompt ?? null,
+                'blockIds' => self::blockIds($request->blockIds ?? null),
                 'agentId' => (string) $request->agentId,
                 'actedFor' => (string) $request->requestedBy,
             ]);
