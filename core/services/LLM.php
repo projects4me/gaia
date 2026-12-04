@@ -2,7 +2,9 @@
 
 namespace Gaia\Services;
 
+use Gaia\Exception\AresRequestException;
 use GuzzleHttp\Client;
+use GuzzleHttp\Exception\GuzzleException;
 
 /**
  * This service handles communication with external LLM (Large Language Model) services
@@ -34,17 +36,34 @@ class LLM
     protected $llmServiceUrl;
 
     /**
+     * Connect timeout in seconds for a doc assist hand-off: the user's request waits on it
+     */
+    const DOC_ASSIST_CONNECT_TIMEOUT = 1.0;
+
+    /**
+     * Total timeout in seconds for a doc assist hand-off
+     */
+    const DOC_ASSIST_TIMEOUT = 5.0;
+
+    /**
+     * The fields of a doc assist hand-off, in the order Ares documents them
+     */
+    const DOC_ASSIST_FIELDS = ['requestId', 'docId', 'projectId', 'kind', 'prompt', 'agentId', 'actedFor'];
+
+    /**
      * Constructor initializes the LLM service with HTTP client and service URL
      *
      * Sets up the Guzzle HTTP client with appropriate timeout configurations
      * and retrieves the LLM service URL from environment variables with
      * a fallback to the default service endpoint.
+     *
+     * @param Client|null $client the HTTP client; built from the environment when null
      */
-    public function __construct()
+    public function __construct(?Client $client = null)
     {
-        $this->llmServiceUrl = getenv('LLM_SERVICE_URL') ?: 'http://ares:8000';
+        $this->llmServiceUrl = rtrim(getenv('LLM_SERVICE_URL') ?: 'http://ares:8000', '/');
 
-        $this->client = new Client([
+        $this->client = $client ?: new Client([
             'timeout' => 120.0,
             'connect_timeout' => 5.0,
         ]);
@@ -93,6 +112,52 @@ class LLM
             error_log("Unexpected error calling LLM service: " . $e->getMessage());
             return null;
         }
+    }
+
+    /**
+     * Hand an accepted Docassist request to Clio in Ares: POST /clio/requests, which answers 202 once Clio has it.
+     * Clio reports progress and the end by updating the Docassist row itself; nothing comes back here but the 202.
+     * The timeouts are short because the user's create waits on this call. The prompt is never logged.
+     *
+     * @param array $request requestId, docId, projectId, kind, prompt, agentId and actedFor (the requesting user)
+     * @return void
+     * @throws AresRequestException When Ares is unavailable (no answer in time, 5xx, 408, 429) or refuses the request (any
+     *                              other status than 202)
+     */
+    public function requestDocAssist(array $request): void
+    {
+        $payload = [];
+        foreach (self::DOC_ASSIST_FIELDS as $field) {
+            $payload[$field] = $request[$field] ?? null;
+        }
+
+        try {
+            $response = $this->client->post($this->llmServiceUrl . '/clio/requests', [
+                'headers' => [
+                    'Content-Type' => 'application/json',
+                    'Accept' => 'application/json',
+                ],
+                'json' => $payload,
+                'connect_timeout' => self::DOC_ASSIST_CONNECT_TIMEOUT,
+                'timeout' => self::DOC_ASSIST_TIMEOUT,
+                'http_errors' => false,
+                'allow_redirects' => false,
+            ]);
+        } catch (GuzzleException | \InvalidArgumentException $e) {
+            error_log('Ares doc assist ' . $payload['requestId'] . ': no response (' . get_class($e) . ')');
+            throw new AresRequestException('Ares did not answer in time.', false, $e);
+        }
+
+        $status = $response->getStatusCode();
+        if ($status === 202) {
+            return;
+        }
+        error_log('Ares doc assist ' . $payload['requestId'] . ': status ' . $status);
+        // 408 and 429 are transient on Ares's side, like a 5xx: unavailable, not refused.
+        if ($status >= 500 || $status === 408 || $status === 429) {
+            throw new AresRequestException('Ares answered status ' . $status . '.', false);
+        }
+        throw new AresRequestException('Ares refused the request with status ' . $status . '.', true);
     }
 
     /**

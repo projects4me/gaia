@@ -18844,27 +18844,28 @@
       }
     },
     {
-      "id": "case:client/docassist-create-ask-needs-prompt",
+      "id": "case:client/docassist-ares-unavailable-logged-as-failed",
       "type": "case",
-      "key": "client/docassist-create-ask-needs-prompt",
+      "key": "client/docassist-ares-unavailable-logged-as-failed",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
-        "method": "POST",
-        "path": "/api/v1/docassist",
+        "method": "GET",
+        "path": "/api/v1/docassist/{runtime.docassistId}",
         "resource": "docassist",
         "enabled": true,
         "source": null,
         "placeholders": [
-          "docId"
+          "projectId",
+          "runtime.docassistId"
         ],
         "stores": []
       }
     },
     {
-      "id": "case:client/docassist-create-ok",
+      "id": "case:client/docassist-create-ares-unavailable",
       "type": "case",
-      "key": "client/docassist-create-ok",
+      "key": "client/docassist-create-ares-unavailable",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
@@ -18880,6 +18881,24 @@
         "stores": [
           "runtime.docassistId"
         ]
+      }
+    },
+    {
+      "id": "case:client/docassist-create-ask-needs-prompt",
+      "type": "case",
+      "key": "client/docassist-create-ask-needs-prompt",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
       }
     },
     {
@@ -90561,6 +90580,86 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "depends_on",
+      "to": "case:client/docassist-create-ares-unavailable"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassist/{id}"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-ares-unavailable-logged-as-failed",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docassist-create-ares-unavailable",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
       "from": "case:client/docassist-create-ask-needs-prompt",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -90594,46 +90693,6 @@
       "from": "case:client/docassist-create-ask-needs-prompt",
       "type": "uses_fixture",
       "to": "fixture:docId"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "asserts",
-      "to": "assertion:attributesEqual"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "covers",
-      "to": "controller:docassist"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "exercises",
-      "to": "route:POST /api/v1/docassist"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "uses_fixture",
-      "to": "fixture:docId"
-    },
-    {
-      "from": "case:client/docassist-create-ok",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
     },
     {
       "from": "case:client/docassist-create-over-limit-refused",
@@ -90788,7 +90847,7 @@
     {
       "from": "case:client/docassist-patch-by-other-user-refused",
       "type": "depends_on",
-      "to": "case:client/docassist-create-ok"
+      "to": "case:client/docassist-create-ares-unavailable"
     },
     {
       "from": "case:client/docassist-patch-by-other-user-refused",
