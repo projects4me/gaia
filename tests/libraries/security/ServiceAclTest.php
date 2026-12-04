@@ -231,6 +231,28 @@ class ServiceAclTest extends TestCase
         $acl->assertRecordIdInScope('Widget', 'private-widget');
     }
 
+    public function testEachKindIsLimitedByItsOwnRule()
+    {
+        $params = [];
+        $runtime = $this->newAcl('shelf.get', 'runtime');
+        $runtime->applyRecordScope('Shelf', $params);
+        $this->assertSame('(Shelf.bound = 1)', $params['aclWhere']);
+        $this->assertTrue($runtime->isModelActionAllowed('Shelf', 'get'));
+        $runtime->assertRecordIdInScope('Shelf', 'bound-shelf');
+
+        $params = [];
+        $mnemosyne = $this->newAcl('shelf.get', 'mnemosyne');
+        $mnemosyne->applyRecordScope('Shelf', $params);
+        $this->assertSame('(Shelf.deleted = 0)', $params['aclWhere']);
+        $this->assertTrue($mnemosyne->isModelActionAllowed('Shelf', 'get'));
+        $mnemosyne->assertRecordIdInScope('Shelf', 'other-shelf');
+
+        $this->assertFalse($this->newAcl('shelf.get', 'hermes')->isModelActionAllowed('Shelf', 'get'));
+
+        $this->expectException(UnAuthorized::class);
+        $runtime->assertRecordIdInScope('Shelf', 'other-shelf');
+    }
+
     /**
      * A ServiceAcl over the test resources.
      *
@@ -268,6 +290,10 @@ class ServiceAclTest extends TestCase
                         'fields' => ['name' => [], 'serviceClientId' => ['system' => true]],
                         'acl' => ['service' => ['actions' => ['create'], 'kinds' => ['hermes'], 'fields' => ['name']]],
                     ],
+                    'Shelf' => ['acl' => ['service' => [
+                        ['actions' => ['get'], 'kinds' => ['runtime'], 'filter' => 'Shelf.bound = 1'],
+                        ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => 'Shelf.deleted = 0'],
+                    ]]],
                     'Gadget' => ['acl' => []],
                 ];
 
@@ -303,6 +329,10 @@ class ServiceAclTest extends TestCase
             {
                 if ($modelName === 'Rotor') {
                     return $recordId === 'own-rotor' && $this->filterBind($filter) === ['serviceClientId' => 'svc-self'];
+                }
+
+                if ($modelName === 'Shelf') {
+                    return $filter === 'Shelf.deleted = 0' || $recordId === 'bound-shelf';
                 }
 
                 return $recordId === 'shared-widget';

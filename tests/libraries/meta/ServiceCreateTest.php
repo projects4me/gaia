@@ -62,6 +62,33 @@ class ServiceCreateTest extends TestCase
         ServiceCreate::apply('Sprocket', self::optIn([], []));
     }
 
+    public function testACreateOpenedByOneRuleOfAListIsChecked()
+    {
+        $metadata = self::optIn(['auditBehavior']);
+        $metadata['acl']['service'] = [
+            ['actions' => ['get'], 'kinds' => ['runtime'], 'filter' => 'Sprocket.deleted = 0'],
+            $metadata['acl']['service'],
+        ];
+
+        $this->expectException(\Gaia\Exception\Exception::class);
+        $this->expectExceptionMessage('Model Sprocket opens create to services but uses auditBehavior');
+
+        ServiceCreate::apply('Sprocket', $metadata);
+    }
+
+    public function testAListWithoutCreateIsNotChecked()
+    {
+        $metadata = [
+            'behaviors' => ['auditBehavior'],
+            'acl' => ['service' => [
+                ['actions' => ['get'], 'kinds' => ['runtime']],
+                ['actions' => ['get', 'update'], 'kinds' => ['hermes'], 'filter' => 'Sprocket.deleted = 0'],
+            ]],
+        ];
+
+        $this->assertSame($metadata, ServiceCreate::apply('Sprocket', $metadata));
+    }
+
     /**
      * Metadata that opens create to hermes.
      *

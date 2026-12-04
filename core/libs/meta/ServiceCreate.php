@@ -77,16 +77,21 @@ class ServiceCreate
     }
 
     /**
-     * Whether the metadata lists create among its service actions.
+     * Whether any of the metadata's service rules lists create among its actions (D-078).
      *
      * @param array $metadata
      * @return bool
      */
     private static function opensCreate(array $metadata)
     {
-        $actions = $metadata['acl']['service']['actions'] ?? [];
+        foreach (ServiceRules::of($metadata['acl']['service'] ?? null) as $rule) {
+            $actions = $rule['actions'] ?? [];
+            if (is_array($actions) && in_array('create', $actions, true)) {
+                return true;
+            }
+        }
 
-        return is_array($actions) && in_array('create', $actions, true);
+        return false;
     }
 
     /**
