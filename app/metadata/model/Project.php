@@ -329,6 +329,8 @@ $models['Project'] = array(
     'acl' => [
         'group' => true,
         'recordScopeResource' => 'project.get',
+        // Mnemosyne reads every live project to resolve what a caller may see (D-079).
+        'service' => ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => 'Project.deleted = 0', 'ignoreGroups' => true],
     ],
 );
 

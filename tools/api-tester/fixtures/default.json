@@ -53,6 +53,11 @@
       "clientId": "service-api-tester-hermes",
       "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
     },
+    "serviceMnemosyne": {
+      "grantType": "client_credentials",
+      "clientId": "service-api-tester-mnemosyne",
+      "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
+    },
     "serviceAres": {
       "grantType": "client_credentials",
       "clientId": "service-api-tester-ares",

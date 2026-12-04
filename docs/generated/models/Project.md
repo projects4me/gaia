@@ -44,8 +44,8 @@
 ## Summary
 
 - behaviours: auditBehavior, createdUserBehavior, currentUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modelIdentifierBehavior, modifiedUserBehavior, projectWorkspaceBehavior, shortCodeBehavior, softDeleteBehavior
-- acl: group=true; recordScopeResource="project.get"
+- acl: group=true; recordScopeResource="project.get"; service={"actions":["get"],"kinds":["mnemosyne"],"filter":"Project.deleted = 0","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\ProjectController
 - routes: DELETE /api/v1/project, DELETE /api/v1/project/{id}, GET /api/v1/project, GET /api/v1/project/{id}, GET /api/v1/project/{id}/{relation}, OPTIONS /api/v1/project, PATCH /api/v1/project, PATCH /api/v1/project/{id}, POST /api/v1/project, PUT /api/v1/project, PUT /api/v1/project/{id}
 - components: Notification, OnboardMember, ProjectActivities
-- cases: 65 (acl 14, backend 6, client 41, live 4); gaia-dev cases project
+- cases: 66 (acl 15, backend 6, client 41, live 4); gaia-dev cases project

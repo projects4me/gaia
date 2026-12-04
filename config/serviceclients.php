@@ -32,6 +32,11 @@ $config['serviceClients'] = array(
         'ares' => array(
             'scopes' => array('issue.get', 'issue.update', 'searchpending.get', 'serviceclient.rotate'),
         ),
+        // The Mnemosyne knowledge service: checks the tokens of its callers and reads
+        // the repositories, workspaces and projects they may see (D-079).
+        'mnemosyne' => array(
+            'scopes' => array('token.introspect', 'repository.get', 'workspace.get', 'project.get', 'serviceclient.rotate'),
+        ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an
     // admin and its secret, and how many requests one IP address may make in
