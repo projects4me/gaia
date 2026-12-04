@@ -36,6 +36,8 @@ class docassistBehavior extends Behavior implements BehaviorInterface
 {
     const KINDS = ['ask', 'review'];
     const PROMPT_MAX = 4000;
+    const BLOCK_IDS_MAX = 50;
+    const BLOCK_ID_PATTERN = '/^[0-9a-z]{12}$/';
     const REASON_MAX = 50;
     const INT_MAX = 2147483647;
     const COST_MAX = 1000000000;
@@ -55,7 +57,7 @@ class docassistBehavior extends Behavior implements BehaviorInterface
     /**
      * The fields only the create sets; an update that changes any of them is refused.
      */
-    const FIXED = ['docId', 'projectId', 'kind', 'prompt', 'requestedBy', 'agentId', 'agentUserId', 'createdUser', 'createdUserName', 'dateCreated', 'deleted'];
+    const FIXED = ['docId', 'projectId', 'kind', 'prompt', 'blockIds', 'requestedBy', 'agentId', 'agentUserId', 'createdUser', 'createdUserName', 'dateCreated', 'deleted'];
 
     /**
      * Returning false from a before* event cancels the save.
@@ -81,7 +83,7 @@ class docassistBehavior extends Behavior implements BehaviorInterface
         if (!is_string($kind) || !in_array($kind, self::KINDS, true)) {
             return $this->reject($model, 'kind', 'kind must be ask or review.');
         }
-        if (!$this->checkPrompt($model)) {
+        if (!$this->checkPrompt($model) || !$this->checkBlockIds($model)) {
             return false;
         }
         $doc = $this->findDoc($model);
@@ -202,6 +204,45 @@ class docassistBehavior extends Behavior implements BehaviorInterface
         if ($prompt !== null && mb_strlen($prompt) > self::PROMPT_MAX) {
             return $this->reject($model, 'prompt', 'prompt must be at most ' . self::PROMPT_MAX . ' characters.');
         }
+        return true;
+    }
+
+    /**
+     * blockIds is the person's selection for ask: a JSON list of 1 to BLOCK_IDS_MAX editor block ids (12 characters
+     * of 0-9a-z). Only the format is checked here; the doc server checks the blocks exist. An empty list means no
+     * selection and is stored as null. A review has no selection.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    protected function checkBlockIds($model)
+    {
+        $ids = $model->blockIds ?? null;
+        if (is_string($ids) && trim($ids) !== '') {
+            $ids = json_decode($ids, true);
+            if (!is_array($ids)) {
+                return $this->reject($model, 'blockIds', 'blockIds must be a JSON list of block ids.');
+            }
+        }
+        if ($ids === null || $ids === '' || $ids === []) {
+            $model->blockIds = null;
+            return true;
+        }
+        if (!is_array($ids) || !array_is_list($ids)) {
+            return $this->reject($model, 'blockIds', 'blockIds must be a JSON list of block ids.');
+        }
+        if ($model->kind !== 'ask') {
+            return $this->reject($model, 'blockIds', 'blockIds is only for ask.');
+        }
+        if (count($ids) > self::BLOCK_IDS_MAX) {
+            return $this->reject($model, 'blockIds', 'blockIds must have at most ' . self::BLOCK_IDS_MAX . ' ids.');
+        }
+        foreach ($ids as $id) {
+            if (!is_string($id) || preg_match(self::BLOCK_ID_PATTERN, $id) !== 1) {
+                return $this->reject($model, 'blockIds', 'Each block id must be 12 characters of 0-9 and a-z.');
+            }
+        }
+        $model->blockIds = json_encode($ids);
         return true;
     }
 

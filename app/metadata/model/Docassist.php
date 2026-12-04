@@ -50,6 +50,12 @@ $models['Docassist'] = array(
             'type' => 'text',
             'null' => true,
         ),
+        'blockIds' => array(
+            'name' => 'blockIds',
+            'label' => 'LBL_DOCASSIST_BLOCK_IDS',
+            'type' => 'text',
+            'null' => true,
+        ),
         'requestedBy' => array(
             'name' => 'requestedBy',
             'label' => 'LBL_DOCASSIST_REQUESTED_BY',

@@ -76,6 +76,16 @@ class LLMDocAssistTest extends TestCase
         ];
     }
 
+    public function testTheSelectionsBlockIdsAreForwarded(): void
+    {
+        $request = $this->request();
+        $request['blockIds'] = ['abc123def456', 'zyx987wvu654'];
+        $this->service([new Response(202, [], '{}')])->requestDocAssist($request);
+
+        $body = json_decode((string) $this->history[0]['request']->getBody(), true);
+        $this->assertSame(['abc123def456', 'zyx987wvu654'], $body['blockIds']);
+    }
+
     public function testA202PostsTheRequestToClioWithShortTimeouts(): void
     {
         $this->service([new Response(202, [], '{"accepted":true}')])->requestDocAssist($this->request());
@@ -92,6 +102,7 @@ class LLMDocAssistTest extends TestCase
             'prompt' => self::PROMPT,
             'agentId' => 'agent-1',
             'actedFor' => 'user-1',
+            'blockIds' => [],
         ], json_decode((string) $sent->getBody(), true));
         $options = $this->history[0]['options'];
         $this->assertSame(LLM::DOC_ASSIST_CONNECT_TIMEOUT, $options['connect_timeout']);

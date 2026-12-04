@@ -174,6 +174,43 @@ class DocassistBehaviorTest extends TestCase
     /**
      * @return void
      */
+    public function testBlockIdsAreValidatedAndStoredAsJson()
+    {
+        $ids = ['abc123def456', 'zyx987wvu654'];
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => $ids]);
+        $this->assertTrue($this->create($model));
+        $this->assertSame(json_encode($ids), $model->blockIds);
+
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => json_encode($ids)]);
+        $this->assertTrue($this->create($model));
+        $this->assertSame(json_encode($ids), $model->blockIds);
+
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => []]);
+        $this->assertTrue($this->create($model));
+        $this->assertNull($model->blockIds);
+
+        $fifty = array_map(fn ($i) => sprintf('%012d', $i), range(1, 50));
+        $this->assertTrue($this->create($this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => $fifty])));
+    }
+
+    /**
+     * @return void
+     */
+    public function testBadBlockIdsAreRefused()
+    {
+        $fiftyOne = array_map(fn ($i) => sprintf('%012d', $i), range(1, 51));
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => $fiftyOne], 'blockIds')));
+        foreach (['ABC123DEF456', 'short', 'abc123def4567', 12, null] as $bad) {
+            $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => [$bad]], 'blockIds')));
+        }
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => 'nope'], 'blockIds')));
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => 'p', 'blockIds' => ['a' => 'abc123def456']], 'blockIds')));
+        $this->assertFalse($this->create($this->model(['kind' => 'review', 'blockIds' => ['abc123def456']], 'blockIds')));
+    }
+
+    /**
+     * @return void
+     */
     public function testUnknownKindIsRefused()
     {
         $this->assertFalse($this->create($this->model(['kind' => 'chat'], 'kind')));
