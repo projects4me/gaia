@@ -747,11 +747,24 @@ class Acl
      */
     public function checkAccess($resourceName)
     {
-        if ($this->isTokenScopeCovering($resourceName) && $this->isResourceAllowed($resourceName)) {
+        if ($this->isActionAllowed($resourceName)) {
             return true;
         }
 
         $this->denyAccess("Access denied to {$resourceName}");
+    }
+
+    /**
+     * Whether the actor may perform the action resource: the token scope
+     * covers it (D-064) and the actor's permission rows allow it under the
+     * resolution mode (D-014). The non-throwing form of `checkAccess()`.
+     *
+     * @param  string $resourceName e.g. issue.create
+     * @return bool
+     */
+    public function isActionAllowed($resourceName)
+    {
+        return $this->isTokenScopeCovering($resourceName) && $this->isResourceAllowed($resourceName);
     }
 
     /**

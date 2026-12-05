@@ -5793,6 +5793,90 @@
       }
     },
     {
+      "id": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "case",
+      "key": "acl/acl-decisions-me-admin-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/user/me",
+        "resource": "user",
+        "enabled": true,
+        "source": "acl-decisions",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "case",
+      "key": "acl/acl-decisions-me-deny-row-and-missing-row",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/user/me",
+        "resource": "user",
+        "enabled": true,
+        "source": "acl-decisions",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-decisions-other-user-omitted",
+      "type": "case",
+      "key": "acl/acl-decisions-other-user-omitted",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/user/{memberUserId}",
+        "resource": "user",
+        "enabled": true,
+        "source": "acl-decisions",
+        "placeholders": [
+          "memberUserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-decisions-own-record-by-id",
+      "type": "case",
+      "key": "acl/acl-decisions-own-record-by-id",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/user/{userId}",
+        "resource": "user",
+        "enabled": true,
+        "source": "acl-decisions",
+        "placeholders": [
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "case",
+      "key": "acl/acl-decisions-scoped-token-without-user-get-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/user/me",
+        "resource": "user",
+        "enabled": true,
+        "source": "acl-decisions",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doc-denied-without-project-group",
       "type": "case",
       "key": "acl/acl-doc-denied-without-project-group",
@@ -33543,6 +33627,21 @@
         "source": null,
         "placeholders": [],
         "stores": []
+      }
+    },
+    {
+      "id": "component:AclDecisions",
+      "type": "component",
+      "key": "AclDecisions",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\AclDecisionsComponent",
+        "file": "app/api/v1/controllers/components/AclDecisionsComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterRead"
+        ]
       }
     },
     {
@@ -66944,6 +67043,166 @@
       "from": "case:acl/acl-conversationroomcount-denied-without-project-group",
       "type": "runs_as",
       "to": "profile:aclNoProject"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "covers",
+      "to": "controller:user"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/user/{id}"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-admin-allowed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "covers",
+      "to": "controller:user"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "exercises",
+      "to": "route:GET /api/v1/user/{id}"
+    },
+    {
+      "from": "case:acl/acl-decisions-me-deny-row-and-missing-row",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "covers",
+      "to": "controller:user"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "exercises",
+      "to": "route:GET /api/v1/user/{id}"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-decisions-other-user-omitted",
+      "type": "uses_fixture",
+      "to": "fixture:memberUserId"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "covers",
+      "to": "controller:user"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/user/{id}"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-decisions-own-record-by-id",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "covers",
+      "to": "controller:user"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/user/{id}"
+    },
+    {
+      "from": "case:acl/acl-decisions-scoped-token-without-user-get-denied",
+      "type": "runs_as",
+      "to": "profile:aclScopedToken"
     },
     {
       "from": "case:acl/acl-doc-denied-without-project-group",
@@ -121699,6 +121958,11 @@
       "from": "controller:user",
       "type": "serves",
       "to": "model:User"
+    },
+    {
+      "from": "controller:user",
+      "type": "uses_component",
+      "to": "component:AclDecisions"
     },
     {
       "from": "controller:user",

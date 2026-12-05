@@ -12,11 +12,11 @@
 - aclMembers role ACL Project Members | allow 26, members 2, deny 11 | cases 113 | project.get=2 members scope
 - aclNoConversation role ACL No Conversation | allow 3, members 0, deny 1 | cases 4 | project+comment allowed, conversationroom.get denied
 - aclNoProject role ACL No Project | allow 3, members 0, deny 3 | cases 28 | issue/comment allowed, project.get denied
-- aclNoSetting role ACL No Setting | allow 17, members 0, deny 27 | cases 59 | issuestatus/issuetype allowed, setting.* denied
+- aclNoSetting role ACL No Setting | allow 17, members 0, deny 27 | cases 60 | issuestatus/issuetype allowed, setting.* denied
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 10 | project allowed, issue.get denied
-- aclScopedToken role ACL Agent | allow 27, members 0, deny 1 | cases 9 | ACL Agent
+- aclScopedToken role ACL Agent | allow 27, members 0, deny 1 | cases 10 | ACL Agent
 - anonymous no login | allow 0, members 0, deny 0 | cases 54
-- default role Admin | allow 236, members 0, deny 0 | cases 1175 | Admin role of the seeded main user
+- default role Admin | allow 236, members 0, deny 0 | cases 1178 | Admin role of the seeded main user
 - serviceAres no login | allow 0, members 0, deny 0 | cases 24
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 16
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 6

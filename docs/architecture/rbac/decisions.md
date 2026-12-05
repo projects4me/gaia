@@ -616,6 +616,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Ares runs agents of its own (Clio) but is an `ares` client (D-072) that cannot be bound to a workspace, and enrolling it as a runtime costs it its `ares` identity (search sync, Hermes `service:ares`). A per-agent binding lets one client serve a few agents without taking over their workspace, the same way for Nestor, Agamemnon and Clio, while Talos keeps the workspace binding for the rest. |
 | Implications | `AgentRuntime` (`core/libs/agents/AgentRuntime.php`) holds the rule and falls back to `WorkspaceRuntime`; `agentRuntimeBehavior` checks a binding as it is saved, and `AgentDelegationGuard::assertAgentDelegable()` asks `AgentRuntime::serves()`. Both rules implement `RuntimeBinding`. `Agent` has a `runtime` relation. Only a changed binding is checked, so a disabled or deleted client keeps its bindings but can no longer delegate (D-063). Workspace skills (`Skill`) and repositories stay read by the workspace runtime only; `GET /agentspec/{agentId}` follows the `Agent` rule. The Settings UI for the field and switching Ares to its `ares` client are separate issues. |
 
+### D-081 — The actor reads Gaia's resolved decision per module action on their own user record
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5402) |
+| Decision | Reading one's own user record (`GET /api/v1/user/me`, or `/user/{id}` with one's own id) returns the read-only attribute `aclDecisions`: every `{module}.{action}` of the permission catalog (`system.acl.moduleActions`), nested as module, then action, then `true` or `false`, e.g. `{"issue": {"create": true, "delete": false}}`. Each value is the decision `Acl::isActionAllowed()` makes for that request: the token scope (D-064) and the actor's permission rows under the configured resolution mode (D-014), so a missing row and several roles resolve as they do in Gaia; a scoped resource (`project.get`) is `true` for all or members (D-060). For an agent's token it is the token's decision, not the user's. Other users' records, lists and service tokens get no `aclDecisions`. `aclPermissions` (the explicit rows) is unchanged. |
+| Rationale | Clients (the Prometheus ACL service, collab since ah-5393) re-implemented the resolution from `aclPermissions` with a hard-coded permissive default and disagreed on several rows; neither followed `restrictive` or a token's scope. Gaia owns every authorization decision, so it hands out the answer instead of the inputs. An attribute on the existing read keeps standard CRUD (no custom action) and arrives with the `/user/me` read clients already make. Rejected: a resolved flag on each `aclPermissions` row, because a missing row has no entry and the token scope is not a row; a separate resolved-permissions resource, because the decision depends on the request's token and configuration, which a table or view cannot hold. Nested keys rather than `"issue.get"` keys, so dotted paths (`aclDecisions.issue.get`) reach a value. |
+| Implications | `AclDecisions` (`core/libs/security/AclDecisions.php`) owns the catalog walk; `AclDecisionsComponent` (`app/api/v1/controllers/components/AclDecisionsComponent.php`) adds it on `rest:afterRead` for `UserController`. Not part of the decisions, and still applied by Gaia per request: record scope (D-060), authorization groups, permission maps (D-075), closed resources (D-077) and field ACL (D-030 to D-037). A scoped token reads `/user/me` only when its scope covers `user.get`. Switching Prometheus and collab to it is a follow-up in each repo. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -636,6 +645,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | D-081: the actor's own user record carries `aclDecisions`, Gaia's resolved decision (token scope, resolution mode, missing rows, several roles) for every catalog `{module}.{action}`, nested by module and action |
 | 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |
 | 2026-12-05 | D-079: service kind `mnemosyne` (introspects tokens; reads live repositories, workspaces and projects of every workspace) |
 | 2026-12-05 | D-078: `acl.service` may be a list of rules, one per service kind (own actions, filter, fields, scopes); each question is answered by the calling kind's rule; a kind in two rules fails at metadata load; a semantic search block appends its `ares` rule |

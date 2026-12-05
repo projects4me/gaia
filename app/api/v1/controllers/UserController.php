@@ -25,7 +25,7 @@ use Gaia\MVC\Models\User;
  */
 class UserController extends RestController
 {
-    public $uses = ['Dashboard', 'GeneratePassword', 'Events\\UserAccessLiveEvents'];
+    public $uses = ['Dashboard', 'GeneratePassword', 'Events\\UserAccessLiveEvents', 'AclDecisions'];
 
     /**
      * Users created here are Humans; agents are created through the agent
