@@ -15,10 +15,10 @@
 - aclNoSetting role ACL No Setting | allow 17, members 0, deny 27 | cases 59 | issuestatus/issuetype allowed, setting.* denied
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 10 | project allowed, issue.get denied
 - aclScopedToken role ACL Agent | allow 27, members 0, deny 1 | cases 9 | ACL Agent
-- anonymous no login | allow 0, members 0, deny 0 | cases 50
-- default role Admin | allow 236, members 0, deny 0 | cases 1172 | Admin role of the seeded main user
-- serviceAres no login | allow 0, members 0, deny 0 | cases 22
+- anonymous no login | allow 0, members 0, deny 0 | cases 54
+- default role Admin | allow 236, members 0, deny 0 | cases 1175 | Admin role of the seeded main user
+- serviceAres no login | allow 0, members 0, deny 0 | cases 24
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 16
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 6
 - serviceRuntime no login | allow 0, members 0, deny 0 | cases 26
-- serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 4
+- serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

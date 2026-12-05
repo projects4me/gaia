@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workspaces;
 
+use Gaia\Libraries\Authorization\RuntimeBinding;
 use Gaia\Libraries\Authorization\ServiceClients;
 use Gaia\MVC\Models\Serviceclient;
 use Gaia\MVC\Models\Workspace;
@@ -18,7 +19,7 @@ use Gaia\MVC\Models\Workspace;
  * @package Gaia\Libraries\Workspaces
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class WorkspaceRuntime
+class WorkspaceRuntime implements RuntimeBinding
 {
     /**
      * The service client kind a workspace may be bound to.

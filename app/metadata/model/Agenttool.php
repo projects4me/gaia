@@ -158,11 +158,12 @@ $models['Agenttool'] = array(
         'agenttoolWorkspaceBehavior'
     ),
     'acl' => [
-        // Runtimes read these for the agents they may run, in their bound workspaces (D-066, D-069, D-074).
+        // Runtimes (and Ares) read these for the agents they serve: bound to them, or in their bound workspaces (D-066,
+        // D-069, D-074, D-080).
         'service' => [
             'actions' => ['get'],
-            'kinds' => ['runtime'],
-            'filter' => "Agenttool.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE Agent.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))",
+            'kinds' => ['runtime', 'ares'],
+            'filter' => "Agenttool.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))",
         ],
     ],
 );

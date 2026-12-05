@@ -8,8 +8,8 @@ namespace Gaia\Libraries\Security;
 
 use Gaia\Exception\UnAuthorized;
 use Gaia\Libraries\Agents\AgentDelegationScopes;
+use Gaia\Libraries\Agents\AgentRuntime;
 use Gaia\Libraries\Authorization\ServiceClientScopes;
-use Gaia\Libraries\Workspaces\WorkspaceRuntime;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Serviceclient;
 use Gaia\MVC\Models\User;
@@ -18,7 +18,8 @@ use Gaia\MVC\Models\User;
  * Whether a runtime may get a token acting as an agent (D-067): the client
  * must be an active service client holding the `agent.delegate` scope, and
  * the agent must be live, its user an active agent, with delegation scopes,
- * and its workspace bound to the calling runtime (D-073).
+ * and served by the calling client: bound to it, or without a binding of its
+ * own and of a workspace bound to it (D-073, D-080).
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Foundation
@@ -70,8 +71,9 @@ class AgentDelegationGuard
     /**
      * The agent and its user, or a rejection when the agent may not be
      * delegated by the runtime: missing or deleted, its user missing, not an
-     * agent or not active, no delegation scopes, or its workspace missing or
-     * not bound to the runtime (D-073).
+     * agent or not active, no delegation scopes, or not served by the client:
+     * bound to another client, or without a binding of its own and its
+     * workspace missing or not bound to the client (D-073, D-080).
      *
      * @param  string        $agentId
      * @param  Serviceclient $runtime The client {@see assertRuntimeAllowed()} returned
@@ -94,7 +96,7 @@ class AgentDelegationGuard
             || !$user->isAgent()
             || !AclLockoutGuard::isAuthenticatableAccountStatus($user->accountStatus)
             || !$scopes
-            || !(new WorkspaceRuntime())->serves((string) $runtime->id, $agent->workspaceId)
+            || !(new AgentRuntime())->serves((string) $runtime->id, $agent)
         ) {
             throw new UnAuthorized(self::AGENT_NOT_DELEGABLE_ERROR);
         }

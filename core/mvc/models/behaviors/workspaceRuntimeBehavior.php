@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Authorization\RuntimeBinding;
 use Gaia\Libraries\Workspaces\WorkspaceRuntime;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
@@ -66,7 +67,7 @@ class workspaceRuntimeBehavior extends Behavior implements BehaviorInterface
     /**
      * The rule the binding is checked against.
      *
-     * @return WorkspaceRuntime
+     * @return RuntimeBinding
      */
     protected function rule()
     {
