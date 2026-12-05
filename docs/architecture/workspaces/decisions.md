@@ -91,7 +91,7 @@ Agreed decisions for Workspaces in Gaia. Add a new decision whenever behavior is
 | Status | Accepted |
 | Decision | `workspaces.runtimeId` (nullable) names the one runtime service client that may act for the workspace's agents; it must be an active service client of kind `runtime` when set or changed (422). A runtime may serve several workspaces. The delegation rule is RBAC D-073. |
 | Rationale | The workspace is the environment agents run in, so it is where the runtime that runs them is chosen. |
-| Consequence | `Workspace` has a `runtime` relation; the rule lives in `Gaia\Libraries\Workspaces\WorkspaceRuntime`, checked by `workspaceRuntimeBehavior`. A disabled or deleted runtime keeps its bindings but can no longer delegate. Routing run requests to the bound runtime and runtime read filters are separate issues. |
+| Consequence | `Workspace` has a `runtime` relation; the rule lives in `Gaia\Libraries\Workspaces\WorkspaceRuntime`, checked by `workspaceRuntimeBehavior`. An agent bound to its own runtime client is served by that client instead (RBAC D-080). A disabled or deleted runtime keeps its bindings but can no longer delegate. Routing run requests to the bound runtime and runtime read filters are separate issues. |
 
 ### D-010 — A workspace can be deleted only when it owns nothing
 

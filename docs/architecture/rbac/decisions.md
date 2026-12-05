@@ -548,7 +548,7 @@ These scenarios are settled and should become tests later:
 
 | | |
 |---|---|
-| Status | Accepted (amends D-067) |
+| Status | Accepted (amends D-067; amended by D-080) |
 | Decision | A workspace may be bound to one runtime: `Workspace.runtimeId` holds the record id of a service client (D-063) that is live, `active` and of kind `runtime`, else 422 on `runtimeId` when it is set or changed. Setting it needs `workspace.update` (or `workspace.create` on create); an empty value means no binding. A runtime may serve several workspaces. In addition to the D-067 checks, the agent-delegation grant requires the agent's workspace to be live and bound to the calling runtime's service client; otherwise it fails with the same 401 as a non-delegable agent. An agent without a workspace cannot be delegated. |
 | Rationale | D-067 let any runtime with `agent.delegate` act for any delegable agent and left binding a runtime to its agents out of scope. A workspace already groups an agent's projects and environment (Workspaces D-006), so binding the runtime to the workspace bounds each runtime to the agents it was set up for without a per-agent list. |
 | Implications | `WorkspaceRuntime` (`core/libs/workspaces/WorkspaceRuntime.php`) holds the rule; `workspaceRuntimeBehavior` checks a binding as it is saved, and `AgentDelegationGuard::assertAgentDelegable()` takes the runtime `assertRuntimeAllowed()` returned. Only a changed binding is checked, so disabling or deleting a runtime leaves the binding in place, but its delegation then fails at the client check and its tokens are deleted (D-063). `Workspace` has a `runtime` relation. The runtime read filters (D-069) and the Hermes `runtimes` room are unchanged: a runtime still sees every delegable agent and every run request, but only the bound runtime gets a token. Agents created before workspaces (no `workspaceId`) need one before they can be delegated again. |
@@ -607,6 +607,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Mnemosyne answers agents with facts mined from repositories and must never return facts from a repository or project the caller cannot see. It introspects the caller's token (D-065, `projectIds`) and matches it against every repository (`projectId`, or workspace-wide when null), so it needs all live rows of the three resources, not the rows of bound workspaces. `Project.workspaceId` lets it resolve workspace-wide repositories. |
 | Implications | Enrolls like Hermes and Talos (D-066, D-070). Projects are read whatever their authorization groups (`ignoreGroups`); membership scoping stays with user tokens. |
 
+### D-080 — An agent may be bound to its own runtime client, which serves it in place of its workspace's runtime
+
+| | |
+|---|---|
+| Status | Accepted (amends D-073, D-074; agaia-5395) |
+| Decision | `Agent.runtimeId` (nullable) may name the record id of a service client (D-063) that is live, `active` and of kind `runtime` or `ares`, else 422 on `runtimeId` when it is set or changed. When set, that client alone serves the agent: the agent-delegation grant (D-067) succeeds only for it, and the agent's workspace runtime (D-073) no longer may act for or read the agent. When empty, the agent is served by its workspace's runtime as before. Setting it needs `agent.update` (or `agent.create` on create); an agent cannot change its own record (`AgentEscalationGuard::assertNotOwnAgent`, as for `delegationScopes` in D-067), so it cannot bind itself, and scoped tokens never reach `agent.update` (D-064). The `Agent`, `Agenttool` and `Agentskill` service read rules (D-074) open to kinds `runtime` and `ares` with one filter: the agent's own runtime, else its workspace's, is the calling client. The ares client still needs `agent.delegate` (and `agent.get` to read the agent) in its scopes; they are not in the ares kind's defaults. |
+| Rationale | Ares runs agents of its own (Clio) but is an `ares` client (D-072) that cannot be bound to a workspace, and enrolling it as a runtime costs it its `ares` identity (search sync, Hermes `service:ares`). A per-agent binding lets one client serve a few agents without taking over their workspace, the same way for Nestor, Agamemnon and Clio, while Talos keeps the workspace binding for the rest. |
+| Implications | `AgentRuntime` (`core/libs/agents/AgentRuntime.php`) holds the rule and falls back to `WorkspaceRuntime`; `agentRuntimeBehavior` checks a binding as it is saved, and `AgentDelegationGuard::assertAgentDelegable()` asks `AgentRuntime::serves()`. Both rules implement `RuntimeBinding`. `Agent` has a `runtime` relation. Only a changed binding is checked, so a disabled or deleted client keeps its bindings but can no longer delegate (D-063). Workspace skills (`Skill`) and repositories stay read by the workspace runtime only; `GET /agentspec/{agentId}` follows the `Agent` rule. The Settings UI for the field and switching Ares to its `ares` client are separate issues. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -627,6 +636,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |
 | 2026-12-05 | D-079: service kind `mnemosyne` (introspects tokens; reads live repositories, workspaces and projects of every workspace) |
 | 2026-12-05 | D-078: `acl.service` may be a list of rules, one per service kind (own actions, filter, fields, scopes); each question is answered by the calling kind's rule; a kind in two rules fails at metadata load; a semantic search block appends its `ares` rule |
 | 2026-12-03 | D-077: `acl.users` false closes a resource to user and agent tokens (403 whatever the roles and resolution mode); its controller sets `$aclAllowed = false` so the catalog publishes no permission for it |

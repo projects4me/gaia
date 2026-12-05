@@ -244,6 +244,65 @@ class AgentDelegationGrantTest extends TestCase
         $this->tokenResponse(self::CLIENT_PREFIX . 'rt-16', self::SECRET, $agent->id);
     }
 
+    public function testAnAgentBoundToAresIsDelegatedByAres(): void
+    {
+        $ares = $this->createDelegatingAres('ares-1');
+        $agent = $this->createAgent('clio', ['issue.get']);
+        $this->bindAgent($agent, $ares->id);
+
+        $response = $this->tokenResponse(self::CLIENT_PREFIX . 'ares-1', self::SECRET, $agent->id);
+
+        $this->assertSame(200, $response->getStatusCode(), json_encode($response->getParameters()));
+        $this->assertSame('unit-agent-dlg-clio@gaia.test', $this->storedToken($response)->user_id);
+    }
+
+    public function testAnAgentsOwnBindingOverridesItsWorkspaceRuntime(): void
+    {
+        $this->createRuntime('rt-18');
+        $ares = $this->createDelegatingAres('ares-2');
+        $agent = $this->createAgent('overridden', ['issue.get']);
+        $this->bindAgent($agent, $ares->id);
+
+        $this->expectRefusal(AgentDelegationGuard::AGENT_NOT_DELEGABLE_ERROR);
+
+        $this->tokenResponse(self::CLIENT_PREFIX . 'rt-18', self::SECRET, $agent->id);
+    }
+
+    public function testTheWorkspaceRuntimeStillActsForAgentsWithoutTheirOwnBinding(): void
+    {
+        $this->createRuntime('rt-19');
+        $ares = $this->createDelegatingAres('ares-3');
+        $bound = $this->createAgent('ownbind', ['issue.get']);
+        $this->bindAgent($bound, $ares->id);
+        $agent = $this->createAgent('wsbind', ['issue.get']);
+
+        $response = $this->tokenResponse(self::CLIENT_PREFIX . 'rt-19', self::SECRET, $agent->id);
+
+        $this->assertSame(200, $response->getStatusCode(), json_encode($response->getParameters()));
+    }
+
+    public function testAresCannotActForAnAgentNotBoundToIt(): void
+    {
+        $this->createRuntime('rt-20');
+        $this->createDelegatingAres('ares-4');
+        $agent = $this->createAgent('notares', ['issue.get']);
+
+        $this->expectRefusal(AgentDelegationGuard::AGENT_NOT_DELEGABLE_ERROR);
+
+        $this->tokenResponse(self::CLIENT_PREFIX . 'ares-4', self::SECRET, $agent->id);
+    }
+
+    public function testAnAgentCannotBeBoundToAClientOfAnotherKind(): void
+    {
+        $hermes = $this->createRuntime('hermes-2', 'hermes', false);
+        $agent = $this->createAgent('hermesbound', ['issue.get']);
+
+        $agent->runtimeId = $hermes->id;
+
+        $this->assertFalse($agent->save());
+        $this->assertStringContainsString('runtimeId', $this->messagesOf($agent));
+    }
+
     public function testABoundRuntimeThatIsDisabledCannotDelegate(): void
     {
         $client = $this->createRuntime('rt-17');
@@ -379,6 +438,35 @@ class AgentDelegationGrantTest extends TestCase
         }
 
         return Serviceclient::findFirstById($client->id);
+    }
+
+    /**
+     * An ares service client allowed to delegate, bound to no workspace.
+     *
+     * @param  string $suffix
+     * @return Serviceclient
+     */
+    private function createDelegatingAres($suffix)
+    {
+        $client = $this->createRuntime($suffix, 'ares', false);
+        $client->scopes = json_encode([AgentDelegationGuard::DELEGATE_SCOPE, 'agent.get']);
+        $this->assertTrue($client->save(), $this->messagesOf($client));
+
+        return $client;
+    }
+
+    /**
+     * Bind an agent to its own service client through a save, so the binding
+     * is checked (D-080).
+     *
+     * @param  Agent  $agent
+     * @param  string $serviceClientId
+     * @return void
+     */
+    private function bindAgent(Agent $agent, $serviceClientId)
+    {
+        $agent->runtimeId = $serviceClientId;
+        $this->assertTrue($agent->save(), $this->messagesOf($agent));
     }
 
     /**

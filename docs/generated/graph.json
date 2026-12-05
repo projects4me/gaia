@@ -4390,6 +4390,18 @@
       }
     },
     {
+      "id": "behaviour:agentRuntimeBehavior",
+      "type": "behaviour",
+      "key": "agentRuntimeBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\agentRuntimeBehavior",
+        "file": "core/mvc/models/behaviors/agentRuntimeBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:agentWorkspaceBehavior",
       "type": "behaviour",
       "key": "agentWorkspaceBehavior",
@@ -16172,6 +16184,116 @@
       }
     },
     {
+      "id": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "case",
+      "key": "client/agent-runtime-ares-lists-only-bound-agents",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.rtAgentId",
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "case",
+      "key": "client/agent-runtime-ares-reads-bound-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/agent/{runtime.rtOtherAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-runtime-bind-ares",
+      "type": "case",
+      "key": "client/agent-runtime-bind-ares",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{runtime.rtOtherAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "case",
+      "key": "client/agent-runtime-bind-non-runtime-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{runtime.rtOtherAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "case",
+      "key": "client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{runtime.rtOtherWorkspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherWorkspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "case",
+      "key": "client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/agent-ws-create-agent",
       "type": "case",
       "key": "client/agent-ws-create-agent",
@@ -27948,9 +28070,45 @@
       }
     },
     {
+      "id": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "case",
+      "key": "client/token-agent-delegation-granted-for-bound-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/token",
+        "resource": "token",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/token-agent-delegation-granted-for-bound-workspace",
       "type": "case",
       "key": "client/token-agent-delegation-granted-for-bound-workspace",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/token",
+        "resource": "token",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "case",
+      "key": "client/token-agent-delegation-refused-for-agent-not-bound-to-client",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
@@ -27984,9 +28142,45 @@
       }
     },
     {
+      "id": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "case",
+      "key": "client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/token",
+        "resource": "token",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtOtherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/token-agent-delegation-refused-without-binding",
       "type": "case",
       "key": "client/token-agent-delegation-refused-without-binding",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/token",
+        "resource": "token",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.rtAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "case",
+      "key": "client/token-agent-delegation-workspace-runtime-still-granted",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
@@ -35630,6 +35824,18 @@
         "label": "LBL_AGENTS_ROLE_PROMPT",
         "type": "text",
         "null": true
+      }
+    },
+    {
+      "id": "field:Agent.runtimeId",
+      "type": "field",
+      "key": "Agent.runtimeId",
+      "attributes": {
+        "label": "LBL_AGENTS_RUNTIME_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
       }
     },
     {
@@ -47568,9 +47774,10 @@
               "get"
             ],
             "kinds": [
-              "runtime"
+              "runtime",
+              "ares"
             ],
-            "filter": "Agent.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited'))"
+            "filter": "COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited'))"
           }
         }
       }
@@ -47604,9 +47811,10 @@
               "get"
             ],
             "kinds": [
-              "runtime"
+              "runtime",
+              "ares"
             ],
-            "filter": "Agentskill.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE Agent.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))"
+            "filter": "Agentskill.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))"
           }
         }
       }
@@ -47627,9 +47835,10 @@
               "get"
             ],
             "kinds": [
-              "runtime"
+              "runtime",
+              "ares"
             ],
-            "filter": "Agenttool.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE Agent.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))"
+            "filter": "Agenttool.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))"
           }
         }
       }
@@ -52014,6 +52223,16 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agent.runtime",
+      "type": "relationship",
+      "key": "Agent.runtime",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "runtimeId",
         "relatedKey": "id"
       }
     },
@@ -85847,6 +86066,231 @@
       "to": "fixture:workspaceId"
     },
     {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-bound-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-lists-only-bound-agents",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-runtime-ares-reads-bound-agent",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-ares",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-runtime-bind-non-runtime-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-workspace"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/agent-runtime-rebind-workspace-to-unbound-runtime",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-runtime-workspace-runtime-loses-bound-agent",
+      "type": "runs_as",
+      "to": "profile:serviceUnboundRuntime"
+    },
+    {
       "from": "case:client/agent-ws-create-agent",
       "type": "asserts",
       "to": "assertion:shape"
@@ -107987,6 +108431,36 @@
       "to": "fixture:projectId"
     },
     {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "covers",
+      "to": "controller:token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-granted-for-bound-agent",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
       "from": "case:client/token-agent-delegation-granted-for-bound-workspace",
       "type": "asserts",
       "to": "assertion:shape"
@@ -108013,6 +108487,41 @@
     },
     {
       "from": "case:client/token-agent-delegation-granted-for-bound-workspace",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "covers",
+      "to": "controller:token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-bound-agent"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
+      "type": "exercises",
+      "to": "route:POST /api/v1/token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-for-agent-not-bound-to-client",
       "type": "runs_as",
       "to": "profile:anonymous"
     },
@@ -108052,6 +108561,41 @@
       "to": "profile:anonymous"
     },
     {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "covers",
+      "to": "controller:token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-other-agent"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-refused-to-workspace-runtime-of-bound-agent",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
       "from": "case:client/token-agent-delegation-refused-without-binding",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -108083,6 +108627,36 @@
     },
     {
       "from": "case:client/token-agent-delegation-refused-without-binding",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "covers",
+      "to": "controller:token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "depends_on",
+      "to": "case:client/workspace-runtime-create-bound-agent"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
+      "type": "exercises",
+      "to": "route:POST /api/v1/token"
+    },
+    {
+      "from": "case:client/token-agent-delegation-workspace-runtime-still-granted",
       "type": "runs_as",
       "to": "profile:anonymous"
     },
@@ -122859,6 +123433,11 @@
     {
       "from": "model:Agent",
       "type": "has_field",
+      "to": "field:Agent.runtimeId"
+    },
+    {
+      "from": "model:Agent",
+      "type": "has_field",
       "to": "field:Agent.sponsorId"
     },
     {
@@ -122889,6 +123468,11 @@
     {
       "from": "model:Agent",
       "type": "has_relationship",
+      "to": "relationship:Agent.runtime"
+    },
+    {
+      "from": "model:Agent",
+      "type": "has_relationship",
       "to": "relationship:Agent.sponsor"
     },
     {
@@ -122915,6 +123499,11 @@
       "from": "model:Agent",
       "type": "uses_behaviour",
       "to": "behaviour:agentConfigBehavior"
+    },
+    {
+      "from": "model:Agent",
+      "type": "uses_behaviour",
+      "to": "behaviour:agentRuntimeBehavior"
     },
     {
       "from": "model:Agent",
@@ -133110,6 +133699,11 @@
       "from": "relationship:Agent.modifiedBy",
       "type": "targets",
       "to": "model:User"
+    },
+    {
+      "from": "relationship:Agent.runtime",
+      "type": "targets",
+      "to": "model:Serviceclient"
     },
     {
       "from": "relationship:Agent.sponsor",

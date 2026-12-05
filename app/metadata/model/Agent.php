@@ -50,6 +50,16 @@ $models['Agent'] = array(
             'null' => true,
             'relatedIdentifier' => true
         ),
+        // The agent's own runtime client (kind runtime or ares), serving it in
+        // place of its workspace's runtime (RBAC D-080). Empty: the workspace's.
+        'runtimeId' => array(
+            'name' => 'runtimeId',
+            'label' => 'LBL_AGENTS_RUNTIME_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+            'relatedIdentifier' => true
+        ),
         'sponsorId' => array(
             'name' => 'sponsorId',
             'label' => 'LBL_AGENTS_SPONSOR',
@@ -155,6 +165,7 @@ $models['Agent'] = array(
         'userId' => 'unique',
         'sponsorId' => 'index',
         'workspaceId' => 'index',
+        'runtimeId' => 'index',
     ),
     'foriegnKeys' => array(
 
@@ -178,6 +189,11 @@ $models['Agent'] = array(
             'sponsor' => array(
                 'primaryKey' => 'sponsorId',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\User',
+                'relatedKey' => 'id'
+            ),
+            'runtime' => array(
+                'primaryKey' => 'runtimeId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Serviceclient',
                 'relatedKey' => 'id'
             ),
             'createdBy' => array(
@@ -218,7 +234,8 @@ $models['Agent'] = array(
         'modifiedUserBehavior',
         'softDeleteBehavior',
         'agentConfigBehavior',
-        'agentWorkspaceBehavior'
+        'agentWorkspaceBehavior',
+        'agentRuntimeBehavior'
     ),
     'acl' => [
         // Record scope by sponsor, declared the same way as Userrole's.
@@ -226,12 +243,12 @@ $models['Agent'] = array(
             'field' => 'sponsorId',
             'condition' => 'Agent.sponsorId=:userId:'
         ],
-        // Runtimes read the agents they may run, in their bound workspaces (D-066, D-069, D-074); `agentspec`
-        // follows this opt-in (ServiceAccess::VIEWS).
+        // Runtimes (and Ares) read the agents they serve: bound to them, or without a binding of their own and in
+        // their bound workspaces (D-066, D-069, D-074, D-080); `agentspec` follows this opt-in (ServiceAccess::VIEWS).
         'service' => [
             'actions' => ['get'],
-            'kinds' => ['runtime'],
-            'filter' => "Agent.workspaceId IN (SELECT BoundWorkspace.id FROM Gaia\\MVC\\Models\\Workspace BoundWorkspace WHERE BoundWorkspace.deleted = false AND BoundWorkspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited'))",
+            'kinds' => ['runtime', 'ares'],
+            'filter' => "COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited'))",
         ],
     ],
 );
