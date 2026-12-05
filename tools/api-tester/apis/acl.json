@@ -4501,6 +4501,76 @@
       },
       "expects": { "status": 422, "shape": "error" },
       "source": "doc-lock"
+    },
+    {
+      "id": "acl-decisions-me-deny-row-and-missing-row",
+      "method": "GET",
+      "path": "/api/v1/user/me",
+      "resource": "user",
+      "auth": "aclNoSetting",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.aclDecisions.agent.get": false,
+          "data.attributes.aclDecisions.agent.create": false,
+          "data.attributes.aclDecisions.agent.delete": true,
+          "data.attributes.aclDecisions.issuestatus.get": true
+        }
+      },
+      "source": "acl-decisions"
+    },
+    {
+      "id": "acl-decisions-me-admin-allowed",
+      "method": "GET",
+      "path": "/api/v1/user/me",
+      "resource": "user",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.aclDecisions.agent.get": true,
+          "data.attributes.aclDecisions.issue.create": true,
+          "data.attributes.aclDecisions.permission.update": true
+        }
+      },
+      "source": "acl-decisions"
+    },
+    {
+      "id": "acl-decisions-own-record-by-id",
+      "method": "GET",
+      "path": "/api/v1/user/{userId}",
+      "resource": "user",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": { "data.attributes.aclDecisions.issue.get": true }
+      },
+      "source": "acl-decisions"
+    },
+    {
+      "id": "acl-decisions-other-user-omitted",
+      "method": "GET",
+      "path": "/api/v1/user/{memberUserId}",
+      "resource": "user",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonPathAbsent": ["data.attributes.aclDecisions"]
+      },
+      "source": "acl-decisions"
+    },
+    {
+      "id": "acl-decisions-scoped-token-without-user-get-denied",
+      "method": "GET",
+      "path": "/api/v1/user/me",
+      "resource": "user",
+      "auth": "aclScopedToken",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-decisions"
     }
   ]
 }
