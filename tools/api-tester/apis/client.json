@@ -18753,6 +18753,343 @@
         "status": 200,
         "shape": "json"
       }
+    },
+    {
+      "id": "docassistdecision-create-accepted",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-accepted",
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "outcome": "accepted"
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-edited",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-edited",
+            "outcome": "edited"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "outcome": "edited"
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-expired",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-expired",
+            "outcome": "expired"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "outcome": "expired"
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-rejected-with-reason",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-rejected",
+            "outcome": "rejected",
+            "reason": "Not needed"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "outcome": "rejected",
+          "reason": "Not needed"
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-reason-on-accepted-refused",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-bad-reason",
+            "outcome": "accepted",
+            "reason": "No"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A reason is only for a rejected suggestion."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-bad-outcome-refused",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-bad-outcome",
+            "outcome": "maybe"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "docassistdecision-create-duplicate-suggestion-refused",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "seeded-suggestion-1",
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "This suggestion already has a recorded decision."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-doc-of-another-request-refused",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{otherProjectDocId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-wrong-doc",
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "docId must be the doc of the Docassist request."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-create-missing-request-refused",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "does-not-exist",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-no-request",
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "docassistId must be an existing Docassist request."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-patch-adds-reason-to-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/docassistdecision/{docassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "id": "{docassistdecisionId}",
+          "attributes": {
+            "reason": "Too long"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "reason": "Too long"
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-patch-changing-reason-refused",
+      "method": "PATCH",
+      "path": "/api/v1/docassistdecision/{docassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "id": "{docassistdecisionId}",
+          "attributes": {
+            "reason": "Other"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The reason is already set and cannot be changed."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-patch-outcome-refused",
+      "method": "PATCH",
+      "path": "/api/v1/docassistdecision/{docassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "id": "{docassistdecisionId}",
+          "attributes": {
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "outcome cannot be changed."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-patch-reason-on-accepted-refused",
+      "method": "PATCH",
+      "path": "/api/v1/docassistdecision/{otherProjectDocassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "id": "{otherProjectDocassistdecisionId}",
+          "attributes": {
+            "reason": "Late"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A reason can only be added to a rejected suggestion."
+        }
+      }
+    },
+    {
+      "id": "docassistdecision-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/docassistdecision/{docassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": true,
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
     }
   ]
 }
