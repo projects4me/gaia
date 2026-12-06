@@ -789,6 +789,48 @@
       "attributes": {}
     },
     {
+      "id": "action:docaioptout.delete",
+      "type": "action",
+      "key": "docaioptout.delete",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.deleteCollection",
+      "type": "action",
+      "key": "docaioptout.deleteCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.get",
+      "type": "action",
+      "key": "docaioptout.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.list",
+      "type": "action",
+      "key": "docaioptout.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.options",
+      "type": "action",
+      "key": "docaioptout.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.post",
+      "type": "action",
+      "key": "docaioptout.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:docaioptout.related",
+      "type": "action",
+      "key": "docaioptout.related",
+      "attributes": {}
+    },
+    {
       "id": "action:docassist.get",
       "type": "action",
       "key": "docassist.get",
@@ -4522,6 +4564,18 @@
       }
     },
     {
+      "id": "behaviour:docaioptoutBehavior",
+      "type": "behaviour",
+      "key": "docaioptoutBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\docaioptoutBehavior",
+        "file": "core/mvc/models/behaviors/docaioptoutBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:docassistBehavior",
       "type": "behaviour",
       "key": "docassistBehavior",
@@ -5965,6 +6019,40 @@
       }
     },
     {
+      "id": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "case",
+      "key": "acl/acl-docaioptout-delete-by-another-user-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "runtime.memberOptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "case",
+      "key": "acl/acl-docaioptout-denied-without-project-group",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-docassist-create-locked-doc-rejected",
       "type": "case",
       "key": "acl/acl-docassist-create-locked-doc-rejected",
@@ -7054,6 +7142,156 @@
         "source": "doc-lock",
         "placeholders": [
           "membersLockedDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-create-for-another-user-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "membersDocId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-create-own",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-create-own",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": [
+          "runtime.memberOptoutId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-delete-again",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "runtime.memberOptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-delete-own",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "runtime.memberOptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout/{otherProjectDocaioptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectDocaioptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docaioptoutId",
+          "otherProjectDocaioptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": [
+          "runtime.memberOptoutId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "case",
+      "key": "acl/acl-members-docaioptout-second-optout-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-action",
+        "placeholders": [
+          "membersDocId"
         ],
         "stores": []
       }
@@ -9442,6 +9680,61 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-docaioptout-create-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-docaioptout-list-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "docaioptoutId",
+          "otherProjectDocaioptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "runtime.memberOptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-ares-issue-list-allowed",
       "type": "case",
       "key": "acl/acl-service-token-ares-issue-list-allowed",
@@ -9501,6 +9794,22 @@
         "method": "GET",
         "path": "/api/v1/agent",
         "resource": "agent",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-hermes-docaioptout-list-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
         "enabled": true,
         "source": "acl-service-token",
         "placeholders": [],
@@ -12346,6 +12655,22 @@
         "placeholders": [
           "runtime.docId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docaioptout-api-v1-docaioptout",
+      "type": "case",
+      "key": "backend/get-docaioptout-api-v1-docaioptout",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -19226,6 +19551,116 @@
         "source": null,
         "placeholders": [
           "runtime.voteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "case",
+      "key": "client/docaioptout-create-in-another-project-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId",
+          "otherProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "case",
+      "key": "client/docaioptout-create-on-missing-doc-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "case",
+      "key": "client/docaioptout-create-takes-project-from-doc",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId"
+        ],
+        "stores": [
+          "runtime.docaioptoutId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/docaioptout-delete-opts-back-in",
+      "type": "case",
+      "key": "client/docaioptout-delete-opts-back-in",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout/{runtime.docaioptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.docaioptoutId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docaioptout-patch-not-routed",
+      "type": "case",
+      "key": "client/docaioptout-patch-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/docaioptout/{docaioptoutId}",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docaioptoutId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docaioptout-second-optout-refused",
+      "type": "case",
+      "key": "client/docaioptout-second-optout-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docaioptout",
+        "resource": "docaioptout",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docId"
         ],
         "stores": []
       }
@@ -34773,6 +35208,17 @@
       }
     },
     {
+      "id": "controller:docaioptout",
+      "type": "controller",
+      "key": "docaioptout",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\DocaioptoutController",
+        "file": "app/api/v1/controllers/DocaioptoutController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:docassist",
       "type": "controller",
       "key": "docassist",
@@ -37345,7 +37791,7 @@
         "label": "LBL_DOC_AI_MODE",
         "type": "varchar",
         "length": "20",
-        "null": false,
+        "null": true,
         "default": "asked"
       }
     },
@@ -37486,6 +37932,100 @@
         "type": "varchar",
         "length": "255",
         "null": false
+      }
+    },
+    {
+      "id": "field:Docaioptout.createdUser",
+      "type": "field",
+      "key": "Docaioptout.createdUser",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docaioptout.createdUserName",
+      "type": "field",
+      "key": "Docaioptout.createdUserName",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Docaioptout.dateCreated",
+      "type": "field",
+      "key": "Docaioptout.dateCreated",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Docaioptout.deleted",
+      "type": "field",
+      "key": "Docaioptout.deleted",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Docaioptout.docId",
+      "type": "field",
+      "key": "Docaioptout.docId",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_DOC",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docaioptout.id",
+      "type": "field",
+      "key": "Docaioptout.id",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Docaioptout.projectId",
+      "type": "field",
+      "key": "Docaioptout.projectId",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docaioptout.userId",
+      "type": "field",
+      "key": "Docaioptout.userId",
+      "attributes": {
+        "label": "LBL_DOCAIOPTOUT_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
       }
     },
     {
@@ -47108,6 +47648,14 @@
       }
     },
     {
+      "id": "fixture:docaioptoutId",
+      "type": "fixture",
+      "key": "docaioptoutId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:docassistId",
       "type": "fixture",
       "key": "docassistId",
@@ -47383,6 +47931,14 @@
       "id": "fixture:otherProjectDocId",
       "type": "fixture",
       "key": "otherProjectDocId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectDocaioptoutId",
+      "type": "fixture",
+      "key": "otherProjectDocaioptoutId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -48218,6 +48774,41 @@
               "ares"
             ],
             "filter": "Doc.deleted = false AND Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)",
+            "ignoreGroups": true
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Docaioptout",
+      "type": "model",
+      "key": "Docaioptout",
+      "attributes": {
+        "file": "app/metadata/model/Docaioptout.php",
+        "tableName": "docaioptouts",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          },
+          "permissions": {
+            "get": "doc.get",
+            "create": "doc.get",
+            "delete": "doc.get"
+          },
+          "service": {
+            "actions": [
+              "get"
+            ],
+            "kinds": [
+              "ares"
+            ],
+            "filter": "Docaioptout.deleted = false",
             "ignoreGroups": true
           }
         }
@@ -50047,6 +50638,33 @@
       "id": "permission:doc.update",
       "type": "permission",
       "key": "doc.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docaioptout.create",
+      "type": "permission",
+      "key": "docaioptout.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docaioptout.delete",
+      "type": "permission",
+      "key": "docaioptout.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docaioptout.get",
+      "type": "permission",
+      "key": "docaioptout.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -52899,6 +53517,46 @@
       }
     },
     {
+      "id": "relationship:Docaioptout.createdBy",
+      "type": "relationship",
+      "key": "Docaioptout.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docaioptout.doc",
+      "type": "relationship",
+      "key": "Docaioptout.doc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "docId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docaioptout.project",
+      "type": "relationship",
+      "key": "Docaioptout.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docaioptout.user",
+      "type": "relationship",
+      "key": "Docaioptout.user",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "userId",
+        "relatedKey": "id"
+      }
+    },
+    {
       "id": "relationship:Docassist.agent",
       "type": "relationship",
       "key": "Docassist.agent",
@@ -55492,6 +56150,30 @@
       }
     },
     {
+      "id": "route:DELETE /api/v1/docaioptout",
+      "type": "route",
+      "key": "DELETE /api/v1/docaioptout",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout"
+      }
+    },
+    {
+      "id": "route:DELETE /api/v1/docaioptout/{id}",
+      "type": "route",
+      "key": "DELETE /api/v1/docaioptout/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/docaioptout/{id}"
+      }
+    },
+    {
       "id": "route:DELETE /api/v1/doccontent",
       "type": "route",
       "key": "DELETE /api/v1/doccontent",
@@ -56845,6 +57527,42 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/doc/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docaioptout",
+      "type": "route",
+      "key": "GET /api/v1/docaioptout",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docaioptout"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docaioptout/{id}",
+      "type": "route",
+      "key": "GET /api/v1/docaioptout/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docaioptout/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docaioptout/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/docaioptout/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docaioptout/{id}/{relation}"
       }
     },
     {
@@ -59176,6 +59894,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/docaioptout",
+      "type": "route",
+      "key": "OPTIONS /api/v1/docaioptout",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/docaioptout"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/docassist",
       "type": "route",
       "key": "OPTIONS /api/v1/docassist",
@@ -61420,6 +62150,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/docaioptout",
+      "type": "route",
+      "key": "POST /api/v1/docaioptout",
+      "attributes": {
+        "type": "rest",
+        "name": "docaioptout",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/docaioptout"
+      }
+    },
+    {
       "id": "route:POST /api/v1/docassist",
       "type": "route",
       "key": "POST /api/v1/docassist",
@@ -63635,6 +64377,31 @@
       "from": "action:doc.related",
       "type": "requires",
       "to": "permission:doc.get"
+    },
+    {
+      "from": "action:docaioptout.delete",
+      "type": "requires",
+      "to": "permission:docaioptout.delete"
+    },
+    {
+      "from": "action:docaioptout.get",
+      "type": "requires",
+      "to": "permission:docaioptout.get"
+    },
+    {
+      "from": "action:docaioptout.list",
+      "type": "requires",
+      "to": "permission:docaioptout.get"
+    },
+    {
+      "from": "action:docaioptout.post",
+      "type": "requires",
+      "to": "permission:docaioptout.create"
+    },
+    {
+      "from": "action:docaioptout.related",
+      "type": "requires",
+      "to": "permission:docaioptout.get"
     },
     {
       "from": "action:docassist.get",
@@ -67477,6 +68244,71 @@
       "to": "fixture:docId"
     },
     {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "depends_on",
+      "to": "case:acl/acl-members-docaioptout-create-own"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/docaioptout/{id}"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-delete-by-another-user-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-docaioptout-denied-without-project-group",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
       "from": "case:acl/acl-docassist-create-locked-doc-rejected",
       "type": "asserts",
       "to": "assertion:shape"
@@ -69545,6 +70377,281 @@
       "from": "case:acl/acl-members-doc-unlock-by-owner-allowed",
       "type": "uses_fixture",
       "to": "fixture:membersLockedDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-for-another-user-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-create-own",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "depends_on",
+      "to": "case:acl/acl-members-docaioptout-create-own"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/docaioptout/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-again",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "depends_on",
+      "to": "case:acl/acl-members-docaioptout-create-own"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/docaioptout/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-delete-own",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocaioptoutId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:docaioptoutId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocaioptoutId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-optout-again-after-opting-back-in",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docaioptout-second-optout-refused",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
     },
     {
       "from": "case:acl/acl-members-docassist-create-denied-without-doccontent-update",
@@ -74252,6 +75359,116 @@
       "to": "fixture:docId"
     },
     {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:docaioptoutId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocaioptoutId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "depends_on",
+      "to": "case:acl/acl-members-docaioptout-create-own"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-lists-members-optout",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
       "from": "case:acl/acl-service-token-ares-issue-list-allowed",
       "type": "asserts",
       "to": "assertion:idsIncludes"
@@ -74373,6 +75590,36 @@
     },
     {
       "from": "case:acl/acl-service-token-hermes-agent-list-denied",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-docaioptout-list-denied",
       "type": "runs_as",
       "to": "profile:serviceHermes"
     },
@@ -79568,6 +80815,31 @@
     },
     {
       "from": "case:backend/get-doc-api-v1-doc-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docaioptout-api-v1-docaioptout",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docaioptout-api-v1-docaioptout",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docaioptout-api-v1-docaioptout",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:backend/get-docaioptout-api-v1-docaioptout",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docaioptout"
+    },
+    {
+      "from": "case:backend/get-docaioptout-api-v1-docaioptout",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -91980,6 +93252,206 @@
       "from": "case:client/delete-vote-api-v1-vote-runtime-id",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:client/docaioptout-create-in-another-project-refused",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-on-missing-doc-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-create-takes-project-from-doc",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "depends_on",
+      "to": "case:client/docaioptout-create-takes-project-from-doc"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/docaioptout/{id}"
+    },
+    {
+      "from": "case:client/docaioptout-delete-opts-back-in",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:docaioptoutId"
+    },
+    {
+      "from": "case:client/docaioptout-patch-not-routed",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "covers",
+      "to": "controller:docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docaioptout"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docaioptout-second-optout-refused",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
     },
     {
       "from": "case:client/docassist-ares-unavailable-logged-as-failed",
@@ -119942,6 +121414,46 @@
       "to": "component:Events\\DocLiveEvents"
     },
     {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.delete"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.deleteCollection"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.get"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.list"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.options"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.post"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "has_action",
+      "to": "action:docaioptout.related"
+    },
+    {
+      "from": "controller:docaioptout",
+      "type": "serves",
+      "to": "model:Docaioptout"
+    },
+    {
       "from": "controller:docassist",
       "type": "has_action",
       "to": "action:docassist.get"
@@ -123202,6 +124714,11 @@
       "to": "field:Doc.modifiedUser"
     },
     {
+      "from": "field:Docaioptout.createdUserName",
+      "type": "linked_to",
+      "to": "field:Docaioptout.createdUser"
+    },
+    {
       "from": "field:Docassist.createdUserName",
       "type": "linked_to",
       "to": "field:Docassist.createdUser"
@@ -125203,6 +126720,86 @@
     },
     {
       "from": "model:Doc",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.createdUser"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.createdUserName"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.dateCreated"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.deleted"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.docId"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.id"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.projectId"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_field",
+      "to": "field:Docaioptout.userId"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_relationship",
+      "to": "relationship:Docaioptout.createdBy"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_relationship",
+      "to": "relationship:Docaioptout.doc"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_relationship",
+      "to": "relationship:Docaioptout.project"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "has_relationship",
+      "to": "relationship:Docaioptout.user"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Docaioptout",
+      "type": "uses_behaviour",
+      "to": "behaviour:docaioptoutBehavior"
+    },
+    {
+      "from": "model:Docaioptout",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -134492,6 +136089,26 @@
       "to": "model:Tagged"
     },
     {
+      "from": "relationship:Docaioptout.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Docaioptout.doc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Docaioptout.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Docaioptout.user",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
       "from": "relationship:Docassist.agent",
       "type": "targets",
       "to": "model:Agent"
@@ -135777,6 +137394,16 @@
       "to": "action:doc.delete"
     },
     {
+      "from": "route:DELETE /api/v1/docaioptout",
+      "type": "handled_by",
+      "to": "action:docaioptout.deleteCollection"
+    },
+    {
+      "from": "route:DELETE /api/v1/docaioptout/{id}",
+      "type": "handled_by",
+      "to": "action:docaioptout.delete"
+    },
+    {
       "from": "route:DELETE /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.deleteCollection"
@@ -136340,6 +137967,21 @@
       "from": "route:GET /api/v1/doc/{id}/{relation}",
       "type": "handled_by",
       "to": "action:doc.related"
+    },
+    {
+      "from": "route:GET /api/v1/docaioptout",
+      "type": "handled_by",
+      "to": "action:docaioptout.list"
+    },
+    {
+      "from": "route:GET /api/v1/docaioptout/{id}",
+      "type": "handled_by",
+      "to": "action:docaioptout.get"
+    },
+    {
+      "from": "route:GET /api/v1/docaioptout/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:docaioptout.related"
     },
     {
       "from": "route:GET /api/v1/docassist",
@@ -137312,6 +138954,11 @@
       "to": "action:doc.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/docaioptout",
+      "type": "handled_by",
+      "to": "action:docaioptout.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/docassist",
       "type": "handled_by",
       "to": "action:docassist.options"
@@ -138245,6 +139892,11 @@
       "from": "route:POST /api/v1/doc",
       "type": "handled_by",
       "to": "action:doc.post"
+    },
+    {
+      "from": "route:POST /api/v1/docaioptout",
+      "type": "handled_by",
+      "to": "action:docaioptout.post"
     },
     {
       "from": "route:POST /api/v1/docassist",

@@ -4619,6 +4619,260 @@
       "auth": "serviceAres",
       "expects": { "status": 401, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-service-token"
+    },
+    {
+      "id": "acl-docaioptout-denied-without-project-group",
+      "method": "GET",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclNoProject",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docaioptout-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docaioptoutId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectDocaioptoutId}"
+        ]
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docaioptout-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/docaioptout/{otherProjectDocaioptoutId}",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-service-token-ares-docaioptout-list-allowed",
+      "method": "GET",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "serviceAres",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docaioptoutId}",
+          "{otherProjectDocaioptoutId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-ares-docaioptout-create-denied",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "serviceAres",
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{membersDocId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-docaioptout-list-denied",
+      "method": "GET",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "serviceHermes",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-members-docaioptout-create-own",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{membersDocId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.memberOptoutId": "data.id"
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-members-docaioptout-second-optout-refused",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{membersDocId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "You have already opted out of AI on this doc."
+        }
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-members-docaioptout-create-for-another-user-refused",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{membersDocId}",
+            "userId": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A person can only opt themselves out."
+        }
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-docaioptout-delete-by-another-user-refused",
+      "method": "DELETE",
+      "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+      "resource": "docaioptout",
+      "auth": true,
+      "expects": {
+        "status": 409,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "Only the person who opted out can opt back in."
+        }
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-service-token-ares-docaioptout-lists-members-optout",
+      "method": "GET",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "serviceAres",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.memberOptoutId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-members-docaioptout-delete-own",
+      "method": "DELETE",
+      "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-members-docaioptout-optout-again-after-opting-back-in",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{membersDocId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.memberOptoutId": "data.id"
+      },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-members-docaioptout-delete-again",
+      "method": "DELETE",
+      "path": "/api/v1/docaioptout/{runtime.memberOptoutId}",
+      "resource": "docaioptout",
+      "auth": "aclMembers",
+      "expects": { "status": 200, "shape": "json" },
+      "source": "acl-action"
     }
   ]
 }

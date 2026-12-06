@@ -140,6 +140,15 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'docaioptout' => array(
+                'path' => '/api/:version/docaioptout',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'DELETE',
+                ),
+                'identifier' => 'id',
+            ),
             'docversion' => array(
                 'path' => '/api/:version/docversion',
                 'allowedMethods' => array(

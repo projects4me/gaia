@@ -18553,6 +18553,130 @@
         "status": 404,
         "shape": "error"
       }
+    },
+    {
+      "id": "docaioptout-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/docaioptout/{docaioptoutId}",
+      "resource": "docaioptout",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "id": "{docaioptoutId}",
+          "attributes": {
+            "userId": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "docaioptout-second-optout-refused",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{docId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "You have already opted out of AI on this doc."
+        }
+      }
+    },
+    {
+      "id": "docaioptout-create-on-missing-doc-refused",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "api-test-no-such-doc"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "docId must be an existing doc."
+        }
+      }
+    },
+    {
+      "id": "docaioptout-create-in-another-project-refused",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{docId}",
+            "projectId": "{otherProjectId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "projectId must be the project of the doc."
+        }
+      }
+    },
+    {
+      "id": "docaioptout-create-takes-project-from-doc",
+      "method": "POST",
+      "path": "/api/v1/docaioptout",
+      "resource": "docaioptout",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docaioptout",
+          "attributes": {
+            "docId": "{doccontentDocId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "userId": "api-test-user-0001",
+          "projectId": "api-test-project-001"
+        }
+      },
+      "store": {
+        "runtime.docaioptoutId": "data.id"
+      }
+    },
+    {
+      "id": "docaioptout-delete-opts-back-in",
+      "method": "DELETE",
+      "path": "/api/v1/docaioptout/{runtime.docaioptoutId}",
+      "resource": "docaioptout",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
     }
   ]
 }

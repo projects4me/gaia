@@ -51,7 +51,7 @@ $models['Doc'] = array(
             'label' => 'LBL_DOC_AI_MODE',
             'type' => 'varchar',
             'length' => '20',
-            'null' => false,
+            'null' => true,
             'default' => 'asked',
         ),
         'createdUser' => array(

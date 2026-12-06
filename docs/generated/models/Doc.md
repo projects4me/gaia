@@ -5,7 +5,7 @@
 <a id="fields"></a>
 ## Fields
 
-- aiMode varchar(20) required
+- aiMode varchar(20)
 - locked bool(1) required
 - ownerId varchar(36) required
 - projectId varchar(36) required
