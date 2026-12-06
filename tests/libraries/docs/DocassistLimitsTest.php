@@ -145,6 +145,35 @@ class DocassistLimitsTest extends TestCase
     }
 
     /**
+     * A proactive run is checked against the budgets only: the rates are neither counted nor hit.
+     *
+     * @return void
+     */
+    public function testAnUnratedRunSkipsTheRatesButNotTheBudgets()
+    {
+        $usage = new FakeDocassistUsage(['userRequests' => 99, 'projectRequests' => 99, 'userCost' => 1.0]);
+        $settings = $this->settings(['userRequestsPerHour' => 1, 'projectRequestsPerHour' => 1, 'userBudgetUsd' => 5.0]);
+
+        $this->assertNull((new DocassistLimits($usage))->check($settings, 'user-1', $this->now(), false));
+        $this->assertSame(['lock', 'cost:user'], $this->kinds($usage));
+
+        $spent = new FakeDocassistUsage(['userRequests' => 0, 'userCost' => 5.0]);
+        $hit = (new DocassistLimits($spent))->check($settings, 'user-1', $this->now(), false);
+        $this->assertSame(['reason' => 'user_budget', 'limit' => 5.0], $hit);
+    }
+
+    /**
+     * @return void
+     */
+    public function testUnratedRunWithOnlyRateLimitsIsAllowedWithoutLocking()
+    {
+        $usage = new FakeDocassistUsage(['userRequests' => 99]);
+
+        $this->assertNull((new DocassistLimits($usage))->check($this->settings(['userRequestsPerHour' => 1]), 'user-1', $this->now(), false));
+        $this->assertSame([], $usage->calls);
+    }
+
+    /**
      * @param  array $limits
      * @return object
      */

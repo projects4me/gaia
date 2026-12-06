@@ -19706,6 +19706,24 @@
       }
     },
     {
+      "id": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "case",
+      "key": "client/docassist-create-ask-by-acting-agent-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "proactiveDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/docassist-create-ask-needs-prompt",
       "type": "case",
       "key": "client/docassist-create-ask-needs-prompt",
@@ -19791,6 +19809,44 @@
         "source": null,
         "placeholders": [
           "aiLimitedDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "case",
+      "key": "client/docassist-create-proactive-by-acting-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "proactiveDocId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "case",
+      "key": "client/docassist-create-proactive-by-person-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassist",
+        "resource": "docassist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "proactiveDocId",
+          "userId"
         ],
         "stores": []
       }
@@ -38052,6 +38108,17 @@
       }
     },
     {
+      "id": "field:Docassist.aiMode",
+      "type": "field",
+      "key": "Docassist.aiMode",
+      "attributes": {
+        "label": "LBL_DOCASSIST_AI_MODE",
+        "type": "varchar",
+        "length": "20",
+        "null": true
+      }
+    },
+    {
       "id": "field:Docassist.blockIds",
       "type": "field",
       "key": "Docassist.blockIds",
@@ -48168,6 +48235,14 @@
       }
     },
     {
+      "id": "fixture:proactiveDocId",
+      "type": "fixture",
+      "key": "proactiveDocId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:projectId",
       "type": "fixture",
       "key": "projectId",
@@ -48833,7 +48908,10 @@
           },
           "permissions": {
             "get": "doc.get",
-            "create": "doccontent.update"
+            "create": [
+              "doccontent.update",
+              "docassist.create"
+            ]
           }
         }
       }
@@ -93534,6 +93612,41 @@
       "to": "fixture:projectId"
     },
     {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/docassist-create-ask-by-acting-agent-refused",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocId"
+    },
+    {
       "from": "case:client/docassist-create-ask-needs-prompt",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -93707,6 +93820,86 @@
       "from": "case:client/docassist-create-over-limit-refused",
       "type": "uses_fixture",
       "to": "fixture:aiLimitedDocId"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocId"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-acting-agent",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "covers",
+      "to": "controller:docassist"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/docassist"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocId"
+    },
+    {
+      "from": "case:client/docassist-create-proactive-by-person-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
     },
     {
       "from": "case:client/docassist-create-rejects-ai-disabled",
@@ -126816,6 +127009,11 @@
     {
       "from": "model:Docassist",
       "type": "has_field",
+      "to": "field:Docassist.aiMode"
+    },
+    {
+      "from": "model:Docassist",
+      "type": "has_field",
       "to": "field:Docassist.blockIds"
     },
     {
@@ -133977,6 +134175,11 @@
       "from": "profile:aclMembers",
       "type": "denies",
       "to": "permission:doc.delete"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "denies",
+      "to": "permission:docassist.create"
     },
     {
       "from": "profile:aclMembers",

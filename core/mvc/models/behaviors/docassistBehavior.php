@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Libraries\Docs\DocassistLimits;
+use Gaia\Libraries\Docs\DocassistRunPolicy;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Doc;
 use Gaia\MVC\Models\Projectai;
@@ -19,10 +20,13 @@ use Phalcon\Mvc\Model\Behavior;
  * This behavior guards the log of AI requests on a doc (Docs AI, Docassist D-008).
  *
  * Create: the doc exists and is not locked (D-005), the kind and prompt are valid, and the project's Projectai exists
- * and is enabled (ai_disabled). The project, the requesting user and the acting agent are never taken from the
- * payload: they come from the doc, the current user and the Projectai. The status starts queued. A refusal saves
- * no row, except a request over one of the project's rate or budget limits (DocassistLimits): it is saved as rejected
- * with the limit's reason code.
+ * and is enabled (ai_disabled). The project, the acting agent and the doc's AI mode (aiMode) are never taken from the
+ * payload: they come from the doc and the Projectai. DocassistRunPolicy decides whether the caller may start a run of
+ * the kind in the doc's mode and whom it is for: a person's ask or review is for the current user; a proactive run is
+ * logged by the acting agent for the person whose edit triggered it. Ask and review start queued (handed to Ares);
+ * a proactive run starts running (Clio already runs it). A refusal saves no row, except a request over one of the
+ * project's limits (DocassistLimits): it is saved as rejected with the limit's reason code. Proactive runs count
+ * toward the budgets only, not the rates.
  *
  * Update: only the user named in agentUserId may update; only status, reason, usage and dateFinished change; the
  * status only moves forward; a closed or rejected row never changes.
@@ -34,7 +38,7 @@ use Phalcon\Mvc\Model\Behavior;
  */
 class docassistBehavior extends Behavior implements BehaviorInterface
 {
-    const KINDS = ['ask', 'review'];
+    const KINDS = ['ask', 'review', DocassistRunPolicy::PROACTIVE];
     const PROMPT_MAX = 4000;
     const BLOCK_IDS_MAX = 50;
     const BLOCK_ID_PATTERN = '/^[0-9a-z]{12}$/';
@@ -57,7 +61,7 @@ class docassistBehavior extends Behavior implements BehaviorInterface
     /**
      * The fields only the create sets; an update that changes any of them is refused.
      */
-    const FIXED = ['docId', 'projectId', 'kind', 'prompt', 'blockIds', 'requestedBy', 'agentId', 'agentUserId', 'createdUser', 'createdUserName', 'dateCreated', 'deleted'];
+    const FIXED = ['docId', 'projectId', 'kind', 'aiMode', 'prompt', 'blockIds', 'requestedBy', 'agentId', 'agentUserId', 'createdUser', 'createdUserName', 'dateCreated', 'deleted'];
 
     /**
      * Returning false from a before* event cancels the save.
@@ -81,7 +85,7 @@ class docassistBehavior extends Behavior implements BehaviorInterface
     {
         $kind = $model->kind ?? null;
         if (!is_string($kind) || !in_array($kind, self::KINDS, true)) {
-            return $this->reject($model, 'kind', 'kind must be ask or review.');
+            return $this->reject($model, 'kind', 'kind must be ask, review or proactive.');
         }
         if (!$this->checkPrompt($model) || !$this->checkBlockIds($model)) {
             return false;
@@ -112,10 +116,24 @@ class docassistBehavior extends Behavior implements BehaviorInterface
         if ((string) ($currentUser->id ?? '') === '') {
             return $this->reject($model, 'requestedBy', 'A request needs a signed-in user.');
         }
-        $model->requestedBy = (string) $currentUser->id;
+        $mode = DocassistRunPolicy::modeOf($doc->aiMode ?? null);
+        $decision = $this->runPolicy()->decide(
+            $kind,
+            $mode,
+            (string) $currentUser->id,
+            (string) $agent->userId,
+            $model->requestedBy ?? null,
+            (string) $doc->projectId,
+            (string) $model->docId
+        );
+        if (!isset($decision['requestedBy'])) {
+            return $this->reject($model, $decision['field'], $decision['message']);
+        }
+        $model->requestedBy = $decision['requestedBy'];
+        $model->aiMode = $mode;
         $model->agentId = (string) $agent->id;
         $model->agentUserId = (string) $agent->userId;
-        $model->status = 'queued';
+        $model->status = $kind === DocassistRunPolicy::PROACTIVE ? 'running' : 'queued';
         $model->reason = null;
         $model->inputTokens = null;
         $model->outputTokens = null;
@@ -127,7 +145,8 @@ class docassistBehavior extends Behavior implements BehaviorInterface
 
     /**
      * A request over one of the project's limits is still saved, as rejected with the limit's reason code, so usage
-     * and abuse show up in one place; the limit hit is left on the model as limitHit for the response.
+     * and abuse show up in one place; the limit hit is left on the model as limitHit for the response. A proactive run
+     * is not a request a person made, so only the budgets apply to it.
      *
      * @param  ModelInterface $model
      * @param  object         $settings The project's Projectai
@@ -135,7 +154,12 @@ class docassistBehavior extends Behavior implements BehaviorInterface
      */
     protected function applyLimits($model, $settings)
     {
-        $hit = $this->limits()->check($settings, (string) $model->requestedBy, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $hit = $this->limits()->check(
+            $settings,
+            (string) $model->requestedBy,
+            new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
+            $model->kind !== DocassistRunPolicy::PROACTIVE
+        );
         if ($hit === null) {
             return;
         }
@@ -151,6 +175,14 @@ class docassistBehavior extends Behavior implements BehaviorInterface
     protected function limits()
     {
         return new DocassistLimits();
+    }
+
+    /**
+     * @return DocassistRunPolicy
+     */
+    protected function runPolicy()
+    {
+        return new DocassistRunPolicy();
     }
 
     /**

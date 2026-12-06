@@ -7,6 +7,7 @@
 
 - agentId varchar(36) required
 - agentUserId varchar(36) required
+- aiMode varchar(20)
 - blockIds text
 - costUsd float(11)
 - dateFinished datetime
@@ -35,8 +36,8 @@
 ## Summary
 
 - behaviours: createdUserBehavior, dateCreatedBehavior, docassistBehavior
-- acl: group Project via projectId; permissions={"get":"doc.get","create":"doccontent.update"}
+- acl: group Project via projectId; permissions={"get":"doc.get","create":["doccontent.update","docassist.create"]}
 - controller: Gaia\MVC\REST\Controllers\DocassistController
 - routes: GET /api/v1/docassist, GET /api/v1/docassist/{id}, GET /api/v1/docassist/{id}/{relation}, OPTIONS /api/v1/docassist, PATCH /api/v1/docassist, PATCH /api/v1/docassist/{id}, POST /api/v1/docassist
 - components: -
-- cases: 19 (acl 6, backend 1, client 12); gaia-dev cases docassist
+- cases: 22 (acl 6, backend 1, client 15); gaia-dev cases docassist

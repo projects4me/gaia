@@ -5,10 +5,12 @@
  */
 
 /**
- * The log of AI requests on a doc (Docs AI, Docassist D-008). Created by the person asking (docassistBehavior copies
- * the project and the acting agent); only the acting agent's user updates status, reason, usage and dateFinished.
- * No auditBehavior (the row is itself the log) and no delete route. Reads are authorized by doc.get and creates by
- * doccontent.update (permission map, D-075); update keeps docassist.update.
+ * The log of AI runs on a doc (Docs AI, Docassist D-008, D-014). Ask and review rows are created by the person asking;
+ * proactive rows by the project's acting agent (Clio) for the person whose edit triggered the run. docassistBehavior
+ * copies the project, the acting agent and the doc's aiMode; only the acting agent's user updates status, reason,
+ * usage and dateFinished. No auditBehavior (the row is itself the log) and no delete route. Reads are authorized by
+ * doc.get and creates by doccontent.update or docassist.create, any one of them (permission map, D-075);
+ * docassist.create is meant for the Clio agent's role only. Update keeps docassist.update.
  */
 $models['Docassist'] = array(
     'tableName' => 'docassists',
@@ -43,6 +45,13 @@ $models['Docassist'] = array(
             'type' => 'varchar',
             'length' => '10',
             'null' => false,
+        ),
+        'aiMode' => array(
+            'name' => 'aiMode',
+            'label' => 'LBL_DOCASSIST_AI_MODE',
+            'type' => 'varchar',
+            'length' => '20',
+            'null' => true,
         ),
         'prompt' => array(
             'name' => 'prompt',
@@ -209,7 +218,7 @@ $models['Docassist'] = array(
         ],
         'permissions' => [
             'get' => 'doc.get',
-            'create' => 'doccontent.update',
+            'create' => ['doccontent.update', 'docassist.create'],
         ],
     ],
 );

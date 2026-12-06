@@ -18521,6 +18521,82 @@
       }
     },
     {
+      "id": "docassist-create-proactive-by-acting-agent",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{proactiveDocId}",
+            "kind": "proactive",
+            "requestedBy": "{userId}",
+            "aiMode": "off"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "proactive",
+          "status": "running",
+          "aiMode": "everywhere",
+          "requestedBy": "{userId}"
+        }
+      }
+    },
+    {
+      "id": "docassist-create-proactive-by-person-refused",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{proactiveDocId}",
+            "kind": "proactive",
+            "requestedBy": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "Only the project's acting agent can log a proactive run."
+        }
+      }
+    },
+    {
+      "id": "docassist-create-ask-by-acting-agent-refused",
+      "method": "POST",
+      "path": "/api/v1/docassist",
+      "resource": "docassist",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "docassist",
+          "attributes": {
+            "docId": "{proactiveDocId}",
+            "kind": "ask",
+            "prompt": "Why?"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The project's acting agent cannot ask or review; it logs proactive runs."
+        }
+      }
+    },
+    {
       "id": "docassist-patch-by-other-user-refused",
       "method": "PATCH",
       "path": "/api/v1/docassist/{runtime.docassistId}",

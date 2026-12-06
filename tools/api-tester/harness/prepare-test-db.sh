@@ -625,6 +625,8 @@ VALUES
   ('atp-acl-mem-doccontent-get', 'api-test-role-acl-mem', 'doccontent.get', 1, NOW(), NOW()),
   ('atp-acl-mem-doccontent-create', 'api-test-role-acl-mem', 'doccontent.create', 1, NOW(), NOW()),
   ('atp-acl-mem-doccontent-update', 'api-test-role-acl-mem', 'doccontent.update', 0, NOW(), NOW()),
+  -- Not the Clio agent's role: no proactive Docassist runs, and no way around doccontent.update (D-075 any-of).
+  ('atp-acl-mem-docassist-create', 'api-test-role-acl-mem', 'docassist.create', 0, NOW(), NOW()),
   ('atp-acl-mem-idea-get', 'api-test-role-acl-mem', 'idea.get', 1, NOW(), NOW()),
   ('atp-acl-mem-idea-create', 'api-test-role-acl-mem', 'idea.create', 1, NOW(), NOW()),
   ('atp-acl-mem-ideamessage-get', 'api-test-role-acl-mem', 'ideamessage.get', 1, NOW(), NOW()),
@@ -809,9 +811,13 @@ INSERT INTO doc (
    'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
   ('api-test-doc-000006', 'api-test-project-001', 'API Tester Members Locked Doc', 'api-test-user-acl-mem', TRUE, FALSE,
    'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-doc-000009', 'api-test-project-003', 'API Tester Proactive AI Doc', 'api-test-user-0001', FALSE, FALSE,
+   'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-doc-000007', 'api-test-project-001', 'API Tester Locked Doc', 'api-test-user-0001', TRUE, FALSE,
    'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE, locked = EXCLUDED.locked;
+-- 000009 (project 003) lets Clio act on its own (Docs AI mode everywhere) for the proactive Docassist cases.
+UPDATE doc SET "aiMode" = 'everywhere' WHERE id = 'api-test-doc-000009';
 
 -- Doc content: one row per doc, one in each project so the members scope can be checked
 INSERT INTO doccontent (
@@ -1565,7 +1571,7 @@ INSERT INTO projectais (
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-projectai-002', 'api-test-project-002', FALSE, NULL, NULL, NULL, NULL, NULL, NULL,
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-projectai-003', 'api-test-project-003', TRUE, 'anthropic', 'api-test-agent-000002', NULL, 0, NULL, NULL,
+  ('api-test-projectai-003', 'api-test-project-003', TRUE, 'anthropic', 'api-test-agent-000001', NULL, 0, NULL, NULL,
    FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW());
 
 -- Doc AI requests (Docs AI, Docassist D-008): one queued request per project, acting agent 2 (the Projectai agent of
@@ -1920,6 +1926,7 @@ data = {
     "membersLockedDocId": "api-test-doc-000006",
     "lockedDocId": "api-test-doc-000007",
     "aiLimitedDocId": "api-test-doc-000008",
+    "proactiveDocId": "api-test-doc-000009",
     "lockedDoccontentId": "api-test-doccontent-0003",
     "docversionstateId": "api-test-docverstate-001",
     "otherProjectDocversionstateId": "api-test-docverstate-002",
