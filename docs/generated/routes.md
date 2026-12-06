@@ -256,6 +256,16 @@
 | PATCH | /api/v1/docassistdecision/{id} | rest | docassistdecision.patch |
 | POST | /api/v1/docassistdecision | rest | docassistdecision.post |
 
+<a id="docassisttotal"></a>
+## docassisttotal
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/docassisttotal | rest | docassisttotal.list |
+| GET | /api/v1/docassisttotal/{id} | rest | docassisttotal.get |
+| GET | /api/v1/docassisttotal/{id}/{relation} | rest | docassisttotal.related |
+| OPTIONS | /api/v1/docassisttotal | rest | docassisttotal.options |
+
 <a id="doccontent"></a>
 ## doccontent
 

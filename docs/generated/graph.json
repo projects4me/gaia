@@ -915,6 +915,30 @@
       "attributes": {}
     },
     {
+      "id": "action:docassisttotal.get",
+      "type": "action",
+      "key": "docassisttotal.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassisttotal.list",
+      "type": "action",
+      "key": "docassisttotal.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassisttotal.options",
+      "type": "action",
+      "key": "docassisttotal.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:docassisttotal.related",
+      "type": "action",
+      "key": "docassisttotal.related",
+      "attributes": {}
+    },
+    {
       "id": "action:doccontent.delete",
       "type": "action",
       "key": "doccontent.delete",
@@ -6157,6 +6181,22 @@
       }
     },
     {
+      "id": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "case",
+      "key": "acl/acl-docassisttotal-denied-without-project-group",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doccontent-create-locked-doc-rejected",
       "type": "case",
       "key": "acl/acl-doccontent-create-locked-doc-rejected",
@@ -7510,6 +7550,48 @@
         "source": "acl-action",
         "placeholders": [
           "docassistdecisionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-docassisttotal-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{otherProjectDocassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectDocassisttotalId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-docassisttotal-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "docassisttotalId",
+          "laterDocassisttotalId",
+          "optOutDocassisttotalId",
+          "otherProjectDocassisttotalId",
+          "otherProjectTotalsDocId",
+          "proactiveDocassisttotalId",
+          "totalsDocId"
         ],
         "stores": []
       }
@@ -12848,6 +12930,40 @@
         "enabled": false,
         "source": "backend-metadata",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "case",
+      "key": "backend/get-docassisttotal-api-v1-docassisttotal",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "case",
+      "key": "backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{docassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "docassisttotalId"
+        ],
         "stores": []
       }
     },
@@ -20367,6 +20483,205 @@
         "source": null,
         "placeholders": [
           "otherProjectDocassistdecisionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "case",
+      "key": "client/docassisttotal-asked-day-hand-counted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{docassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassisttotalId",
+          "projectId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "case",
+      "key": "client/docassisttotal-asked-next-day-hand-counted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{laterDocassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "laterDocassisttotalId",
+          "projectId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-create-refused",
+      "type": "case",
+      "key": "client/docassisttotal-create-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "case",
+      "key": "client/docassisttotal-day-range-excludes-other-days",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassisttotalId",
+          "laterDocassisttotalId",
+          "optOutDocassisttotalId",
+          "proactiveDocassisttotalId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-delete-refused",
+      "type": "case",
+      "key": "client/docassisttotal-delete-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/docassisttotal/{docassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassisttotalId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "case",
+      "key": "client/docassisttotal-deleted-doc-has-no-rows",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "case",
+      "key": "client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassisttotalId",
+          "laterDocassisttotalId",
+          "optOutDocassisttotalId",
+          "proactiveDocassisttotalId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "case",
+      "key": "client/docassisttotal-opt-outs-on-proactive-row",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{optOutDocassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "optOutDocassisttotalId",
+          "projectId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "case",
+      "key": "client/docassisttotal-proactive-day-hand-counted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{proactiveDocassisttotalId}",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "proactiveDocassisttotalId",
+          "projectId",
+          "totalsDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "case",
+      "key": "client/docassisttotal-project-filter-covers-its-docs-only",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal",
+        "resource": "docassisttotal",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "docassisttotalId",
+          "laterDocassisttotalId",
+          "optOutDocassisttotalId",
+          "otherProjectDocassisttotalId",
+          "otherProjectId",
+          "proactiveDocassisttotalId"
         ],
         "stores": []
       }
@@ -35727,6 +36042,17 @@
       }
     },
     {
+      "id": "controller:docassisttotal",
+      "type": "controller",
+      "key": "docassisttotal",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\DocassisttotalController",
+        "file": "app/api/v1/controllers/DocassisttotalController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:doccontent",
       "type": "controller",
       "key": "doccontent",
@@ -38870,6 +39196,173 @@
         "label": "LBL_DOCASSISTDECISION_SUGGESTION",
         "type": "varchar",
         "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.accepted",
+      "type": "field",
+      "key": "Docassisttotal.accepted",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_ACCEPTED",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.costUsd",
+      "type": "field",
+      "key": "Docassisttotal.costUsd",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_COST_USD",
+        "type": "float",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.day",
+      "type": "field",
+      "key": "Docassisttotal.day",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_DAY",
+        "type": "date",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.docId",
+      "type": "field",
+      "key": "Docassisttotal.docId",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_DOC",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassisttotal.edited",
+      "type": "field",
+      "key": "Docassisttotal.edited",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_EDITED",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.expired",
+      "type": "field",
+      "key": "Docassisttotal.expired",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_EXPIRED",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.id",
+      "type": "field",
+      "key": "Docassisttotal.id",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Docassisttotal.inputTokens",
+      "type": "field",
+      "key": "Docassisttotal.inputTokens",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_INPUT_TOKENS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.optOuts",
+      "type": "field",
+      "key": "Docassisttotal.optOuts",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_OPT_OUTS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.optedOutNow",
+      "type": "field",
+      "key": "Docassisttotal.optedOutNow",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_OPTED_OUT_NOW",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.outputTokens",
+      "type": "field",
+      "key": "Docassisttotal.outputTokens",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_OUTPUT_TOKENS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.projectId",
+      "type": "field",
+      "key": "Docassisttotal.projectId",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Docassisttotal.rejected",
+      "type": "field",
+      "key": "Docassisttotal.rejected",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_REJECTED",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.rejectedRuns",
+      "type": "field",
+      "key": "Docassisttotal.rejectedRuns",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_REJECTED_RUNS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.runKind",
+      "type": "field",
+      "key": "Docassisttotal.runKind",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_RUN_KIND",
+        "type": "varchar",
+        "length": "10",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Docassisttotal.runs",
+      "type": "field",
+      "key": "Docassisttotal.runs",
+      "attributes": {
+        "label": "LBL_DOCASSISTTOTALS_RUNS",
+        "type": "int",
         "null": false
       }
     },
@@ -48306,6 +48799,14 @@
       }
     },
     {
+      "id": "fixture:docassisttotalId",
+      "type": "fixture",
+      "key": "docassisttotalId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:doccontentDocId",
       "type": "fixture",
       "key": "doccontentDocId",
@@ -48458,6 +48959,14 @@
       }
     },
     {
+      "id": "fixture:laterDocassisttotalId",
+      "type": "fixture",
+      "key": "laterDocassisttotalId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:lockedDocId",
       "type": "fixture",
       "key": "lockedDocId",
@@ -48538,6 +49047,14 @@
       }
     },
     {
+      "id": "fixture:optOutDocassisttotalId",
+      "type": "fixture",
+      "key": "optOutDocassisttotalId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherAgentId",
       "type": "fixture",
       "key": "otherAgentId",
@@ -48597,6 +49114,14 @@
       "id": "fixture:otherProjectDocassistdecisionId",
       "type": "fixture",
       "key": "otherProjectDocassistdecisionId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectDocassisttotalId",
+      "type": "fixture",
+      "key": "otherProjectDocassisttotalId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -48722,6 +49247,14 @@
       }
     },
     {
+      "id": "fixture:otherProjectTotalsDocId",
+      "type": "fixture",
+      "key": "otherProjectTotalsDocId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherProjectWorkflowrunId",
       "type": "fixture",
       "key": "otherProjectWorkflowrunId",
@@ -48821,6 +49354,14 @@
       "id": "fixture:proactiveDocId",
       "type": "fixture",
       "key": "proactiveDocId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:proactiveDocassisttotalId",
+      "type": "fixture",
+      "key": "proactiveDocassisttotalId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -48989,6 +49530,14 @@
       "id": "fixture:toolserverId",
       "type": "fixture",
       "key": "toolserverId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:totalsDocId",
+      "type": "fixture",
+      "key": "totalsDocId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -49520,6 +50069,29 @@
             "get": "doc.get",
             "create": "doccontent.update",
             "update": "doccontent.update"
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Docassisttotal",
+      "type": "model",
+      "key": "Docassisttotal",
+      "attributes": {
+        "file": "app/metadata/model/Docassisttotal.php",
+        "tableName": "docassisttotals",
+        "isView": true,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          },
+          "permissions": {
+            "get": "doc.get"
           }
         }
       }
@@ -51414,6 +51986,15 @@
       "id": "permission:docassistdecision.update",
       "type": "permission",
       "key": "docassistdecision.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:docassisttotal.get",
+      "type": "permission",
+      "key": "docassisttotal.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -54363,6 +54944,26 @@
       "id": "relationship:Docassistdecision.project",
       "type": "relationship",
       "key": "Docassistdecision.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassisttotal.doc",
+      "type": "relationship",
+      "key": "Docassisttotal.doc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "docId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Docassisttotal.project",
+      "type": "relationship",
+      "key": "Docassisttotal.project",
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "projectId",
@@ -58391,6 +58992,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/docassisttotal",
+      "type": "route",
+      "key": "GET /api/v1/docassisttotal",
+      "attributes": {
+        "type": "rest",
+        "name": "docassisttotal",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docassisttotal/{id}",
+      "type": "route",
+      "key": "GET /api/v1/docassisttotal/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "docassisttotal",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/docassisttotal/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/docassisttotal/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "docassisttotal",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/docassisttotal/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/doccontent",
       "type": "route",
       "key": "GET /api/v1/doccontent",
@@ -60716,6 +61353,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/docassistdecision"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/docassisttotal",
+      "type": "route",
+      "key": "OPTIONS /api/v1/docassisttotal",
+      "attributes": {
+        "type": "rest",
+        "name": "docassisttotal",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/docassisttotal"
       }
     },
     {
@@ -65301,6 +65950,21 @@
       "to": "permission:docassistdecision.get"
     },
     {
+      "from": "action:docassisttotal.get",
+      "type": "requires",
+      "to": "permission:docassisttotal.get"
+    },
+    {
+      "from": "action:docassisttotal.list",
+      "type": "requires",
+      "to": "permission:docassisttotal.get"
+    },
+    {
+      "from": "action:docassisttotal.related",
+      "type": "requires",
+      "to": "permission:docassisttotal.get"
+    },
+    {
       "from": "action:doccontent.delete",
       "type": "requires",
       "to": "permission:doccontent.delete"
@@ -69266,6 +69930,36 @@
       "to": "profile:aclNoProject"
     },
     {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:acl/acl-docassisttotal-denied-without-project-group",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
       "from": "case:acl/acl-doccontent-create-locked-doc-rejected",
       "type": "asserts",
       "to": "assertion:shape"
@@ -71859,6 +72553,111 @@
       "from": "case:acl/acl-members-docassistdecision-patch-denied-without-doccontent-update",
       "type": "uses_fixture",
       "to": "fixture:docassistdecisionId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:laterDocassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:optOutDocassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectTotalsDocId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocassisttotalId"
+    },
+    {
+      "from": "case:acl/acl-members-docassisttotal-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
     },
     {
       "from": "case:acl/acl-members-doccontent-detail-member-allowed",
@@ -81949,6 +82748,66 @@
       "from": "case:backend/get-docassistdecision-api-v1-docassistdecision",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-docassisttotal-api-v1-docassisttotal-id",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
     },
     {
       "from": "case:backend/get-doccontent-api-v1-doccontent",
@@ -95629,6 +96488,441 @@
       "from": "case:client/docassistdecision-patch-reason-on-accepted-refused",
       "type": "uses_fixture",
       "to": "fixture:otherProjectDocassistdecisionId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:laterDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassisttotal-asked-next-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-create-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-create-refused",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-create-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-create-refused",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "uses_fixture",
+      "to": "fixture:laterDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "uses_fixture",
+      "to": "fixture:optOutDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-day-range-excludes-other-days",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-delete-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-delete-refused",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-delete-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-delete-refused",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-deleted-doc-has-no-rows",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "uses_fixture",
+      "to": "fixture:laterDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "uses_fixture",
+      "to": "fixture:optOutDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-doc-has-a-row-per-day-and-kind",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "uses_fixture",
+      "to": "fixture:optOutDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassisttotal-opt-outs-on-proactive-row",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal/{id}"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/docassisttotal-proactive-day-hand-counted",
+      "type": "uses_fixture",
+      "to": "fixture:totalsDocId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "covers",
+      "to": "controller:docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/docassisttotal"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:docassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:laterDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:optOutDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocassisttotalId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
+      "type": "uses_fixture",
+      "to": "fixture:proactiveDocassisttotalId"
     },
     {
       "from": "case:client/get-activity-api-v1-activity",
@@ -123291,6 +124585,31 @@
       "to": "model:Docassistdecision"
     },
     {
+      "from": "controller:docassisttotal",
+      "type": "has_action",
+      "to": "action:docassisttotal.get"
+    },
+    {
+      "from": "controller:docassisttotal",
+      "type": "has_action",
+      "to": "action:docassisttotal.list"
+    },
+    {
+      "from": "controller:docassisttotal",
+      "type": "has_action",
+      "to": "action:docassisttotal.options"
+    },
+    {
+      "from": "controller:docassisttotal",
+      "type": "has_action",
+      "to": "action:docassisttotal.related"
+    },
+    {
+      "from": "controller:docassisttotal",
+      "type": "serves",
+      "to": "model:Docassisttotal"
+    },
+    {
       "from": "controller:doccontent",
       "type": "has_action",
       "to": "action:doccontent.delete"
@@ -128839,6 +130158,96 @@
       "from": "model:Docassistdecision",
       "type": "uses_behaviour",
       "to": "behaviour:docassistdecisionBehavior"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.accepted"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.costUsd"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.day"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.docId"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.edited"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.expired"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.id"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.inputTokens"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.optOuts"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.optedOutNow"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.outputTokens"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.projectId"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.rejected"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.rejectedRuns"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.runKind"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_field",
+      "to": "field:Docassisttotal.runs"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_relationship",
+      "to": "relationship:Docassisttotal.doc"
+    },
+    {
+      "from": "model:Docassisttotal",
+      "type": "has_relationship",
+      "to": "relationship:Docassisttotal.project"
     },
     {
       "from": "model:Doccontent",
@@ -138061,6 +139470,16 @@
       "to": "model:Project"
     },
     {
+      "from": "relationship:Docassisttotal.doc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Docassisttotal.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
       "from": "relationship:Doccontent.createdBy",
       "type": "targets",
       "to": "model:User"
@@ -139936,6 +141355,21 @@
       "to": "action:docassistdecision.related"
     },
     {
+      "from": "route:GET /api/v1/docassisttotal",
+      "type": "handled_by",
+      "to": "action:docassisttotal.list"
+    },
+    {
+      "from": "route:GET /api/v1/docassisttotal/{id}",
+      "type": "handled_by",
+      "to": "action:docassisttotal.get"
+    },
+    {
+      "from": "route:GET /api/v1/docassisttotal/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:docassisttotal.related"
+    },
+    {
       "from": "route:GET /api/v1/doccontent",
       "type": "handled_by",
       "to": "action:doccontent.list"
@@ -140904,6 +142338,11 @@
       "from": "route:OPTIONS /api/v1/docassistdecision",
       "type": "handled_by",
       "to": "action:docassistdecision.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/docassisttotal",
+      "type": "handled_by",
+      "to": "action:docassisttotal.options"
     },
     {
       "from": "route:OPTIONS /api/v1/doccontent",

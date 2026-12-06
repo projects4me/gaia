@@ -94,6 +94,8 @@ $fixtureIds = [
     'doccontent' => '{doccontentId}',
     'docassist' => '{docassistId}',
     'docassistdecision' => '{docassistdecisionId}',
+    // A totals row's id is derived from its project, doc, day and run kind (seeded totals doc).
+    'docassisttotal' => '{docassisttotalId}',
     'docaioptout' => '{docaioptoutId}',
     'docversion' => '{docversionId}',
     'docversionstate' => '{docversionstateId}',

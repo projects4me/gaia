@@ -65,6 +65,7 @@ class ModelMetadataParityTest extends TestCase
      */
     private const ALLOWED_DIFFERENCES = array(
         'Conversationroomcount' => self::VIEW,
+        'Docassisttotal' => self::VIEW,
         'Usercollaboration' => self::VIEW,
         'Userecentactivity' => self::VIEW,
         'Usergrouppermission' => self::VIEW,

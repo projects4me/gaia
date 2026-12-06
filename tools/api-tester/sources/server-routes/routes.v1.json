@@ -122,6 +122,13 @@
             ],
             "identifier": "id"
         },
+        "docassisttotal": {
+            "path": "/api/:version/docassisttotal",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "docaioptout": {
             "path": "/api/:version/docaioptout",
             "allowedMethods": [
