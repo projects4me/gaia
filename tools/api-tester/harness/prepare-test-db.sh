@@ -1293,7 +1293,7 @@ INSERT INTO serviceclients (
 ) VALUES
   ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","docaioptout.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
@@ -1579,6 +1579,17 @@ INSERT INTO docassists (
    'api-test-agent-000002', 'api-test-user-agent2', 'queued', FALSE, 'api-test-user-0001', 'API Tester', NOW()),
   ('api-test-docassist-002', 'api-test-doc-000002', 'api-test-project-002', 'ask', 'Seeded question', 'api-test-user-0001',
    'api-test-agent-000002', 'api-test-user-agent2', 'queued', FALSE, 'api-test-user-0001', 'API Tester', NOW());
+
+-- Doc AI opt-outs (Docs AI, Docaioptout): the API tester has opted out of AI on doc 1 (project 001) and doc 2
+-- (project 002). Rows the cases create are cleared, so a re-run starts from these two.
+DELETE FROM docaioptouts;
+INSERT INTO docaioptouts (
+  id, "docId", "projectId", "userId", deleted, "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docaioptout-001', 'api-test-doc-000001', 'api-test-project-001', 'api-test-user-0001', FALSE,
+   'api-test-user-0001', 'API Tester', NOW()),
+  ('api-test-docaioptout-002', 'api-test-doc-000002', 'api-test-project-002', 'api-test-user-0001', FALSE,
+   'api-test-user-0001', 'API Tester', NOW());
 
 -- Repository: the no-setting role may create and update repositories but not read or delete them,
 -- and holds no workspace.update, so a create or update is denied on the workspace grant
@@ -1917,6 +1928,8 @@ data = {
     "docversionSpareStateId": "api-test-docverstate-003",
     "docassistId": "api-test-docassist-001",
     "otherProjectDocassistId": "api-test-docassist-002",
+    "docaioptoutId": "api-test-docaioptout-001",
+    "otherProjectDocaioptoutId": "api-test-docaioptout-002",
     "projectaiId": "api-test-projectai-001",
     "otherProjectProjectaiId": "api-test-projectai-002",
     "scheduletickId": "api-test-scheduletick-001",

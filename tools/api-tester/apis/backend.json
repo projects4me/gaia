@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 274,
+        "total": 275,
         "enabled": 247,
-        "disabled": 27,
-        "routeResources": 79,
+        "disabled": 28,
+        "routeResources": 80,
         "withMetadata": 58,
-        "skippedResources": 19
+        "skippedResources": 20
     },
     "apis": [
         {
@@ -676,6 +676,20 @@
             },
             "enabled": false,
             "skipReason": "Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docaioptout-api-v1-docaioptout",
+            "method": "GET",
+            "path": "/api/v1/docaioptout",
+            "resource": "docaioptout",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "The user is always the current user and one active row per doc and user (Docs AI); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

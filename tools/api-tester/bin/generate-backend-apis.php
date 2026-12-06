@@ -59,6 +59,7 @@ $skipResources = [
     'bulk' => 'Runs a batch of other REST calls; acl and client cases cover it',
     'projectai' => 'One row per project: the seeded rows and the project of a create are fixed; acl and client cases cover it',
     'docassist' => 'Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it',
+    'docaioptout' => 'The user is always the current user and one active row per doc and user (Docs AI); acl and client cases cover it',
     'scheduletick' => 'Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it',
 ];
 
@@ -91,6 +92,7 @@ $fixtureIds = [
     'doc' => '{docId}',
     'doccontent' => '{doccontentId}',
     'docassist' => '{docassistId}',
+    'docaioptout' => '{docaioptoutId}',
     'docversion' => '{docversionId}',
     'docversionstate' => '{docversionstateId}',
     'idea' => '{ideaId}',
