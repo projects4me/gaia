@@ -19,6 +19,7 @@ $config['models'] = [
     'Doc',
     'Docaioptout',
     'Docassist',
+    'Docassistdecision',
     'Doccontent',
     'Docversion',
     'Docversionstate',

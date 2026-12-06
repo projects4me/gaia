@@ -117,6 +117,8 @@
     "docversionSpareStateId": "api-test-docverstate-003",
     "docassistId": "api-test-docassist-001",
     "otherProjectDocassistId": "api-test-docassist-002",
+    "docassistdecisionId": "api-test-docassistdecision-001",
+    "otherProjectDocassistdecisionId": "api-test-docassistdecision-002",
     "docaioptoutId": "api-test-docaioptout-001",
     "otherProjectDocaioptoutId": "api-test-docaioptout-002",
     "projectaiId": "api-test-projectai-001",

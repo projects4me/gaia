@@ -1586,6 +1586,17 @@ INSERT INTO docassists (
   ('api-test-docassist-002', 'api-test-doc-000002', 'api-test-project-002', 'ask', 'Seeded question', 'api-test-user-0001',
    'api-test-agent-000002', 'api-test-user-agent2', 'queued', FALSE, 'api-test-user-0001', 'API Tester', NOW());
 
+-- Doc AI suggestion decisions (Docs AI, Docassistdecision): a rejected suggestion without a reason on request 1
+-- (project 001) and an accepted one on request 2 (project 002). Rows the cases create are cleared.
+DELETE FROM docassistdecisions;
+INSERT INTO docassistdecisions (
+  id, "docassistId", "docId", "projectId", "suggestionId", outcome, reason, deleted, "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docassistdecision-001', 'api-test-docassist-001', 'api-test-doc-000001', 'api-test-project-001', 'seeded-suggestion-1',
+   'rejected', NULL, FALSE, 'api-test-user-0001', 'API Tester', NOW()),
+  ('api-test-docassistdecision-002', 'api-test-docassist-002', 'api-test-doc-000002', 'api-test-project-002', 'seeded-suggestion-2',
+   'accepted', NULL, FALSE, 'api-test-user-0001', 'API Tester', NOW());
+
 -- Doc AI opt-outs (Docs AI, Docaioptout): the API tester has opted out of AI on doc 1 (project 001) and doc 2
 -- (project 002). Rows the cases create are cleared, so a re-run starts from these two.
 DELETE FROM docaioptouts;
@@ -1935,6 +1946,8 @@ data = {
     "docversionSpareStateId": "api-test-docverstate-003",
     "docassistId": "api-test-docassist-001",
     "otherProjectDocassistId": "api-test-docassist-002",
+    "docassistdecisionId": "api-test-docassistdecision-001",
+    "otherProjectDocassistdecisionId": "api-test-docassistdecision-002",
     "docaioptoutId": "api-test-docaioptout-001",
     "otherProjectDocaioptoutId": "api-test-docaioptout-002",
     "projectaiId": "api-test-projectai-001",

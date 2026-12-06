@@ -113,6 +113,15 @@
             ],
             "identifier": "id"
         },
+        "docassistdecision": {
+            "path": "/api/:version/docassistdecision",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "docaioptout": {
             "path": "/api/:version/docaioptout",
             "allowedMethods": [

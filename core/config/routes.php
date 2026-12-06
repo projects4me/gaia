@@ -140,6 +140,15 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'docassistdecision' => array(
+                'path' => '/api/:version/docassistdecision',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'docaioptout' => array(
                 'path' => '/api/:version/docaioptout',
                 'allowedMethods' => array(

@@ -243,6 +243,19 @@
 | PATCH | /api/v1/docassist/{id} | rest | docassist.patch |
 | POST | /api/v1/docassist | rest | docassist.post |
 
+<a id="docassistdecision"></a>
+## docassistdecision
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/docassistdecision | rest | docassistdecision.list |
+| GET | /api/v1/docassistdecision/{id} | rest | docassistdecision.get |
+| GET | /api/v1/docassistdecision/{id}/{relation} | rest | docassistdecision.related |
+| OPTIONS | /api/v1/docassistdecision | rest | docassistdecision.options |
+| PATCH | /api/v1/docassistdecision | rest | docassistdecision.patchCollection |
+| PATCH | /api/v1/docassistdecision/{id} | rest | docassistdecision.patch |
+| POST | /api/v1/docassistdecision | rest | docassistdecision.post |
+
 <a id="doccontent"></a>
 ## doccontent
 

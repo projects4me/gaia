@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 275,
+        "total": 276,
         "enabled": 247,
-        "disabled": 28,
-        "routeResources": 80,
+        "disabled": 29,
+        "routeResources": 81,
         "withMetadata": 58,
-        "skippedResources": 20
+        "skippedResources": 21
     },
     "apis": [
         {
@@ -676,6 +676,20 @@
             },
             "enabled": false,
             "skipReason": "Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docassistdecision-api-v1-docassistdecision",
+            "method": "GET",
+            "path": "/api/v1/docassistdecision",
+            "resource": "docassistdecision",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Written by the collab server for a Docassist suggestion; the doc and project come from the request and one row per suggestion (Docs AI); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

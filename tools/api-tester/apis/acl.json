@@ -4873,6 +4873,74 @@
       "auth": "aclMembers",
       "expects": { "status": 200, "shape": "json" },
       "source": "acl-action"
+    },
+    {
+      "id": "acl-docassistdecision-denied-without-project-group",
+      "method": "GET",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": "aclNoProject",
+      "query": { "limit": 50, "page": 1 },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docassistdecision-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": "aclMembers",
+      "query": { "limit": 50, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{docassistdecisionId}"], "idsExcludes": ["{otherProjectDocassistdecisionId}"] },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docassistdecision-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/docassistdecision/{otherProjectDocassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": "aclMembers",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docassistdecision-create-denied-without-doccontent-update",
+      "method": "POST",
+      "path": "/api/v1/docassistdecision",
+      "resource": "docassistdecision",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "attributes": {
+            "docassistId": "{docassistId}",
+            "docId": "{docId}",
+            "projectId": "{projectId}",
+            "suggestionId": "api-members",
+            "outcome": "accepted"
+          }
+        }
+      },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-action"
+    },
+    {
+      "id": "acl-members-docassistdecision-patch-denied-without-doccontent-update",
+      "method": "PATCH",
+      "path": "/api/v1/docassistdecision/{docassistdecisionId}",
+      "resource": "docassistdecision",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "docassistdecision",
+          "id": "{docassistdecisionId}",
+          "attributes": {
+            "reason": "Members"
+          }
+        }
+      },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-action"
     }
   ]
 }
