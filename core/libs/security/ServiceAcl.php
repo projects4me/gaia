@@ -76,9 +76,9 @@ class ServiceAcl extends Acl
      *
      * @param  string $modelName
      * @param  string $action
-     * @return null
+     * @return string[]|null always null: services ignore permission maps
      */
-    protected function getActionPermission($modelName, $action)
+    protected function getActionPermissions($modelName, $action)
     {
         return null;
     }

@@ -467,15 +467,15 @@ class Manager
     }
 
     /**
-     * Return the permission that authorizes an action on a model through its permission map (acl.permissions,
-     * D-075), or null when the action is not mapped and keeps `{model}.{action}`.
+     * Return the permissions that authorize an action on a model through its permission map (acl.permissions,
+     * D-075), any one of which allows it, or null when the action is not mapped and keeps `{model}.{action}`.
      *
-     * @method getActionPermission
+     * @method getActionPermissions
      * @param  string $modelName
      * @param  string $action get|create|update|delete
-     * @return string|null e.g. doc.get
+     * @return string[]|null e.g. ['doc.get']
      */
-    public function getActionPermission($modelName, $action)
+    public function getActionPermissions($modelName, $action)
     {
         return PermissionMap::resolve($this->getModelMeta($modelName), $action);
     }

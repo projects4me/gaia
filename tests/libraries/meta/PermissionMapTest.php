@@ -35,11 +35,26 @@ class PermissionMapTest extends TestCase
         ]]]);
 
         $this->assertSame(['get' => 'doc.get', 'create' => 'doccontent.update'], $metadata['acl']['permissions']);
-        $this->assertSame('doc.get', PermissionMap::resolve($metadata, 'get'));
-        $this->assertSame('doccontent.update', PermissionMap::resolve($metadata, 'create'));
+        $this->assertSame(['doc.get'], PermissionMap::resolve($metadata, 'get'));
+        $this->assertSame(['doccontent.update'], PermissionMap::resolve($metadata, 'create'));
         $this->assertNull(PermissionMap::resolve($metadata, 'update'));
         $this->assertNull(PermissionMap::resolve([], 'get'));
-        $this->assertSame('doc.get', PermissionMap::resolve($metadata, 'GET'));
+        $this->assertSame(['doc.get'], PermissionMap::resolve($metadata, 'GET'));
+    }
+
+    public function testListIsNormalizedKeptAListAndResolvedToAllItsPermissions()
+    {
+        $metadata = PermissionMap::apply('Docassist', ['acl' => ['permissions' => [
+            'get' => 'doc.get',
+            'create' => ['DocContent.update', ' docassist.create', 'doccontent.update'],
+        ]]]);
+
+        $this->assertSame(
+            ['get' => 'doc.get', 'create' => ['doccontent.update', 'docassist.create']],
+            $metadata['acl']['permissions']
+        );
+        $this->assertSame(['doccontent.update', 'docassist.create'], PermissionMap::resolve($metadata, 'create'));
+        $this->assertSame(['doc.get'], PermissionMap::resolve($metadata, 'get'));
     }
 
     public function testMapOnAnAuthorizationGroupFailsAtLoad()
@@ -75,7 +90,13 @@ class PermissionMapTest extends TestCase
             'unknown mapped action' => [['get' => 'doc.read'], "maps 'get' to 'doc.read', which is not"],
             'no action' => [['get' => 'doc'], "maps 'get' to 'doc', which is not"],
             'field permission' => [['get' => 'doc.title.get'], "maps 'get' to 'doc.title.get', which is not"],
-            'not a string' => [['get' => ['doc.get']], "maps 'get' to 'array', which is not"],
+            'not a string' => [['get' => 42], "maps 'get' to 'integer', which is not"],
+            'empty list' => [['create' => []], "maps 'create' to an empty or keyed list"],
+            'keyed list' => [['create' => ['a' => 'doc.get']], "maps 'create' to an empty or keyed list"],
+            'list with a bad entry' => [['create' => ['doc.get', 'doc.read']], "maps 'create' to 'doc.read', which is not"],
+            'list with an unknown resource' => [['create' => ['doc.get', 'nosuchmodel.create']],
+                "whose resource 'nosuchmodel' is unknown"],
+            'nested list' => [['create' => [['doc.get']]], "maps 'create' to 'array', which is not"],
             'unknown resource' => [['get' => 'nosuchmodel.get'], "whose resource 'nosuchmodel' is unknown"],
             'path in resource' => [['get' => 'do/c.get'], "whose resource 'do/c' is unknown"],
         ];

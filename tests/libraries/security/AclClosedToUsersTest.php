@@ -112,7 +112,7 @@ class AclClosedToUsersTest extends TestCase
                 return $this->meta[$modelName]['acl']['groups'] ?? [];
             }
 
-            public function getActionPermission($modelName, $action)
+            public function getActionPermissions($modelName, $action)
             {
                 return null;
             }

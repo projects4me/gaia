@@ -308,7 +308,7 @@ class Acl
                 if (!$this->isModelActionAllowed($targetModel, $action)) {
                     $this->denyAccess(
                         'Access denied to query criteria for '
-                        . $this->buildActionResourceName($targetModel, $action)
+                        . $this->describeActionResource($targetModel, $action)
                     );
                 }
             }
@@ -357,7 +357,7 @@ class Acl
         }
 
         // A mapped action opens every field with it: the resource has no field permissions of its own (D-075).
-        if ($this->getActionPermission($modelName, $action) !== null) {
+        if ($this->getActionPermissions($modelName, $action) !== null) {
             return true;
         }
 
@@ -492,8 +492,7 @@ class Acl
             return false;
         }
 
-        $resourceName = $this->buildActionResourceName($modelName, $action);
-        if (!$this->isTokenScopeCovering($resourceName) || !$this->isResourceAllowed($resourceName)) {
+        if (!$this->isAnyActionResourceAllowed($this->buildActionResourceNames($modelName, $action))) {
             return false;
         }
 
@@ -522,7 +521,7 @@ class Acl
         }
 
         $this->denyAccess(
-            'Access denied to ' . $this->buildActionResourceName($modelName, $action)
+            'Access denied to ' . $this->describeActionResource($modelName, $action)
         );
     }
 
@@ -583,31 +582,63 @@ class Acl
     }
 
     /**
-     * The permission that authorizes an action on a model: the one its
-     * permission map names (D-075), else `{model}.{action}`.
+     * The permissions that authorize an action on a model, any one of which
+     * allows it: the ones its permission map names (D-075), else
+     * `{model}.{action}` alone.
      *
      * @param  string $modelName
      * @param  string $action
-     * @return string e.g. doc.get for a Docversionstate get
+     * @return string[] e.g. ['doc.get'] for a Docversionstate get
      */
-    protected function buildActionResourceName($modelName, $action)
+    protected function buildActionResourceNames($modelName, $action)
     {
-        $mapped = $this->getActionPermission($modelName, $action);
+        $mapped = $this->getActionPermissions($modelName, $action);
 
-        return $mapped !== null ? $mapped : $this->buildResourceName($modelName, $action);
+        return $mapped ? $mapped : [$this->buildResourceName($modelName, $action)];
     }
 
     /**
-     * The permission a model's permission map names for an action, or null
-     * when the action is not mapped (D-075).
+     * Whether the actor holds at least one of the action resources and the
+     * token scope (if any) covers that same one (D-064, D-075): a scope that
+     * covers only a permission the actor lacks allows nothing.
+     *
+     * @param  string[] $resourceNames
+     * @return bool
+     */
+    protected function isAnyActionResourceAllowed(array $resourceNames)
+    {
+        foreach ($resourceNames as $resourceName) {
+            if ($this->isTokenScopeCovering($resourceName) && $this->isResourceAllowed($resourceName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * The action's permissions for a denial log line, e.g. `doccontent.update or docassist.create`.
      *
      * @param  string $modelName
      * @param  string $action
-     * @return string|null
+     * @return string
      */
-    protected function getActionPermission($modelName, $action)
+    protected function describeActionResource($modelName, $action)
     {
-        return $this->di->get('metaManager')->getActionPermission($modelName, $action);
+        return implode(' or ', $this->buildActionResourceNames($modelName, $action));
+    }
+
+    /**
+     * The permissions a model's permission map names for an action, any one
+     * of which allows it, or null when the action is not mapped (D-075).
+     *
+     * @param  string $modelName
+     * @param  string $action
+     * @return string[]|null
+     */
+    protected function getActionPermissions($modelName, $action)
+    {
+        return $this->di->get('metaManager')->getActionPermissions($modelName, $action);
     }
 
     /**

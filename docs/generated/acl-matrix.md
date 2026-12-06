@@ -8,7 +8,7 @@
 - One row per resource, one column per api-tester auth profile.
 - A cell lists the actions the profile may perform: `g` get, `c` create, `u` update, `d` delete.
 - An upper case letter allows the action on project members only; `-` means not granted.
-- An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission.
+- An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission; when it lists several, the best grant among them.
 - `gaia-dev acl <resource> [profile]` explains one resource, including field permissions.
 
 <a id="matrix-1-3"></a>
