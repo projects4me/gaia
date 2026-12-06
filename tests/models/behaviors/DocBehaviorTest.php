@@ -118,6 +118,69 @@ class DocBehaviorTest extends TestCase
     }
 
     /**
+     * Each of the four AI modes is accepted.
+     *
+     * @return void
+     */
+    public function testEveryAiModeIsAccepted()
+    {
+        $behavior = $this->behavior('owner-1', false);
+
+        foreach (['off', 'asked', 'mine', 'everywhere'] as $mode) {
+            $model = $this->model(false, false);
+            $model->aiMode = $mode;
+            $this->assertTrue($behavior->notify('beforeValidation', $model), $mode);
+        }
+    }
+
+    /**
+     * A value that is not one of the modes is refused, with a message on aiMode.
+     *
+     * @return void
+     */
+    public function testAnInvalidAiModeIsRefused()
+    {
+        $behavior = $this->behavior('owner-1', false);
+        $model = $this->model(false, false);
+        $model->aiMode = 'sometimes';
+        $model->expects($this->once())->method('appendMessage');
+
+        $this->assertFalse($behavior->notify('beforeValidation', $model));
+    }
+
+    /**
+     * A new doc sent without a mode becomes `asked`.
+     *
+     * @return void
+     */
+    public function testANewDocDefaultsToAsked()
+    {
+        $behavior = $this->behavior('owner-1', false);
+        $model = $this->getMockBuilder(DynamicModelStub::class)
+            ->addMethods(['getSnapshotData'])
+            ->getMockForAbstractClass();
+        $model->method('getSnapshotData')->willReturn([]);
+
+        $this->assertTrue($behavior->notify('beforeValidation', $model));
+        $this->assertSame('asked', $model->aiMode);
+    }
+
+    /**
+     * An existing doc cannot have its mode emptied.
+     *
+     * @return void
+     */
+    public function testAnExistingDocCannotLoseItsAiMode()
+    {
+        $behavior = $this->behavior('owner-1', false);
+        $model = $this->model(false, false);
+        $model->aiMode = '';
+        $model->expects($this->once())->method('appendMessage');
+
+        $this->assertFalse($behavior->notify('beforeValidation', $model));
+    }
+
+    /**
      * @param  string $userId
      * @param  bool   $mayUpdateProjects
      * @return docBehavior

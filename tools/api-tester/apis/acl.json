@@ -4571,6 +4571,54 @@
       "auth": "aclScopedToken",
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-decisions"
+    },
+    {
+      "id": "acl-members-doc-ai-mode-change-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{membersDocId}",
+      "resource": "doc",
+      "auth": "aclMembers",
+      "body": { "data": { "type": "doc", "id": "{membersDocId}", "attributes": { "aiMode": "everywhere" } } },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "attributesEqual": { "aiMode": "everywhere" } },
+      "source": "doc-ai-mode"
+    },
+    {
+      "id": "acl-doc-ai-mode-change-denied-without-doc-update",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": "aclProjectOnly",
+      "body": { "data": { "type": "doc", "id": "{docId}", "attributes": { "aiMode": "off" } } },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-ai-mode"
+    },
+    {
+      "id": "acl-doc-ai-mode-invalid-value-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": true,
+      "body": { "data": { "type": "doc", "id": "{docId}", "attributes": { "aiMode": "sometimes" } } },
+      "expects": { "status": 422, "shape": "error" },
+      "source": "doc-ai-mode"
+    },
+    {
+      "id": "acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "method": "GET",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": "serviceAres",
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{docId}"] },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-ares-doc-ai-disabled-project-denied",
+      "method": "GET",
+      "path": "/api/v1/doc/{otherProjectDocId}",
+      "resource": "doc",
+      "auth": "serviceAres",
+      "expects": { "status": 401, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-service-token"
     }
   ]
 }

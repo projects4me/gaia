@@ -5,6 +5,7 @@
 <a id="fields"></a>
 ## Fields
 
+- aiMode varchar(20) required
 - locked bool(1) required
 - ownerId varchar(36) required
 - projectId varchar(36) required
@@ -26,8 +27,8 @@
 ## Summary
 
 - behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, docBehavior, modifiedUserBehavior, softDeleteBehavior
-- acl: group Project via projectId
+- acl: group Project via projectId; service={"actions":["get"],"kinds":["ares"],"filter":"Doc.deleted = false AND Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\DocController
 - routes: DELETE /api/v1/doc, DELETE /api/v1/doc/{id}, GET /api/v1/doc, GET /api/v1/doc/{id}, GET /api/v1/doc/{id}/{relation}, OPTIONS /api/v1/doc, PATCH /api/v1/doc, PATCH /api/v1/doc/{id}, POST /api/v1/doc, PUT /api/v1/doc, PUT /api/v1/doc/{id}
 - components: Collab\DocAccess, Docs\DocHistory, Events\DocLiveEvents
-- cases: 22 (acl 11, backend 6, client 5); gaia-dev cases doc
+- cases: 27 (acl 16, backend 6, client 5); gaia-dev cases doc

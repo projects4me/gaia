@@ -39,6 +39,36 @@ class docBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
+     * The values of `aiMode` (Docs D-013); `asked` is the default.
+     */
+    public const AI_MODES = ['off', 'asked', 'mine', 'everywhere'];
+
+    /**
+     * The AI mode must be one of the four modes; an empty one on create is `asked`.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    protected function beforeValidation($model)
+    {
+        $mode = $model->aiMode ?? null;
+        if (($mode === null || $mode === '') && empty($model->getSnapshotData())) {
+            $model->aiMode = 'asked';
+            return true;
+        }
+        if (is_string($mode) && in_array($mode, self::AI_MODES, true)) {
+            return true;
+        }
+
+        $model->appendMessage(new Message(
+            'The AI mode must be one of: ' . implode(', ', self::AI_MODES) . '.',
+            'aiMode',
+            'InvalidValue'
+        ));
+        return false;
+    }
+
+    /**
      * The owner is read from the stored row, so a request cannot make itself
      * the owner and change the lock in one save. The owner itself is guarded
      * the same way, so an editor cannot take the doc over and change the lock
