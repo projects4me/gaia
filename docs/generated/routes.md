@@ -217,6 +217,19 @@
 | PUT | /api/v1/doc | rest | doc.putCollection |
 | PUT | /api/v1/doc/{id} | rest | doc.put |
 
+<a id="docaioptout"></a>
+## docaioptout
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/docaioptout | rest | docaioptout.deleteCollection |
+| DELETE | /api/v1/docaioptout/{id} | rest | docaioptout.delete |
+| GET | /api/v1/docaioptout | rest | docaioptout.list |
+| GET | /api/v1/docaioptout/{id} | rest | docaioptout.get |
+| GET | /api/v1/docaioptout/{id}/{relation} | rest | docaioptout.related |
+| OPTIONS | /api/v1/docaioptout | rest | docaioptout.options |
+| POST | /api/v1/docaioptout | rest | docaioptout.post |
+
 <a id="docassist"></a>
 ## docassist
 

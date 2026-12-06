@@ -17,6 +17,7 @@ $config['models'] = [
     'Dashboard',
     'Downloadtoken',
     'Doc',
+    'Docaioptout',
     'Docassist',
     'Doccontent',
     'Docversion',

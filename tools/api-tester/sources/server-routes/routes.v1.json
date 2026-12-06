@@ -113,6 +113,15 @@
             ],
             "identifier": "id"
         },
+        "docaioptout": {
+            "path": "/api/:version/docaioptout",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "DELETE"
+            ],
+            "identifier": "id"
+        },
         "docversion": {
             "path": "/api/:version/docversion",
             "allowedMethods": [
