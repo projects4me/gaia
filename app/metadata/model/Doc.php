@@ -184,12 +184,18 @@ $models['Doc'] = array(
         ],
         // Ares reads a doc's aiMode through its service identity, only in projects whose AI is switched on
         // (Docs D-013, rbac D-066).
-        'service' => [
+        'service' => [[
             'actions' => ['get'],
             'kinds' => ['ares'],
             'filter' => "Doc.deleted = false AND Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)",
             'ignoreGroups' => true,
-        ],
+        ], [
+            // Mnemosyne also reads deleted docs (D-082).
+            'actions' => ['get'],
+            'kinds' => ['mnemosyne'],
+            'filter' => "Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)",
+            'ignoreGroups' => true,
+        ]],
     ],
 );
 

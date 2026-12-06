@@ -181,6 +181,8 @@ $models['Comment'] = array(
                 ],
             ],
         ],
+        // Mnemosyne mines the comments on issues of AI-enabled projects, deleted ones included so it can drop what was deleted (D-082).
+        'service' => ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => "Comment.relatedTo = 'issues' AND Comment.relatedId IN (SELECT CommentIssue.id FROM Gaia\\MVC\\Models\\Issue CommentIssue WHERE CommentIssue.projectId IN (SELECT CommentProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai CommentProjectai WHERE CommentProjectai.enabled = true AND CommentProjectai.deleted = false))", 'ignoreGroups' => true],
     ],
 );
 

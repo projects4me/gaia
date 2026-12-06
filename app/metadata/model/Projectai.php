@@ -181,6 +181,8 @@ $models['Projectai'] = array(
         'groupKeys' => [
             'Project' => 'projectId',
         ],
+        // Mnemosyne reads which projects have AI on, to purge a project when it is switched off (D-082).
+        'service' => ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => 'Projectai.deleted = false', 'ignoreGroups' => true],
     ],
 );
 
