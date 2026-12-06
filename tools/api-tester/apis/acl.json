@@ -2880,16 +2880,6 @@
       "source": "acl-service-token"
     },
     {
-      "id": "acl-service-token-mnemosyne-issue-list-denied",
-      "method": "GET",
-      "path": "/api/v1/issue",
-      "resource": "issue",
-      "query": {"limit": 50, "page": 1},
-      "auth": "serviceMnemosyne",
-      "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"},
-      "source": "acl-service-token"
-    },
-    {
       "id": "acl-service-token-mnemosyne-repository-create-denied",
       "method": "POST",
       "path": "/api/v1/repository",
@@ -4979,6 +4969,151 @@
       },
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-action"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-issue-list-ai-enabled-only",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": "serviceMnemosyne",
+      "query": {
+        "limit": 100,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{issueId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectIssueId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-comment-list-issue-comments-only",
+      "method": "GET",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": "serviceMnemosyne",
+      "query": {
+        "limit": 100,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{issueCommentId}"
+        ],
+        "idsExcludes": [
+          "{commentId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-comment-room-detail-denied",
+      "method": "GET",
+      "path": "/api/v1/comment/{commentId}",
+      "resource": "comment",
+      "auth": "serviceMnemosyne",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-doc-list-ai-enabled-only",
+      "method": "GET",
+      "path": "/api/v1/doc",
+      "resource": "doc",
+      "auth": "serviceMnemosyne",
+      "query": {
+        "limit": 100,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectDocId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-doccontent-detail-allowed",
+      "method": "GET",
+      "path": "/api/v1/doccontent/{doccontentId}",
+      "resource": "doccontent",
+      "auth": "serviceMnemosyne",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{doccontentId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-projectai-list-allowed",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": "serviceMnemosyne",
+      "query": {
+        "limit": 100,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-issue-create-denied",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": "serviceMnemosyne",
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "mnemosyne-denied",
+            "projectId": "{projectId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-mnemosyne-doc-delete-denied",
+      "method": "DELETE",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": "serviceMnemosyne",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
     },
     {
       "id": "acl-members-docassistdecision-patch-denied-without-doccontent-update",

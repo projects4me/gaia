@@ -164,6 +164,8 @@ $models['Doccontent'] = array(
         'groupKeys' => [
             'Project' => 'projectId',
         ],
+        // Mnemosyne mines the rows of AI-enabled projects, deleted ones included so it can drop what was deleted (D-082).
+        'service' => ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => "Doccontent.projectId IN (SELECT DoccontentProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DoccontentProjectai WHERE DoccontentProjectai.enabled = true AND DoccontentProjectai.deleted = false)", 'ignoreGroups' => true],
     ],
 );
 

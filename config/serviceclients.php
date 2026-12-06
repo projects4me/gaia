@@ -35,7 +35,8 @@ $config['serviceClients'] = array(
         // The Mnemosyne knowledge service: checks the tokens of its callers and reads
         // the repositories, workspaces and projects they may see (D-079).
         'mnemosyne' => array(
-            'scopes' => array('token.introspect', 'repository.get', 'workspace.get', 'project.get', 'serviceclient.rotate'),
+            'scopes' => array('token.introspect', 'repository.get', 'workspace.get', 'project.get',
+                'issue.get', 'comment.get', 'doc.get', 'doccontent.get', 'projectai.get', 'serviceclient.rotate'),
         ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an

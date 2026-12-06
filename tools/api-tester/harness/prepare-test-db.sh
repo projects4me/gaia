@@ -742,6 +742,17 @@ INSERT INTO comments (
 )
 ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedId" = EXCLUDED."relatedId";
 
+-- Seed comment on an issue (Mnemosyne reads issue comments only, D-082)
+INSERT INTO comments (
+  id, comment, deleted, "createdUser", "modifiedUser",
+  "createdUserName", "modifiedUserName", "relatedTo", "relatedId"
+) VALUES (
+  'api-test-comment-000002', 'Issue seed comment', 0,
+  'api-test-user-0001', 'api-test-user-0001',
+  'API Tester', 'API Tester', 'issues', 'api-test-issue-000001'
+)
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedId" = EXCLUDED."relatedId";
+
 -- Conversation room counts: a vote room with known tallies and an empty room in the member's project,
 -- and a room in another project for the members scope.
 INSERT INTO conversation_rooms (
@@ -1300,7 +1311,7 @@ INSERT INTO serviceclients (
   ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","doc.get","docaioptout.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 INSERT INTO oauth_access_tokens (access_token, client_id, user_id, expires, scope)
@@ -1982,6 +1993,7 @@ data = {
     "emptyConversationroomId": "api-test-convroom-cnt-empty",
     "otherProjectConversationroomId": "api-test-convroom-cnt-other",
     "commentId": "api-test-comment-000001",
+    "issueCommentId": "api-test-comment-000002",
     "docId": "api-test-doc-000001",
     "otherProjectDocId": "api-test-doc-000002",
     "tagId": "api-test-tag-000001",

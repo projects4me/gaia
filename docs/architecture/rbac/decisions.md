@@ -625,6 +625,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Clients (the Prometheus ACL service, collab since ah-5393) re-implemented the resolution from `aclPermissions` with a hard-coded permissive default and disagreed on several rows; neither followed `restrictive` or a token's scope. Gaia owns every authorization decision, so it hands out the answer instead of the inputs. An attribute on the existing read keeps standard CRUD (no custom action) and arrives with the `/user/me` read clients already make. Rejected: a resolved flag on each `aclPermissions` row, because a missing row has no entry and the token scope is not a row; a separate resolved-permissions resource, because the decision depends on the request's token and configuration, which a table or view cannot hold. Nested keys rather than `"issue.get"` keys, so dotted paths (`aclDecisions.issue.get`) reach a value. |
 | Implications | `AclDecisions` (`core/libs/security/AclDecisions.php`) owns the catalog walk; `AclDecisionsComponent` (`app/api/v1/controllers/components/AclDecisionsComponent.php`) adds it on `rest:afterRead` for `UserController`. Not part of the decisions, and still applied by Gaia per request: record scope (D-060), authorization groups, permission maps (D-075), closed resources (D-077) and field ACL (D-030 to D-037). A scoped token reads `/user/me` only when its scope covers `user.get`. Switching Prometheus and collab to it is a follow-up in each repo. |
 
+### D-082 — The Mnemosyne service kind reads issues, issue comments, docs and doc content of AI-enabled projects
+
+| | |
+|---|---|
+| Status | Accepted (amends D-079; agaia-5417) |
+| Decision | The `mnemosyne` kind's scopes add `issue.get`, `comment.get`, `doc.get`, `doccontent.get` and `projectai.get`. `Issue`, `Doc`, `Doccontent` and `Comment` each get a `mnemosyne` service rule (D-078): action `get`, `ignoreGroups`, filter limited to projects whose `Projectai` is enabled and not deleted (as Doc's `ares` rule); `Comment` only where `relatedTo = 'issues'`, through the issue's project, so conversation-room comments stay closed. The filters do not exclude deleted rows: Mnemosyne reads `deleted` and `dateModified` to drop what was deleted, and may filter and sort by `dateModified` to page. `Projectai` opens `get` to the kind (`deleted = false`), so Mnemosyne can purge a project when AI is switched off. The `ares` and `runtime` rules are unchanged; every write stays denied. |
+| Rationale | Mnemosyne mines issues, comments and docs for claims and search, and filters what it returns per caller. It must only hold content of projects whose owners opted in to AI, the same boundary Ares uses for docs. |
+| Implications | Live events to Mnemosyne and conversation-room comments are out of scope. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -645,6 +654,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-06 | D-082: the `mnemosyne` kind reads issues, issue comments, docs, doc content (deleted rows included) and `Projectai` of AI-enabled projects |
 | 2026-12-06 | D-081: the actor's own user record carries `aclDecisions`, Gaia's resolved decision (token scope, resolution mode, missing rows, several roles) for every catalog `{module}.{action}`, nested by module and action |
 | 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |
 | 2026-12-06 | D-075: a permission map value may be a non-empty list of permissions, any one of which allows the action; a scoped token must cover a listed permission the actor holds; every entry is validated at metadata load |

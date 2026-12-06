@@ -25,8 +25,8 @@
 ## Summary
 
 - behaviours: createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, doccontentBehavior, modifiedUserBehavior, softDeleteBehavior
-- acl: group Project via projectId
+- acl: group Project via projectId; service={"actions":["get"],"kinds":["mnemosyne"],"filter":"Doccontent.projectId IN (SELECT DoccontentProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DoccontentProjectai WHERE DoccontentProjectai.enabled = true AND DoccontentProjectai.deleted = false)","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\DoccontentController
 - routes: DELETE /api/v1/doccontent, DELETE /api/v1/doccontent/{id}, GET /api/v1/doccontent, GET /api/v1/doccontent/{id}, GET /api/v1/doccontent/{id}/{relation}, OPTIONS /api/v1/doccontent, PATCH /api/v1/doccontent, PATCH /api/v1/doccontent/{id}, POST /api/v1/doccontent, PUT /api/v1/doccontent, PUT /api/v1/doccontent/{id}
 - components: -
-- cases: 18 (acl 8, backend 5, client 5); gaia-dev cases doccontent
+- cases: 19 (acl 9, backend 5, client 5); gaia-dev cases doccontent

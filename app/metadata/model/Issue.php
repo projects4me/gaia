@@ -404,6 +404,8 @@ $models['Issue'] = array(
         'groupKeys' => [
             'Project' => 'projectId',
         ],
+        // Mnemosyne mines the rows of AI-enabled projects, deleted ones included so it can drop what was deleted (D-082).
+        'service' => ['actions' => ['get'], 'kinds' => ['mnemosyne'], 'filter' => "Issue.projectId IN (SELECT IssueProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai IssueProjectai WHERE IssueProjectai.enabled = true AND IssueProjectai.deleted = false)", 'ignoreGroups' => true],
     ],
 );
 

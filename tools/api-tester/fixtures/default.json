@@ -93,6 +93,7 @@
     "emptyConversationroomId": "api-test-convroom-cnt-empty",
     "otherProjectConversationroomId": "api-test-convroom-cnt-other",
     "commentId": "api-test-comment-000001",
+    "issueCommentId": "api-test-comment-000002",
     "docId": "api-test-doc-000001",
     "otherProjectDocId": "api-test-doc-000002",
     "tagId": "api-test-tag-000001",
