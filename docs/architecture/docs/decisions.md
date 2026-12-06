@@ -119,3 +119,12 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Decision | `Docassist.blockIds` is optional: a JSON list of 1 to 50 editor block ids (12 characters of `[0-9a-z]`, Hermes contract §2.1), consecutive blocks in doc order as the client sends them. It is only for kind `ask`; on `review` a non-empty list is refused with 422. Gaia validates the format and count only and stores it unchanged, an empty list as null. It is fixed after create. The forward to Ares (`POST /clio/requests`) adds `blockIds`; omitted or empty means no selection. |
 | Rationale | Clio's Ask rewrites what the person selected and needs to know where to put the answer. Existence of the blocks is the collab server's to check, as it owns the doc state (D-007). |
 | Consequence | Ares and Gaia change together: Ares accepts the field. The Prometheus Ask menu that sends it comes later (aprom-4540). |
+
+### D-013 — Each doc has an AI mode: off, asked, mine or everywhere
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | `Doc.aiMode` is one of `off`, `asked` (the default), `mine` and `everywhere`. `asked`: Clio acts only when someone uses Ask or Review. `mine`: Clio may also act unprompted, but only in blocks written by the person whose edit triggered it. `everywhere`: unprompted anywhere in the doc. `off`: no AI on the doc at all. The mode is per doc, not per person; a personal opt-out is a separate resource. `docBehavior` refuses any other value on create and update, and an empty value on create becomes `asked`. Changing it needs `doc.update`, like the doc's other settings, and `auditBehavior` records the old and new value. It is readable wherever the doc is (`doc.get`). Ares reads it with its service token (rbac D-066): `Doc` opts in to service `get` for the `ares` kind, limited to docs of projects whose `Projectai.enabled` is true; the token's scope must include `doc.get`. |
+| Rationale | The people who work in a doc decide how far the AI may act on it, and a per-doc setting is simple to read and to enforce. Reading it with `doc.get` is a superset of those who can edit, accepted by the engineer. |
+| Consequence | Existing docs become `asked` through the column default. The metadata declares the column nullable because migrate adds a column to an existing table without `NOT NULL` (models D-002); `docBehavior` always sets a value. Gaia does not enforce the mode on Docassist yet (a separate issue); Ares sees the mode only for AI-enabled projects. |

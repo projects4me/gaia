@@ -46,6 +46,14 @@ $models['Doc'] = array(
             'null' => false,
             'default' => 0,
         ),
+        'aiMode' => array(
+            'name' => 'aiMode',
+            'label' => 'LBL_DOC_AI_MODE',
+            'type' => 'varchar',
+            'length' => '20',
+            'null' => true,
+            'default' => 'asked',
+        ),
         'createdUser' => array(
             'name' => 'createdUser',
             'label' => 'LBL_DOC_CREATED_USER',
@@ -173,6 +181,14 @@ $models['Doc'] = array(
         'groups' => ['Project'],
         'groupKeys' => [
             'Project' => 'projectId',
+        ],
+        // Ares reads a doc's aiMode through its service identity, only in projects whose AI is switched on
+        // (Docs D-013, rbac D-066).
+        'service' => [
+            'actions' => ['get'],
+            'kinds' => ['ares'],
+            'filter' => "Doc.deleted = false AND Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)",
+            'ignoreGroups' => true,
         ],
     ],
 );

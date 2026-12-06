@@ -5931,6 +5931,42 @@
       }
     },
     {
+      "id": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "case",
+      "key": "acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-mode",
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "case",
+      "key": "acl/acl-doc-ai-mode-invalid-value-rejected",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-mode",
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doc-denied-without-project-group",
       "type": "case",
       "key": "acl/acl-doc-denied-without-project-group",
@@ -6943,6 +6979,24 @@
         "placeholders": [
           "otherProjectConversationroomId",
           "voteConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "case",
+      "key": "acl/acl-members-doc-ai-mode-change-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{membersDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-mode",
+        "placeholders": [
+          "membersDocId"
         ],
         "stores": []
       }
@@ -9585,6 +9639,42 @@
         "source": "acl-service-token",
         "placeholders": [
           "agenttoolId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{otherProjectDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "docId"
         ],
         "stores": []
       }
@@ -37694,6 +37784,18 @@
       }
     },
     {
+      "id": "field:Doc.aiMode",
+      "type": "field",
+      "key": "Doc.aiMode",
+      "attributes": {
+        "label": "LBL_DOC_AI_MODE",
+        "type": "varchar",
+        "length": "20",
+        "null": true,
+        "default": "asked"
+      }
+    },
+    {
       "id": "field:Doc.createdUser",
       "type": "field",
       "key": "Doc.createdUser",
@@ -48663,6 +48765,16 @@
           ],
           "groupKeys": {
             "Project": "projectId"
+          },
+          "service": {
+            "actions": [
+              "get"
+            ],
+            "kinds": [
+              "ares"
+            ],
+            "filter": "Doc.deleted = false AND Doc.projectId IN (SELECT DocProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocProjectai WHERE DocProjectai.enabled = true AND DocProjectai.deleted = false)",
+            "ignoreGroups": true
           }
         }
       }
@@ -67972,6 +68084,71 @@
       "to": "profile:aclScopedToken"
     },
     {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-mode-invalid-value-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
       "from": "case:acl/acl-doc-denied-without-project-group",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -69895,6 +70072,41 @@
       "from": "case:acl/acl-members-conversationroomcount-list-member-only",
       "type": "uses_fixture",
       "to": "fixture:voteConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
     },
     {
       "from": "case:acl/acl-members-doc-delete-denied-without-doc-delete",
@@ -75075,6 +75287,76 @@
       "from": "case:acl/acl-service-token-agenttool-list-allowed",
       "type": "uses_fixture",
       "to": "fixture:agenttoolId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-doc-ai-enabled-project-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
     },
     {
       "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
@@ -126305,6 +126587,11 @@
       "from": "model:Dashboard",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_field",
+      "to": "field:Doc.aiMode"
     },
     {
       "from": "model:Doc",
