@@ -8,6 +8,7 @@ namespace Gaia\Tests\Models\Behaviors;
 
 use PHPUnit\Framework\TestCase;
 use Gaia\Libraries\Docs\DocassistLimits;
+use Gaia\Libraries\Docs\DocassistRunPolicy;
 use Gaia\MVC\Models\Behaviors\docassistBehavior;
 use Phalcon\Mvc\ModelInterface;
 
@@ -33,6 +34,13 @@ class DocassistBehaviorTest extends TestCase
      * @var string|null
      */
     private $lastLimitsUser;
+
+    /**
+     * Whether the last create's limits check counted the rates.
+     *
+     * @var bool|null
+     */
+    private $lastLimitsRated;
 
     /**
      * @return void
@@ -113,6 +121,118 @@ class DocassistBehaviorTest extends TestCase
         $this->assertSame('user-1', $model->requestedBy);
         $this->assertSame('queued', $model->status);
         $this->assertNull($model->inputTokens);
+    }
+
+    /**
+     * @return void
+     */
+    public function testTheDocsModeIsCopiedAndThePayloadsIgnored()
+    {
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'Why?', 'aiMode' => 'everywhere']);
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'mine']];
+
+        $this->assertTrue($this->create($model, $found));
+        $this->assertSame('mine', $model->aiMode);
+    }
+
+    /**
+     * @return void
+     */
+    public function testADocWithoutAModeIsLoggedAsAsked()
+    {
+        $model = $this->model(['kind' => 'review']);
+
+        $this->assertTrue($this->create($model));
+        $this->assertSame('asked', $model->aiMode);
+        $this->assertTrue($this->lastLimitsRated);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAskIsRefusedWhenTheDocsModeIsOff()
+    {
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'off']];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'ask', 'prompt' => 'Why?'], 'ai_mode_off'), $found));
+    }
+
+    /**
+     * @return void
+     */
+    public function testTheAgentLogsAProactiveRunThatStartsRunningAndCountsOnlyForTheBudget()
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => 'agent-user-1', 'name' => 'Clio'];
+        $model = $this->model(['kind' => 'proactive', 'requestedBy' => 'user-2']);
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'everywhere']];
+
+        $this->assertTrue($this->create($model, $found));
+        $this->assertSame('running', $model->status);
+        $this->assertSame('user-2', $model->requestedBy);
+        $this->assertSame('everywhere', $model->aiMode);
+        $this->assertSame('agent-user-1', $model->agentUserId);
+        $this->assertSame('user-2', $this->lastLimitsUser);
+        $this->assertFalse($this->lastLimitsRated);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAProactiveRunOverTheBudgetIsSavedAsRejected()
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => 'agent-user-1', 'name' => 'Clio'];
+        $model = $this->model(['kind' => 'proactive', 'requestedBy' => 'user-2']);
+        $found = [
+            'doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'mine'],
+            'hit' => ['reason' => 'user_budget', 'limit' => 1.0],
+        ];
+
+        $this->assertTrue($this->create($model, $found));
+        $this->assertSame('rejected', $model->status);
+        $this->assertSame('user_budget', $model->reason);
+    }
+
+    /**
+     * @return void
+     */
+    public function testAProactiveRunTheModeDoesNotAllowIsRefused()
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => 'agent-user-1', 'name' => 'Clio'];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'proactive', 'requestedBy' => 'user-2'], 'ai_mode:')));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAPersonCannotLogAProactiveRun()
+    {
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'everywhere']];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'proactive', 'requestedBy' => 'user-1'], 'kind'), $found));
+    }
+
+    /**
+     * @return void
+     */
+    public function testAnOptedOutTriggerIsRefused()
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => 'agent-user-1', 'name' => 'Clio'];
+        $found = ['doc' => (object) ['projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'mine'], 'optedOut' => true];
+
+        $this->assertFalse($this->create($this->model(['kind' => 'proactive', 'requestedBy' => 'user-2'], 'opted_out'), $found));
+    }
+
+    /**
+     * @return void
+     */
+    public function testTheModeCannotChangeOnUpdate()
+    {
+        $this->assertFalse($this->update($this->stored(['status' => 'sent', 'aiMode' => 'off'], 'aiMode'), 'agent-user-1'));
     }
 
     /**
@@ -320,15 +440,24 @@ class DocassistBehaviorTest extends TestCase
             'settings' => (object) ['enabled' => 1, 'agentId' => 'agent-1'],
             'agent' => (object) ['id' => 'agent-1', 'userId' => 'agent-user-1'],
             'hit' => null,
+            'member' => true,
+            'optedOut' => false,
         ];
         $limits = $this->createMock(DocassistLimits::class);
-        $limits->method('check')->willReturnCallback(function ($settings, $userId) use ($found) {
+        $limits->method('check')->willReturnCallback(function ($settings, $userId, $now, $rated = true) use ($found) {
             $this->lastLimitsUser = $userId;
+            $this->lastLimitsRated = $rated;
             return $found['hit'];
         });
         $behavior = $this->getMockBuilder(docassistBehavior::class)
-            ->onlyMethods(['findDoc', 'findProjectai', 'findAgent', 'limits'])
+            ->onlyMethods(['findDoc', 'findProjectai', 'findAgent', 'limits', 'runPolicy'])
             ->getMock();
+        $policy = $this->getMockBuilder(DocassistRunPolicy::class)
+            ->onlyMethods(['isMember', 'hasOptedOut'])
+            ->getMock();
+        $policy->method('isMember')->willReturn($found['member']);
+        $policy->method('hasOptedOut')->willReturn($found['optedOut']);
+        $behavior->method('runPolicy')->willReturn($policy);
         $behavior->method('findDoc')->willReturn($found['doc']);
         $behavior->method('findProjectai')->willReturn($found['settings']);
         $behavior->method('findAgent')->willReturn($found['agent']);
@@ -373,7 +502,7 @@ class DocassistBehaviorTest extends TestCase
         $snapshot = [
             'docId' => 'doc-1', 'projectId' => 'project-1', 'kind' => 'ask', 'prompt' => 'Why?',
             'requestedBy' => 'user-1', 'agentId' => 'agent-1', 'agentUserId' => 'agent-user-1',
-            'createdUser' => 'user-1', 'status' => 'queued',
+            'createdUser' => 'user-1', 'status' => 'queued', 'aiMode' => 'asked',
         ];
         if ($storedStatus !== null) {
             $snapshot['status'] = $storedStatus;

@@ -10,8 +10,9 @@ namespace Gaia\Libraries\Docs;
  * Decides whether a project's Docs AI limits (Projectai) allow one more Docassist request from a user (Docs D-008).
  *
  * The limits are checked in the order user_rate, project_rate, user_budget, project_budget; the first one hit is the
- * answer, and an empty limit is skipped. A rate counts the requests of the rolling last hour (rejected ones not
- * counted); a budget sums the cost of the current calendar month, UTC. A limit is hit when the usage has reached it,
+ * answer, and an empty limit is skipped. A rate counts the requests people made in the rolling last hour (rejected and
+ * proactive ones not counted), and a proactive run is checked against the budgets only; a budget sums the cost of
+ * the current calendar month, UTC. A limit is hit when the usage has reached it,
  * so a limit of 0 refuses every request. The project's lock is taken before counting and holds until the caller's
  * transaction ends, so two requests at once cannot both take the last free slot. A budget stays soft by the requests
  * in flight: their cost is only known when they finish.
@@ -67,12 +68,16 @@ class DocassistLimits
      * @param  object             $settings  The project's Projectai row (projectId and the four limit fields)
      * @param  string             $userId    The requesting user
      * @param  \DateTimeImmutable $now
+     * @param  bool               $rated     Whether the rate limits apply (false for a proactive run)
      * @return array|null ['reason' => code, 'limit' => the limit's value]
      */
-    public function check($settings, string $userId, \DateTimeImmutable $now)
+    public function check($settings, string $userId, \DateTimeImmutable $now, bool $rated = true)
     {
         $limits = [];
         foreach (self::LIMITS as $reason => $field) {
+            if (!$rated && ($reason === self::USER_RATE || $reason === self::PROJECT_RATE)) {
+                continue;
+            }
             $value = $settings->$field ?? null;
             if ($value !== null && is_numeric(trim((string) $value)) && (float) $value >= 0) {
                 $limits[$reason] = $reason === self::USER_RATE || $reason === self::PROJECT_RATE ? (int) $value : (float) $value;

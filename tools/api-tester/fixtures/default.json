@@ -108,6 +108,7 @@
     "membersLockedDocId": "api-test-doc-000006",
     "lockedDocId": "api-test-doc-000007",
     "aiLimitedDocId": "api-test-doc-000008",
+    "proactiveDocId": "api-test-doc-000009",
     "lockedDoccontentId": "api-test-doccontent-0003",
     "docversionstateId": "api-test-docverstate-001",
     "otherProjectDocversionstateId": "api-test-docverstate-002",

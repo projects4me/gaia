@@ -49,7 +49,7 @@ class DocassistUsage
 
     /**
      * Requests in the project (of one user when given) created at or after $since. Rejected rows are not counted,
-     * so retries while blocked do not extend the block.
+     * so retries while blocked do not extend the block, nor are proactive runs: no person asked for them.
      *
      * @param  string             $projectId
      * @param  string|null        $userId
@@ -60,7 +60,7 @@ class DocassistUsage
     {
         list($where, $bind) = $this->scope($projectId, $userId, $since);
         $row = $this->db()->fetchOne(
-            'SELECT COUNT(*) AS n FROM docassists WHERE ' . $where . ' AND status <> \'rejected\'',
+            'SELECT COUNT(*) AS n FROM docassists WHERE ' . $where . ' AND status <> \'rejected\' AND kind <> \'proactive\'',
             \Phalcon\Db\Enum::FETCH_ASSOC,
             $bind
         );

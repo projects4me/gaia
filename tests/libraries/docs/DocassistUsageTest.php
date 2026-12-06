@@ -53,6 +53,20 @@ class DocassistUsageTest extends TestCase
         $this->assertSame(3, $usage->requestsSince(self::PROJECT, null, $since));
     }
 
+    public function testProactiveRunsCountForTheBudgetButNotTheRate(): void
+    {
+        $this->seed('a', self::PROJECT, 'user-1', 'queued', '2026-06-15 11:30:00');
+        $this->seed('b', self::PROJECT, 'user-1', 'done', '2026-06-15 11:40:00', 0.5, 'proactive');
+        $this->seed('c', self::PROJECT, 'user-1', 'running', '2026-06-15 11:45:00', null, 'proactive');
+
+        $usage = new DocassistUsage();
+        $since = $this->at('2026-06-15 11:00:00');
+
+        $this->assertSame(1, $usage->requestsSince(self::PROJECT, 'user-1', $since));
+        $this->assertSame(1, $usage->requestsSince(self::PROJECT, null, $since));
+        $this->assertEqualsWithDelta(0.5, $usage->costSince(self::PROJECT, 'user-1', $since), 0.0001);
+    }
+
     public function testBudgetSumsTheCostFromTheMonthStart(): void
     {
         $this->seed('a', self::PROJECT, 'user-1', 'done', '2026-06-01 00:00:00', 1.25);
@@ -87,12 +101,12 @@ class DocassistUsageTest extends TestCase
         $this->assertFalse($db->isUnderTransaction());
     }
 
-    private function seed(string $id, string $projectId, string $userId, string $status, string $created, ?float $cost = null): void
+    private function seed(string $id, string $projectId, string $userId, string $status, string $created, ?float $cost = null, string $kind = 'ask'): void
     {
         $this->db()->execute(
             'INSERT INTO docassists (id, "docId", "projectId", kind, status, "requestedBy", "agentId", "agentUserId", "costUsd", "createdUser", "createdUserName", "dateCreated", deleted)'
-            . ' VALUES (?, ?, ?, \'ask\', ?, ?, ?, ?, ?, ?, \'dausage\', ?, false)',
-            ['dausage-' . $id, 'dausage-doc', $projectId, $status, $userId, 'dausage-agent', 'dausage-agent-user', $cost, $userId, $created]
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, \'dausage\', ?, false)',
+            ['dausage-' . $id, 'dausage-doc', $projectId, $kind, $status, $userId, 'dausage-agent', 'dausage-agent-user', $cost, $userId, $created]
         );
     }
 
