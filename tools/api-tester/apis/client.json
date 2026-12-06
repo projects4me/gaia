@@ -19090,6 +19090,258 @@
         "status": 404,
         "shape": "error"
       }
+    },
+    {
+      "id": "docassisttotal-doc-has-a-row-per-day-and-kind",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "query": "((Docassisttotal.docId : {totalsDocId}))",
+        "sort": "Docassisttotal.day",
+        "order": "ASC",
+        "limit": 20,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docassisttotalId}",
+          "{proactiveDocassisttotalId}",
+          "{laterDocassisttotalId}",
+          "{optOutDocassisttotalId}"
+        ],
+        "jsonPathAbsent": [
+          "data.4"
+        ]
+      }
+    },
+    {
+      "id": "docassisttotal-asked-day-hand-counted",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal/{docassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "rels": "doc"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.projectId": "{projectId}",
+          "data.attributes.docId": "{totalsDocId}",
+          "data.attributes.day": "2025-03-01",
+          "data.attributes.runKind": "asked",
+          "data.attributes.runs": 3,
+          "data.attributes.rejectedRuns": 1,
+          "data.attributes.inputTokens": 300,
+          "data.attributes.outputTokens": 130,
+          "data.attributes.costUsd": 0.75,
+          "data.attributes.accepted": 2,
+          "data.attributes.edited": 1,
+          "data.attributes.rejected": 1,
+          "data.attributes.expired": 1,
+          "data.attributes.optOuts": 0,
+          "data.attributes.optedOutNow": 1,
+          "data.relationships.doc.data.id": "{totalsDocId}"
+        }
+      }
+    },
+    {
+      "id": "docassisttotal-proactive-day-hand-counted",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal/{proactiveDocassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "rels": "doc"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.projectId": "{projectId}",
+          "data.attributes.docId": "{totalsDocId}",
+          "data.attributes.day": "2025-03-01",
+          "data.attributes.runKind": "proactive",
+          "data.attributes.runs": 1,
+          "data.attributes.rejectedRuns": 0,
+          "data.attributes.inputTokens": 30,
+          "data.attributes.outputTokens": 10,
+          "data.attributes.costUsd": 0.125,
+          "data.attributes.accepted": 1,
+          "data.attributes.edited": 0,
+          "data.attributes.rejected": 0,
+          "data.attributes.expired": 0,
+          "data.attributes.optOuts": 0,
+          "data.attributes.optedOutNow": 1,
+          "data.relationships.doc.data.id": "{totalsDocId}"
+        }
+      }
+    },
+    {
+      "id": "docassisttotal-asked-next-day-hand-counted",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal/{laterDocassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "rels": "doc"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.projectId": "{projectId}",
+          "data.attributes.docId": "{totalsDocId}",
+          "data.attributes.day": "2025-03-02",
+          "data.attributes.runKind": "asked",
+          "data.attributes.runs": 1,
+          "data.attributes.rejectedRuns": 0,
+          "data.attributes.inputTokens": 10,
+          "data.attributes.outputTokens": 5,
+          "data.attributes.costUsd": 0.0625,
+          "data.attributes.accepted": 0,
+          "data.attributes.edited": 0,
+          "data.attributes.rejected": 0,
+          "data.attributes.expired": 0,
+          "data.attributes.optOuts": 0,
+          "data.attributes.optedOutNow": 1,
+          "data.relationships.doc.data.id": "{totalsDocId}"
+        }
+      }
+    },
+    {
+      "id": "docassisttotal-opt-outs-on-proactive-row",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal/{optOutDocassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "rels": "doc"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.attributes.projectId": "{projectId}",
+          "data.attributes.docId": "{totalsDocId}",
+          "data.attributes.day": "2025-03-02",
+          "data.attributes.runKind": "proactive",
+          "data.attributes.runs": 0,
+          "data.attributes.rejectedRuns": 0,
+          "data.attributes.inputTokens": 0,
+          "data.attributes.outputTokens": 0,
+          "data.attributes.costUsd": 0,
+          "data.attributes.accepted": 0,
+          "data.attributes.edited": 0,
+          "data.attributes.rejected": 0,
+          "data.attributes.expired": 0,
+          "data.attributes.optOuts": 2,
+          "data.attributes.optedOutNow": 1,
+          "data.relationships.doc.data.id": "{totalsDocId}"
+        }
+      }
+    },
+    {
+      "id": "docassisttotal-project-filter-covers-its-docs-only",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "query": "((Docassisttotal.projectId : {otherProjectId}))",
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{otherProjectDocassisttotalId}"
+        ],
+        "idsExcludes": [
+          "{docassisttotalId}",
+          "{proactiveDocassisttotalId}",
+          "{laterDocassisttotalId}",
+          "{optOutDocassisttotalId}"
+        ]
+      }
+    },
+    {
+      "id": "docassisttotal-day-range-excludes-other-days",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "query": "((Docassisttotal.docId : {totalsDocId}) AND (Docassisttotal.day >: 2025-03-02) AND (Docassisttotal.day <: 2025-03-31))",
+        "limit": 20,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{laterDocassisttotalId}",
+          "{optOutDocassisttotalId}"
+        ],
+        "idsExcludes": [
+          "{docassisttotalId}",
+          "{proactiveDocassisttotalId}"
+        ]
+      }
+    },
+    {
+      "id": "docassisttotal-deleted-doc-has-no-rows",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": true,
+      "query": {
+        "query": "((Docassisttotal.docId : api-test-doc-000012))",
+        "limit": 20,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonPathAbsent": [
+          "data.0"
+        ]
+      }
+    },
+    {
+      "id": "docassisttotal-create-refused",
+      "method": "POST",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "docassisttotal",
+          "attributes": {
+            "docId": "{totalsDocId}",
+            "runs": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 404
+      }
+    },
+    {
+      "id": "docassisttotal-delete-refused",
+      "method": "DELETE",
+      "path": "/api/v1/docassisttotal/{docassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": true,
+      "expects": {
+        "status": 404
+      }
     }
   ]
 }

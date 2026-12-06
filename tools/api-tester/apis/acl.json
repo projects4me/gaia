@@ -4673,6 +4673,62 @@
       "source": "acl-group"
     },
     {
+      "id": "acl-docassisttotal-denied-without-project-group",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": "aclNoProject",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docassisttotal-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal",
+      "resource": "docassisttotal",
+      "auth": "aclMembers",
+      "query": {
+        "query": "((Docassisttotal.docId CONTAINS '{totalsDocId}','{otherProjectTotalsDocId}'))",
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{docassisttotalId}",
+          "{proactiveDocassisttotalId}",
+          "{laterDocassisttotalId}",
+          "{optOutDocassisttotalId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectDocassisttotalId}"
+        ]
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-members-docassisttotal-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/docassisttotal/{otherProjectDocassisttotalId}",
+      "resource": "docassisttotal",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
       "id": "acl-service-token-ares-docaioptout-list-allowed",
       "method": "GET",
       "path": "/api/v1/docaioptout",

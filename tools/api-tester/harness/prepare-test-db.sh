@@ -1607,6 +1607,66 @@ INSERT INTO docaioptouts (
    'api-test-user-0001', 'API Tester', NOW()),
   ('api-test-docaioptout-002', 'api-test-doc-000002', 'api-test-project-002', 'api-test-user-0001', FALSE,
    'api-test-user-0001', 'API Tester', NOW());
+-- Doc AI totals (Docs AI D-015, view docassisttotals): doc 000010 (project 001) and doc 000011 (project 002) hold runs,
+-- decisions and opt-outs on fixed days in 2025, far from the rows the cases create today and outside every rate or
+-- budget window. Hand-counted rows of doc 000010:
+--   2025-03-01 asked: runs 3 (ask, review, ask rejected over a limit), rejectedRuns 1, tokens 300/130, cost 0.75,
+--     decisions accepted 2, edited 1, rejected 1, expired 1 (the edited one arrived on 2025-03-02).
+--   2025-03-01 proactive: runs 1, tokens 30/10, cost 0.125, accepted 1 (a deleted decision does not count).
+--   2025-03-02 asked: runs 1, tokens 10/5, cost 0.0625, no decisions.
+--   2025-03-02 proactive: runs 0 and optOuts 2 (one withdrawn since).
+-- optedOutNow is 1 on every row of doc 000010 (the API tester; the members user withdrew). Doc 000011 has one ask on
+-- 2025-03-01. Doc 000012 (project 001) is deleted, so its run has no row.
+INSERT INTO doc (
+  id, "projectId", title, "ownerId", locked, deleted,
+  "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-doc-000010', 'api-test-project-001', 'API Tester AI Totals Doc', 'api-test-user-0001', FALSE, FALSE,
+   'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-doc-000011', 'api-test-project-002', 'API Tester Other AI Totals Doc', 'api-test-user-0001', FALSE, FALSE,
+   'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-doc-000012', 'api-test-project-001', 'API Tester Deleted AI Totals Doc', 'api-test-user-0001', FALSE, TRUE,
+   'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = EXCLUDED.deleted, locked = EXCLUDED.locked;
+
+INSERT INTO docassists (
+  id, "docId", "projectId", kind, prompt, "requestedBy", "agentId", "agentUserId", status, reason,
+  "inputTokens", "outputTokens", "costUsd", deleted, "createdUser", "createdUserName", "dateCreated"
+)
+SELECT v.id, v.doc, v.project, v.kind, 'Seeded totals run', 'api-test-user-0001', 'api-test-agent-000002',
+  'api-test-user-agent2', v.status, v.reason, v.input, v.output, v.cost, FALSE, v.creator, 'API Tester', v.created::timestamp
+FROM (VALUES
+  ('api-test-docassist-tot-01', 'api-test-doc-000010', 'api-test-project-001', 'ask', 'done', NULL, 100, 50, 0.25, 'api-test-user-0001', '2025-03-01 00:05:00'),
+  ('api-test-docassist-tot-02', 'api-test-doc-000010', 'api-test-project-001', 'review', 'done', NULL, 200, 80, 0.5, 'api-test-user-0001', '2025-03-01 12:00:00'),
+  ('api-test-docassist-tot-03', 'api-test-doc-000010', 'api-test-project-001', 'ask', 'rejected', 'user_rate', NULL, NULL, NULL, 'api-test-user-0001', '2025-03-01 23:59:00'),
+  ('api-test-docassist-tot-04', 'api-test-doc-000010', 'api-test-project-001', 'proactive', 'done', NULL, 30, 10, 0.125, 'api-test-user-agent2', '2025-03-01 09:00:00'),
+  ('api-test-docassist-tot-05', 'api-test-doc-000010', 'api-test-project-001', 'ask', 'sent', NULL, 10, 5, 0.0625, 'api-test-user-0001', '2025-03-02 00:00:00'),
+  ('api-test-docassist-tot-06', 'api-test-doc-000011', 'api-test-project-002', 'ask', 'done', NULL, 7, 3, 0.5, 'api-test-user-0001', '2025-03-01 10:00:00'),
+  ('api-test-docassist-tot-07', 'api-test-doc-000012', 'api-test-project-001', 'ask', 'done', NULL, 1, 1, 1, 'api-test-user-0001', '2025-03-01 10:00:00')
+) AS v(id, doc, project, kind, status, reason, input, output, cost, creator, created);
+
+INSERT INTO docassistdecisions (
+  id, "docassistId", "docId", "projectId", "suggestionId", outcome, reason, deleted, "createdUser", "createdUserName", "dateCreated"
+)
+SELECT v.id, v.run, v.doc, v.project, v.suggestion, v.outcome, NULL, v.deleted, 'api-test-user-0001', 'API Tester', v.created::timestamp
+FROM (VALUES
+  ('api-test-docassistdecision-tot-01', 'api-test-docassist-tot-01', 'api-test-doc-000010', 'api-test-project-001', 'tot-1', 'accepted', FALSE, '2025-03-01 00:10:00'),
+  ('api-test-docassistdecision-tot-02', 'api-test-docassist-tot-01', 'api-test-doc-000010', 'api-test-project-001', 'tot-2', 'edited', FALSE, '2025-03-02 08:00:00'),
+  ('api-test-docassistdecision-tot-03', 'api-test-docassist-tot-01', 'api-test-doc-000010', 'api-test-project-001', 'tot-3', 'rejected', FALSE, '2025-03-01 00:20:00'),
+  ('api-test-docassistdecision-tot-04', 'api-test-docassist-tot-02', 'api-test-doc-000010', 'api-test-project-001', 'tot-4', 'accepted', FALSE, '2025-03-01 12:30:00'),
+  ('api-test-docassistdecision-tot-05', 'api-test-docassist-tot-02', 'api-test-doc-000010', 'api-test-project-001', 'tot-5', 'expired', FALSE, '2025-03-01 13:00:00'),
+  ('api-test-docassistdecision-tot-06', 'api-test-docassist-tot-04', 'api-test-doc-000010', 'api-test-project-001', 'tot-6', 'accepted', FALSE, '2025-03-01 09:10:00'),
+  ('api-test-docassistdecision-tot-07', 'api-test-docassist-tot-04', 'api-test-doc-000010', 'api-test-project-001', 'tot-7', 'rejected', TRUE, '2025-03-01 09:20:00'),
+  ('api-test-docassistdecision-tot-08', 'api-test-docassist-tot-06', 'api-test-doc-000011', 'api-test-project-002', 'tot-8', 'accepted', FALSE, '2025-03-01 10:10:00')
+) AS v(id, run, doc, project, suggestion, outcome, deleted, created);
+
+INSERT INTO docaioptouts (
+  id, "docId", "projectId", "userId", deleted, "createdUser", "createdUserName", "dateCreated"
+) VALUES
+  ('api-test-docaioptout-tot-01', 'api-test-doc-000010', 'api-test-project-001', 'api-test-user-0001', FALSE,
+   'api-test-user-0001', 'API Tester', '2025-03-02 10:00:00'),
+  ('api-test-docaioptout-tot-02', 'api-test-doc-000010', 'api-test-project-001', 'api-test-user-acl-mem', TRUE,
+   'api-test-user-acl-mem', 'API Tester', '2025-03-02 11:00:00');
 
 -- Repository: the no-setting role may create and update repositories but not read or delete them,
 -- and holds no workspace.update, so a create or update is denied on the workspace grant
@@ -1950,6 +2010,13 @@ data = {
     "otherProjectDocassistdecisionId": "api-test-docassistdecision-002",
     "docaioptoutId": "api-test-docaioptout-001",
     "otherProjectDocaioptoutId": "api-test-docaioptout-002",
+    "totalsDocId": "api-test-doc-000010",
+    "otherProjectTotalsDocId": "api-test-doc-000011",
+    "docassisttotalId": "f0acfb40-f6ba-bd21-820c-f245b9e2b8ba",
+    "proactiveDocassisttotalId": "88f0b68a-2f61-355e-750b-116b14c325af",
+    "laterDocassisttotalId": "14cf9d69-89bc-06d4-871b-ff8c5712075f",
+    "optOutDocassisttotalId": "825801d1-7e8b-ab7a-db6e-5744900ddfb6",
+    "otherProjectDocassisttotalId": "d6ffa91c-69aa-cc45-075a-364a2f2032f5",
     "projectaiId": "api-test-projectai-001",
     "otherProjectProjectaiId": "api-test-projectai-002",
     "scheduletickId": "api-test-scheduletick-001",

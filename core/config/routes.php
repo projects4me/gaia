@@ -149,6 +149,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'docassisttotal' => array(
+                'path' => '/api/:version/docassisttotal',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'docaioptout' => array(
                 'path' => '/api/:version/docaioptout',
                 'allowedMethods' => array(

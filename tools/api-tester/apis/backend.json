@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 276,
-        "enabled": 247,
+        "total": 278,
+        "enabled": 249,
         "disabled": 29,
-        "routeResources": 81,
-        "withMetadata": 58,
+        "routeResources": 82,
+        "withMetadata": 59,
         "skippedResources": 21
     },
     "apis": [
@@ -690,6 +690,37 @@
             },
             "enabled": false,
             "skipReason": "Written by the collab server for a Docassist suggestion; the doc and project come from the request and one row per suggestion (Docs AI); acl and client cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docassisttotal-api-v1-docassisttotal",
+            "method": "GET",
+            "path": "/api/v1/docassisttotal",
+            "resource": "docassisttotal",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-docassisttotal-api-v1-docassisttotal-id",
+            "method": "GET",
+            "path": "/api/v1/docassisttotal/{docassisttotalId}",
+            "resource": "docassisttotal",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{docassisttotalId}"
+                ]
+            },
             "source": "backend-metadata"
         },
         {
