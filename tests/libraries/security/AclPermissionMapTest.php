@@ -18,7 +18,8 @@ use PHPUnit\Framework\TestCase;
  * action, related reads, included relationships, token scopes and its fields.
  * Unmapped actions keep their own permission; services ignore the map.
  *
- * The mapped resource here is Docpart: get => doc.get, create => doccontent.update.
+ * The mapped resources here are Docpart (get => doc.get, create => doccontent.update) and Docassist, whose
+ * create lists two permissions, any one of which allows it (create => [doccontent.update, docassist.create]).
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Tests\Libraries\Security
@@ -133,6 +134,53 @@ class AclPermissionMapTest extends TestCase
         $this->assertFalse($acl->isFieldActionAllowed('Docpart', 'body', 'get'));
     }
 
+    public function testListedActionIsAllowedThroughTheFirstPermissionOnly()
+    {
+        $this->assertTrue($this->newAcl(['doccontent.update'])->isModelActionAllowed('Docassist', 'create'));
+    }
+
+    public function testListedActionIsAllowedThroughTheSecondPermissionOnly()
+    {
+        $this->assertTrue($this->newAcl(['docassist.create'])->isModelActionAllowed('Docassist', 'create'));
+    }
+
+    public function testListedActionIsAllowedThroughBothPermissions()
+    {
+        $this->assertTrue(
+            $this->newAcl(['doccontent.update', 'docassist.create'])->isModelActionAllowed('Docassist', 'create')
+        );
+    }
+
+    public function testListedActionIsDeniedWithNeitherPermission()
+    {
+        $acl = $this->newAcl(['doc.get', 'doccontent.get']);
+
+        $this->assertFalse($acl->isModelActionAllowed('Docassist', 'create'));
+        $this->expectException(\Gaia\Exception\Access::class);
+        $acl->checkModelAccess('Docassist', 'create');
+    }
+
+    public function testScopedTokenMustCoverAListedPermissionTheActorHolds()
+    {
+        // The token covers only docassist.create, which the actor lacks; the actor's doccontent.update is not covered
+        $this->assertFalse(
+            $this->newAcl(['doccontent.update'], 'docassist.create')->isModelActionAllowed('Docassist', 'create')
+        );
+        $this->assertTrue(
+            $this->newAcl(['doccontent.update'], 'doccontent.update')->isModelActionAllowed('Docassist', 'create')
+        );
+        $this->assertTrue(
+            $this->newAcl(['docassist.create'], 'doccontent.update docassist.create')
+                ->isModelActionAllowed('Docassist', 'create')
+        );
+    }
+
+    public function testFieldsOfAListedActionAreOpenWhenTheActionIsAllowed()
+    {
+        $this->assertTrue($this->newAcl(['docassist.create'])->isFieldActionAllowed('Docassist', 'prompt', 'create'));
+        $this->assertFalse($this->newAcl(['doc.get'])->isFieldActionAllowed('Docassist', 'prompt', 'create'));
+    }
+
     public function testServicesIgnoreTheMapAndNeedTheResourcesOwnOptIn()
     {
         $access = new ServiceAccess(new class {
@@ -192,9 +240,12 @@ class AclPermissionMapTest extends TestCase
                 return in_array($resourceName, $this->granted, true);
             }
 
-            protected function getActionPermission($modelName, $action)
+            protected function getActionPermissions($modelName, $action)
             {
-                $maps = ['Docpart' => ['get' => 'doc.get', 'create' => 'doccontent.update']];
+                $maps = [
+                    'Docpart' => ['get' => ['doc.get'], 'create' => ['doccontent.update']],
+                    'Docassist' => ['create' => ['doccontent.update', 'docassist.create']],
+                ];
 
                 return $maps[$modelName][$action] ?? null;
             }

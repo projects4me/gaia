@@ -13,16 +13,17 @@ namespace Gaia\Libraries\Meta;
  *     'acl' => [
  *         'permissions' => [
  *             'get' => 'doc.get',               // list, detail and related reads need doc.get
- *             'create' => 'doccontent.update',  // creating needs doccontent.update
+ *             'create' => ['doccontent.update', 'docassist.create'],  // either one allows creating
  *         ],
  *     ],
  *
  * Each key is an ACL action (`get` covers list, detail and related reads, as every REST read is the get action);
  * each value is the `{resource}.{action}` permission that authorizes it in place of `{resource}.{action}` of the
- * model itself. Unmapped actions keep their own permission. The named permission is checked as it is: a map on
- * the named resource is not followed.
+ * model itself, or a non-empty list of them, any one of which authorizes it. Unmapped actions keep their own
+ * permission. A named permission is checked as it is: a map on the named resource is not followed.
  *
  * apply() validates the map when the metadata is loaded, so a map naming an unknown action or resource fails fast.
+ * It keeps a single permission a string and a list a list, so the map reads back as it was written.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Meta
@@ -74,7 +75,11 @@ class PermissionMap
             if (!in_array($action, self::ACTIONS, true)) {
                 self::fail($model, "maps unknown action '{$action}' (one of " . implode(', ', self::ACTIONS) . ')');
             }
-            $normalized[$action] = self::normalizePermission($model, $action, $permission);
+            if (is_array($permission)) {
+                $normalized[$action] = self::normalizeList($model, $action, $permission);
+            } else {
+                $normalized[$action] = self::normalizePermission($model, $action, $permission);
+            }
         }
 
         $metadata['acl'][self::KEY] = $normalized;
@@ -83,12 +88,12 @@ class PermissionMap
     }
 
     /**
-     * This function returns the permission that authorizes an action on a model, from its (validated) metadata:
-     * the mapped permission, or null when the action is not mapped.
+     * This function returns the permissions that authorize an action on a model, from its (validated) metadata:
+     * the mapped permissions, any one of which allows the action, or null when the action is not mapped.
      *
      * @param array $modelMeta The model's loaded metadata
      * @param string $action
-     * @return string|null e.g. doc.get
+     * @return string[]|null e.g. ['doc.get'] or ['doccontent.update', 'docassist.create']
      */
     public static function resolve(array $modelMeta, $action)
     {
@@ -97,7 +102,30 @@ class PermissionMap
             return null;
         }
 
-        return (string) $modelMeta['acl'][self::KEY][$action];
+        return array_values(array_map('strval', (array) $modelMeta['acl'][self::KEY][$action]));
+    }
+
+    /**
+     * This function validates a list of mapped permissions and returns them lower case, without duplicates.
+     *
+     * @param string $model
+     * @param string $action
+     * @param array $permissions
+     * @return string[]
+     * @throws \Gaia\Exception\Exception
+     */
+    private static function normalizeList($model, $action, array $permissions)
+    {
+        if ($permissions === array() || array_values($permissions) !== $permissions) {
+            self::fail($model, "maps '{$action}' to an empty or keyed list (a list must name at least one permission)");
+        }
+
+        $normalized = array();
+        foreach ($permissions as $permission) {
+            $normalized[] = self::normalizePermission($model, $action, $permission);
+        }
+
+        return array_values(array_unique($normalized));
     }
 
     /**

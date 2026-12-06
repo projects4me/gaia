@@ -53,7 +53,8 @@ class AclMatrixPage implements PageBuilder
             '- One row per resource, one column per api-tester auth profile.',
             '- A cell lists the actions the profile may perform: `g` get, `c` create, `u` update, `d` delete.',
             '- An upper case letter allows the action on project members only; `-` means not granted.',
-            '- An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission.',
+            '- An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission;'
+                . ' when it lists several, the best grant among them.',
             '- `gaia-dev acl <resource> [profile]` explains one resource, including field permissions.',
         ]));
         $lines = array_merge(
@@ -68,18 +69,19 @@ class AclMatrixPage implements PageBuilder
      * @param array $allowed profile => permission key => whether limited to members
      * @param string $profile
      * @param string $resource
-     * @param array $map action => the permission that authorizes it (RBAC D-075)
+     * @param array $map action => the permission, or list of permissions, that authorizes it (RBAC D-075)
      * @return string e.g. "gC--"
      */
     private function cell(array $allowed, string $profile, string $resource, array $map): string
     {
         $cell = '';
         foreach (self::ACTIONS as $action => $letter) {
-            $key = isset($map[$action]) ? strtolower($map[$action]) : $resource . '.' . $action;
-            if (!isset($allowed[$profile][$key])) {
+            $keys = isset($map[$action]) ? array_map('strtolower', (array) $map[$action]) : [$resource . '.' . $action];
+            $membersOnly = $this->membersOnly($allowed[$profile] ?? [], $keys);
+            if ($membersOnly === null) {
                 $cell .= '-';
             } else {
-                $cell .= $allowed[$profile][$key] ? strtoupper($letter) : $letter;
+                $cell .= $membersOnly ? strtoupper($letter) : $letter;
             }
         }
 
@@ -87,11 +89,30 @@ class AclMatrixPage implements PageBuilder
     }
 
     /**
+     * How the profile holds the best of the permissions, any one of which authorizes the action.
+     *
+     * @param array $granted permission key => whether limited to members
+     * @param string[] $keys
+     * @return bool|null null when none is granted, false when one is granted on all records, else true
+     */
+    private function membersOnly(array $granted, array $keys): ?bool
+    {
+        $membersOnly = null;
+        foreach ($keys as $key) {
+            if (isset($granted[$key])) {
+                $membersOnly = ($membersOnly ?? true) && $granted[$key];
+            }
+        }
+
+        return $membersOnly;
+    }
+
+    /**
      * The permission map of the model a controller serves.
      *
      * @param GraphReader $graph
      * @param array $controller
-     * @return array action => permission
+     * @return array action => permission, or list of permissions any one of which authorizes it
      */
     private function permissionMap(GraphReader $graph, array $controller): array
     {

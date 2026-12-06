@@ -31,6 +31,16 @@ class AclPermissionMapViewTest extends TestCase
         );
     }
 
+    public function testAclQueryShowsAListedPermissionAsAlternatives(): void
+    {
+        $answer = (new AclQuery())->run($this->graph(), ['docassist'], []);
+
+        $this->assertSame(
+            'create by doccontent.update or docassist.create (RBAC D-075; other actions need their own permission)',
+            $answer['permission map']
+        );
+    }
+
     public function testAclQueryOmitsTheMapWhenThereIsNone(): void
     {
         $this->assertArrayNotHasKey('permission map', (new AclQuery())->run($this->graph(), ['doc'], []));
@@ -43,11 +53,14 @@ class AclPermissionMapViewTest extends TestCase
         // docpart: get from doc.get, create from doccontent.update (not granted), update and delete its own
         $this->assertMatchesRegularExpression('/\|\s*docpart\s*\|\s*g-u-\s*\|/', $page);
         $this->assertMatchesRegularExpression('/\|\s*doc\s*\|\s*g---\s*\|/', $page);
+        // docassist: create from either doccontent.update (not granted) or docassist.create (granted)
+        $this->assertMatchesRegularExpression('/\|\s*docassist\s*\|\s*-c--\s*\|/', $page);
     }
 
     /**
      * Two resources, docpart mapped (get => doc.get, create => doccontent.update),
-     * and one profile granted doc.get, docpart.get and docpart.update.
+     * docassist mapped (create => [doccontent.update, docassist.create]),
+     * and one profile granted doc.get, docpart.update and docassist.create.
      *
      * @return GraphReader
      */
@@ -56,16 +69,22 @@ class AclPermissionMapViewTest extends TestCase
         $nodes = [
             ['controller:doc', []],
             ['controller:docpart', []],
+            ['controller:docassist', []],
             ['model:Doc', ['acl' => ['groups' => ['Project']]]],
             ['model:Docpart', ['acl' => ['permissions' => ['get' => 'doc.get', 'create' => 'doccontent.update']]]],
+            ['model:Docassist', ['acl' => ['permissions' => [
+                'create' => ['doccontent.update', 'docassist.create'],
+            ]]]],
             ['profile:editor', []],
         ];
-        foreach (['doc.get', 'docpart.get', 'docpart.update'] as $permission) {
+        foreach (['doc.get', 'docpart.get', 'docpart.update', 'docassist.create'] as $permission) {
             $nodes[] = ['permission:' . $permission, ['kind' => 'action']];
         }
         $edges = [
             ['controller:doc', 'serves', 'model:Doc'],
             ['controller:docpart', 'serves', 'model:Docpart'],
+            ['controller:docassist', 'serves', 'model:Docassist'],
+            ['profile:editor', 'grants', 'permission:docassist.create'],
             ['profile:editor', 'grants', 'permission:doc.get'],
             ['profile:editor', 'grants', 'permission:docpart.update'],
         ];

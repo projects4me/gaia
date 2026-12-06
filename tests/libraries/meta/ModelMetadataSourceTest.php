@@ -107,8 +107,8 @@ class ModelMetadataSourceTest extends TestCase
         $di = $this->diWithAcl(array('permissions' => array('get' => 'Doc.get')));
         $manager = new Manager($di);
 
-        $this->assertSame('doc.get', $manager->getActionPermission('Agaia5288Mapped', 'get'));
-        $this->assertNull($manager->getActionPermission('Agaia5288Mapped', 'create'));
+        $this->assertSame(array('doc.get'), $manager->getActionPermissions('Agaia5288Mapped', 'get'));
+        $this->assertNull($manager->getActionPermissions('Agaia5288Mapped', 'create'));
     }
 
     public function testFileSourceRejectsAnInvalidPermissionMapAtLoad()

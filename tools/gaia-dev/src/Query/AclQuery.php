@@ -40,7 +40,7 @@ class AclQuery implements Query
             $map = $models[0]['attributes']['acl']['permissions'] ?? null;
             if (is_array($map) && $map) {
                 $answer['permission map'] = implode(' ', array_map(function ($action, $permission) {
-                    return $action . ' by ' . $permission;
+                    return $action . ' by ' . implode(' or ', (array) $permission);
                 }, array_keys($map), $map)) . ' (RBAC D-075; other actions need their own permission)';
             }
         }
