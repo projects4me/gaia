@@ -76,6 +76,7 @@ $skipMutations = [
     'workflowrun' => 'A POST is a test run (test: true), not a create; client cases cover it',
     'workflowedge' => 'An edge joins two nodes of its workflow on a free port; client cases cover it',
     'issuelink' => 'A link joins two issues of one workspace once and a PATCH may not change its type or issues; client and acl cases cover it',
+    'conversationparticipant' => 'A participant joins a direct or group room once, as a project member, and a direct room\'s are fixed; client and acl cases cover it',
 ];
 
 /** Seeded fixture placeholders for get-by-id when available. */
@@ -83,6 +84,7 @@ $fixtureIds = [
     'activity' => '{activityId}',
     'agent' => '{agentId}',
     'agentcredential' => '{agentcredentialId}',
+    'conversationparticipant' => '{conversationparticipantId}',
     'issuelink' => '{issuelinkId}',
     'serviceclient' => '{serviceclientId}',
     'agenttool' => '{agenttoolId}',
@@ -410,6 +412,7 @@ function sampleValue($resource, $name, array $fieldMeta, array $relatedDefaults)
         'repositoryId' => '{repositoryId}',
         'workspaceId' => '{workspaceId}',
         'issuelinkId' => '{issuelinkId}',
+        'conversationparticipantId' => '{conversationparticipantId}',
     ];
     if (isset($fk[$name])) {
         return $fk[$name];
@@ -565,6 +568,7 @@ function patchChange(array $attrs, array $meta = [])
         'repositoryId' => true,
         'workspaceId' => true,
         'issuelinkId' => true,
+        'conversationparticipantId' => true,
     ];
     $fields = isset($meta['fields']) && is_array($meta['fields']) ? $meta['fields'] : [];
     $prefer = ['name', 'subject', 'description', 'title', 'tag', 'comment', 'institution'];

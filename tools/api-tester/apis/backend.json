@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 278,
-        "enabled": 249,
-        "disabled": 29,
-        "routeResources": 82,
-        "withMetadata": 59,
+        "total": 281,
+        "enabled": 251,
+        "disabled": 30,
+        "routeResources": 83,
+        "withMetadata": 60,
         "skippedResources": 21
     },
     "apis": [
@@ -1268,6 +1268,61 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-conversationparticipant-api-v1-conversationparticipant",
+            "method": "GET",
+            "path": "/api/v1/conversationparticipant",
+            "resource": "conversationparticipant",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-conversationparticipant-api-v1-conversationparticipant-id",
+            "method": "GET",
+            "path": "/api/v1/conversationparticipant/{conversationparticipantId}",
+            "resource": "conversationparticipant",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{conversationparticipantId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-conversationparticipant-api-v1-conversationparticipant",
+            "method": "POST",
+            "path": "/api/v1/conversationparticipant",
+            "resource": "conversationparticipant",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "conversationparticipant",
+                    "attributes": {
+                        "conversationRoomId": "api-conversationparticipant-conversa",
+                        "userId": "{userId}",
+                        "projectId": "{projectId}"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A participant joins a direct or group room once, as a project member, and a direct room's are fixed; client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

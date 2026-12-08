@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('conversationparticipant')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1735,6 +1735,40 @@ VALUES
   ('atp-acl-members-issuelink-delete', 'api-test-role-acl-mem', 'issuelink.delete', 1, NOW(), NOW())
 ON CONFLICT (id) DO NOTHING;
 
+-- Threads: a group room in the member's project and one in another project,
+-- each with its creator as participant (the second is an ACL fixture).
+-- Direct rooms the client cases left behind are deleted, so a rerun can
+-- start the same pair's direct room again.
+UPDATE conversation_rooms SET deleted = 1
+WHERE "roomType" = 'direct' AND "projectId" = 'api-test-project-001' AND deleted = 0;
+
+INSERT INTO conversation_rooms (
+  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId",
+  "createdUserName", "modifiedUserName", "projectShortcode", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-convroom-group-01', 'API Test Group', 0, 'api-test-user-0001', 'api-test-user-0001',
+   'group', 'api-test-project-001', 'API Tester', 'API Tester', 'ATP', NOW(), NOW()),
+  ('api-test-convroom-group-02', 'API Test Other Group', 0, 'api-test-user-0001', 'api-test-user-0001',
+   'group', 'api-test-project-002', 'API Tester', 'API Tester', 'P4MM', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "roomType" = EXCLUDED."roomType", "projectId" = EXCLUDED."projectId";
+
+INSERT INTO conversation_participants (
+  id, "conversationRoomId", "userId", "projectId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-convpart-000001', 'api-test-convroom-group-01', 'api-test-user-0001', 'api-test-project-001', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-convpart-000002', 'api-test-convroom-group-02', 'api-test-user-0001', 'api-test-project-002', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0;
+
+-- Group rooms a client case added the member to are left as seeded.
+UPDATE conversation_participants SET deleted = 1
+WHERE "conversationRoomId" = 'api-test-convroom-group-01' AND "userId" <> 'api-test-user-0001' AND deleted = 0;
+
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-members-convpart-get', 'api-test-role-acl-mem', 'conversationparticipant.get', 2, NOW(), NOW()),
+  ('atp-acl-members-convpart-create', 'api-test-role-acl-mem', 'conversationparticipant.create', 1, NOW(), NOW())
+ON CONFLICT (id) DO NOTHING;
+
 -- Keep serial in sync after seeding explicit issueNumber values
 SELECT setval(
   '"issues_issueNumber_seq"',
@@ -2096,6 +2130,11 @@ data = {
     "repositoryId": "api-test-repository-000001",
     "issuelinkId": "api-test-issuelink-000001",
     "otherProjectIssuelinkId": "api-test-issuelink-000002",
+    "conversationparticipantId": "api-test-convpart-000001",
+    "otherProjectConversationparticipantId": "api-test-convpart-000002",
+    "groupConversationroomId": "api-test-convroom-group-01",
+    "otherProjectGroupConversationroomId": "api-test-convroom-group-02",
+    "aclMembersUserId": "api-test-user-acl-mem",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",
     "milestone.id": "api-test-milestone-01",
