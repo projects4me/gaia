@@ -225,6 +225,17 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'conversationparticipant' => array(
+                'path' => '/api/:version/conversationparticipant',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PUT',
+                    'DELETE',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'issuelink' => array(
                 'path' => '/api/:version/issuelink',
                 'allowedMethods' => array(

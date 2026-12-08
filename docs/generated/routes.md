@@ -156,6 +156,23 @@
 | PUT | /api/v1/comment | rest | comment.putCollection |
 | PUT | /api/v1/comment/{id} | rest | comment.put |
 
+<a id="conversationparticipant"></a>
+## conversationparticipant
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/conversationparticipant | rest | conversationparticipant.deleteCollection |
+| DELETE | /api/v1/conversationparticipant/{id} | rest | conversationparticipant.delete |
+| GET | /api/v1/conversationparticipant | rest | conversationparticipant.list |
+| GET | /api/v1/conversationparticipant/{id} | rest | conversationparticipant.get |
+| GET | /api/v1/conversationparticipant/{id}/{relation} | rest | conversationparticipant.related |
+| OPTIONS | /api/v1/conversationparticipant | rest | conversationparticipant.options |
+| PATCH | /api/v1/conversationparticipant | rest | conversationparticipant.patchCollection |
+| PATCH | /api/v1/conversationparticipant/{id} | rest | conversationparticipant.patch |
+| POST | /api/v1/conversationparticipant | rest | conversationparticipant.post |
+| PUT | /api/v1/conversationparticipant | rest | conversationparticipant.putCollection |
+| PUT | /api/v1/conversationparticipant/{id} | rest | conversationparticipant.put |
+
 <a id="conversationroom"></a>
 ## conversationroom
 

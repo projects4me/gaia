@@ -19342,6 +19342,558 @@
       "expects": {
         "status": 404
       }
+    },
+    {
+      "id": "thread-direct-create",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct",
+            "directUserId": "{aclMembersUserId}",
+            "directKey": "forged"
+          }
+        }
+      },
+      "store": {
+        "runtime.directRoomId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "roomType": "direct",
+          "subject": "",
+          "directUserId": "{aclMembersUserId}",
+          "directKey": "{userId}:{aclMembersUserId}"
+        }
+      }
+    },
+    {
+      "id": "thread-direct-create-adds-both-participants",
+      "method": "GET",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "query": {
+        "query": "((Conversationparticipant.conversationRoomId : {runtime.directRoomId}))",
+        "sort": "userId",
+        "order": "ASC",
+        "limit": 10,
+        "page": 1
+      },
+      "store": {
+        "runtime.directParticipantId": "data.0.id"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.userId": "{userId}",
+          "data.1.attributes.userId": "{aclMembersUserId}",
+          "data.0.attributes.projectId": "{projectId}"
+        },
+        "jsonPathAbsent": [
+          "data.2"
+        ]
+      }
+    },
+    {
+      "id": "thread-direct-second-room-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct",
+            "directUserId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread with this person already exists in the project: {runtime.directRoomId}"
+        }
+      }
+    },
+    {
+      "id": "thread-direct-participant-remove-refused",
+      "method": "DELETE",
+      "path": "/api/v1/conversationparticipant/{runtime.directParticipantId}",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "expects": {
+        "status": 409,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread's participants can't be added or removed."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-participant-add-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{runtime.directRoomId}",
+            "userId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "This person is already a participant of the thread."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-type-change-refused",
+      "method": "PATCH",
+      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "id": "{runtime.directRoomId}",
+          "attributes": {
+            "roomType": "group"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A thread's type and the other person of a direct thread can't be changed."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-subject-edit-refused",
+      "method": "PATCH",
+      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "id": "{runtime.directRoomId}",
+          "attributes": {
+            "subject": "A subject"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread has no subject."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-room-delete",
+      "method": "DELETE",
+      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
+      "resource": "conversationroom",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "id": "thread-direct-with-subject-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct",
+            "directUserId": "{aclMembersUserId}",
+            "subject": "Hello"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread has no subject."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-without-user-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread needs the other person (directUserId)."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-with-self-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct",
+            "directUserId": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A direct thread is with someone else, not with yourself."
+        }
+      }
+    },
+    {
+      "id": "thread-direct-with-non-member-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "direct",
+            "directUserId": "{memberUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "The other person of a direct thread must be a member of the project."
+        }
+      }
+    },
+    {
+      "id": "thread-discussion-with-direct-user-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "discussion",
+            "subject": "Hello",
+            "directUserId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Only a direct thread names a directUserId."
+        }
+      }
+    },
+    {
+      "id": "thread-group-without-subject-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "group",
+            "subject": ""
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A thread needs a subject."
+        }
+      }
+    },
+    {
+      "id": "thread-group-create",
+      "method": "POST",
+      "path": "/api/v1/conversationroom",
+      "resource": "conversationroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "roomType": "group",
+            "subject": "API Tester Group {runId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.groupRoomId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "roomType": "group"
+        }
+      }
+    },
+    {
+      "id": "thread-group-create-adds-creator",
+      "method": "GET",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "query": {
+        "query": "((Conversationparticipant.conversationRoomId : {runtime.groupRoomId}))",
+        "limit": 10,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.userId": "{userId}"
+        },
+        "jsonPathAbsent": [
+          "data.1"
+        ]
+      }
+    },
+    {
+      "id": "thread-group-participant-add",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{runtime.groupRoomId}",
+            "userId": "{aclMembersUserId}",
+            "projectId": "{otherProjectId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.groupParticipantId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "userId": "{aclMembersUserId}",
+          "projectId": "{projectId}"
+        }
+      }
+    },
+    {
+      "id": "thread-group-participant-twice-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{runtime.groupRoomId}",
+            "userId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "This person is already a participant of the thread."
+        }
+      }
+    },
+    {
+      "id": "thread-group-participant-non-member-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{runtime.groupRoomId}",
+            "userId": "{memberUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A participant must be a member of the project."
+        }
+      }
+    },
+    {
+      "id": "thread-group-participant-user-change-refused",
+      "method": "PATCH",
+      "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "id": "{runtime.groupParticipantId}",
+          "attributes": {
+            "userId": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A participant's thread and user can't be changed."
+        }
+      }
+    },
+    {
+      "id": "thread-group-participant-remove",
+      "method": "DELETE",
+      "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "id": "thread-group-room-delete",
+      "method": "DELETE",
+      "path": "/api/v1/conversationroom/{runtime.groupRoomId}",
+      "resource": "conversationroom",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "id": "thread-participant-on-project-room-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{conversationroomId}",
+            "userId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Only direct and group threads have participants."
+        }
+      }
+    },
+    {
+      "id": "thread-participant-on-missing-room-refused",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "api-test-convroom-missing",
+            "userId": "{userId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "The thread does not exist."
+        }
+      }
     }
   ]
 }

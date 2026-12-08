@@ -5132,6 +5132,52 @@
       },
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-action"
+    },
+    {
+      "id": "acl-conversationparticipant-detail-member-allowed-acl-members",
+      "method": "GET",
+      "path": "/api/v1/conversationparticipant/{conversationparticipantId}",
+      "resource": "conversationparticipant",
+      "auth": "aclMembers",
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{conversationparticipantId}"] },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-conversationparticipant-detail-denied-other-project-acl-members",
+      "method": "GET",
+      "path": "/api/v1/conversationparticipant/{otherProjectConversationparticipantId}",
+      "resource": "conversationparticipant",
+      "auth": "aclMembers",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-conversationparticipant-list-member-scope-acl-members",
+      "method": "GET",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": "aclMembers",
+      "query": { "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{conversationparticipantId}"], "idsExcludes": ["{otherProjectConversationparticipantId}"] },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-conversationparticipant-create-other-project-room-denied-acl-members",
+      "method": "POST",
+      "path": "/api/v1/conversationparticipant",
+      "resource": "conversationparticipant",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "conversationparticipant",
+          "attributes": {
+            "conversationRoomId": "{otherProjectGroupConversationroomId}",
+            "userId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-group"
     }
   ]
 }
