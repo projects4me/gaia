@@ -411,6 +411,15 @@ These scenarios are settled and should become tests later:
 | Writes | Create/update/delete on Project-grouped models assert the target `projectId` (and existing record) are in scope when `project.get` is members. Creating a Project under members scope remains allowed when `project.create` is granted (onboard membership follows). |
 | Implications | `system.acl.scopedResources` lists scoped resource names (`project.get`). RestController applies `Acl::applyRecordScope` / `assertRecordIdInScope` / `assertWriteInScope`. Membership predicates and project-id resolution live on `Gaia\MVC\Models\Project`; `Acl` only orchestrates when to filter/deny. |
 
+### D-083 — Direct and group rooms, and everything under them, are visible only to their participants
+
+| | |
+|---|---|
+| Status | Accepted (amends D-060; agaia-5465) |
+| Decision | A model may mark rows participant-only with `acl.participants` (`field`, `values`, participant `model`, its `roomKey` and `userKey`). `Conversationroom` marks `roomType` `direct` and `group`, with `Conversationparticipant` (`conversationRoomId`, `userId`). Such a row is visible only when the current user has a live participant row for it, whatever the project scope: admins and scope `1` (all) do not bypass it. Every model that reaches a participant-only row is hidden with it, found through its `acl.groupKeys.Project.paths`, its `acl.references` and `acl.participantPaths` (paths for models whose project binding does not name the parent), followed as deep as they go: `Comment`, `Tagged` and `Activity` (paths), `Conversationparticipant` (reference), `Vote` (on a room or on a comment in one) and `Conversationroomcount` (`participantPaths`). Lists, searches and the rows joined by `rels` or a related read are filtered; a GET, related read, update or delete of a hidden record by id is 404, as for a missing one. Discussion and vote rooms are unchanged. |
+| Rationale | Direct messages and private groups must stay private from everyone else in the project, including admins, and a room's comments, votes, tags, activity and counts reveal its content. One predicate built from metadata covers every model under a room, including models added later, instead of a rule per resource. 404 rather than 403 so a hidden room's id cannot be probed. |
+| Implications | `ParticipantScope` (`core/libs/security/ParticipantScope.php`) builds the PHQL predicate (the user bound as `:aclParticipantUserId:`); `Acl::applyRecordScope()` adds it to `aclWhere` and, per joined relationship, to `aclRelWhere`, which `Model` passes to the join conditions; `Acl::assertRecordIdInScope()` returns 404 for a hidden record. Many-to-many relationships into these models are not filtered (none exist). Service tokens keep their own filters (D-066) and are not participants. Writes to direct and group rooms (only participants write) and live events to participants are separate issues (agaia-5466, agaia-5469). |
+
 ---
 
 ## Session decisions
@@ -654,6 +663,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-08 | D-083: direct and group conversation rooms, and the comments, votes, tags, activity, counts and participants under them, are visible only to their participants (no admin bypass); hidden records are 404 |
 | 2026-12-06 | D-082: the `mnemosyne` kind reads issues, issue comments, docs, doc content (deleted rows included) and `Projectai` of AI-enabled projects |
 | 2026-12-06 | D-081: the actor's own user record carries `aclDecisions`, Gaia's resolved decision (token scope, resolution mode, missing rows, several roles) for every catalog `{module}.{action}`, nested by module and action |
 | 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |

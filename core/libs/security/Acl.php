@@ -8,6 +8,7 @@ namespace Gaia\Libraries\Security;
 
 use Gaia\MVC\Models\Permission;
 use Gaia\MVC\Models\Project;
+use Gaia\Libraries\Utils\Util;
 
 /**
  * RBAC/ACL policy layer for REST authorization.
@@ -968,6 +969,19 @@ class Acl
      */
     public function applyRecordScope($modelName, array &$params)
     {
+        $this->applyProjectScope($modelName, $params);
+        $this->applyParticipantScope($modelName, $params);
+    }
+
+    /**
+     * Membership (project.get) part of the record scope.
+     *
+     * @param  string $modelName
+     * @param  array  $params
+     * @return void
+     */
+    protected function applyProjectScope($modelName, array &$params)
+    {
         $binding = $this->resolveRecordScopeBinding($modelName);
         if ($binding === null) {
             return;
@@ -1032,6 +1046,20 @@ class Acl
      */
     public function assertRecordIdInScope($modelName, $recordId)
     {
+        $this->assertRecordIdInProjectScope($modelName, $recordId);
+        $this->assertRecordIdVisibleToParticipant($modelName, $recordId);
+    }
+
+    /**
+     * Membership (project.get) part of {@see assertRecordIdInScope()}.
+     *
+     * @param  string $modelName
+     * @param  string $recordId
+     * @return void
+     * @throws \Gaia\Exception\Access
+     */
+    protected function assertRecordIdInProjectScope($modelName, $recordId)
+    {
         $binding = $this->resolveRecordScopeBinding($modelName);
         if ($binding === null || $binding['scope'] === self::SCOPE_ALL) {
             return;
@@ -1050,6 +1078,124 @@ class Acl
             return;
         }
         $this->assertProjectIdInScope($projectId);
+    }
+
+    /**
+     * Participant part of the record scope (D-083): participant-only rows
+     * (direct and group rooms) and the rows under them are limited to the
+     * room's participants, whatever the project scope, admins included. It
+     * also limits the rows of each requested relationship
+     * (`$params['aclRelWhere']`, keyed by relationship name).
+     *
+     * @param  string $modelName
+     * @param  array  $params
+     * @return void
+     */
+    protected function applyParticipantScope($modelName, array &$params)
+    {
+        $scope = $this->getParticipantScope();
+        $applied = false;
+
+        $where = $scope->visibleWhere($modelName, $modelName);
+        if ($where !== null && (!isset($params['aclWhere']) || $params['aclWhere'] !== '1 = 0')) {
+            $params['aclWhere'] = empty($params['aclWhere'])
+                ? $where
+                : '(' . $params['aclWhere'] . ') AND ' . $where;
+            $applied = true;
+        }
+
+        foreach ($this->requestedRelatedModels($modelName, $params) as $relName => $relatedModel) {
+            $relWhere = $scope->visibleWhere($relatedModel, $relName);
+            if ($relWhere !== null) {
+                $params['aclRelWhere'][$relName] = $relWhere;
+                $applied = true;
+            }
+        }
+
+        if ($applied) {
+            $bind = isset($params['aclBind']) && is_array($params['aclBind']) ? $params['aclBind'] : [];
+            $params['aclBind'] = array_merge($bind, $scope->bind($this->userId));
+        }
+    }
+
+    /**
+     * The model of each relationship a read joins (`rels`, or `related` for a
+     * related read), keyed by relationship name. Many-to-many relationships
+     * join their target through a junction and are not listed.
+     *
+     * @param  string $modelName
+     * @param  array  $params
+     * @return array
+     */
+    protected function requestedRelatedModels($modelName, array $params)
+    {
+        $rels = isset($params['rels']) && is_array($params['rels']) ? $params['rels'] : [];
+        if (!empty($params['related'])) {
+            $rels[] = (string) $params['related'];
+        }
+        if (empty($rels)) {
+            return [];
+        }
+
+        $metadata = $this->di->get('metaManager')->getModelMeta($modelName);
+        $relationships = isset($metadata['relationships']) && is_array($metadata['relationships'])
+            ? $metadata['relationships']
+            : [];
+
+        $models = [];
+        foreach ($relationships as $type => $byName) {
+            if ($type === 'hasManyToMany' || !is_array($byName)) {
+                continue;
+            }
+            foreach ($byName as $relName => $relMeta) {
+                if (in_array($relName, $rels, true) && !empty($relMeta['relatedModel'])) {
+                    $models[$relName] = Util::extractClassFromNamespace($relMeta['relatedModel']);
+                }
+            }
+        }
+        return $models;
+    }
+
+    /**
+     * 404 when the record is one the current user may not see under the
+     * participant rule (D-083), so a hidden room is indistinguishable from a
+     * missing one. A missing record is left to the normal not-found handling.
+     *
+     * @param  string $modelName
+     * @param  string $recordId
+     * @return void
+     * @throws \Gaia\Exception\ResourceNotFound
+     */
+    protected function assertRecordIdVisibleToParticipant($modelName, $recordId)
+    {
+        $scope = $this->getParticipantScope();
+        $visible = $scope->visibleWhere($modelName, $modelName);
+        if ($visible === null) {
+            return;
+        }
+
+        $row = $this->di->get('modelsManager')->createBuilder()
+            ->columns(['COUNT(*) AS hidden'])
+            ->from([$modelName => '\\Gaia\\MVC\\Models\\' . $modelName])
+            ->where("{$modelName}.id = :aclRecordId: AND NOT {$visible}")
+            ->getQuery()
+            ->execute(array_merge(['aclRecordId' => (string) $recordId], $scope->bind($this->userId)))
+            ->getFirst();
+
+        if ($row && (int) $row->hidden > 0) {
+            throw new \Gaia\Exception\ResourceNotFound(ucfirst($modelName) . ' not found');
+        }
+    }
+
+    /**
+     * @return ParticipantScope
+     */
+    protected function getParticipantScope()
+    {
+        $metaManager = $this->di->get('metaManager');
+        return new ParticipantScope(function ($modelName) use ($metaManager) {
+            return $metaManager->getModelMeta($modelName);
+        });
     }
 
     /**
@@ -1091,6 +1237,11 @@ class Acl
      */
     public function assertWriteInScope($modelName, array $attributes, $existingId = null)
     {
+        // A hidden record (D-083) is not found, whatever the project scope.
+        if ($existingId) {
+            $this->assertRecordIdVisibleToParticipant($modelName, $existingId);
+        }
+
         $binding = $this->resolveRecordScopeBinding($modelName);
         if ($binding === null || $binding['scope'] === self::SCOPE_ALL) {
             return;

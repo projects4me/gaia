@@ -32,4 +32,4 @@
 - controller: Gaia\MVC\REST\Controllers\ActivityController
 - routes: DELETE /api/v1/activity, DELETE /api/v1/activity/{id}, GET /api/v1/activity, GET /api/v1/activity/{id}, GET /api/v1/activity/{id}/{relation}, OPTIONS /api/v1/activity, PATCH /api/v1/activity, PATCH /api/v1/activity/{id}, POST /api/v1/activity, PUT /api/v1/activity, PUT /api/v1/activity/{id}
 - components: -
-- cases: 20 (backend 6, client 14); gaia-dev cases activity
+- cases: 25 (acl 5, backend 6, client 14); gaia-dev cases activity

@@ -5993,12 +5993,12 @@
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant/{conversationparticipantId}",
+        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
         "resource": "conversationparticipant",
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "conversationparticipantId"
+          "privateConversationparticipantId"
         ],
         "stores": []
       }
@@ -6016,8 +6016,10 @@
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "conversationparticipantId",
-          "otherProjectConversationparticipantId"
+          "otherProjectConversationparticipantId",
+          "otherProjectGroupConversationroomId",
+          "privateConversationparticipantId",
+          "privateConversationroomId"
         ],
         "stores": []
       }
@@ -8986,6 +8988,765 @@
         "placeholders": [
           "otherProjectWorkflowrunstepId",
           "workflowrunstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-activity-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/activity/{privateActivityId}",
+        "resource": "activity",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateActivityId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-activity-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/activity/{privateActivityId}",
+        "resource": "activity",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateActivityId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-activity-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/activity/{privateActivityId}",
+        "resource": "activity",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateActivityId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-activity-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/activity",
+        "resource": "activity",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateActivityId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-activity-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/activity",
+        "resource": "activity",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateActivityId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-comment-delete-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/comment/{privateCommentId}",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-comment-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/comment/{privateCommentId}",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-comment-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/comment/{privateCommentId}",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-comment-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/comment/{privateCommentId}",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-comment-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-comment-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-comment-patch-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/comment/{privateCommentId}",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateCommentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
+        "resource": "conversationparticipant",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationparticipantId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
+        "resource": "conversationparticipant",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationparticipantId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationparticipant",
+        "resource": "conversationparticipant",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationparticipantId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationparticipant",
+        "resource": "conversationparticipant",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationparticipantId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroom-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{privateConversationroomId}",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroom-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{privateConversationroomId}",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{privateConversationroomId}",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroom-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
+        "resource": "conversationroomcount",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
+        "resource": "conversationroomcount",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
+        "resource": "conversationroomcount",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroomcount",
+        "resource": "conversationroomcount",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroomcount",
+        "resource": "conversationroomcount",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-discussion-room-admin-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{conversationroomId}",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "conversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-project-rels-conversations-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "case",
+      "key": "acl/acl-participants-project-rels-conversations-participant-includes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-room-comments-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-room-comments-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
+        "resource": "conversationroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-tagged-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/tagged/{privateTaggedId}",
+        "resource": "tagged",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateTaggedId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-tagged-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/tagged/{privateTaggedId}",
+        "resource": "tagged",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateTaggedId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-tagged-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/tagged/{privateTaggedId}",
+        "resource": "tagged",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateTaggedId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-tagged-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/tagged",
+        "resource": "tagged",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateTaggedId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-tagged-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/tagged",
+        "resource": "tagged",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateTaggedId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-vote-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/vote/{privateVoteId}",
+        "resource": "vote",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateVoteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-vote-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/vote/{privateVoteId}",
+        "resource": "vote",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateVoteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-vote-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/vote/{privateVoteId}",
+        "resource": "vote",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateVoteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-vote-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/vote",
+        "resource": "vote",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateVoteId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-vote-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/vote",
+        "resource": "vote",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateVoteId"
         ],
         "stores": []
       }
@@ -50394,6 +51155,54 @@
       }
     },
     {
+      "id": "fixture:privateActivityId",
+      "type": "fixture",
+      "key": "privateActivityId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:privateCommentId",
+      "type": "fixture",
+      "key": "privateCommentId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:privateConversationparticipantId",
+      "type": "fixture",
+      "key": "privateConversationparticipantId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:privateConversationroomId",
+      "type": "fixture",
+      "key": "privateConversationroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:privateTaggedId",
+      "type": "fixture",
+      "key": "privateTaggedId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:privateVoteId",
+      "type": "fixture",
+      "key": "privateVoteId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:proactiveDocId",
       "type": "fixture",
       "key": "proactiveDocId",
@@ -50986,6 +51795,16 @@
           ],
           "groupKeys": {
             "Project": "projectId"
+          },
+          "participants": {
+            "field": "roomType",
+            "values": [
+              "direct",
+              "group"
+            ],
+            "model": "Conversationparticipant",
+            "roomKey": "conversationRoomId",
+            "userKey": "userId"
           }
         }
       }
@@ -51007,7 +51826,14 @@
           ],
           "groupKeys": {
             "Project": "projectId"
-          }
+          },
+          "participantPaths": [
+            {
+              "relatedModel": "Conversationroom",
+              "localKey": "id",
+              "relatedKey": "id"
+            }
+          ]
         }
       }
     },
@@ -52339,7 +53165,34 @@
         "isView": false,
         "registered": true,
         "hasMetadata": true,
-        "acl": null
+        "acl": {
+          "participantPaths": [
+            {
+              "when": {
+                "relatedTo": "conversationrooms"
+              },
+              "relatedModel": "Conversationroom",
+              "localKey": "relatedId",
+              "relatedKey": "id"
+            },
+            {
+              "when": {
+                "relatedTo": "conversationroom"
+              },
+              "relatedModel": "Conversationroom",
+              "localKey": "relatedId",
+              "relatedKey": "id"
+            },
+            {
+              "when": {
+                "relatedTo": "comment"
+              },
+              "relatedModel": "Comment",
+              "localKey": "relatedId",
+              "relatedKey": "id"
+            }
+          ]
+        }
       }
     },
     {
@@ -70841,7 +71694,7 @@
     {
       "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
       "type": "uses_fixture",
-      "to": "fixture:conversationparticipantId"
+      "to": "fixture:privateConversationparticipantId"
     },
     {
       "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
@@ -70881,12 +71734,22 @@
     {
       "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
       "type": "uses_fixture",
-      "to": "fixture:conversationparticipantId"
+      "to": "fixture:otherProjectConversationparticipantId"
     },
     {
       "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
       "type": "uses_fixture",
-      "to": "fixture:otherProjectConversationparticipantId"
+      "to": "fixture:otherProjectGroupConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationparticipantId"
+    },
+    {
+      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
     },
     {
       "from": "case:acl/acl-conversationroom-denied-without-project-group",
@@ -76697,6 +77560,1491 @@
       "from": "case:acl/acl-members-workflowrunstep-list-member-only",
       "type": "uses_fixture",
       "to": "fixture:workflowrunstepId"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateActivityId"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateActivityId"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateActivityId"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateActivityId"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-activity-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateActivityId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/comment/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-delete-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/comment/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-comment-patch-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateCommentId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationparticipant/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationparticipantId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationparticipant/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationparticipantId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationparticipantId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationparticipant"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationparticipantId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroomcount/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroomcount/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroomcount/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroomcount"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-discussion-room-admin-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:conversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/project"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}/{relation}"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:conversationroom"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/conversationroom/{id}/{relation}"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/tagged/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateTaggedId"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/tagged/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateTaggedId"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/tagged/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateTaggedId"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateTaggedId"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/tagged"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-tagged-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateTaggedId"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/vote/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateVoteId"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/vote/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateVoteId"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/vote/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateVoteId"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateVoteId"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/vote"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-vote-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateVoteId"
     },
     {
       "from": "case:acl/acl-perm-catalog-excludes-structural-fks",

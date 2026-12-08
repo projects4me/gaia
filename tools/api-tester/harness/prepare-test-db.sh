@@ -1759,6 +1759,56 @@ INSERT INTO conversation_participants (
   ('api-test-convpart-000002', 'api-test-convroom-group-02', 'api-test-user-0001', 'api-test-project-002', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = 0;
 
+-- RBAC D-083: a private group room whose only participant is the members user,
+-- with a comment, a vote, a tag and an activity under it. The admin and the
+-- project-only user are not participants and see none of it.
+INSERT INTO conversation_rooms (
+  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId",
+  "createdUserName", "modifiedUserName", "projectShortcode", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-convroom-group-03', 'API Test Private Group', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'group', 'api-test-project-001', 'API Tester', 'API Tester', 'ATP', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "roomType" = EXCLUDED."roomType", "projectId" = EXCLUDED."projectId";
+
+INSERT INTO conversation_participants (
+  id, "conversationRoomId", "userId", "projectId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-convpart-000003', 'api-test-convroom-group-03', 'api-test-user-acl-mem', 'api-test-project-001', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0;
+
+UPDATE conversation_participants SET deleted = 1
+WHERE "conversationRoomId" = 'api-test-convroom-group-03' AND "userId" <> 'api-test-user-acl-mem' AND deleted = 0;
+
+INSERT INTO comments (
+  id, comment, deleted, "createdUser", "modifiedUser",
+  "createdUserName", "modifiedUserName", "relatedTo", "relatedId"
+) VALUES (
+  'api-test-comment-priv-01', 'Private group comment', 0,
+  'api-test-user-acl-mem', 'api-test-user-acl-mem',
+  'API Tester', 'API Tester', 'conversationrooms', 'api-test-convroom-group-03'
+)
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedId" = EXCLUDED."relatedId";
+
+INSERT INTO votes (
+  id, vote, "createdUser", "modifiedUser", "createdUserName", "modifiedUserName",
+  "relatedTo", "relatedId", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-vote-priv-01', 1, 'api-test-user-acl-mem', 'api-test-user-acl-mem', 'API Tester', 'API Tester',
+   'conversationrooms', 'api-test-convroom-group-03', NOW(), NOW())
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO tagged (id, "tagId", "relatedTo", "relatedId") VALUES
+  ('api-test-tagged-priv-01', 'api-test-tag-000001', 'conversationroom', 'api-test-convroom-group-03')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO activities (
+  id, description, "createdUser", "relatedTo", "relatedId", type, "createdUserName", deleted
+) VALUES (
+  'api-test-activity-priv-01', 'Private group activity', 'api-test-user-acl-mem',
+  'conversationroom', 'api-test-convroom-group-03', 'create', 'API Tester', 0
+)
+ON CONFLICT (id) DO UPDATE SET deleted = 0;
+
 -- Group rooms a client case added the member to are left as seeded.
 UPDATE conversation_participants SET deleted = 1
 WHERE "conversationRoomId" = 'api-test-convroom-group-01' AND "userId" <> 'api-test-user-0001' AND deleted = 0;
@@ -2134,6 +2184,12 @@ data = {
     "otherProjectConversationparticipantId": "api-test-convpart-000002",
     "groupConversationroomId": "api-test-convroom-group-01",
     "otherProjectGroupConversationroomId": "api-test-convroom-group-02",
+    "privateConversationroomId": "api-test-convroom-group-03",
+    "privateConversationparticipantId": "api-test-convpart-000003",
+    "privateCommentId": "api-test-comment-priv-01",
+    "privateVoteId": "api-test-vote-priv-01",
+    "privateTaggedId": "api-test-tagged-priv-01",
+    "privateActivityId": "api-test-activity-priv-01",
     "aclMembersUserId": "api-test-user-acl-mem",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",

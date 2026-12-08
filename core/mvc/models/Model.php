@@ -502,6 +502,10 @@ class Model extends PhalconModel
         $relationship->prepareDefaultRels($params);
         $relationship->loadRelationships($metadata['relationships']);
         $relationship->verifyRelationships($params['rels']);
+        // Record-scope conditions on joined rows (Acl, RBAC D-083).
+        foreach ($params['aclRelWhere'] ?? [] as $relName => $condition) {
+            $relationship->addRelConditions($relName, '(' . $condition . ')');
+        }
         return $relationship;
     }
 

@@ -735,7 +735,9 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
 
         $modelAlias = Util::extractClassFromNamespace($modelName);
         if ($this->getDI()->has('acl')) {
-            $this->getDI()->get('acl')->assertRecordIdInScope($modelAlias, $this->id);
+            $acl = $this->getDI()->get('acl');
+            $acl->assertRecordIdInScope($modelAlias, $this->id);
+            $acl->applyRecordScope($modelAlias, $params);
         }
 
         $model = new $modelName();

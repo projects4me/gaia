@@ -26,4 +26,4 @@
 - controller: Gaia\MVC\REST\Controllers\ConversationparticipantController
 - routes: DELETE /api/v1/conversationparticipant, DELETE /api/v1/conversationparticipant/{id}, GET /api/v1/conversationparticipant, GET /api/v1/conversationparticipant/{id}, GET /api/v1/conversationparticipant/{id}/{relation}, OPTIONS /api/v1/conversationparticipant, PATCH /api/v1/conversationparticipant, PATCH /api/v1/conversationparticipant/{id}, POST /api/v1/conversationparticipant, PUT /api/v1/conversationparticipant, PUT /api/v1/conversationparticipant/{id}
 - components: -
-- cases: 18 (acl 4, backend 3, client 11); gaia-dev cases conversationparticipant
+- cases: 22 (acl 8, backend 3, client 11); gaia-dev cases conversationparticipant

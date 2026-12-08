@@ -100,6 +100,10 @@ $models['Conversationroomcount'] = array(
         'groupKeys' => [
             'Project' => 'projectId',
         ],
+        // A row is its room's counts: hidden with the room (RBAC D-083).
+        'participantPaths' => [
+            ['relatedModel' => 'Conversationroom', 'localKey' => 'id', 'relatedKey' => 'id'],
+        ],
     ],
 );
 

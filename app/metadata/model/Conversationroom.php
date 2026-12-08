@@ -254,6 +254,15 @@ $models['Conversationroom'] = array(
         'groupKeys' => [
             'Project' => 'projectId',
         ],
+        // Direct and group rooms, and every row under them, are visible only
+        // to their participants, admins included (RBAC D-083).
+        'participants' => [
+            'field' => 'roomType',
+            'values' => ['direct', 'group'],
+            'model' => 'Conversationparticipant',
+            'roomKey' => 'conversationRoomId',
+            'userKey' => 'userId',
+        ],
     ],
 );
 
