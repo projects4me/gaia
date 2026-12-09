@@ -5,6 +5,11 @@
 <a id="fields"></a>
 ## Fields
 
+- directKey varchar(80)
+- directUserId varchar(36)
+- issueId varchar(36)
+- projectId varchar(36) required
+- roomType varchar(15) required
 - status varchar(15) required
 - subject text required
 - type varchar(15) required
@@ -15,14 +20,21 @@
 
 - comments hasMany -> Comment
 - conversers hasManyToMany -> User via Converser
+- createdBy hasOne -> User
+- directUser hasOne -> User
+- issue hasOne -> Issue
+- modifiedBy hasOne -> User
 - ownedby hasManyToMany -> User via Converser
+- participantUsers hasManyToMany -> User via Converser
+- participants hasMany -> Converser
+- project hasOne -> Project
 
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior
-- acl: -
+- behaviours: auditBehavior, chatRoomBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior
+- acl: group Project via projectId; group=true; membership={"model":"Converser","groupKey":"chatRoomId","userKey":"userId"}
 - controller: Gaia\MVC\REST\Controllers\ChatroomController
 - routes: DELETE /api/v1/chatroom, DELETE /api/v1/chatroom/{id}, GET /api/v1/chatroom, GET /api/v1/chatroom/{id}, GET /api/v1/chatroom/{id}/{relation}, OPTIONS /api/v1/chatroom, PATCH /api/v1/chatroom, PATCH /api/v1/chatroom/{id}, POST /api/v1/chatroom, PUT /api/v1/chatroom, PUT /api/v1/chatroom/{id}
-- components: -
-- cases: 2 (backend 2); gaia-dev cases chatroom
+- components: ThreadParticipants
+- cases: 24 (acl 7, backend 3, client 14); gaia-dev cases chatroom

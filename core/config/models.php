@@ -11,7 +11,6 @@ $config['models'] = [
     'Badgelevel',
     'Chatroom',
     'Comment',
-    'Conversationparticipant',
     'Conversationroom',
     'Conversationroomcount',
     'Converser',

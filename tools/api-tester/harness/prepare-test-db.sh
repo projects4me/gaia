@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('conversationparticipant')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1735,39 +1735,83 @@ VALUES
   ('atp-acl-members-issuelink-delete', 'api-test-role-acl-mem', 'issuelink.delete', 1, NOW(), NOW())
 ON CONFLICT (id) DO NOTHING;
 
--- Threads: a group room in the member's project and one in another project,
--- each with its creator as participant (the second is an ACL fixture).
--- Direct rooms the client cases left behind are deleted, so a rerun can
--- start the same pair's direct room again.
-UPDATE conversation_rooms SET deleted = 1
+-- Chat rooms (direct and group threads): a group in the member's project and
+-- one in another project, each with its creator as converser. Direct rooms
+-- the client cases left behind are deleted, so a rerun can start the same
+-- pair's direct room again.
+UPDATE chat_rooms SET deleted = 1
 WHERE "roomType" = 'direct' AND "projectId" = 'api-test-project-001' AND deleted = 0;
 
-INSERT INTO conversation_rooms (
-  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId",
-  "createdUserName", "modifiedUserName", "projectShortcode", "dateCreated", "dateModified"
+INSERT INTO chat_rooms (
+  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId", status, type,
+  "createdUserName", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-convroom-group-01', 'API Test Group', 0, 'api-test-user-0001', 'api-test-user-0001',
-   'group', 'api-test-project-001', 'API Tester', 'API Tester', 'ATP', NOW(), NOW()),
-  ('api-test-convroom-group-02', 'API Test Other Group', 0, 'api-test-user-0001', 'api-test-user-0001',
-   'group', 'api-test-project-002', 'API Tester', 'API Tester', 'P4MM', NOW(), NOW())
+  ('api-test-chatroom-group-01', 'API Test Group', 0, 'api-test-user-0001', 'api-test-user-0001',
+   'group', 'api-test-project-001', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW()),
+  ('api-test-chatroom-group-02', 'API Test Other Group', 0, 'api-test-user-0001', 'api-test-user-0001',
+   'group', 'api-test-project-002', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = 0, "roomType" = EXCLUDED."roomType", "projectId" = EXCLUDED."projectId";
 
-INSERT INTO conversation_participants (
-  id, "conversationRoomId", "userId", "projectId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+INSERT INTO conversers (
+  id, "chatRoomId", "userId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-convpart-000001', 'api-test-convroom-group-01', 'api-test-user-0001', 'api-test-project-001', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-convpart-000002', 'api-test-convroom-group-02', 'api-test-user-0001', 'api-test-project-002', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-converser-000001', 'api-test-chatroom-group-01', 'api-test-user-0001', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-000002', 'api-test-chatroom-group-02', 'api-test-user-0001', 0, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = 0;
 
 -- Group rooms a client case added the member to are left as seeded.
-UPDATE conversation_participants SET deleted = 1
-WHERE "conversationRoomId" = 'api-test-convroom-group-01' AND "userId" <> 'api-test-user-0001' AND deleted = 0;
+UPDATE conversers SET deleted = 1
+WHERE "chatRoomId" = 'api-test-chatroom-group-01' AND "userId" <> 'api-test-user-0001' AND deleted = 0;
 
-INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
-VALUES
-  ('atp-acl-members-convpart-get', 'api-test-role-acl-mem', 'conversationparticipant.get', 2, NOW(), NOW()),
-  ('atp-acl-members-convpart-create', 'api-test-role-acl-mem', 'conversationparticipant.create', 1, NOW(), NOW())
-ON CONFLICT (id) DO NOTHING;
+-- RBAC D-083: a chat room whose only member is the members user, with a
+-- comment, a vote, a tag and an activity under it. The admin and the
+-- project-only user are not its conversers and see none of it.
+INSERT INTO chat_rooms (
+  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId", status, type,
+  "createdUserName", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-chatroom-priv-03', 'API Test Private Group', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'group', 'api-test-project-001', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "roomType" = EXCLUDED."roomType", "projectId" = EXCLUDED."projectId";
+
+INSERT INTO conversers (
+  id, "chatRoomId", "userId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-converser-priv-03', 'api-test-chatroom-priv-03', 'api-test-user-acl-mem', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0;
+
+UPDATE conversers SET deleted = 1
+WHERE "chatRoomId" = 'api-test-chatroom-priv-03' AND "userId" <> 'api-test-user-acl-mem' AND deleted = 0;
+
+INSERT INTO comments (
+  id, comment, deleted, "createdUser", "modifiedUser",
+  "createdUserName", "modifiedUserName", "relatedTo", "relatedId"
+) VALUES (
+  'api-test-comment-priv-01', 'Private group comment', 0,
+  'api-test-user-acl-mem', 'api-test-user-acl-mem',
+  'API Tester', 'API Tester', 'chatrooms', 'api-test-chatroom-priv-03'
+)
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedTo" = EXCLUDED."relatedTo", "relatedId" = EXCLUDED."relatedId";
+
+INSERT INTO votes (
+  id, vote, "createdUser", "modifiedUser", "createdUserName", "modifiedUserName",
+  "relatedTo", "relatedId", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-vote-priv-01', 1, 'api-test-user-acl-mem', 'api-test-user-acl-mem', 'API Tester', 'API Tester',
+   'chatroom', 'api-test-chatroom-priv-03', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET "relatedTo" = EXCLUDED."relatedTo", "relatedId" = EXCLUDED."relatedId";
+
+INSERT INTO tagged (id, "tagId", "relatedTo", "relatedId") VALUES
+  ('api-test-tagged-priv-01', 'api-test-tag-000001', 'chatroom', 'api-test-chatroom-priv-03')
+ON CONFLICT (id) DO UPDATE SET "relatedTo" = EXCLUDED."relatedTo", "relatedId" = EXCLUDED."relatedId";
+
+INSERT INTO activities (
+  id, description, "createdUser", "relatedTo", "relatedId", type, "createdUserName", deleted
+) VALUES (
+  'api-test-activity-priv-01', 'Private group activity', 'api-test-user-acl-mem',
+  'chatroom', 'api-test-chatroom-priv-03', 'create', 'API Tester', 0
+)
+ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedTo" = EXCLUDED."relatedTo", "relatedId" = EXCLUDED."relatedId";
 
 -- Keep serial in sync after seeding explicit issueNumber values
 SELECT setval(
@@ -2130,10 +2174,16 @@ data = {
     "repositoryId": "api-test-repository-000001",
     "issuelinkId": "api-test-issuelink-000001",
     "otherProjectIssuelinkId": "api-test-issuelink-000002",
-    "conversationparticipantId": "api-test-convpart-000001",
-    "otherProjectConversationparticipantId": "api-test-convpart-000002",
-    "groupConversationroomId": "api-test-convroom-group-01",
-    "otherProjectGroupConversationroomId": "api-test-convroom-group-02",
+    "chatroomId": "api-test-chatroom-group-01",
+    "converserId": "api-test-converser-000001",
+    "otherProjectConverserId": "api-test-converser-000002",
+    "otherProjectChatroomId": "api-test-chatroom-group-02",
+    "privateChatroomId": "api-test-chatroom-priv-03",
+    "privateConverserId": "api-test-converser-priv-03",
+    "privateCommentId": "api-test-comment-priv-01",
+    "privateVoteId": "api-test-vote-priv-01",
+    "privateTaggedId": "api-test-tagged-priv-01",
+    "privateActivityId": "api-test-activity-priv-01",
     "aclMembersUserId": "api-test-user-acl-mem",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",

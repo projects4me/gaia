@@ -9,7 +9,7 @@ namespace  Gaia\MVC\REST\Controllers;
 use Gaia\Core\MVC\REST\Controllers\RestController;
 
 /**
- * Conversers Controller
+ * Conversers Controller: the people of a direct or group thread (Chatroom).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -18,11 +18,4 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
  */
 class ConverserController extends RestController
 {
-
-  /**
-   * Converser endpoints are not action-ACL managed.
-   *
-   * @var bool
-   */
-  protected $aclAllowed = false;
 }

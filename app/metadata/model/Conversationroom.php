@@ -132,29 +132,10 @@ $models['Conversationroom'] = array(
             'length' => '36',
             'null' => true,
         ),
-        // The other person of a direct room, set on create only.
-        'directUserId' => array(
-            'name' => 'directUserId',
-            'label' => 'LBL_CONVERSATION_ROOMS_DIRECT_USER',
-            'type' => 'varchar',
-            'length' => '36',
-            'null' => true,
-            'relatedIdentifier' => true
-        ),
-        // The two user ids of a direct room, sorted and joined with ':'.
-        // Set by conversationRoomBehavior, never by the client.
-        'directKey' => array(
-            'name' => 'directKey',
-            'label' => 'LBL_CONVERSATION_ROOMS_DIRECT_KEY',
-            'type' => 'varchar',
-            'length' => '80',
-            'null' => true,
-        ),
     ),
     'indexes' => array(
         'id' => 'primary',
         'projectId' => 'index',
-        'directKey' => 'index',
     ),
     'foriegnKeys' => array(
 
@@ -185,18 +166,8 @@ $models['Conversationroom'] = array(
                 'relatedModel' => '\\Gaia\\MVC\\Models\\User',
                 'relatedKey' => 'id'
             ),
-            'directUser' => array(
-                'primaryKey' => 'directUserId',
-                'relatedModel' => '\\Gaia\\MVC\\Models\\User',
-                'relatedKey' => 'id'
-            ),
         ),
         'hasMany' => array(
-            'participants' => array(
-                'primaryKey' => 'id',
-                'relatedModel' => '\\Gaia\\MVC\\Models\\Conversationparticipant',
-                'relatedKey' => 'conversationRoomId',
-            ),
             'comments' => array(
                 'primaryKey' => 'id',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Comment',
@@ -225,16 +196,7 @@ $models['Conversationroom'] = array(
                 'secondaryModel' => '\\Gaia\\MVC\\Models\\Tag',
                 'secondaryKey' => 'id',
                 'condition' => 'tagTagged.relatedTo = "conversationroom"'
-            ),
-            'participantUsers' => array(
-                'primaryKey' => 'id',
-                'relatedModel' => '\\Gaia\\MVC\\Models\\Conversationparticipant',
-                'rhsKey' => 'conversationRoomId',
-                'lhsKey' => 'userId',
-                'secondaryModel' => '\\Gaia\\MVC\\Models\\User',
-                'secondaryKey' => 'id',
-                'condition' => 'participantUsersConversationparticipant.deleted = 0'
-            ),
+            )
         ),
     ),
     'behaviors' => array(
@@ -243,7 +205,6 @@ $models['Conversationroom'] = array(
         'dateModifiedBehavior',
         'createdUserBehavior',
         'modifiedUserBehavior',
-        'conversationRoomBehavior',
         'softDeleteBehavior',
         'mentionsBehavior'
     ),

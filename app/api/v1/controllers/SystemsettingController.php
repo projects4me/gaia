@@ -38,6 +38,7 @@ class SystemsettingController extends RestController
                 'acl.apiOptions',
                 'acl.scopedApiOptions',
                 'acl.scopedResources',
+                'acl.scopedResourceOptions',
                 'acl.modelGroups',
                 'acl.moduleActions'
             ]

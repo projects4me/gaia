@@ -411,6 +411,15 @@ These scenarios are settled and should become tests later:
 | Writes | Create/update/delete on Project-grouped models assert the target `projectId` (and existing record) are in scope when `project.get` is members. Creating a Project under members scope remains allowed when `project.create` is granted (onboard membership follows). |
 | Implications | `system.acl.scopedResources` lists scoped resource names (`project.get`). RestController applies `Acl::applyRecordScope` / `assertRecordIdInScope` / `assertWriteInScope`. Membership predicates and project-id resolution live on `Gaia\MVC\Models\Project`; `Acl` only orchestrates when to filter/deny. |
 
+### D-083 — A chat room is a members-only group: only its conversers see it and everything under it
+
+| | |
+|---|---|
+| Status | Accepted (amends D-060; agaia-5465) |
+| Decision | Direct and group people threads are `Chatroom`s (per project, `roomType` `direct` or `group`); their members are their `Converser` rows (`chatRoomId`, `userId`). `Chatroom` is an ACL group (`acl.group`) that declares its membership (`acl.membership`: model, `groupKey`, `userKey`). Its record scope `chatroom.get` is Members or None, never All (`system.acl.scopedResourceOptions`): a stored `1` reads as Members, so admins do not bypass it. A row joins the group through `acl.groupKeys.Chatroom`: a field (`Converser.chatRoomId`) or `paths` with a `when`, followed as deep as they go: `Comment` (`relatedTo` `chatrooms`), `Tagged` and `Activity` (`chatroom`), `Vote` (on a chat room, or on a comment in one). A path limits only the rows its `when` matches, so a role with `chatroom.get` None loses chat rooms and the rows on them, not its comments, tags, votes or activity elsewhere; these child models do not list `Chatroom` in `acl.groups`. The Project scope applies as well (each child model has a `Chatroom` path in `groupKeys.Project`). Lists, searches and rows joined by `rels` or a related read are filtered; a GET, related read, update or delete of a hidden record by id is 404, as for a missing one. Conversation rooms (discussion, vote) are unchanged. |
+| Rationale | Direct messages and private groups must stay private from everyone else in the project, admins included, and a room's comments, votes, tags and activity reveal its content. Reusing the group concept (a group, its membership, a members-only scope) instead of a one-off participant rule keeps one mechanism that other private containers can declare later. A separate model avoids a per-row "open when roomType is discussion or vote" condition on Conversationroom. 404 rather than 403 so a hidden room's id cannot be probed. |
+| Implications | `GroupMembershipScope` (`core/libs/security/GroupMembershipScope.php`) builds the PHQL predicate with every value bound (`:aclGroupUserId:`, `:aclGroupValueN:`); `Acl::applyRecordScope()` adds it to `aclWhere` and, per joined relationship, to `aclRelWhere`, which `Model` passes to the join conditions; `Acl::assertRecordIdInScope()` and `assertWriteInScope()` return 404 for a hidden record. Many-to-many relationships into these models are not filtered. Service tokens keep their own filters (D-066) and are not members. The role editor must offer Members/None for `chatroom.get` (Prometheus follow-up). Room counts (`Conversationroomcount`) cover conversation rooms only. Writes to chat rooms and live events to their members are agaia-5466 and agaia-5469. |
+
 ---
 
 ## Session decisions
@@ -654,6 +663,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-09 | D-083: direct and group threads are Chatrooms, a members-only ACL group (Converser membership, chatroom.get Members or None, no admin bypass); the comments, votes, tags, activity and conversers under them follow; hidden records are 404 |
 | 2026-12-06 | D-082: the `mnemosyne` kind reads issues, issue comments, docs, doc content (deleted rows included) and `Projectai` of AI-enabled projects |
 | 2026-12-06 | D-081: the actor's own user record carries `aclDecisions`, Gaia's resolved decision (token scope, resolution mode, missing rows, several roles) for every catalog `{module}.{action}`, nested by module and action |
 | 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |

@@ -9,7 +9,7 @@ namespace  Gaia\MVC\REST\Controllers;
 use Gaia\Core\MVC\REST\Controllers\RestController;
 
 /**
- * Chat rooms Controller
+ * Chat rooms Controller: direct and group threads of a project.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -18,4 +18,11 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
  */
 class ChatroomController extends RestController
 {
+    /**
+     * The components used by this controller
+     *
+     * @var $uses
+     * @type array
+     */
+    public $uses = array('ThreadParticipants');
 }

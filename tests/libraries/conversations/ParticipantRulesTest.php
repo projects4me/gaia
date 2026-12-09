@@ -37,17 +37,13 @@ class ParticipantRulesTest extends TestCase
         $this->records->rooms = [
             'direct' => $this->room('direct', 'direct', 'u2'),
             'group' => $this->room('group', 'group', null),
-            'talk' => $this->room('talk', 'discussion', null),
         ];
         $this->rules = new ParticipantRules($this->records);
     }
 
-    public function testGroupMemberIsAddedWithTheRoomsProject()
+    public function testGroupMemberIsAdded()
     {
-        $result = $this->rules->checkAdd('group', 'u3');
-
-        $this->assertNull($result['error']);
-        $this->assertSame('p1', $result['projectId']);
+        $this->assertNull($this->rules->checkAdd('group', 'u3')['error']);
     }
 
     public function testRefusals()
@@ -55,7 +51,6 @@ class ParticipantRulesTest extends TestCase
         $this->records->participants[] = 'group|u2';
 
         $this->assertSame(ParticipantRules::ROOM_MISSING, $this->rules->checkAdd('gone', 'u1')['error']);
-        $this->assertSame(ParticipantRules::NOT_A_THREAD, $this->rules->checkAdd('talk', 'u1')['error']);
         $this->assertSame(ParticipantRules::NOT_MEMBER, $this->rules->checkAdd('group', 'u9')['error']);
         $this->assertSame(ParticipantRules::DUPLICATE, $this->rules->checkAdd('group', 'u2')['error']);
     }
@@ -80,10 +75,10 @@ class ParticipantRulesTest extends TestCase
 
     public function testUpdateKeepsRoomAndUser()
     {
-        $stored = ['conversationRoomId' => 'group', 'userId' => 'u2'];
+        $stored = ['chatRoomId' => 'group', 'userId' => 'u2'];
 
         $this->assertNull($this->rules->checkUpdate($stored, $stored)['error']);
-        foreach (['conversationRoomId' => 'talk', 'userId' => 'u3'] as $field => $value) {
+        foreach (['chatRoomId' => 'direct', 'userId' => 'u3'] as $field => $value) {
             $result = $this->rules->checkUpdate($stored, array_merge($stored, [$field => $value]));
             $this->assertSame([ParticipantRules::IMMUTABLE, $field], [$result['error'], $result['field']]);
         }

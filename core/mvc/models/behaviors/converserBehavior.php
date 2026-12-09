@@ -15,19 +15,18 @@ use Phalcon\Mvc\Model\BehaviorInterface;
 use Phalcon\Mvc\Model\Behavior;
 
 /**
- * Guards a conversation participant (see {@see ParticipantRules}). On create
- * it checks the participant under the room's lock and sets projectId from the
- * room, whatever the request sent. On update the room and user cannot change
- * and projectId keeps its stored value. A direct room's participants can't
- * be deleted. The save must run in a transaction
- * (see Conversationparticipant::save).
+ * Guards a converser, a participant of a chat room (see
+ * {@see ParticipantRules}). On create it checks the participant under the
+ * room's lock. On update the room and user cannot change. A direct room's
+ * participants can't be deleted. The save must run in a transaction
+ * (see Converser::save).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
  * @category Behavior
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class conversationParticipantBehavior extends Behavior implements BehaviorInterface
+class converserBehavior extends Behavior implements BehaviorInterface
 {
     /**
      * @var ParticipantRules|null
@@ -71,7 +70,7 @@ class conversationParticipantBehavior extends Behavior implements BehaviorInterf
      */
     protected function beforeValidationOnCreate($model)
     {
-        $roomId = (string) $model->readAttribute('conversationRoomId');
+        $roomId = (string) $model->readAttribute('chatRoomId');
         $userId = (string) $model->readAttribute('userId');
         if ($roomId === '' || $userId === '') {
             // Required-field validation reports the missing value.
@@ -84,8 +83,6 @@ class conversationParticipantBehavior extends Behavior implements BehaviorInterf
             $model->appendMessage(new Message($result['error'], $result['field'], 'InvalidValue'));
             return false;
         }
-
-        $model->writeAttribute('projectId', $result['projectId']);
 
         return true;
     }
@@ -102,16 +99,12 @@ class conversationParticipantBehavior extends Behavior implements BehaviorInterf
         }
 
         $result = $this->rules()->checkUpdate($snapshot, [
-            'conversationRoomId' => $model->readAttribute('conversationRoomId'),
+            'chatRoomId' => $model->readAttribute('chatRoomId'),
             'userId' => $model->readAttribute('userId'),
         ]);
         if ($result['error'] !== null) {
             $model->appendMessage(new Message($result['error'], $result['field'], 'InvalidValue'));
             return false;
-        }
-
-        if (array_key_exists('projectId', $snapshot)) {
-            $model->writeAttribute('projectId', $snapshot['projectId']);
         }
 
         return true;
@@ -126,9 +119,9 @@ class conversationParticipantBehavior extends Behavior implements BehaviorInterf
      */
     protected function beforeDelete($model)
     {
-        $error = $this->rules()->checkRemove((string) $model->readAttribute('conversationRoomId'));
+        $error = $this->rules()->checkRemove((string) $model->readAttribute('chatRoomId'));
         if ($error !== null) {
-            $model->appendMessage(new Message($error, 'conversationRoomId', 'InvalidValue'));
+            $model->appendMessage(new Message($error, 'chatRoomId', 'InvalidValue'));
             return false;
         }
 

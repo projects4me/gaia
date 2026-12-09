@@ -108,6 +108,13 @@ $models['Tagged'] = array(
                         'projectField' => 'projectId',
                     ],
                     [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'relatedModel' => 'Chatroom',
+                        'localKey' => 'relatedId',
+                        'relatedKey' => 'id',
+                        'projectField' => 'projectId',
+                    ],
+                    [
                         'when' => ['relatedTo' => 'wiki'],
                         'relatedModel' => 'Wiki',
                         'localKey' => 'relatedId',
@@ -120,6 +127,15 @@ $models['Tagged'] = array(
                         'localKey' => 'relatedId',
                         'relatedKey' => 'id',
                         'projectField' => 'projectId',
+                    ],
+                ],
+            ],
+            // Rows on a chat room are visible to its members only (RBAC D-083).
+            'Chatroom' => [
+                'paths' => [
+                    [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'localKey' => 'relatedId',
                     ],
                 ],
             ],

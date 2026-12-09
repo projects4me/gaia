@@ -198,17 +198,6 @@
             ],
             "identifier": "id"
         },
-        "conversationparticipant": {
-            "path": "/api/:version/conversationparticipant",
-            "allowedMethods": [
-                "GET",
-                "POST",
-                "PUT",
-                "DELETE",
-                "PATCH"
-            ],
-            "identifier": "id"
-        },
         "issuelink": {
             "path": "/api/:version/issuelink",
             "allowedMethods": [

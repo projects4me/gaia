@@ -15,19 +15,19 @@ use Phalcon\Mvc\Model\BehaviorInterface;
 use Phalcon\Mvc\Model\Behavior;
 
 /**
- * Guards a conversation room's type (see {@see ThreadRoomRules}). On create
+ * Guards a chat room (see {@see ThreadRoomRules}). On create
  * it checks the room and sets directKey for a direct room, whatever the
  * request sent; a direct room's check runs under the pair's lock. On update
  * the type and the other person cannot change and directKey keeps its
  * stored value. The save must run in a transaction (see
- * Conversationroom::save).
+ * Chatroom::save).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
  * @category Behavior
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class conversationRoomBehavior extends Behavior implements BehaviorInterface
+class chatRoomBehavior extends Behavior implements BehaviorInterface
 {
     /**
      * @var ThreadRoomRules|null

@@ -152,10 +152,13 @@ class Query
             $this->queryBuilder->having($this->clause->having);
         }
 
+        // A service filter may bind the calling client (ServiceAcl, D-068); the
+        // members-only group rule binds the user, also in join conditions (D-083).
+        $aclBind = isset($params['aclBind']) && is_array($params['aclBind']) ? $params['aclBind'] : [];
         if (!empty($params['aclWhere'])) {
-            // A service filter may bind the calling client (ServiceAcl, D-068).
-            $aclBind = isset($params['aclBind']) && is_array($params['aclBind']) ? $params['aclBind'] : [];
             $this->queryBuilder->andWhere($params['aclWhere'], $aclBind);
+        } elseif (!empty($aclBind)) {
+            $this->queryBuilder->setBindParams($aclBind, true);
         }
 
         // if pagination params are set then set them up

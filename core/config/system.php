@@ -29,6 +29,15 @@ $config['system'] = [
         ],
         'scopedResources' => [
             'project.get',
+            'chatroom.get',
+        ],
+        // Scoped resources whose options differ from scopedApiOptions. A chat
+        // room is members-only: Members or None, never All (RBAC D-083).
+        'scopedResourceOptions' => [
+            'chatroom.get' => [
+                'members' => '2',
+                'none' => '0',
+            ],
         ],
         'resolutionMode' => 'permissive',
         'modelGroups' => $modelGroups,

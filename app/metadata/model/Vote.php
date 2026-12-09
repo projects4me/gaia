@@ -140,7 +140,27 @@ $models['Vote'] = array(
         'dateModifiedBehavior',
         'createdUserBehavior',
         'modifiedUserBehavior'
-    )
+    ),
+    // Votes on a chat room, or on a comment in one, are visible to the
+    // room's members only (RBAC D-083). Votes have no project scope.
+    'acl' => [
+        'groupKeys' => [
+            'Chatroom' => [
+                'paths' => [
+                    [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'localKey' => 'relatedId',
+                    ],
+                    [
+                        'when' => ['relatedTo' => 'comment'],
+                        'relatedModel' => 'Comment',
+                        'localKey' => 'relatedId',
+                        'relatedKey' => 'id',
+                    ],
+                ],
+            ],
+        ],
+    ],
 );
 
 return $models;

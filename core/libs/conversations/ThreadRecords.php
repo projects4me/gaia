@@ -6,12 +6,12 @@
 
 namespace Gaia\Libraries\Conversations;
 
-use Gaia\MVC\Models\Conversationparticipant;
-use Gaia\MVC\Models\Conversationroom;
+use Gaia\MVC\Models\Chatroom;
+use Gaia\MVC\Models\Converser;
 use Gaia\MVC\Models\Membership;
 
 /**
- * Reads what the thread rules need from the stored rooms, participants and
+ * Reads what the thread rules need from the stored chat rooms, conversers and
  * project memberships. Deleted rows are never returned.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
@@ -29,7 +29,7 @@ class ThreadRecords
      */
     public function room($roomId)
     {
-        $room = Conversationroom::findFirst([
+        $room = Chatroom::findFirst([
             'conditions' => 'id = :id: AND deleted = 0',
             'bind' => ['id' => (string) $roomId],
         ]);
@@ -65,7 +65,7 @@ class ThreadRecords
      */
     public function directRoomId($projectId, $directKey)
     {
-        $room = Conversationroom::findFirst([
+        $room = Chatroom::findFirst([
             'conditions' => 'projectId = :projectId: AND directKey = :directKey: AND deleted = 0',
             'bind' => ['projectId' => (string) $projectId, 'directKey' => (string) $directKey],
         ]);
@@ -82,8 +82,8 @@ class ThreadRecords
      */
     public function hasParticipant($roomId, $userId)
     {
-        $row = Conversationparticipant::findFirst([
-            'conditions' => 'conversationRoomId = :roomId: AND userId = :userId: AND deleted = 0',
+        $row = Converser::findFirst([
+            'conditions' => 'chatRoomId = :roomId: AND userId = :userId: AND deleted = 0',
             'bind' => ['roomId' => (string) $roomId, 'userId' => (string) $userId],
         ]);
 
