@@ -66,8 +66,8 @@ $skipResources = [
 
 /** Resources where mutations are unsafe even if metadata exists (GET still enabled). */
 $skipMutations = [
-    'converser' => 'POST triggers Socket.IO; requires realtime server',
-    'chatroom' => 'POST triggers Socket.IO; requires realtime server',
+    'converser' => 'A converser joins a direct or group chat room once, as a project member, and a direct room\'s are fixed; client cases cover it',
+    'chatroom' => 'A chat room is a direct thread (one per pair, no subject) or a group, and its type is fixed; client cases cover it',
     'agentcredential' => 'POST rotates the seeded agent profile\'s secret and PATCH is refused; client cases cover it',
     'agenttool' => 'A grant names a tool server or a tool, not both; client and acl cases cover it',
     'serviceclient' => 'Created by enrollment, not POST, and a PATCH may change only the status; acl cases cover it',
@@ -76,7 +76,6 @@ $skipMutations = [
     'workflowrun' => 'A POST is a test run (test: true), not a create; client cases cover it',
     'workflowedge' => 'An edge joins two nodes of its workflow on a free port; client cases cover it',
     'issuelink' => 'A link joins two issues of one workspace once and a PATCH may not change its type or issues; client and acl cases cover it',
-    'conversationparticipant' => 'A participant joins a direct or group room once, as a project member, and a direct room\'s are fixed; client and acl cases cover it',
 ];
 
 /** Seeded fixture placeholders for get-by-id when available. */
@@ -84,7 +83,8 @@ $fixtureIds = [
     'activity' => '{activityId}',
     'agent' => '{agentId}',
     'agentcredential' => '{agentcredentialId}',
-    'conversationparticipant' => '{conversationparticipantId}',
+    'chatroom' => '{chatroomId}',
+    'converser' => '{converserId}',
     'issuelink' => '{issuelinkId}',
     'serviceclient' => '{serviceclientId}',
     'agenttool' => '{agenttoolId}',
@@ -199,8 +199,8 @@ $extraAttributes = [
     ],
     'chatroom' => [
         'subject' => 'API Tester Chatroom',
-        'status' => 'open',
-        'type' => 'group',
+        'roomType' => 'group',
+        'projectId' => '{projectId}',
     ],
     'userqualification' => [
         'userId' => '{userId}',
@@ -412,7 +412,7 @@ function sampleValue($resource, $name, array $fieldMeta, array $relatedDefaults)
         'repositoryId' => '{repositoryId}',
         'workspaceId' => '{workspaceId}',
         'issuelinkId' => '{issuelinkId}',
-        'conversationparticipantId' => '{conversationparticipantId}',
+        'chatRoomId' => '{chatroomId}',
     ];
     if (isset($fk[$name])) {
         return $fk[$name];
@@ -568,7 +568,7 @@ function patchChange(array $attrs, array $meta = [])
         'repositoryId' => true,
         'workspaceId' => true,
         'issuelinkId' => true,
-        'conversationparticipantId' => true,
+        'chatRoomId' => true,
     ];
     $fields = isset($meta['fields']) && is_array($meta['fields']) ? $meta['fields'] : [];
     $prefer = ['name', 'subject', 'description', 'title', 'tag', 'comment', 'institution'];

@@ -7,7 +7,7 @@
 namespace Gaia\Tests\Models\Behaviors;
 
 use Gaia\Libraries\Conversations\ParticipantRules;
-use Gaia\MVC\Models\Behaviors\conversationParticipantBehavior;
+use Gaia\MVC\Models\Behaviors\converserBehavior;
 use Gaia\Tests\Libraries\Conversations\FakeThreadRecords;
 use PHPUnit\Framework\TestCase;
 
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../../libraries/conversations/FakeThreadRecords.php';
 require_once __DIR__ . '/ThreadFakeModel.php';
 
 /**
- * Unit tests for conversationParticipantBehavior over in-memory records. The
+ * Unit tests for converserBehavior over in-memory records. The
  * rules are covered by ParticipantRulesTest, the API by the api-tester thread
  * cases.
  *
@@ -24,7 +24,7 @@ require_once __DIR__ . '/ThreadFakeModel.php';
  * @category Tests
  * @license  http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class ConversationParticipantBehaviorTest extends TestCase
+class ConverserBehaviorTest extends TestCase
 {
     /**
      * @var string[] Lock names taken, in order
@@ -47,39 +47,41 @@ class ConversationParticipantBehaviorTest extends TestCase
         ];
     }
 
-    public function testParticipantCreateLocksTheRoomAndTakesItsProject()
+    public function testParticipantCreateLocksTheRoom()
     {
-        $model = ThreadFakeModel::make(['conversationRoomId' => 'g1', 'userId' => 'u2', 'projectId' => 'other']);
+        $model = ThreadFakeModel::make(['chatRoomId' => 'g1', 'userId' => 'u2']);
 
         $this->assertTrue($this->participant('beforeValidationOnCreate', $model));
-        $this->assertSame('p1', $model->projectId);
         $this->assertSame([ParticipantRules::lockName('g1')], $this->locks);
     }
 
     public function testParticipantCreateRefusalCancelsTheSave()
     {
-        $model = ThreadFakeModel::make(['conversationRoomId' => 'g1', 'userId' => 'u9']);
+        $model = ThreadFakeModel::make(['chatRoomId' => 'g1', 'userId' => 'u9']);
 
         $this->assertFalse($this->participant('beforeValidationOnCreate', $model));
         $this->assertSame([ParticipantRules::NOT_MEMBER], $model->texts);
     }
 
-    public function testParticipantUpdateKeepsTheStoredProject()
+    public function testParticipantUpdateRefusesAUserChange()
     {
-        $stored = ['conversationRoomId' => 'g1', 'userId' => 'u2', 'projectId' => 'p1'];
-        $model = ThreadFakeModel::make(array_merge($stored, ['projectId' => 'other']), $stored);
+        $stored = ['chatRoomId' => 'g1', 'userId' => 'u2'];
 
+        $model = ThreadFakeModel::make($stored, $stored);
         $this->assertTrue($this->participant('beforeValidationOnUpdate', $model));
-        $this->assertSame('p1', $model->projectId);
+
+        $model = ThreadFakeModel::make(array_merge($stored, ['userId' => 'u1']), $stored);
+        $this->assertFalse($this->participant('beforeValidationOnUpdate', $model));
+        $this->assertSame([ParticipantRules::IMMUTABLE], $model->texts);
     }
 
     public function testDirectParticipantDeleteIsRefused()
     {
-        $model = ThreadFakeModel::make(['conversationRoomId' => 'd1', 'userId' => 'u2']);
+        $model = ThreadFakeModel::make(['chatRoomId' => 'd1', 'userId' => 'u2']);
         $this->assertFalse($this->participant('beforeDelete', $model));
         $this->assertSame([ParticipantRules::DIRECT_FIXED], $model->texts);
 
-        $model = ThreadFakeModel::make(['conversationRoomId' => 'g1', 'userId' => 'u2']);
+        $model = ThreadFakeModel::make(['chatRoomId' => 'g1', 'userId' => 'u2']);
         $this->assertTrue($this->participant('beforeDelete', $model));
     }
 
@@ -90,7 +92,7 @@ class ConversationParticipantBehaviorTest extends TestCase
      */
     private function participant($event, $model)
     {
-        $behavior = new conversationParticipantBehavior([], new ParticipantRules($this->records), $this->lockSpy());
+        $behavior = new converserBehavior([], new ParticipantRules($this->records), $this->lockSpy());
 
         return $behavior->notify($event, $model);
     }

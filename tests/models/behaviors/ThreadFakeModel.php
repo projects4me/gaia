@@ -29,7 +29,7 @@ class ThreadFakeModel extends \Phalcon\Mvc\Model
 
     public $directKey;
 
-    public $conversationRoomId;
+    public $chatRoomId;
 
     public $userId;
 

@@ -4,6 +4,8 @@
  * Projects4Me Copyright (c) 2017. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
  */
 
+// A direct or group thread of a project. Its people are Conversers; the
+// first ones are added by ThreadParticipantsComponent after create.
 $models['Chatroom'] = array(
     'tableName' => 'chat_rooms',
     'fts' => false,
@@ -95,9 +97,55 @@ $models['Chatroom'] = array(
             'null' => false,
             'fts' => true
         ),
+        'projectId' => array(
+            'name' => 'projectId',
+            'label' => 'LBL_CHAT_ROOMS_PROJECT',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => false,
+            'relatedIdentifier' => true
+        ),
+        // direct or group (see ThreadRoomRules); set on create only.
+        'roomType' => array(
+            'name' => 'roomType',
+            'label' => 'LBL_CHAT_ROOMS_ROOM_TYPE',
+            'type' => 'varchar',
+            'length' => '15',
+            'null' => false,
+            'fts' => true
+        ),
+        // The issue the thread is about, if any.
+        'issueId' => array(
+            'name' => 'issueId',
+            'label' => 'LBL_CHAT_ROOMS_ISSUE',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+            'relatedIdentifier' => true
+        ),
+        // The other person of a direct room, set on create only.
+        'directUserId' => array(
+            'name' => 'directUserId',
+            'label' => 'LBL_CHAT_ROOMS_DIRECT_USER',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+            'relatedIdentifier' => true
+        ),
+        // The two user ids of a direct room, sorted and joined with ':'.
+        // Set by chatRoomBehavior, never by the client.
+        'directKey' => array(
+            'name' => 'directKey',
+            'label' => 'LBL_CHAT_ROOMS_DIRECT_KEY',
+            'type' => 'varchar',
+            'length' => '80',
+            'null' => true,
+        ),
     ),
     'indexes' => array(
         'id' => 'primary',
+        'projectId' => 'index',
+        'directKey' => 'index',
     ),
     'foriegnKeys' => array(
 
@@ -107,7 +155,39 @@ $models['Chatroom'] = array(
     ),
     'functions' => array(),
     'relationships' => array(
+        'hasOne' => array(
+            'project' => array(
+                'primaryKey' => 'projectId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Project',
+                'relatedKey' => 'id',
+            ),
+            'issue' => array(
+                'primaryKey' => 'issueId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Issue',
+                'relatedKey' => 'id',
+            ),
+            'createdBy' => array(
+                'primaryKey' => 'createdUser',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\User',
+                'relatedKey' => 'id'
+            ),
+            'modifiedBy' => array(
+                'primaryKey' => 'modifiedUser',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\User',
+                'relatedKey' => 'id'
+            ),
+            'directUser' => array(
+                'primaryKey' => 'directUserId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\User',
+                'relatedKey' => 'id'
+            ),
+        ),
         'hasMany' => array(
+            'participants' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Converser',
+                'relatedKey' => 'chatRoomId',
+            ),
             'comments' => array(
                 'primaryKey' => 'id',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Comment',
@@ -116,6 +196,15 @@ $models['Chatroom'] = array(
             ),
         ),
         'hasManyToMany' => array(
+            'participantUsers' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Converser',
+                'rhsKey' => 'chatRoomId',
+                'lhsKey' => 'userId',
+                'secondaryModel' => '\\Gaia\\MVC\\Models\\User',
+                'secondaryKey' => 'id',
+                'condition' => 'participantUsersConverser.deleted = 0'
+            ),
             'ownedby' => array(
                 'primaryKey' => 'id',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Converser',
@@ -123,7 +212,7 @@ $models['Chatroom'] = array(
                 'lhsKey' => 'userId',
                 'secondaryModel' => '\\Gaia\\MVC\\Models\\User',
                 'secondaryKey' => 'id',
-                'condition' => 'Chatroom.createdUser = ownedbyConverser.userId'
+                'condition' => 'Chatroom.createdUser = ownedbyConverser.userId AND ownedbyConverser.deleted = 0'
             ),
             'conversers' => array(
                 'primaryKey' => 'id',
@@ -132,9 +221,9 @@ $models['Chatroom'] = array(
                 'lhsKey' => 'userId',
                 'secondaryModel' => '\\Gaia\\MVC\\Models\\User',
                 'secondaryKey' => 'id',
-                'condition' => 'Chatroom.createdUser != conversersConverser.userId'
+                'condition' => 'Chatroom.createdUser != conversersConverser.userId AND conversersConverser.deleted = 0'
             ),
-        )
+        ),
     ),
     'behaviors' => array(
         'auditBehavior',
@@ -142,8 +231,24 @@ $models['Chatroom'] = array(
         'dateModifiedBehavior',
         'createdUserBehavior',
         'modifiedUserBehavior',
+        'chatRoomBehavior',
         'softDeleteBehavior'
-    )
+    ),
+    // A chat room is a members-only group: its Conversers see it and everything
+    // under it, nobody else, admins included. chatroom.get is Members or None
+    // (RBAC D-083).
+    'acl' => [
+        'groups' => ['Project'],
+        'groupKeys' => [
+            'Project' => 'projectId',
+        ],
+        'group' => true,
+        'membership' => [
+            'model' => 'Converser',
+            'groupKey' => 'chatRoomId',
+            'userKey' => 'userId',
+        ],
+    ],
 );
 
 return $models;

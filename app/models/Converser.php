@@ -7,9 +7,10 @@
 namespace Gaia\MVC\Models;
 
 use Gaia\Core\MVC\Models\Model;
+use Gaia\Libraries\Utils\TransactionScope;
 
 /**
- * Converser Model
+ * Converser Model: a person in a direct or group thread (Chatroom).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -18,5 +19,28 @@ use Gaia\Core\MVC\Models\Model;
  */
 class Converser extends Model
 {
-    
+    /**
+     * Save in a transaction, so the room lock that converserBehavior takes
+     * before checking for an existing participant holds until the row is
+     * stored. A save inside a caller's transaction joins it.
+     *
+     * @return bool
+     * @throws \Throwable
+     */
+    public function save(): bool
+    {
+        $connection = $this->getWriteConnection();
+        if ($connection->isUnderTransaction()) {
+            return parent::save();
+        }
+
+        return (new TransactionScope($connection))->run(
+            function () {
+                return parent::save();
+            },
+            function ($saved) {
+                return $saved === true;
+            }
+        );
+    }
 }

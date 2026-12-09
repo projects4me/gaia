@@ -7,31 +7,33 @@
 namespace Gaia\Libraries\Security;
 
 /**
- * The participant rule of record scope (RBAC D-083): rows a model marks as
- * participant-only (e.g. direct and group conversation rooms) are visible only
- * to the users listed in its participant model, and so is every row that
- * reaches such a row through its ACL paths. Nobody bypasses it, admins
- * included.
+ * The membership part of record scope for members-only groups (RBAC D-083).
  *
- * A model opts in with
- * `'acl' => ['participants' => ['field', 'values', 'model', 'roomKey', 'userKey']]`.
- * A model under it is found through its `acl.groupKeys.Project.paths`, its
- * `acl.references` and `acl.participantPaths` (paths for models whose project
- * binding does not name the parent, e.g. Vote or a view keyed by the room id),
- * followed as deep as they go.
+ * A group model that declares
+ * `'acl' => ['group' => true, 'membership' => ['model', 'groupKey', 'userKey']]`
+ * (e.g. Chatroom, whose members are its Conversers) is visible only to its
+ * members: its scope is Members or None, never All, so nobody bypasses it,
+ * admins included. A row joins such a group through
+ * `acl.groupKeys.<Group>`: a field naming the group row (e.g. Converser's
+ * `chatRoomId`), or `paths` with a `when` (e.g. a Comment whose relatedTo is
+ * `chatrooms`). A path may lead to another model that itself joins the group
+ * (a Vote on a Comment in a chat room); paths are followed as deep as they go.
+ * Rows on no path of a group are not limited by it.
  *
  * This class only builds the PHQL predicate; {@see Acl} decides when to apply
- * it. The current user is bound as `:aclParticipantUserId:`.
+ * it. Every value is bound: the current user as `:aclGroupUserId:` and each
+ * `when` value as `:aclGroupValueN:` (see {@see bind()}). Field and model names
+ * come from model metadata only.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Gaia\Libraries\Security
  * @category Library
  * @license  http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class ParticipantScope
+class GroupMembershipScope
 {
     /** Bind parameter holding the current user's id. */
-    const USER_BIND = 'aclParticipantUserId';
+    const USER_BIND = 'aclGroupUserId';
 
     /**
      * @var callable fn(string $modelName): array model metadata
@@ -39,32 +41,45 @@ class ParticipantScope
     private $modelMeta;
 
     /**
-     * @var int Counter that keeps subquery aliases unique within a predicate
+     * @var callable fn(string $groupModel): bool, whether the caller's scope
+     *               on the group is Members (true) or None (false)
+     */
+    private $membersScope;
+
+    /**
+     * @var int Counter that keeps subquery aliases unique within this scope
      */
     private $aliasCounter = 0;
 
     /**
-     * @param callable $modelMeta fn(string $modelName): array, the model's metadata
+     * @var array The `when` values the predicates built so far bind
      */
-    public function __construct(callable $modelMeta)
+    private $values = [];
+
+    /**
+     * @param callable $modelMeta    fn(string $modelName): array, the model's metadata
+     * @param callable $membersScope fn(string $groupModel): bool, Members (true) or None (false)
+     */
+    public function __construct(callable $modelMeta, callable $membersScope)
     {
         $this->modelMeta = $modelMeta;
+        $this->membersScope = $membersScope;
     }
 
     /**
-     * The bind values the predicates need.
+     * The bind values of every predicate this instance built.
      *
      * @param  string|null $userId
      * @return array
      */
     public function bind($userId)
     {
-        return [self::USER_BIND => (string) $userId];
+        return array_merge([self::USER_BIND => (string) $userId], $this->values);
     }
 
     /**
-     * Whether rows of the model can be participant-only, directly or through
-     * a parent.
+     * Whether rows of the model can belong to a members-only group, directly
+     * or through a parent.
      *
      * @param  string $modelName
      * @return bool
@@ -76,7 +91,7 @@ class ParticipantScope
 
     /**
      * PHQL predicate true for the rows of the model, under the alias, that the
-     * bound user may see; null when the rule does not apply to the model.
+     * bound user may see; null when no members-only group limits the model.
      *
      * @param  string $modelName
      * @param  string $alias
@@ -89,7 +104,6 @@ class ParticipantScope
             return null;
         }
 
-        $this->aliasCounter = 0;
         return $this->buildVisible($modelName, (string) $alias, []);
     }
 
@@ -103,7 +117,7 @@ class ParticipantScope
         if (in_array($modelName, $visited, true)) {
             return false;
         }
-        if ($this->ownRule($modelName) !== null) {
+        if ($this->membership($modelName) !== null) {
             return true;
         }
 
@@ -125,9 +139,9 @@ class ParticipantScope
     private function buildVisible($modelName, $alias, array $visited)
     {
         $parts = [];
-        $rule = $this->ownRule($modelName);
-        if ($rule !== null) {
-            $parts[] = $this->ownPredicate($rule, $alias);
+        $membership = $this->membership($modelName);
+        if ($membership !== null) {
+            $parts[] = $this->memberPredicate($modelName, $membership, $alias);
         }
 
         $visited[] = $modelName;
@@ -143,24 +157,24 @@ class ParticipantScope
     }
 
     /**
-     * Not participant-only, or the bound user is a participant.
+     * The bound user is a member of the group row; never true under None.
      *
-     * @param  array  $rule
+     * @param  string $groupModel
+     * @param  array  $membership
      * @param  string $alias
      * @return string
      */
-    private function ownPredicate(array $rule, $alias)
+    private function memberPredicate($groupModel, array $membership, $alias)
     {
-        $participant = $this->nextAlias($rule['model']);
-        $values = implode(', ', array_map(function ($value) {
-            return "'" . addslashes((string) $value) . "'";
-        }, $rule['values']));
+        if (!call_user_func($this->membersScope, $groupModel)) {
+            return '1 = 0';
+        }
 
-        return "({$alias}.{$rule['field']} NOT IN ({$values})"
-            . " OR {$alias}.{$rule['relatedKey']} IN ("
-            . "SELECT {$participant}.{$rule['roomKey']} FROM [" . $this->fqcn($rule['model']) . "] AS {$participant}"
-            . " WHERE {$participant}.{$rule['userKey']} = :" . self::USER_BIND . ':'
-            . " AND {$participant}.deleted = 0))";
+        $member = $this->nextAlias($membership['model']);
+        return "{$alias}.id IN ("
+            . "SELECT {$member}.{$membership['groupKey']} FROM [" . $this->fqcn($membership['model']) . "] AS {$member}"
+            . " WHERE {$member}.{$membership['userKey']} = :" . self::USER_BIND . ':'
+            . " AND {$member}.deleted = 0)";
     }
 
     /**
@@ -178,7 +192,7 @@ class ParticipantScope
 
         $conditions = [];
         foreach ($path['when'] as $field => $value) {
-            $conditions[] = "{$alias}.{$field} = '" . addslashes((string) $value) . "'";
+            $conditions[] = "{$alias}.{$field} = :" . $this->bindValue($value) . ':';
         }
         $conditions[] = "{$alias}.{$path['localKey']} IS NOT NULL";
         $conditions[] = "{$alias}.{$path['localKey']} IN ("
@@ -189,38 +203,36 @@ class ParticipantScope
     }
 
     /**
-     * The model's own participant rule, normalized, or null.
+     * The model's membership rule when it is a members-only group, or null.
      *
      * @param  string $modelName
      * @return array|null
      */
-    private function ownRule($modelName)
+    private function membership($modelName)
     {
         $acl = $this->aclMeta($modelName);
-        if (empty($acl['participants']) || !is_array($acl['participants'])) {
+        if (empty($acl['group']) || empty($acl['membership']) || !is_array($acl['membership'])) {
             return null;
         }
 
-        $rule = $acl['participants'];
-        foreach (['field', 'values', 'model', 'roomKey', 'userKey'] as $key) {
+        $rule = $acl['membership'];
+        foreach (['model', 'groupKey', 'userKey'] as $key) {
             if (empty($rule[$key])) {
                 return null;
             }
         }
 
         return [
-            'field' => (string) $rule['field'],
-            'values' => array_values((array) $rule['values']),
             'model' => (string) $rule['model'],
-            'roomKey' => (string) $rule['roomKey'],
+            'groupKey' => (string) $rule['groupKey'],
             'userKey' => (string) $rule['userKey'],
-            'relatedKey' => isset($rule['relatedKey']) ? (string) $rule['relatedKey'] : 'id',
         ];
     }
 
     /**
-     * Every path from the model to a parent row, normalized:
-     * ['when' => [...], 'localKey', 'relatedModel', 'relatedKey'].
+     * Every path from the model to a row of a members-only group, normalized:
+     * ['when' => [...], 'localKey', 'relatedModel', 'relatedKey']. A path's
+     * relatedModel defaults to the group itself.
      *
      * @param  string $modelName
      * @return array
@@ -228,38 +240,44 @@ class ParticipantScope
     private function parentPaths($modelName)
     {
         $acl = $this->aclMeta($modelName);
-        $paths = [];
-
-        $projectKey = isset($acl['groupKeys']['Project']) ? $acl['groupKeys']['Project'] : null;
-        if (is_array($projectKey) && !empty($projectKey['paths']) && is_array($projectKey['paths'])) {
-            $paths = array_merge($paths, $projectKey['paths']);
-        }
-
-        if (!empty($acl['participantPaths']) && is_array($acl['participantPaths'])) {
-            $paths = array_merge($paths, $acl['participantPaths']);
-        }
-
-        if (!empty($acl['references']) && is_array($acl['references'])) {
-            foreach ($acl['references'] as $field => $reference) {
-                if (is_array($reference)) {
-                    $paths[] = array_merge($reference, ['localKey' => $field, 'when' => []]);
-                }
-            }
-        }
+        $groupKeys = isset($acl['groupKeys']) && is_array($acl['groupKeys']) ? $acl['groupKeys'] : [];
 
         $normalized = [];
-        foreach ($paths as $path) {
-            if (!is_array($path) || empty($path['relatedModel'])) {
+        foreach ($groupKeys as $group => $key) {
+            if ($group === $modelName || $this->membership($group) === null) {
                 continue;
             }
-            $normalized[] = [
-                'when' => (!empty($path['when']) && is_array($path['when'])) ? $path['when'] : [],
-                'localKey' => isset($path['localKey']) ? (string) $path['localKey'] : 'relatedId',
-                'relatedModel' => (string) $path['relatedModel'],
-                'relatedKey' => isset($path['relatedKey']) ? (string) $path['relatedKey'] : 'id',
-            ];
+
+            $paths = is_array($key)
+                ? ((!empty($key['paths']) && is_array($key['paths'])) ? $key['paths'] : [])
+                : [['localKey' => (string) $key]];
+
+            foreach ($paths as $path) {
+                if (!is_array($path)) {
+                    continue;
+                }
+                $normalized[] = [
+                    'when' => (!empty($path['when']) && is_array($path['when'])) ? $path['when'] : [],
+                    'localKey' => isset($path['localKey']) ? (string) $path['localKey'] : 'relatedId',
+                    'relatedModel' => !empty($path['relatedModel']) ? (string) $path['relatedModel'] : $group,
+                    'relatedKey' => isset($path['relatedKey']) ? (string) $path['relatedKey'] : 'id',
+                ];
+            }
         }
         return $normalized;
+    }
+
+    /**
+     * Record a `when` value to bind and return its parameter name.
+     *
+     * @param  mixed $value
+     * @return string
+     */
+    private function bindValue($value)
+    {
+        $name = 'aclGroupValue' . count($this->values);
+        $this->values[$name] = (string) $value;
+        return $name;
     }
 
     /**
@@ -279,7 +297,7 @@ class ParticipantScope
     private function nextAlias($modelName)
     {
         $this->aliasCounter++;
-        return 'Participant' . $modelName . $this->aliasCounter;
+        return 'Group' . $modelName . $this->aliasCounter;
     }
 
     /**

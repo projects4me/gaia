@@ -199,6 +199,13 @@ $models['Activity'] = array(
                         'relatedKey' => 'id',
                         'projectField' => 'projectId',
                     ],
+                    [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'relatedModel' => 'Chatroom',
+                        'localKey' => 'relatedId',
+                        'relatedKey' => 'id',
+                        'projectField' => 'projectId',
+                    ],
                     // A workspace has no record scope (Workspaces D-001): its
                     // activities are read by the members of its projects (D-019).
                     [
@@ -207,6 +214,15 @@ $models['Activity'] = array(
                         'localKey' => 'relatedId',
                         'relatedKey' => 'workspaceId',
                         'projectField' => 'id',
+                    ],
+                ],
+            ],
+            // Rows on a chat room are visible to its members only (RBAC D-083).
+            'Chatroom' => [
+                'paths' => [
+                    [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'localKey' => 'relatedId',
                     ],
                 ],
             ],

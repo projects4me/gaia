@@ -7,20 +7,22 @@
 
 - chatRoomId varchar(36) required
 - userId varchar(36) required
-- also: id
+- also: createdUser, createdUserName, dateCreated, dateModified, deleted, id, modifiedUser, modifiedUserName
 
 <a id="relationships"></a>
 ## Relationships
 
 - chatroom hasOne -> Chatroom
-- users hasMany -> User
+- createdBy hasOne -> User
+- modifiedBy hasOne -> User
+- user hasOne -> User
 
 <a id="summary"></a>
 ## Summary
 
-- behaviours: -
-- acl: -
+- behaviours: auditBehavior, converserBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior
+- acl: group Project via {"paths":[{"relatedModel":"Chatroom","localKey":"chatRoomId","relatedKey":"id","projectField":"projectId"}]}; group Chatroom via chatRoomId
 - controller: Gaia\MVC\REST\Controllers\ConverserController
 - routes: DELETE /api/v1/converser, DELETE /api/v1/converser/{id}, GET /api/v1/converser, GET /api/v1/converser/{id}, GET /api/v1/converser/{id}/{relation}, OPTIONS /api/v1/converser, PATCH /api/v1/converser, PATCH /api/v1/converser/{id}, POST /api/v1/converser, PUT /api/v1/converser, PUT /api/v1/converser/{id}
 - components: -
-- cases: 2 (backend 2); gaia-dev cases converser
+- cases: 21 (acl 8, backend 3, client 10); gaia-dev cases converser

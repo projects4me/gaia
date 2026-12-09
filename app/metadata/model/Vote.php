@@ -141,27 +141,23 @@ $models['Vote'] = array(
         'createdUserBehavior',
         'modifiedUserBehavior'
     ),
-    // Votes on a direct or group room, or on a comment in one, are hidden
-    // with the room (RBAC D-083). Votes have no project scope.
+    // Votes on a chat room, or on a comment in one, are visible to the
+    // room's members only (RBAC D-083). Votes have no project scope.
     'acl' => [
-        'participantPaths' => [
-            [
-                'when' => ['relatedTo' => 'conversationrooms'],
-                'relatedModel' => 'Conversationroom',
-                'localKey' => 'relatedId',
-                'relatedKey' => 'id',
-            ],
-            [
-                'when' => ['relatedTo' => 'conversationroom'],
-                'relatedModel' => 'Conversationroom',
-                'localKey' => 'relatedId',
-                'relatedKey' => 'id',
-            ],
-            [
-                'when' => ['relatedTo' => 'comment'],
-                'relatedModel' => 'Comment',
-                'localKey' => 'relatedId',
-                'relatedKey' => 'id',
+        'groupKeys' => [
+            'Chatroom' => [
+                'paths' => [
+                    [
+                        'when' => ['relatedTo' => 'chatroom'],
+                        'localKey' => 'relatedId',
+                    ],
+                    [
+                        'when' => ['relatedTo' => 'comment'],
+                        'relatedModel' => 'Comment',
+                        'localKey' => 'relatedId',
+                        'relatedKey' => 'id',
+                    ],
+                ],
             ],
         ],
     ],

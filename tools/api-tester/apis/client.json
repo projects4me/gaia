@@ -19346,15 +19346,14 @@
     {
       "id": "thread-direct-create",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct",
             "directUserId": "{aclMembersUserId}",
             "directKey": "forged"
@@ -19378,11 +19377,11 @@
     {
       "id": "thread-direct-create-adds-both-participants",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "query": {
-        "query": "((Conversationparticipant.conversationRoomId : {runtime.directRoomId}))",
+        "query": "((Converser.chatRoomId : {runtime.directRoomId}))",
         "sort": "userId",
         "order": "ASC",
         "limit": 10,
@@ -19396,8 +19395,7 @@
         "shape": "jsonapi.collection",
         "jsonEqual": {
           "data.0.attributes.userId": "{userId}",
-          "data.1.attributes.userId": "{aclMembersUserId}",
-          "data.0.attributes.projectId": "{projectId}"
+          "data.1.attributes.userId": "{aclMembersUserId}"
         },
         "jsonPathAbsent": [
           "data.2"
@@ -19407,15 +19405,14 @@
     {
       "id": "thread-direct-second-room-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct",
             "directUserId": "{aclMembersUserId}"
           }
@@ -19432,8 +19429,8 @@
     {
       "id": "thread-direct-participant-remove-refused",
       "method": "DELETE",
-      "path": "/api/v1/conversationparticipant/{runtime.directParticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser/{runtime.directParticipantId}",
+      "resource": "converser",
       "auth": true,
       "expects": {
         "status": 409,
@@ -19446,14 +19443,14 @@
     {
       "id": "thread-direct-participant-add-refused",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "{runtime.directRoomId}",
+            "chatRoomId": "{runtime.directRoomId}",
             "userId": "{aclMembersUserId}"
           }
         }
@@ -19469,12 +19466,12 @@
     {
       "id": "thread-direct-type-change-refused",
       "method": "PATCH",
-      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{runtime.directRoomId}",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "id": "{runtime.directRoomId}",
           "attributes": {
             "roomType": "group"
@@ -19492,12 +19489,12 @@
     {
       "id": "thread-direct-subject-edit-refused",
       "method": "PATCH",
-      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{runtime.directRoomId}",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "id": "{runtime.directRoomId}",
           "attributes": {
             "subject": "A subject"
@@ -19515,8 +19512,8 @@
     {
       "id": "thread-direct-room-delete",
       "method": "DELETE",
-      "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{runtime.directRoomId}",
+      "resource": "chatroom",
       "auth": true,
       "expects": {
         "status": [
@@ -19528,15 +19525,14 @@
     {
       "id": "thread-direct-with-subject-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct",
             "directUserId": "{aclMembersUserId}",
             "subject": "Hello"
@@ -19554,15 +19550,14 @@
     {
       "id": "thread-direct-without-user-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct"
           }
         }
@@ -19578,15 +19573,14 @@
     {
       "id": "thread-direct-with-self-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct",
             "directUserId": "{userId}"
           }
@@ -19603,15 +19597,14 @@
     {
       "id": "thread-direct-with-non-member-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "direct",
             "directUserId": "{memberUserId}"
           }
@@ -19626,18 +19619,17 @@
       }
     },
     {
-      "id": "thread-discussion-with-direct-user-refused",
+      "id": "thread-group-with-direct-user-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
-            "roomType": "discussion",
+            "roomType": "group",
             "subject": "Hello",
             "directUserId": "{aclMembersUserId}"
           }
@@ -19652,17 +19644,40 @@
       }
     },
     {
-      "id": "thread-group-without-subject-refused",
+      "id": "thread-discussion-room-refused",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
+            "roomType": "discussion",
+            "subject": "Hello"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A chat room is a direct or a group thread (roomType direct or group)."
+        }
+      }
+    },
+    {
+      "id": "thread-group-without-subject-refused",
+      "method": "POST",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "attributes": {
+            "projectId": "{projectId}",
             "roomType": "group",
             "subject": ""
           }
@@ -19679,15 +19694,14 @@
     {
       "id": "thread-group-create",
       "method": "POST",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationroom",
+          "type": "chatroom",
           "attributes": {
             "projectId": "{projectId}",
-            "projectShortcode": "{projectShortcode}",
             "roomType": "group",
             "subject": "API Tester Group {runId}"
           }
@@ -19707,11 +19721,11 @@
     {
       "id": "thread-group-create-adds-creator",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "query": {
-        "query": "((Conversationparticipant.conversationRoomId : {runtime.groupRoomId}))",
+        "query": "((Converser.chatRoomId : {runtime.groupRoomId}))",
         "limit": 10,
         "page": 1
       },
@@ -19729,16 +19743,15 @@
     {
       "id": "thread-group-participant-add",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "{runtime.groupRoomId}",
-            "userId": "{aclMembersUserId}",
-            "projectId": "{otherProjectId}"
+            "chatRoomId": "{runtime.groupRoomId}",
+            "userId": "{aclMembersUserId}"
           }
         }
       },
@@ -19749,22 +19762,21 @@
         "status": 201,
         "shape": "jsonapi.resource",
         "attributesEqual": {
-          "userId": "{aclMembersUserId}",
-          "projectId": "{projectId}"
+          "userId": "{aclMembersUserId}"
         }
       }
     },
     {
       "id": "thread-group-participant-twice-refused",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "{runtime.groupRoomId}",
+            "chatRoomId": "{runtime.groupRoomId}",
             "userId": "{aclMembersUserId}"
           }
         }
@@ -19780,14 +19792,14 @@
     {
       "id": "thread-group-participant-non-member-refused",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "{runtime.groupRoomId}",
+            "chatRoomId": "{runtime.groupRoomId}",
             "userId": "{memberUserId}"
           }
         }
@@ -19803,12 +19815,12 @@
     {
       "id": "thread-group-participant-user-change-refused",
       "method": "PATCH",
-      "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser/{runtime.groupParticipantId}",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "id": "{runtime.groupParticipantId}",
           "attributes": {
             "userId": "{userId}"
@@ -19826,8 +19838,8 @@
     {
       "id": "thread-group-participant-remove",
       "method": "DELETE",
-      "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser/{runtime.groupParticipantId}",
+      "resource": "converser",
       "auth": true,
       "expects": {
         "status": [
@@ -19839,8 +19851,8 @@
     {
       "id": "thread-group-room-delete",
       "method": "DELETE",
-      "path": "/api/v1/conversationroom/{runtime.groupRoomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{runtime.groupRoomId}",
+      "resource": "chatroom",
       "auth": true,
       "expects": {
         "status": [
@@ -19850,39 +19862,16 @@
       }
     },
     {
-      "id": "thread-participant-on-project-room-refused",
-      "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
-      "auth": true,
-      "body": {
-        "data": {
-          "type": "conversationparticipant",
-          "attributes": {
-            "conversationRoomId": "{conversationroomId}",
-            "userId": "{aclMembersUserId}"
-          }
-        }
-      },
-      "expects": {
-        "status": 422,
-        "shape": "json",
-        "jsonEqual": {
-          "messages.0": "Only direct and group threads have participants."
-        }
-      }
-    },
-    {
       "id": "thread-participant-on-missing-room-refused",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "api-test-convroom-missing",
+            "chatRoomId": "api-test-convroom-missing",
             "userId": "{userId}"
           }
         }

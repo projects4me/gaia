@@ -22,8 +22,8 @@
 ## Summary
 
 - behaviours: -
-- acl: group Project via projectId; group Conversationroom via ?; participantPaths=[{"relatedModel":"Conversationroom","localKey":"id","relatedKey":"id"}]
+- acl: group Project via projectId; group Conversationroom via ?
 - controller: Gaia\MVC\REST\Controllers\ConversationroomcountController
 - routes: GET /api/v1/conversationroomcount, GET /api/v1/conversationroomcount/{id}, GET /api/v1/conversationroomcount/{id}/{relation}, OPTIONS /api/v1/conversationroomcount
 - components: -
-- cases: 15 (acl 10, backend 2, client 3); gaia-dev cases conversationroomcount
+- cases: 10 (acl 5, backend 2, client 3); gaia-dev cases conversationroomcount

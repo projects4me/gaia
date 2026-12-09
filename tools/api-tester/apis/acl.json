@@ -5134,44 +5134,44 @@
       "source": "acl-action"
     },
     {
-      "id": "acl-conversationparticipant-detail-member-allowed-acl-members",
+      "id": "acl-converser-detail-member-allowed-acl-members",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser/{privateConverserId}",
+      "resource": "converser",
       "auth": "aclMembers",
-      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{privateConversationparticipantId}"] },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{privateConverserId}"] },
       "source": "acl-group"
     },
     {
-      "id": "acl-conversationparticipant-detail-denied-other-project-acl-members",
+      "id": "acl-converser-detail-denied-other-project-acl-members",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant/{otherProjectConversationparticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser/{otherProjectConverserId}",
+      "resource": "converser",
       "auth": "aclMembers",
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
       "source": "acl-group"
     },
     {
-      "id": "acl-conversationparticipant-list-member-scope-acl-members",
+      "id": "acl-converser-list-member-scope-acl-members",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": "aclMembers",
-      "query": { "query": "((Conversationparticipant.conversationRoomId : {privateConversationroomId}) OR (Conversationparticipant.conversationRoomId : {otherProjectGroupConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{privateConversationparticipantId}"], "idsExcludes": ["{otherProjectConversationparticipantId}"] },
+      "query": { "query": "((Converser.chatRoomId : {privateChatroomId}) OR (Converser.chatRoomId : {otherProjectChatroomId}))", "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{privateConverserId}"], "idsExcludes": ["{otherProjectConverserId}"] },
       "source": "acl-group"
     },
     {
-      "id": "acl-conversationparticipant-create-other-project-room-denied-acl-members",
+      "id": "acl-converser-create-other-project-chatroom-denied-acl-members",
       "method": "POST",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": "aclMembers",
       "body": {
         "data": {
-          "type": "conversationparticipant",
+          "type": "converser",
           "attributes": {
-            "conversationRoomId": "{otherProjectGroupConversationroomId}",
+            "chatRoomId": "{otherProjectChatroomId}",
             "userId": "{aclMembersUserId}"
           }
         }
@@ -5180,12 +5180,12 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroom-detail-participant-allowed",
+      "id": "acl-participants-chatroom-detail-participant-allowed",
       "method": "GET",
-      "path": "/api/v1/conversationroom/{privateConversationroomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{privateChatroomId}",
+      "resource": "chatroom",
       "auth": "aclMembers",
-      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{privateConversationroomId}"] },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{privateChatroomId}"] },
       "source": "acl-group"
     },
     {
@@ -5225,21 +5225,12 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroomcount-detail-participant-allowed",
+      "id": "acl-participants-chatroom-detail-admin-not-found",
       "method": "GET",
-      "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-      "resource": "conversationroomcount",
-      "auth": "aclMembers",
-      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{privateConversationroomId}"] },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-conversationroom-detail-admin-not-found",
-      "method": "GET",
-      "path": "/api/v1/conversationroom/{privateConversationroomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{privateChatroomId}",
+      "resource": "chatroom",
       "auth": true,
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroom not found" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Chatroom not found" },
       "source": "acl-group"
     },
     {
@@ -5298,31 +5289,22 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroomcount-detail-admin-not-found",
+      "id": "acl-participants-converser-detail-admin-not-found",
       "method": "GET",
-      "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-      "resource": "conversationroomcount",
+      "path": "/api/v1/converser/{privateConverserId}",
+      "resource": "converser",
       "auth": true,
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroomcount not found" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Converser not found" },
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationparticipant-detail-admin-not-found",
+      "id": "acl-participants-chatroom-list-admin-excludes",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": true,
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationparticipant not found" },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-conversationroom-list-admin-excludes",
-      "method": "GET",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
-      "auth": true,
-      "query": { "query": "((Conversationroom.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationroomId}"] },
+      "query": { "query": "((Chatroom.id : {privateChatroomId}))", "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateChatroomId}"] },
       "source": "acl-group"
     },
     {
@@ -5366,62 +5348,32 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroomcount-list-admin-excludes",
+      "id": "acl-participants-converser-list-admin-excludes",
       "method": "GET",
-      "path": "/api/v1/conversationroomcount",
-      "resource": "conversationroomcount",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": true,
-      "query": { "query": "((Conversationroomcount.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationroomId}"] },
+      "query": { "query": "((Converser.id : {privateConverserId}))", "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConverserId}"] },
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationparticipant-list-admin-excludes",
+      "id": "acl-participants-chatroom-comments-admin-not-found",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
-      "auth": true,
-      "query": { "query": "((Conversationparticipant.id : {privateConversationparticipantId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationparticipantId}"] },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-room-comments-admin-not-found",
-      "method": "GET",
-      "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{privateChatroomId}/comments",
+      "resource": "chatroom",
       "auth": true,
       "query": { "limit": 100, "page": 1 },
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroom not found" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Chatroom not found" },
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-project-rels-conversations-participant-includes",
+      "id": "acl-participants-chatroom-detail-project-reader-not-found",
       "method": "GET",
-      "path": "/api/v1/project",
-      "resource": "project",
-      "auth": "aclMembers",
-      "query": { "rels": "conversations", "query": "((conversations.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{projectId}"] },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-project-rels-conversations-admin-excludes",
-      "method": "GET",
-      "path": "/api/v1/project",
-      "resource": "project",
-      "auth": true,
-      "query": { "rels": "conversations", "query": "((conversations.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{projectId}"] },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-conversationroom-detail-project-reader-not-found",
-      "method": "GET",
-      "path": "/api/v1/conversationroom/{privateConversationroomId}",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{privateChatroomId}",
+      "resource": "chatroom",
       "auth": "aclProjectOnly",
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroom not found" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Chatroom not found" },
       "source": "acl-group"
     },
     {
@@ -5461,31 +5413,22 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroomcount-detail-project-reader-not-found",
+      "id": "acl-participants-converser-detail-project-reader-not-found",
       "method": "GET",
-      "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-      "resource": "conversationroomcount",
+      "path": "/api/v1/converser/{privateConverserId}",
+      "resource": "converser",
       "auth": "aclProjectOnly",
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroomcount not found" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Converser not found" },
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "id": "acl-participants-chatroom-list-project-reader-excludes",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-      "resource": "conversationparticipant",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
       "auth": "aclProjectOnly",
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationparticipant not found" },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-conversationroom-list-project-reader-excludes",
-      "method": "GET",
-      "path": "/api/v1/conversationroom",
-      "resource": "conversationroom",
-      "auth": "aclProjectOnly",
-      "query": { "query": "((Conversationroom.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationroomId}"] },
+      "query": { "query": "((Chatroom.id : {privateChatroomId}))", "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateChatroomId}"] },
       "source": "acl-group"
     },
     {
@@ -5529,43 +5472,23 @@
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationroomcount-list-project-reader-excludes",
+      "id": "acl-participants-converser-list-project-reader-excludes",
       "method": "GET",
-      "path": "/api/v1/conversationroomcount",
-      "resource": "conversationroomcount",
+      "path": "/api/v1/converser",
+      "resource": "converser",
       "auth": "aclProjectOnly",
-      "query": { "query": "((Conversationroomcount.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationroomId}"] },
+      "query": { "query": "((Converser.id : {privateConverserId}))", "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConverserId}"] },
       "source": "acl-group"
     },
     {
-      "id": "acl-participants-conversationparticipant-list-project-reader-excludes",
+      "id": "acl-participants-chatroom-comments-project-reader-not-found",
       "method": "GET",
-      "path": "/api/v1/conversationparticipant",
-      "resource": "conversationparticipant",
-      "auth": "aclProjectOnly",
-      "query": { "query": "((Conversationparticipant.id : {privateConversationparticipantId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{privateConversationparticipantId}"] },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-room-comments-project-reader-not-found",
-      "method": "GET",
-      "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
-      "resource": "conversationroom",
+      "path": "/api/v1/chatroom/{privateChatroomId}/comments",
+      "resource": "chatroom",
       "auth": "aclProjectOnly",
       "query": { "limit": 100, "page": 1 },
-      "expects": { "status": 404, "shape": "error", "errorEqual": "Conversationroom not found" },
-      "source": "acl-group"
-    },
-    {
-      "id": "acl-participants-project-rels-conversations-project-reader-excludes",
-      "method": "GET",
-      "path": "/api/v1/project",
-      "resource": "project",
-      "auth": "aclProjectOnly",
-      "query": { "rels": "conversations", "query": "((conversations.id : {privateConversationroomId}))", "limit": 100, "page": 1 },
-      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{projectId}"] },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Chatroom not found" },
       "source": "acl-group"
     },
     {

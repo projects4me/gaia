@@ -7,8 +7,8 @@
 namespace Gaia\Libraries\Conversations;
 
 /**
- * The rules of a conversation room's type. Discussion, vote and group rooms
- * need a subject. A direct room has no subject and names the other person
+ * The rules of a chat room (Chatroom), a direct or a group thread of a
+ * project. A group needs a subject. A direct room has no subject and names the other person
  * (directUserId), a member of the project who is not its creator; there is
  * one live direct room per pair in a project, keyed by directKey. The type
  * and the other person never change after create. Callers creating a direct
@@ -25,9 +25,10 @@ class ThreadRoomRules
     const DIRECT = 'direct';
     const GROUP = 'group';
 
-    /** Room types whose people are listed as participants. */
+    /** The room types a Chatroom may have. */
     const THREAD_TYPES = [self::DIRECT, self::GROUP];
 
+    const ROOM_TYPE_INVALID = 'A chat room is a direct or a group thread (roomType direct or group).';
     const SUBJECT_REQUIRED = 'A thread needs a subject.';
     const SUBJECT_ON_DIRECT = 'A direct thread has no subject.';
     const DIRECT_USER_REQUIRED = 'A direct thread needs the other person (directUserId).';
@@ -78,7 +79,7 @@ class ThreadRoomRules
      */
     public static function lockName($projectId, $directKey)
     {
-        return 'conversationroom.direct:' . $projectId . ':' . $directKey;
+        return 'chatroom.direct:' . $projectId . ':' . $directKey;
     }
 
     /**
@@ -116,16 +117,20 @@ class ThreadRoomRules
         $directUserId = (string) ($room['directUserId'] ?? '');
         $creatorId = (string) $creatorId;
 
+        if (!in_array($type, self::THREAD_TYPES, true)) {
+            return $this->refused(self::ROOM_TYPE_INVALID, 'roomType');
+        }
+
         $subjectError = $this->subjectError($type, $room['subject'] ?? null);
         if ($subjectError !== null) {
             return $this->refused($subjectError, 'subject');
         }
 
-        if ($type !== self::DIRECT) {
+        if ($type === self::GROUP) {
             if ($directUserId !== '') {
                 return $this->refused(self::DIRECT_USER_ON_OTHER, 'directUserId');
             }
-            if ($type === self::GROUP && !$this->records->isMember($projectId, $creatorId)) {
+            if (!$this->records->isMember($projectId, $creatorId)) {
                 return $this->refused(self::CREATOR_NOT_MEMBER, 'projectId');
             }
 

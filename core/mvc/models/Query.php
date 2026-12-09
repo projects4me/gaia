@@ -153,7 +153,7 @@ class Query
         }
 
         // A service filter may bind the calling client (ServiceAcl, D-068); the
-        // participant rule binds the user, also in join conditions (D-083).
+        // members-only group rule binds the user, also in join conditions (D-083).
         $aclBind = isset($params['aclBind']) && is_array($params['aclBind']) ? $params['aclBind'] : [];
         if (!empty($params['aclWhere'])) {
             $this->queryBuilder->andWhere($params['aclWhere'], $aclBind);

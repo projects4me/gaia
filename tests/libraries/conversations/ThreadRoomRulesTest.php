@@ -93,30 +93,34 @@ class ThreadRoomRulesTest extends TestCase
         $this->assertSame(ThreadRoomRules::DIRECT_EXISTS . 'r1', $this->rules->checkCreate($this->direct('u1'), 'u2')['error']);
     }
 
-    public function testOtherRoomsNeedASubjectAndNoDirectUser()
+    public function testOnlyDirectAndGroupRoomsAreChatRooms()
     {
-        foreach (['discussion', 'vote', 'group'] as $type) {
-            $room = ['roomType' => $type, 'subject' => ' ', 'projectId' => 'p1'];
-            $this->assertSame(ThreadRoomRules::SUBJECT_REQUIRED, $this->rules->checkCreate($room, 'u1')['error'], $type);
-
-            $room = ['roomType' => $type, 'subject' => 'S', 'projectId' => 'p1', 'directUserId' => 'u2'];
-            $this->assertSame(ThreadRoomRules::DIRECT_USER_ON_OTHER, $this->rules->checkCreate($room, 'u1')['error'], $type);
-
+        foreach (['discussion', 'vote', '', 'other'] as $type) {
             $room = ['roomType' => $type, 'subject' => 'S', 'projectId' => 'p1'];
             $result = $this->rules->checkCreate($room, 'u1');
-            $this->assertNull($result['error'], $type);
-            $this->assertNull($result['directKey'], $type);
+            $this->assertSame([ThreadRoomRules::ROOM_TYPE_INVALID, 'roomType'], [$result['error'], $result['field']], $type);
         }
     }
 
-    public function testGroupNeedsAMemberCreatorButDiscussionDoesNot()
+    public function testGroupNeedsASubjectAndNoDirectUser()
+    {
+        $room = ['roomType' => 'group', 'subject' => ' ', 'projectId' => 'p1'];
+        $this->assertSame(ThreadRoomRules::SUBJECT_REQUIRED, $this->rules->checkCreate($room, 'u1')['error']);
+
+        $room = ['roomType' => 'group', 'subject' => 'S', 'projectId' => 'p1', 'directUserId' => 'u2'];
+        $this->assertSame(ThreadRoomRules::DIRECT_USER_ON_OTHER, $this->rules->checkCreate($room, 'u1')['error']);
+
+        $room = ['roomType' => 'group', 'subject' => 'S', 'projectId' => 'p1'];
+        $result = $this->rules->checkCreate($room, 'u1');
+        $this->assertNull($result['error']);
+        $this->assertNull($result['directKey']);
+    }
+
+    public function testGroupNeedsAMemberCreator()
     {
         $this->assertSame(
             ThreadRoomRules::CREATOR_NOT_MEMBER,
             $this->rules->checkCreate(['roomType' => 'group', 'subject' => 'S', 'projectId' => 'p1'], 'u9')['error']
-        );
-        $this->assertNull(
-            $this->rules->checkCreate(['roomType' => 'discussion', 'subject' => 'S', 'projectId' => 'p1'], 'u9')['error']
         );
     }
 
@@ -138,8 +142,8 @@ class ThreadRoomRulesTest extends TestCase
 
     public function testUpdateChecksOnlyAnEditedSubject()
     {
-        // A room stored without a subject can still be saved unchanged.
-        $stored = ['roomType' => 'project', 'directUserId' => null, 'subject' => ''];
+        // A group stored without a subject can still be saved unchanged.
+        $stored = ['roomType' => 'group', 'directUserId' => null, 'subject' => ''];
         $this->assertNull($this->rules->checkUpdate($stored, $stored)['error']);
 
         $stored['subject'] = 'S';

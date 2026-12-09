@@ -970,7 +970,7 @@ class Acl
     public function applyRecordScope($modelName, array &$params)
     {
         $this->applyProjectScope($modelName, $params);
-        $this->applyParticipantScope($modelName, $params);
+        $this->applyGroupMembershipScope($modelName, $params);
     }
 
     /**
@@ -1047,7 +1047,7 @@ class Acl
     public function assertRecordIdInScope($modelName, $recordId)
     {
         $this->assertRecordIdInProjectScope($modelName, $recordId);
-        $this->assertRecordIdVisibleToParticipant($modelName, $recordId);
+        $this->assertRecordIdVisibleToMember($modelName, $recordId);
     }
 
     /**
@@ -1081,9 +1081,9 @@ class Acl
     }
 
     /**
-     * Participant part of the record scope (D-083): participant-only rows
-     * (direct and group rooms) and the rows under them are limited to the
-     * room's participants, whatever the project scope, admins included. It
+     * Members-only group part of the record scope (D-083): rows of a
+     * members-only group (chat rooms) and the rows under them are limited to
+     * the group's members, whatever the project scope, admins included. It
      * also limits the rows of each requested relationship
      * (`$params['aclRelWhere']`, keyed by relationship name).
      *
@@ -1091,9 +1091,9 @@ class Acl
      * @param  array  $params
      * @return void
      */
-    protected function applyParticipantScope($modelName, array &$params)
+    protected function applyGroupMembershipScope($modelName, array &$params)
     {
-        $scope = $this->getParticipantScope();
+        $scope = $this->getGroupMembershipScope();
         $applied = false;
 
         $where = $scope->visibleWhere($modelName, $modelName);
@@ -1158,7 +1158,7 @@ class Acl
 
     /**
      * 404 when the record is one the current user may not see under the
-     * participant rule (D-083), so a hidden room is indistinguishable from a
+     * members-only group rule (D-083), so a hidden room is indistinguishable from a
      * missing one. A missing record is left to the normal not-found handling.
      *
      * @param  string $modelName
@@ -1166,9 +1166,9 @@ class Acl
      * @return void
      * @throws \Gaia\Exception\ResourceNotFound
      */
-    protected function assertRecordIdVisibleToParticipant($modelName, $recordId)
+    protected function assertRecordIdVisibleToMember($modelName, $recordId)
     {
-        $scope = $this->getParticipantScope();
+        $scope = $this->getGroupMembershipScope();
         $visible = $scope->visibleWhere($modelName, $modelName);
         if ($visible === null) {
             return;
@@ -1188,14 +1188,20 @@ class Acl
     }
 
     /**
-     * @return ParticipantScope
+     * @return GroupMembershipScope
      */
-    protected function getParticipantScope()
+    protected function getGroupMembershipScope()
     {
         $metaManager = $this->di->get('metaManager');
-        return new ParticipantScope(function ($modelName) use ($metaManager) {
-            return $metaManager->getModelMeta($modelName);
-        });
+        return new GroupMembershipScope(
+            function ($modelName) use ($metaManager) {
+                return $metaManager->getModelMeta($modelName);
+            },
+            function ($groupModel) {
+                // Members-only: a stored All reads as Members (D-083).
+                return $this->getEffectiveScope($this->buildResourceName($groupModel, 'get')) !== self::SCOPE_NONE;
+            }
+        );
     }
 
     /**
@@ -1239,7 +1245,7 @@ class Acl
     {
         // A hidden record (D-083) is not found, whatever the project scope.
         if ($existingId) {
-            $this->assertRecordIdVisibleToParticipant($modelName, $existingId);
+            $this->assertRecordIdVisibleToMember($modelName, $existingId);
         }
 
         $binding = $this->resolveRecordScopeBinding($modelName);

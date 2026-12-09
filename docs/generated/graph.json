@@ -567,72 +567,6 @@
       "attributes": {}
     },
     {
-      "id": "action:conversationparticipant.delete",
-      "type": "action",
-      "key": "conversationparticipant.delete",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.deleteCollection",
-      "type": "action",
-      "key": "conversationparticipant.deleteCollection",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.get",
-      "type": "action",
-      "key": "conversationparticipant.get",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.list",
-      "type": "action",
-      "key": "conversationparticipant.list",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.options",
-      "type": "action",
-      "key": "conversationparticipant.options",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.patch",
-      "type": "action",
-      "key": "conversationparticipant.patch",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.patchCollection",
-      "type": "action",
-      "key": "conversationparticipant.patchCollection",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.post",
-      "type": "action",
-      "key": "conversationparticipant.post",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.put",
-      "type": "action",
-      "key": "conversationparticipant.put",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.putCollection",
-      "type": "action",
-      "key": "conversationparticipant.putCollection",
-      "attributes": {}
-    },
-    {
-      "id": "action:conversationparticipant.related",
-      "type": "action",
-      "key": "conversationparticipant.related",
-      "attributes": {}
-    },
-    {
       "id": "action:conversationroom.delete",
       "type": "action",
       "key": "conversationroom.delete",
@@ -4636,24 +4570,24 @@
       }
     },
     {
-      "id": "behaviour:conversationParticipantBehavior",
+      "id": "behaviour:chatRoomBehavior",
       "type": "behaviour",
-      "key": "conversationParticipantBehavior",
+      "key": "chatRoomBehavior",
       "attributes": {
-        "class": "Gaia\\MVC\\Models\\Behaviors\\conversationParticipantBehavior",
-        "file": "core/mvc/models/behaviors/conversationParticipantBehavior.php",
+        "class": "Gaia\\MVC\\Models\\Behaviors\\chatRoomBehavior",
+        "file": "core/mvc/models/behaviors/chatRoomBehavior.php",
         "hooks": [
           "notify"
         ]
       }
     },
     {
-      "id": "behaviour:conversationRoomBehavior",
+      "id": "behaviour:converserBehavior",
       "type": "behaviour",
-      "key": "conversationRoomBehavior",
+      "key": "converserBehavior",
       "attributes": {
-        "class": "Gaia\\MVC\\Models\\Behaviors\\conversationRoomBehavior",
-        "file": "core/mvc/models/behaviors/conversationRoomBehavior.php",
+        "class": "Gaia\\MVC\\Models\\Behaviors\\converserBehavior",
+        "file": "core/mvc/models/behaviors/converserBehavior.php",
         "hooks": [
           "notify"
         ]
@@ -5949,82 +5883,6 @@
       }
     },
     {
-      "id": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "case",
-      "key": "acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "aclMembersUserId",
-          "otherProjectGroupConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "case",
-      "key": "acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant/{otherProjectConversationparticipantId}",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "otherProjectConversationparticipantId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "case",
-      "key": "acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationparticipantId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "case",
-      "key": "acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "otherProjectConversationparticipantId",
-          "otherProjectGroupConversationroomId",
-          "privateConversationparticipantId",
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
       "id": "case:acl/acl-conversationroom-denied-without-project-group",
       "type": "case",
       "key": "acl/acl-conversationroom-denied-without-project-group",
@@ -6087,6 +5945,82 @@
         "enabled": true,
         "source": "acl-group",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "case",
+      "key": "acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/converser",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "aclMembersUserId",
+          "otherProjectChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "case",
+      "key": "acl/acl-converser-detail-denied-other-project-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/converser/{otherProjectConverserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectConverserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "case",
+      "key": "acl/acl-converser-detail-member-allowed-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/converser/{privateConverserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateConverserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "case",
+      "key": "acl/acl-converser-list-member-scope-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/converser",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "otherProjectChatroomId",
+          "otherProjectConverserId",
+          "privateChatroomId",
+          "privateConverserId"
+        ],
         "stores": []
       }
     },
@@ -9083,6 +9017,132 @@
       }
     },
     {
+      "id": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-comments-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{privateChatroomId}/comments",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{privateChatroomId}/comments",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-detail-admin-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{privateChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-detail-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{privateChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{privateChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-list-admin-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "case",
+      "key": "acl/acl-participants-chatroom-list-project-reader-excludes",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-participants-comment-delete-admin-not-found",
       "type": "case",
       "key": "acl/acl-participants-comment-delete-admin-not-found",
@@ -9209,253 +9269,73 @@
       }
     },
     {
-      "id": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "id": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "case",
-      "key": "acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "key": "acl/acl-participants-converser-detail-admin-not-found",
       "attributes": {
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser/{privateConverserId}",
+        "resource": "converser",
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "privateConversationparticipantId"
+          "privateConverserId"
         ],
         "stores": []
       }
     },
     {
-      "id": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "id": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "case",
-      "key": "acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "key": "acl/acl-participants-converser-detail-project-reader-not-found",
       "attributes": {
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant/{privateConversationparticipantId}",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser/{privateConverserId}",
+        "resource": "converser",
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "privateConversationparticipantId"
+          "privateConverserId"
         ],
         "stores": []
       }
     },
     {
-      "id": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "id": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "case",
-      "key": "acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "key": "acl/acl-participants-converser-list-admin-excludes",
       "attributes": {
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "privateConversationparticipantId"
+          "privateConverserId"
         ],
         "stores": []
       }
     },
     {
-      "id": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "id": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "case",
-      "key": "acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "key": "acl/acl-participants-converser-list-project-reader-excludes",
       "attributes": {
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": "acl-group",
         "placeholders": [
-          "privateConversationparticipantId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroom-detail-admin-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom/{privateConversationroomId}",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroom-detail-participant-allowed",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom/{privateConversationroomId}",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom/{privateConversationroomId}",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroom-list-admin-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-        "resource": "conversationroomcount",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-        "resource": "conversationroomcount",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroomcount/{privateConversationroomId}",
-        "resource": "conversationroomcount",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroomcount",
-        "resource": "conversationroomcount",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroomcount",
-        "resource": "conversationroomcount",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
+          "privateConverserId"
         ],
         "stores": []
       }
@@ -9474,99 +9354,6 @@
         "source": "acl-group",
         "placeholders": [
           "conversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-project-rels-conversations-admin-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/project",
-        "resource": "project",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId",
-          "projectId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "case",
-      "key": "acl/acl-participants-project-rels-conversations-participant-includes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/project",
-        "resource": "project",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId",
-          "projectId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "case",
-      "key": "acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/project",
-        "resource": "project",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId",
-          "projectId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-room-comments-admin-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "case",
-      "key": "acl/acl-participants-room-comments-project-reader-not-found",
-      "attributes": {
-        "catalog": "acl",
-        "file": "tools/api-tester/apis/acl.json",
-        "method": "GET",
-        "path": "/api/v1/conversationroom/{privateConversationroomId}/comments",
-        "resource": "conversationroom",
-        "enabled": true,
-        "source": "acl-group",
-        "placeholders": [
-          "privateConversationroomId"
         ],
         "stores": []
       }
@@ -13752,6 +13539,24 @@
       }
     },
     {
+      "id": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "case",
+      "key": "backend/get-chatroom-api-v1-chatroom-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{chatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "chatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-comment-api-v1-comment",
       "type": "case",
       "key": "backend/get-comment-api-v1-comment",
@@ -13781,40 +13586,6 @@
         "source": "backend-metadata",
         "placeholders": [
           "runtime.commentId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "case",
-      "key": "backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "attributes": {
-        "catalog": "backend",
-        "file": "tools/api-tester/apis/backend.json",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "backend-metadata",
-        "placeholders": [],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "case",
-      "key": "backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "attributes": {
-        "catalog": "backend",
-        "file": "tools/api-tester/apis/backend.json",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant/{conversationparticipantId}",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": "backend-metadata",
-        "placeholders": [
-          "conversationparticipantId"
         ],
         "stores": []
       }
@@ -13918,6 +13689,24 @@
         "enabled": true,
         "source": "backend-metadata",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-converser-api-v1-converser-id",
+      "type": "case",
+      "key": "backend/get-converser-api-v1-converser-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/converser/{converserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "converserId"
+        ],
         "stores": []
       }
     },
@@ -16907,7 +16696,9 @@
         "resource": "chatroom",
         "enabled": false,
         "source": "backend-metadata",
-        "placeholders": [],
+        "placeholders": [
+          "projectId"
+        ],
         "stores": []
       }
     },
@@ -16929,25 +16720,6 @@
         "stores": [
           "runtime.commentId"
         ]
-      }
-    },
-    {
-      "id": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "case",
-      "key": "backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "attributes": {
-        "catalog": "backend",
-        "file": "tools/api-tester/apis/backend.json",
-        "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
-        "enabled": false,
-        "source": "backend-metadata",
-        "placeholders": [
-          "projectId",
-          "userId"
-        ],
-        "stores": []
       }
     },
     {
@@ -16984,6 +16756,7 @@
         "enabled": false,
         "source": "backend-metadata",
         "placeholders": [
+          "chatroomId",
           "userId"
         ],
         "stores": []
@@ -30594,14 +30367,13 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "aclMembersUserId",
           "projectId",
-          "projectShortcode",
           "userId"
         ],
         "stores": [
@@ -30617,13 +30389,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
           "aclMembersUserId",
-          "projectId",
           "runtime.directRoomId",
           "userId"
         ],
@@ -30640,8 +30411,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30659,8 +30430,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "DELETE",
-        "path": "/api/v1/conversationparticipant/{runtime.directParticipantId}",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser/{runtime.directParticipantId}",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30677,8 +30448,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "DELETE",
-        "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom/{runtime.directRoomId}",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30695,14 +30466,13 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "aclMembersUserId",
           "projectId",
-          "projectShortcode",
           "runtime.directRoomId"
         ],
         "stores": []
@@ -30716,8 +30486,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "PATCH",
-        "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom/{runtime.directRoomId}",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30734,8 +30504,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "PATCH",
-        "path": "/api/v1/conversationroom/{runtime.directRoomId}",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom/{runtime.directRoomId}",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30752,14 +30522,13 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "memberUserId",
-          "projectId",
-          "projectShortcode"
+          "projectId"
         ],
         "stores": []
       }
@@ -30772,13 +30541,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "projectId",
-          "projectShortcode",
           "userId"
         ],
         "stores": []
@@ -30792,14 +30560,13 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "aclMembersUserId",
-          "projectId",
-          "projectShortcode"
+          "projectId"
         ],
         "stores": []
       }
@@ -30812,33 +30579,30 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
-          "projectId",
-          "projectShortcode"
+          "projectId"
         ],
         "stores": []
       }
     },
     {
-      "id": "case:client/thread-discussion-with-direct-user-refused",
+      "id": "case:client/thread-discussion-room-refused",
       "type": "case",
-      "key": "client/thread-discussion-with-direct-user-refused",
+      "key": "client/thread-discussion-room-refused",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
-          "aclMembersUserId",
-          "projectId",
-          "projectShortcode"
+          "projectId"
         ],
         "stores": []
       }
@@ -30851,13 +30615,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "projectId",
-          "projectShortcode",
           "runId"
         ],
         "stores": [
@@ -30873,8 +30636,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "GET",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30892,14 +30655,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
           "aclMembersUserId",
-          "otherProjectId",
-          "projectId",
           "runtime.groupRoomId"
         ],
         "stores": [
@@ -30915,8 +30676,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30934,8 +30695,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "DELETE",
-        "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser/{runtime.groupParticipantId}",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30952,8 +30713,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30971,8 +30732,8 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "PATCH",
-        "path": "/api/v1/conversationparticipant/{runtime.groupParticipantId}",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser/{runtime.groupParticipantId}",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -30990,12 +30751,31 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "DELETE",
-        "path": "/api/v1/conversationroom/{runtime.groupRoomId}",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom/{runtime.groupRoomId}",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
           "runtime.groupRoomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/thread-group-with-direct-user-refused",
+      "type": "case",
+      "key": "client/thread-group-with-direct-user-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "aclMembersUserId",
+          "projectId"
         ],
         "stores": []
       }
@@ -31008,13 +30788,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationroom",
-        "resource": "conversationroom",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
         "enabled": true,
         "source": null,
         "placeholders": [
-          "projectId",
-          "projectShortcode"
+          "projectId"
         ],
         "stores": []
       }
@@ -31027,31 +30806,12 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
         "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
+        "path": "/api/v1/converser",
+        "resource": "converser",
         "enabled": true,
         "source": null,
         "placeholders": [
           "userId"
-        ],
-        "stores": []
-      }
-    },
-    {
-      "id": "case:client/thread-participant-on-project-room-refused",
-      "type": "case",
-      "key": "client/thread-participant-on-project-room-refused",
-      "attributes": {
-        "catalog": "client",
-        "file": "tools/api-tester/apis/client.json",
-        "method": "POST",
-        "path": "/api/v1/conversationparticipant",
-        "resource": "conversationparticipant",
-        "enabled": true,
-        "source": null,
-        "placeholders": [
-          "aclMembersUserId",
-          "conversationroomId"
         ],
         "stores": []
       }
@@ -37557,17 +37317,6 @@
       }
     },
     {
-      "id": "controller:conversationparticipant",
-      "type": "controller",
-      "key": "conversationparticipant",
-      "attributes": {
-        "rest": true,
-        "class": "Gaia\\MVC\\REST\\Controllers\\ConversationparticipantController",
-        "file": "app/api/v1/controllers/ConversationparticipantController.php",
-        "extends": "RestController"
-      }
-    },
-    {
       "id": "controller:conversationroom",
       "type": "controller",
       "key": "conversationroom",
@@ -39621,6 +39370,29 @@
       }
     },
     {
+      "id": "field:Chatroom.directKey",
+      "type": "field",
+      "key": "Chatroom.directKey",
+      "attributes": {
+        "label": "LBL_CHAT_ROOMS_DIRECT_KEY",
+        "type": "varchar",
+        "length": "80",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Chatroom.directUserId",
+      "type": "field",
+      "key": "Chatroom.directUserId",
+      "attributes": {
+        "label": "LBL_CHAT_ROOMS_DIRECT_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
       "id": "field:Chatroom.id",
       "type": "field",
       "key": "Chatroom.id",
@@ -39630,6 +39402,18 @@
         "length": "36",
         "null": false,
         "identifier": true
+      }
+    },
+    {
+      "id": "field:Chatroom.issueId",
+      "type": "field",
+      "key": "Chatroom.issueId",
+      "attributes": {
+        "label": "LBL_CHAT_ROOMS_ISSUE",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
       }
     },
     {
@@ -39654,6 +39438,30 @@
         "length": "50",
         "null": false,
         "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Chatroom.projectId",
+      "type": "field",
+      "key": "Chatroom.projectId",
+      "attributes": {
+        "label": "LBL_CHAT_ROOMS_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Chatroom.roomType",
+      "type": "field",
+      "key": "Chatroom.roomType",
+      "attributes": {
+        "label": "LBL_CHAT_ROOMS_ROOM_TYPE",
+        "type": "varchar",
+        "length": "15",
+        "null": false,
+        "fts": true
       }
     },
     {
@@ -39836,136 +39644,6 @@
       }
     },
     {
-      "id": "field:Conversationparticipant.conversationRoomId",
-      "type": "field",
-      "key": "Conversationparticipant.conversationRoomId",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_CONVERSATION_ROOM_ID",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "relatedIdentifier": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.createdUser",
-      "type": "field",
-      "key": "Conversationparticipant.createdUser",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_CREATED_USER",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "relatedIdentifier": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.createdUserName",
-      "type": "field",
-      "key": "Conversationparticipant.createdUserName",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_CREATED_USER_NAME",
-        "type": "varchar",
-        "length": "50",
-        "null": false,
-        "linkedTo": "createdUser"
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.dateCreated",
-      "type": "field",
-      "key": "Conversationparticipant.dateCreated",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_DATE_CREATED",
-        "type": "datetime",
-        "null": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.dateModified",
-      "type": "field",
-      "key": "Conversationparticipant.dateModified",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_DATE_MODIFIED",
-        "type": "datetime",
-        "null": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.deleted",
-      "type": "field",
-      "key": "Conversationparticipant.deleted",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_DELETED",
-        "type": "bool",
-        "storage": "smallint",
-        "length": "1",
-        "null": false,
-        "default": 0,
-        "acl": false
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.id",
-      "type": "field",
-      "key": "Conversationparticipant.id",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_ID",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "identifier": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.modifiedUser",
-      "type": "field",
-      "key": "Conversationparticipant.modifiedUser",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_MODIFIED_USER",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "relatedIdentifier": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.modifiedUserName",
-      "type": "field",
-      "key": "Conversationparticipant.modifiedUserName",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_MODIFIED_USER_NAME",
-        "type": "varchar",
-        "length": "50",
-        "null": false,
-        "linkedTo": "modifiedUser"
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.projectId",
-      "type": "field",
-      "key": "Conversationparticipant.projectId",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_PROJECT_ID",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "relatedIdentifier": true
-      }
-    },
-    {
-      "id": "field:Conversationparticipant.userId",
-      "type": "field",
-      "key": "Conversationparticipant.userId",
-      "attributes": {
-        "label": "LBL_CONVERSATION_PARTICIPANTS_USER_ID",
-        "type": "varchar",
-        "length": "36",
-        "null": false,
-        "relatedIdentifier": true
-      }
-    },
-    {
       "id": "field:Conversationroom.createdUser",
       "type": "field",
       "key": "Conversationroom.createdUser",
@@ -40034,29 +39712,6 @@
         "type": "text",
         "null": true,
         "fts": true
-      }
-    },
-    {
-      "id": "field:Conversationroom.directKey",
-      "type": "field",
-      "key": "Conversationroom.directKey",
-      "attributes": {
-        "label": "LBL_CONVERSATION_ROOMS_DIRECT_KEY",
-        "type": "varchar",
-        "length": "80",
-        "null": true
-      }
-    },
-    {
-      "id": "field:Conversationroom.directUserId",
-      "type": "field",
-      "key": "Conversationroom.directUserId",
-      "attributes": {
-        "label": "LBL_CONVERSATION_ROOMS_DIRECT_USER",
-        "type": "varchar",
-        "length": "36",
-        "null": true,
-        "relatedIdentifier": true
       }
     },
     {
@@ -40258,7 +39913,66 @@
         "label": "LBL_CONVERSERS_CHAT_ROOM",
         "type": "varchar",
         "length": "36",
-        "null": false
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Converser.createdUser",
+      "type": "field",
+      "key": "Converser.createdUser",
+      "attributes": {
+        "label": "LBL_CONVERSERS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Converser.createdUserName",
+      "type": "field",
+      "key": "Converser.createdUserName",
+      "attributes": {
+        "label": "LBL_CONVERSERS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Converser.dateCreated",
+      "type": "field",
+      "key": "Converser.dateCreated",
+      "attributes": {
+        "label": "LBL_CONVERSERS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Converser.dateModified",
+      "type": "field",
+      "key": "Converser.dateModified",
+      "attributes": {
+        "label": "LBL_CONVERSERS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Converser.deleted",
+      "type": "field",
+      "key": "Converser.deleted",
+      "attributes": {
+        "label": "LBL_CONVERSERS_DELETED",
+        "type": "bool",
+        "storage": "smallint",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
       }
     },
     {
@@ -40274,6 +39988,30 @@
       }
     },
     {
+      "id": "field:Converser.modifiedUser",
+      "type": "field",
+      "key": "Converser.modifiedUser",
+      "attributes": {
+        "label": "LBL_CONVERSERS_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Converser.modifiedUserName",
+      "type": "field",
+      "key": "Converser.modifiedUserName",
+      "attributes": {
+        "label": "LBL_CONVERSERS_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
       "id": "field:Converser.userId",
       "type": "field",
       "key": "Converser.userId",
@@ -40281,7 +40019,8 @@
         "label": "LBL_CONVERSERS_USER",
         "type": "varchar",
         "length": "36",
-        "null": false
+        "null": false,
+        "relatedIdentifier": true
       }
     },
     {
@@ -50491,6 +50230,14 @@
       }
     },
     {
+      "id": "fixture:chatroomId",
+      "type": "fixture",
+      "key": "chatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:commentId",
       "type": "fixture",
       "key": "commentId",
@@ -50507,17 +50254,17 @@
       }
     },
     {
-      "id": "fixture:conversationparticipantId",
+      "id": "fixture:conversationroomId",
       "type": "fixture",
-      "key": "conversationparticipantId",
+      "key": "conversationroomId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
     },
     {
-      "id": "fixture:conversationroomId",
+      "id": "fixture:converserId",
       "type": "fixture",
-      "key": "conversationroomId",
+      "key": "converserId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -50630,14 +50377,6 @@
       "id": "fixture:emptyConversationroomId",
       "type": "fixture",
       "key": "emptyConversationroomId",
-      "attributes": {
-        "file": "tools/api-tester/fixtures/default.json"
-      }
-    },
-    {
-      "id": "fixture:groupConversationroomId",
-      "type": "fixture",
-      "key": "groupConversationroomId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -50867,9 +50606,9 @@
       }
     },
     {
-      "id": "fixture:otherProjectConversationparticipantId",
+      "id": "fixture:otherProjectChatroomId",
       "type": "fixture",
-      "key": "otherProjectConversationparticipantId",
+      "key": "otherProjectChatroomId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -50878,6 +50617,14 @@
       "id": "fixture:otherProjectConversationroomId",
       "type": "fixture",
       "key": "otherProjectConversationroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectConverserId",
+      "type": "fixture",
+      "key": "otherProjectConverserId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -50942,14 +50689,6 @@
       "id": "fixture:otherProjectDocversionstateId",
       "type": "fixture",
       "key": "otherProjectDocversionstateId",
-      "attributes": {
-        "file": "tools/api-tester/fixtures/default.json"
-      }
-    },
-    {
-      "id": "fixture:otherProjectGroupConversationroomId",
-      "type": "fixture",
-      "key": "otherProjectGroupConversationroomId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -51163,6 +50902,14 @@
       }
     },
     {
+      "id": "fixture:privateChatroomId",
+      "type": "fixture",
+      "key": "privateChatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:privateCommentId",
       "type": "fixture",
       "key": "privateCommentId",
@@ -51171,17 +50918,9 @@
       }
     },
     {
-      "id": "fixture:privateConversationparticipantId",
+      "id": "fixture:privateConverserId",
       "type": "fixture",
-      "key": "privateConversationparticipantId",
-      "attributes": {
-        "file": "tools/api-tester/fixtures/default.json"
-      }
-    },
-    {
-      "id": "fixture:privateConversationroomId",
-      "type": "fixture",
-      "key": "privateConversationroomId",
+      "key": "privateConverserId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -51557,12 +51296,31 @@
                 },
                 {
                   "when": {
+                    "relatedTo": "chatroom"
+                  },
+                  "relatedModel": "Chatroom",
+                  "localKey": "relatedId",
+                  "relatedKey": "id",
+                  "projectField": "projectId"
+                },
+                {
+                  "when": {
                     "relatedTo": "workspace"
                   },
                   "relatedModel": "Project",
                   "localKey": "relatedId",
                   "relatedKey": "workspaceId",
                   "projectField": "id"
+                }
+              ]
+            },
+            "Chatroom": {
+              "paths": [
+                {
+                  "when": {
+                    "relatedTo": "chatroom"
+                  },
+                  "localKey": "relatedId"
                 }
               ]
             }
@@ -51695,7 +51453,20 @@
         "isView": false,
         "registered": true,
         "hasMetadata": true,
-        "acl": null
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": "projectId"
+          },
+          "group": true,
+          "membership": {
+            "model": "Converser",
+            "groupKey": "chatRoomId",
+            "userKey": "userId"
+          }
+        }
       }
     },
     {
@@ -51733,6 +51504,25 @@
                   "localKey": "relatedId",
                   "relatedKey": "id",
                   "projectField": "projectId"
+                },
+                {
+                  "when": {
+                    "relatedTo": "chatrooms"
+                  },
+                  "relatedModel": "Chatroom",
+                  "localKey": "relatedId",
+                  "relatedKey": "id",
+                  "projectField": "projectId"
+                }
+              ]
+            },
+            "Chatroom": {
+              "paths": [
+                {
+                  "when": {
+                    "relatedTo": "chatrooms"
+                  },
+                  "localKey": "relatedId"
                 }
               ]
             }
@@ -51746,34 +51536,6 @@
             ],
             "filter": "Comment.relatedTo = 'issues' AND Comment.relatedId IN (SELECT CommentIssue.id FROM Gaia\\MVC\\Models\\Issue CommentIssue WHERE CommentIssue.projectId IN (SELECT CommentProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai CommentProjectai WHERE CommentProjectai.enabled = true AND CommentProjectai.deleted = false))",
             "ignoreGroups": true
-          }
-        }
-      }
-    },
-    {
-      "id": "model:Conversationparticipant",
-      "type": "model",
-      "key": "Conversationparticipant",
-      "attributes": {
-        "file": "app/metadata/model/Conversationparticipant.php",
-        "tableName": "conversation_participants",
-        "isView": false,
-        "registered": true,
-        "hasMetadata": true,
-        "acl": {
-          "group": true,
-          "groups": [
-            "Project"
-          ],
-          "groupKeys": {
-            "Project": "projectId"
-          },
-          "references": {
-            "conversationRoomId": {
-              "relatedModel": "Conversationroom",
-              "relatedKey": "id",
-              "projectField": "projectId"
-            }
           }
         }
       }
@@ -51795,16 +51557,6 @@
           ],
           "groupKeys": {
             "Project": "projectId"
-          },
-          "participants": {
-            "field": "roomType",
-            "values": [
-              "direct",
-              "group"
-            ],
-            "model": "Conversationparticipant",
-            "roomKey": "conversationRoomId",
-            "userKey": "userId"
           }
         }
       }
@@ -51826,14 +51578,7 @@
           ],
           "groupKeys": {
             "Project": "projectId"
-          },
-          "participantPaths": [
-            {
-              "relatedModel": "Conversationroom",
-              "localKey": "id",
-              "relatedKey": "id"
-            }
-          ]
+          }
         }
       }
     },
@@ -51847,7 +51592,25 @@
         "isView": false,
         "registered": true,
         "hasMetadata": true,
-        "acl": null
+        "acl": {
+          "groups": [
+            "Project",
+            "Chatroom"
+          ],
+          "groupKeys": {
+            "Project": {
+              "paths": [
+                {
+                  "relatedModel": "Chatroom",
+                  "localKey": "chatRoomId",
+                  "relatedKey": "id",
+                  "projectField": "projectId"
+                }
+              ]
+            },
+            "Chatroom": "chatRoomId"
+          }
+        }
       }
     },
     {
@@ -52824,6 +52587,15 @@
                 },
                 {
                   "when": {
+                    "relatedTo": "chatroom"
+                  },
+                  "relatedModel": "Chatroom",
+                  "localKey": "relatedId",
+                  "relatedKey": "id",
+                  "projectField": "projectId"
+                },
+                {
+                  "when": {
                     "relatedTo": "wiki"
                   },
                   "relatedModel": "Wiki",
@@ -52839,6 +52611,16 @@
                   "localKey": "relatedId",
                   "relatedKey": "id",
                   "projectField": "projectId"
+                }
+              ]
+            },
+            "Chatroom": {
+              "paths": [
+                {
+                  "when": {
+                    "relatedTo": "chatroom"
+                  },
+                  "localKey": "relatedId"
                 }
               ]
             }
@@ -53166,32 +52948,26 @@
         "registered": true,
         "hasMetadata": true,
         "acl": {
-          "participantPaths": [
-            {
-              "when": {
-                "relatedTo": "conversationrooms"
-              },
-              "relatedModel": "Conversationroom",
-              "localKey": "relatedId",
-              "relatedKey": "id"
-            },
-            {
-              "when": {
-                "relatedTo": "conversationroom"
-              },
-              "relatedModel": "Conversationroom",
-              "localKey": "relatedId",
-              "relatedKey": "id"
-            },
-            {
-              "when": {
-                "relatedTo": "comment"
-              },
-              "relatedModel": "Comment",
-              "localKey": "relatedId",
-              "relatedKey": "id"
+          "groupKeys": {
+            "Chatroom": {
+              "paths": [
+                {
+                  "when": {
+                    "relatedTo": "chatroom"
+                  },
+                  "localKey": "relatedId"
+                },
+                {
+                  "when": {
+                    "relatedTo": "comment"
+                  },
+                  "relatedModel": "Comment",
+                  "localKey": "relatedId",
+                  "relatedKey": "id"
+                }
+              ]
             }
-          ]
+          }
         }
       }
     },
@@ -53728,42 +53504,6 @@
       "id": "permission:comment.update",
       "type": "permission",
       "key": "comment.update",
-      "attributes": {
-        "kind": "action",
-        "scoped": false
-      }
-    },
-    {
-      "id": "permission:conversationparticipant.create",
-      "type": "permission",
-      "key": "conversationparticipant.create",
-      "attributes": {
-        "kind": "action",
-        "scoped": false
-      }
-    },
-    {
-      "id": "permission:conversationparticipant.delete",
-      "type": "permission",
-      "key": "conversationparticipant.delete",
-      "attributes": {
-        "kind": "action",
-        "scoped": false
-      }
-    },
-    {
-      "id": "permission:conversationparticipant.get",
-      "type": "permission",
-      "key": "conversationparticipant.get",
-      "attributes": {
-        "kind": "action",
-        "scoped": false
-      }
-    },
-    {
-      "id": "permission:conversationparticipant.update",
-      "type": "permission",
-      "key": "conversationparticipant.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -56573,7 +56313,47 @@
         "rhsKey": "chatRoomId",
         "lhsKey": "userId",
         "secondaryKey": "id",
-        "condition": "Chatroom.createdUser != conversersConverser.userId"
+        "condition": "Chatroom.createdUser != conversersConverser.userId AND conversersConverser.deleted = 0"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.createdBy",
+      "type": "relationship",
+      "key": "Chatroom.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.directUser",
+      "type": "relationship",
+      "key": "Chatroom.directUser",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "directUserId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.issue",
+      "type": "relationship",
+      "key": "Chatroom.issue",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "issueId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.modifiedBy",
+      "type": "relationship",
+      "key": "Chatroom.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
       }
     },
     {
@@ -56586,7 +56366,40 @@
         "rhsKey": "chatRoomId",
         "lhsKey": "userId",
         "secondaryKey": "id",
-        "condition": "Chatroom.createdUser = ownedbyConverser.userId"
+        "condition": "Chatroom.createdUser = ownedbyConverser.userId AND ownedbyConverser.deleted = 0"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.participantUsers",
+      "type": "relationship",
+      "key": "Chatroom.participantUsers",
+      "attributes": {
+        "kind": "hasManyToMany",
+        "primaryKey": "id",
+        "rhsKey": "chatRoomId",
+        "lhsKey": "userId",
+        "secondaryKey": "id",
+        "condition": "participantUsersConverser.deleted = 0"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.participants",
+      "type": "relationship",
+      "key": "Chatroom.participants",
+      "attributes": {
+        "kind": "hasMany",
+        "primaryKey": "id",
+        "relatedKey": "chatRoomId"
+      }
+    },
+    {
+      "id": "relationship:Chatroom.project",
+      "type": "relationship",
+      "key": "Chatroom.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
       }
     },
     {
@@ -56643,46 +56456,6 @@
       }
     },
     {
-      "id": "relationship:Conversationparticipant.conversationroom",
-      "type": "relationship",
-      "key": "Conversationparticipant.conversationroom",
-      "attributes": {
-        "kind": "hasOne",
-        "primaryKey": "conversationRoomId",
-        "relatedKey": "id"
-      }
-    },
-    {
-      "id": "relationship:Conversationparticipant.createdBy",
-      "type": "relationship",
-      "key": "Conversationparticipant.createdBy",
-      "attributes": {
-        "kind": "hasOne",
-        "primaryKey": "createdUser",
-        "relatedKey": "id"
-      }
-    },
-    {
-      "id": "relationship:Conversationparticipant.modifiedBy",
-      "type": "relationship",
-      "key": "Conversationparticipant.modifiedBy",
-      "attributes": {
-        "kind": "hasOne",
-        "primaryKey": "modifiedUser",
-        "relatedKey": "id"
-      }
-    },
-    {
-      "id": "relationship:Conversationparticipant.user",
-      "type": "relationship",
-      "key": "Conversationparticipant.user",
-      "attributes": {
-        "kind": "hasOne",
-        "primaryKey": "userId",
-        "relatedKey": "id"
-      }
-    },
-    {
       "id": "relationship:Conversationroom.comments",
       "type": "relationship",
       "key": "Conversationroom.comments",
@@ -56704,16 +56477,6 @@
       }
     },
     {
-      "id": "relationship:Conversationroom.directUser",
-      "type": "relationship",
-      "key": "Conversationroom.directUser",
-      "attributes": {
-        "kind": "hasOne",
-        "primaryKey": "directUserId",
-        "relatedKey": "id"
-      }
-    },
-    {
       "id": "relationship:Conversationroom.issue",
       "type": "relationship",
       "key": "Conversationroom.issue",
@@ -56731,29 +56494,6 @@
         "kind": "hasOne",
         "primaryKey": "modifiedUser",
         "relatedKey": "id"
-      }
-    },
-    {
-      "id": "relationship:Conversationroom.participantUsers",
-      "type": "relationship",
-      "key": "Conversationroom.participantUsers",
-      "attributes": {
-        "kind": "hasManyToMany",
-        "primaryKey": "id",
-        "rhsKey": "conversationRoomId",
-        "lhsKey": "userId",
-        "secondaryKey": "id",
-        "condition": "participantUsersConversationparticipant.deleted = 0"
-      }
-    },
-    {
-      "id": "relationship:Conversationroom.participants",
-      "type": "relationship",
-      "key": "Conversationroom.participants",
-      "attributes": {
-        "kind": "hasMany",
-        "primaryKey": "id",
-        "relatedKey": "conversationRoomId"
       }
     },
     {
@@ -56812,11 +56552,31 @@
       }
     },
     {
-      "id": "relationship:Converser.users",
+      "id": "relationship:Converser.createdBy",
       "type": "relationship",
-      "key": "Converser.users",
+      "key": "Converser.createdBy",
       "attributes": {
-        "kind": "hasMany",
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Converser.modifiedBy",
+      "type": "relationship",
+      "key": "Converser.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Converser.user",
+      "type": "relationship",
+      "key": "Converser.user",
+      "attributes": {
+        "kind": "hasOne",
         "primaryKey": "userId",
         "relatedKey": "id"
       }
@@ -59517,30 +59277,6 @@
       }
     },
     {
-      "id": "route:DELETE /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "DELETE /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "DELETE",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
-      "id": "route:DELETE /api/v1/conversationparticipant/{id}",
-      "type": "route",
-      "key": "DELETE /api/v1/conversationparticipant/{id}",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "DELETE",
-        "path": "/api/v1/conversationparticipant/{id}"
-      }
-    },
-    {
       "id": "route:DELETE /api/v1/conversationroom",
       "type": "route",
       "key": "DELETE /api/v1/conversationroom",
@@ -60846,42 +60582,6 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/comment/{id}/{relation}"
-      }
-    },
-    {
-      "id": "route:GET /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "GET /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
-      "id": "route:GET /api/v1/conversationparticipant/{id}",
-      "type": "route",
-      "key": "GET /api/v1/conversationparticipant/{id}",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant/{id}"
-      }
-    },
-    {
-      "id": "route:GET /api/v1/conversationparticipant/{id}/{relation}",
-      "type": "route",
-      "key": "GET /api/v1/conversationparticipant/{id}/{relation}",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "GET",
-        "path": "/api/v1/conversationparticipant/{id}/{relation}"
       }
     },
     {
@@ -63417,18 +63117,6 @@
       }
     },
     {
-      "id": "route:OPTIONS /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "OPTIONS /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "OPTIONS",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
       "id": "route:OPTIONS /api/v1/conversationroom",
       "type": "route",
       "key": "OPTIONS /api/v1/conversationroom",
@@ -64482,30 +64170,6 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/comment/{id}"
-      }
-    },
-    {
-      "id": "route:PATCH /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "PATCH /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "PATCH",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
-      "id": "route:PATCH /api/v1/conversationparticipant/{id}",
-      "type": "route",
-      "key": "PATCH /api/v1/conversationparticipant/{id}",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "PATCH",
-        "path": "/api/v1/conversationparticipant/{id}"
       }
     },
     {
@@ -65769,18 +65433,6 @@
       }
     },
     {
-      "id": "route:POST /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "POST /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "POST",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
       "id": "route:POST /api/v1/conversationroom",
       "type": "route",
       "key": "POST /api/v1/conversationroom",
@@ -66642,30 +66294,6 @@
         "version": "v1",
         "method": "PUT",
         "path": "/api/v1/comment/{id}"
-      }
-    },
-    {
-      "id": "route:PUT /api/v1/conversationparticipant",
-      "type": "route",
-      "key": "PUT /api/v1/conversationparticipant",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "PUT",
-        "path": "/api/v1/conversationparticipant"
-      }
-    },
-    {
-      "id": "route:PUT /api/v1/conversationparticipant/{id}",
-      "type": "route",
-      "key": "PUT /api/v1/conversationparticipant/{id}",
-      "attributes": {
-        "type": "rest",
-        "name": "conversationparticipant",
-        "version": "v1",
-        "method": "PUT",
-        "path": "/api/v1/conversationparticipant/{id}"
       }
     },
     {
@@ -67945,46 +67573,6 @@
       "from": "action:comment.related",
       "type": "requires",
       "to": "permission:comment.get"
-    },
-    {
-      "from": "action:conversationparticipant.delete",
-      "type": "requires",
-      "to": "permission:conversationparticipant.delete"
-    },
-    {
-      "from": "action:conversationparticipant.get",
-      "type": "requires",
-      "to": "permission:conversationparticipant.get"
-    },
-    {
-      "from": "action:conversationparticipant.list",
-      "type": "requires",
-      "to": "permission:conversationparticipant.get"
-    },
-    {
-      "from": "action:conversationparticipant.patch",
-      "type": "requires",
-      "to": "permission:conversationparticipant.update"
-    },
-    {
-      "from": "action:conversationparticipant.patchCollection",
-      "type": "requires",
-      "to": "permission:conversationparticipant.update"
-    },
-    {
-      "from": "action:conversationparticipant.post",
-      "type": "requires",
-      "to": "permission:conversationparticipant.create"
-    },
-    {
-      "from": "action:conversationparticipant.put",
-      "type": "requires",
-      "to": "permission:conversationparticipant.update"
-    },
-    {
-      "from": "action:conversationparticipant.related",
-      "type": "requires",
-      "to": "permission:conversationparticipant.get"
     },
     {
       "from": "action:conversationroom.delete",
@@ -71587,171 +71175,6 @@
       "to": "fixture:commentId"
     },
     {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:aclMembersUserId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-create-other-project-room-denied-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:otherProjectGroupConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant/{id}"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-denied-other-project-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:otherProjectConversationparticipantId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant/{id}"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-detail-member-allowed-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:otherProjectConversationparticipantId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:otherProjectGroupConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
-    },
-    {
-      "from": "case:acl/acl-conversationparticipant-list-member-scope-acl-members",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
       "from": "case:acl/acl-conversationroom-denied-without-project-group",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -71875,6 +71298,171 @@
       "from": "case:acl/acl-conversationroomcount-denied-without-project-group",
       "type": "runs_as",
       "to": "profile:aclNoProject"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "exercises",
+      "to": "route:POST /api/v1/converser"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:aclMembersUserId"
+    },
+    {
+      "from": "case:acl/acl-converser-create-other-project-chatroom-denied-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectChatroomId"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-denied-other-project-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectConverserId"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-converser-detail-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:privateConverserId"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/converser"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectChatroomId"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectConverserId"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-converser-list-member-scope-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:privateConverserId"
     },
     {
       "from": "case:acl/acl-decisions-me-admin-allowed",
@@ -77737,6 +77325,251 @@
       "to": "fixture:privateActivityId"
     },
     {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}/{relation}"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}/{relation}"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-comments-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-admin-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-detail-project-reader-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-admin-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-participants-chatroom-list-project-reader-excludes",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
       "from": "case:acl/acl-participants-comment-delete-admin-not-found",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -77982,494 +77815,144 @@
       "to": "fixture:privateCommentId"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "asserts",
       "to": "assertion:errorEqual"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant/{id}"
+      "to": "route:GET /api/v1/converser/{id}"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "runs_as",
       "to": "profile:default"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-admin-not-found",
+      "from": "case:acl/acl-participants-converser-detail-admin-not-found",
       "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
+      "to": "fixture:privateConverserId"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "asserts",
       "to": "assertion:errorEqual"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant/{id}"
+      "to": "route:GET /api/v1/converser/{id}"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "runs_as",
       "to": "profile:aclProjectOnly"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-detail-project-reader-not-found",
+      "from": "case:acl/acl-participants-converser-detail-project-reader-not-found",
       "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
+      "to": "fixture:privateConverserId"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "asserts",
       "to": "assertion:idsExcludes"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
+      "to": "route:GET /api/v1/converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "runs_as",
       "to": "profile:default"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-admin-excludes",
+      "from": "case:acl/acl-participants-converser-list-admin-excludes",
       "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
+      "to": "fixture:privateConverserId"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "asserts",
       "to": "assertion:idsExcludes"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
+      "to": "route:GET /api/v1/converser"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "runs_as",
       "to": "profile:aclProjectOnly"
     },
     {
-      "from": "case:acl/acl-participants-conversationparticipant-list-project-reader-excludes",
+      "from": "case:acl/acl-participants-converser-list-project-reader-excludes",
       "type": "uses_fixture",
-      "to": "fixture:privateConversationparticipantId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-admin-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-participant-allowed",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-detail-project-reader-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-admin-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroom-list-project-reader-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "covers",
-      "to": "controller:conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroomcount/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-admin-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "covers",
-      "to": "controller:conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroomcount/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-participant-allowed",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "covers",
-      "to": "controller:conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroomcount/{id}"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-detail-project-reader-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "covers",
-      "to": "controller:conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-admin-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "covers",
-      "to": "controller:conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroomcount"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-conversationroomcount-list-project-reader-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
+      "to": "fixture:privateConverserId"
     },
     {
       "from": "case:acl/acl-participants-discussion-room-admin-allowed",
@@ -78505,196 +77988,6 @@
       "from": "case:acl/acl-participants-discussion-room-admin-allowed",
       "type": "uses_fixture",
       "to": "fixture:conversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "covers",
-      "to": "controller:project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-admin-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "covers",
-      "to": "controller:project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "runs_as",
-      "to": "profile:aclMembers"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-participant-includes",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:idsExcludes"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "covers",
-      "to": "controller:project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "exercises",
-      "to": "route:GET /api/v1/project"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-project-rels-conversations-project-reader-excludes",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom/{id}/{relation}"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-admin-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:errorEqual"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "covers",
-      "to": "controller:conversationroom"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationroom/{id}/{relation}"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "runs_as",
-      "to": "profile:aclProjectOnly"
-    },
-    {
-      "from": "case:acl/acl-participants-room-comments-project-reader-not-found",
-      "type": "uses_fixture",
-      "to": "fixture:privateConversationroomId"
     },
     {
       "from": "case:acl/acl-participants-tagged-detail-admin-not-found",
@@ -86517,6 +85810,41 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-chatroom-api-v1-chatroom-id",
+      "type": "uses_fixture",
+      "to": "fixture:chatroomId"
+    },
+    {
       "from": "case:backend/get-comment-api-v1-comment",
       "type": "asserts",
       "to": "assertion:shape"
@@ -86575,66 +85903,6 @@
       "from": "case:backend/get-comment-api-v1-comment-runtime-id",
       "type": "runs_as",
       "to": "profile:default"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "asserts",
-      "to": "assertion:idsIncludes"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant/{id}"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:backend/get-conversationparticipant-api-v1-conversationparticipant-id",
-      "type": "uses_fixture",
-      "to": "fixture:conversationparticipantId"
     },
     {
       "from": "case:backend/get-conversationroom-api-v1-conversationroom",
@@ -86815,6 +86083,41 @@
       "from": "case:backend/get-converser-api-v1-converser",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-converser-api-v1-converser-id",
+      "type": "uses_fixture",
+      "to": "fixture:converserId"
     },
     {
       "from": "case:backend/get-doc-api-v1-doc",
@@ -92167,6 +91470,11 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/post-chatroom-api-v1-chatroom",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
       "from": "case:backend/post-comment-api-v1-comment",
       "type": "asserts",
       "to": "assertion:shape"
@@ -92195,41 +91503,6 @@
       "from": "case:backend/post-comment-api-v1-comment",
       "type": "uses_fixture",
       "to": "fixture:conversationroomId"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
-    },
-    {
-      "from": "case:backend/post-conversationparticipant-api-v1-conversationparticipant",
-      "type": "uses_fixture",
-      "to": "fixture:userId"
     },
     {
       "from": "case:backend/post-conversationroom-api-v1-conversationroom",
@@ -92290,6 +91563,11 @@
       "from": "case:backend/post-converser-api-v1-converser",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-converser-api-v1-converser",
+      "type": "uses_fixture",
+      "to": "fixture:chatroomId"
     },
     {
       "from": "case:backend/post-converser-api-v1-converser",
@@ -117784,12 +117062,12 @@
     {
       "from": "case:client/thread-direct-create",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-create",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-create",
@@ -117805,11 +117083,6 @@
       "from": "case:client/thread-direct-create",
       "type": "uses_fixture",
       "to": "fixture:projectId"
-    },
-    {
-      "from": "case:client/thread-direct-create",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
     },
     {
       "from": "case:client/thread-direct-create",
@@ -117839,7 +117112,7 @@
     {
       "from": "case:client/thread-direct-create-adds-both-participants",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-direct-create-adds-both-participants",
@@ -117849,7 +117122,7 @@
     {
       "from": "case:client/thread-direct-create-adds-both-participants",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
+      "to": "route:GET /api/v1/converser"
     },
     {
       "from": "case:client/thread-direct-create-adds-both-participants",
@@ -117860,11 +117133,6 @@
       "from": "case:client/thread-direct-create-adds-both-participants",
       "type": "uses_fixture",
       "to": "fixture:aclMembersUserId"
-    },
-    {
-      "from": "case:client/thread-direct-create-adds-both-participants",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
     },
     {
       "from": "case:client/thread-direct-create-adds-both-participants",
@@ -117889,7 +117157,7 @@
     {
       "from": "case:client/thread-direct-participant-add-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-direct-participant-add-refused",
@@ -117899,7 +117167,7 @@
     {
       "from": "case:client/thread-direct-participant-add-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
+      "to": "route:POST /api/v1/converser"
     },
     {
       "from": "case:client/thread-direct-participant-add-refused",
@@ -117929,7 +117197,7 @@
     {
       "from": "case:client/thread-direct-participant-remove-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-direct-participant-remove-refused",
@@ -117939,7 +117207,7 @@
     {
       "from": "case:client/thread-direct-participant-remove-refused",
       "type": "exercises",
-      "to": "route:DELETE /api/v1/conversationparticipant/{id}"
+      "to": "route:DELETE /api/v1/converser/{id}"
     },
     {
       "from": "case:client/thread-direct-participant-remove-refused",
@@ -117954,7 +117222,7 @@
     {
       "from": "case:client/thread-direct-room-delete",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-room-delete",
@@ -117964,7 +117232,7 @@
     {
       "from": "case:client/thread-direct-room-delete",
       "type": "exercises",
-      "to": "route:DELETE /api/v1/conversationroom/{id}"
+      "to": "route:DELETE /api/v1/chatroom/{id}"
     },
     {
       "from": "case:client/thread-direct-room-delete",
@@ -117989,7 +117257,7 @@
     {
       "from": "case:client/thread-direct-second-room-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-second-room-refused",
@@ -117999,7 +117267,7 @@
     {
       "from": "case:client/thread-direct-second-room-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-second-room-refused",
@@ -118017,11 +117285,6 @@
       "to": "fixture:projectId"
     },
     {
-      "from": "case:client/thread-direct-second-room-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
-    },
-    {
       "from": "case:client/thread-direct-subject-edit-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -118039,7 +117302,7 @@
     {
       "from": "case:client/thread-direct-subject-edit-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-subject-edit-refused",
@@ -118049,7 +117312,7 @@
     {
       "from": "case:client/thread-direct-subject-edit-refused",
       "type": "exercises",
-      "to": "route:PATCH /api/v1/conversationroom/{id}"
+      "to": "route:PATCH /api/v1/chatroom/{id}"
     },
     {
       "from": "case:client/thread-direct-subject-edit-refused",
@@ -118074,7 +117337,7 @@
     {
       "from": "case:client/thread-direct-type-change-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-type-change-refused",
@@ -118084,7 +117347,7 @@
     {
       "from": "case:client/thread-direct-type-change-refused",
       "type": "exercises",
-      "to": "route:PATCH /api/v1/conversationroom/{id}"
+      "to": "route:PATCH /api/v1/chatroom/{id}"
     },
     {
       "from": "case:client/thread-direct-type-change-refused",
@@ -118109,12 +117372,12 @@
     {
       "from": "case:client/thread-direct-with-non-member-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-with-non-member-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-with-non-member-refused",
@@ -118132,11 +117395,6 @@
       "to": "fixture:projectId"
     },
     {
-      "from": "case:client/thread-direct-with-non-member-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
-    },
-    {
       "from": "case:client/thread-direct-with-self-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -118154,12 +117412,12 @@
     {
       "from": "case:client/thread-direct-with-self-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-with-self-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-with-self-refused",
@@ -118170,11 +117428,6 @@
       "from": "case:client/thread-direct-with-self-refused",
       "type": "uses_fixture",
       "to": "fixture:projectId"
-    },
-    {
-      "from": "case:client/thread-direct-with-self-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
     },
     {
       "from": "case:client/thread-direct-with-self-refused",
@@ -118199,12 +117452,12 @@
     {
       "from": "case:client/thread-direct-with-subject-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-with-subject-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-with-subject-refused",
@@ -118220,11 +117473,6 @@
       "from": "case:client/thread-direct-with-subject-refused",
       "type": "uses_fixture",
       "to": "fixture:projectId"
-    },
-    {
-      "from": "case:client/thread-direct-with-subject-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
     },
     {
       "from": "case:client/thread-direct-without-user-refused",
@@ -118244,12 +117492,12 @@
     {
       "from": "case:client/thread-direct-without-user-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-direct-without-user-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-direct-without-user-refused",
@@ -118262,54 +117510,39 @@
       "to": "fixture:projectId"
     },
     {
-      "from": "case:client/thread-direct-without-user-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
-    },
-    {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "runs_as",
       "to": "profile:default"
     },
     {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
-      "type": "uses_fixture",
-      "to": "fixture:aclMembersUserId"
-    },
-    {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
+      "from": "case:client/thread-discussion-room-refused",
       "type": "uses_fixture",
       "to": "fixture:projectId"
-    },
-    {
-      "from": "case:client/thread-discussion-with-direct-user-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
     },
     {
       "from": "case:client/thread-group-create",
@@ -118329,12 +117562,12 @@
     {
       "from": "case:client/thread-group-create",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-group-create",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-group-create",
@@ -118345,11 +117578,6 @@
       "from": "case:client/thread-group-create",
       "type": "uses_fixture",
       "to": "fixture:projectId"
-    },
-    {
-      "from": "case:client/thread-group-create",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
     },
     {
       "from": "case:client/thread-group-create-adds-creator",
@@ -118374,7 +117602,7 @@
     {
       "from": "case:client/thread-group-create-adds-creator",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-create-adds-creator",
@@ -118384,7 +117612,7 @@
     {
       "from": "case:client/thread-group-create-adds-creator",
       "type": "exercises",
-      "to": "route:GET /api/v1/conversationparticipant"
+      "to": "route:GET /api/v1/converser"
     },
     {
       "from": "case:client/thread-group-create-adds-creator",
@@ -118414,7 +117642,7 @@
     {
       "from": "case:client/thread-group-participant-add",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-participant-add",
@@ -118424,7 +117652,7 @@
     {
       "from": "case:client/thread-group-participant-add",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
+      "to": "route:POST /api/v1/converser"
     },
     {
       "from": "case:client/thread-group-participant-add",
@@ -118435,16 +117663,6 @@
       "from": "case:client/thread-group-participant-add",
       "type": "uses_fixture",
       "to": "fixture:aclMembersUserId"
-    },
-    {
-      "from": "case:client/thread-group-participant-add",
-      "type": "uses_fixture",
-      "to": "fixture:otherProjectId"
-    },
-    {
-      "from": "case:client/thread-group-participant-add",
-      "type": "uses_fixture",
-      "to": "fixture:projectId"
     },
     {
       "from": "case:client/thread-group-participant-non-member-refused",
@@ -118464,7 +117682,7 @@
     {
       "from": "case:client/thread-group-participant-non-member-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-participant-non-member-refused",
@@ -118474,7 +117692,7 @@
     {
       "from": "case:client/thread-group-participant-non-member-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
+      "to": "route:POST /api/v1/converser"
     },
     {
       "from": "case:client/thread-group-participant-non-member-refused",
@@ -118494,7 +117712,7 @@
     {
       "from": "case:client/thread-group-participant-remove",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-participant-remove",
@@ -118504,7 +117722,7 @@
     {
       "from": "case:client/thread-group-participant-remove",
       "type": "exercises",
-      "to": "route:DELETE /api/v1/conversationparticipant/{id}"
+      "to": "route:DELETE /api/v1/converser/{id}"
     },
     {
       "from": "case:client/thread-group-participant-remove",
@@ -118529,7 +117747,7 @@
     {
       "from": "case:client/thread-group-participant-twice-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-participant-twice-refused",
@@ -118539,7 +117757,7 @@
     {
       "from": "case:client/thread-group-participant-twice-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
+      "to": "route:POST /api/v1/converser"
     },
     {
       "from": "case:client/thread-group-participant-twice-refused",
@@ -118569,7 +117787,7 @@
     {
       "from": "case:client/thread-group-participant-user-change-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-group-participant-user-change-refused",
@@ -118579,7 +117797,7 @@
     {
       "from": "case:client/thread-group-participant-user-change-refused",
       "type": "exercises",
-      "to": "route:PATCH /api/v1/conversationparticipant/{id}"
+      "to": "route:PATCH /api/v1/converser/{id}"
     },
     {
       "from": "case:client/thread-group-participant-user-change-refused",
@@ -118599,7 +117817,7 @@
     {
       "from": "case:client/thread-group-room-delete",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-group-room-delete",
@@ -118609,12 +117827,52 @@
     {
       "from": "case:client/thread-group-room-delete",
       "type": "exercises",
-      "to": "route:DELETE /api/v1/conversationroom/{id}"
+      "to": "route:DELETE /api/v1/chatroom/{id}"
     },
     {
       "from": "case:client/thread-group-room-delete",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/chatroom"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "uses_fixture",
+      "to": "fixture:aclMembersUserId"
+    },
+    {
+      "from": "case:client/thread-group-with-direct-user-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
     },
     {
       "from": "case:client/thread-group-without-subject-refused",
@@ -118634,12 +117892,12 @@
     {
       "from": "case:client/thread-group-without-subject-refused",
       "type": "covers",
-      "to": "controller:conversationroom"
+      "to": "controller:chatroom"
     },
     {
       "from": "case:client/thread-group-without-subject-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationroom"
+      "to": "route:POST /api/v1/chatroom"
     },
     {
       "from": "case:client/thread-group-without-subject-refused",
@@ -118652,11 +117910,6 @@
       "to": "fixture:projectId"
     },
     {
-      "from": "case:client/thread-group-without-subject-refused",
-      "type": "uses_fixture",
-      "to": "fixture:projectShortcode"
-    },
-    {
       "from": "case:client/thread-participant-on-missing-room-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -118674,12 +117927,12 @@
     {
       "from": "case:client/thread-participant-on-missing-room-refused",
       "type": "covers",
-      "to": "controller:conversationparticipant"
+      "to": "controller:converser"
     },
     {
       "from": "case:client/thread-participant-on-missing-room-refused",
       "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
+      "to": "route:POST /api/v1/converser"
     },
     {
       "from": "case:client/thread-participant-on-missing-room-refused",
@@ -118690,46 +117943,6 @@
       "from": "case:client/thread-participant-on-missing-room-refused",
       "type": "uses_fixture",
       "to": "fixture:userId"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "asserts",
-      "to": "assertion:jsonEqual"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "covers",
-      "to": "controller:conversationparticipant"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "exercises",
-      "to": "route:POST /api/v1/conversationparticipant"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "uses_fixture",
-      "to": "fixture:aclMembersUserId"
-    },
-    {
-      "from": "case:client/thread-participant-on-project-room-refused",
-      "type": "uses_fixture",
-      "to": "fixture:conversationroomId"
     },
     {
       "from": "case:client/token-agent-delegation-granted-for-bound-agent",
@@ -129387,6 +128600,11 @@
       "to": "model:Chatroom"
     },
     {
+      "from": "controller:chatroom",
+      "type": "uses_component",
+      "to": "component:ThreadParticipants"
+    },
+    {
       "from": "controller:comment",
       "type": "has_action",
       "to": "action:comment.delete"
@@ -129472,66 +128690,6 @@
       "to": "component:Notification"
     },
     {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.delete"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.deleteCollection"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.get"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.list"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.options"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.patch"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.patchCollection"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.post"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.put"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.putCollection"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "has_action",
-      "to": "action:conversationparticipant.related"
-    },
-    {
-      "from": "controller:conversationparticipant",
-      "type": "serves",
-      "to": "model:Conversationparticipant"
-    },
-    {
       "from": "controller:conversationroom",
       "type": "has_action",
       "to": "action:conversationroom.delete"
@@ -129600,11 +128758,6 @@
       "from": "controller:conversationroom",
       "type": "uses_component",
       "to": "component:Events\\ConversationLiveEvents"
-    },
-    {
-      "from": "controller:conversationroom",
-      "type": "uses_component",
-      "to": "component:ThreadParticipants"
     },
     {
       "from": "controller:conversationroomcount",
@@ -133107,16 +132260,6 @@
       "to": "field:Comment.relatedId"
     },
     {
-      "from": "field:Conversationparticipant.createdUserName",
-      "type": "linked_to",
-      "to": "field:Conversationparticipant.createdUser"
-    },
-    {
-      "from": "field:Conversationparticipant.modifiedUserName",
-      "type": "linked_to",
-      "to": "field:Conversationparticipant.modifiedUser"
-    },
-    {
       "from": "field:Conversationroom.createdUserName",
       "type": "linked_to",
       "to": "field:Conversationroom.createdUser"
@@ -133130,6 +132273,16 @@
       "from": "field:Conversationroom.projectName",
       "type": "linked_to",
       "to": "field:Conversationroom.projectId"
+    },
+    {
+      "from": "field:Converser.createdUserName",
+      "type": "linked_to",
+      "to": "field:Converser.createdUser"
+    },
+    {
+      "from": "field:Converser.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Converser.modifiedUser"
     },
     {
       "from": "field:Doc.createdUserName",
@@ -134559,7 +133712,22 @@
     {
       "from": "model:Chatroom",
       "type": "has_field",
+      "to": "field:Chatroom.directKey"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_field",
+      "to": "field:Chatroom.directUserId"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_field",
       "to": "field:Chatroom.id"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_field",
+      "to": "field:Chatroom.issueId"
     },
     {
       "from": "model:Chatroom",
@@ -134570,6 +133738,16 @@
       "from": "model:Chatroom",
       "type": "has_field",
       "to": "field:Chatroom.modifiedUserName"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_field",
+      "to": "field:Chatroom.projectId"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_field",
+      "to": "field:Chatroom.roomType"
     },
     {
       "from": "model:Chatroom",
@@ -134599,12 +133777,52 @@
     {
       "from": "model:Chatroom",
       "type": "has_relationship",
+      "to": "relationship:Chatroom.createdBy"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.directUser"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.issue"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.modifiedBy"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
       "to": "relationship:Chatroom.ownedby"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.participantUsers"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.participants"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "has_relationship",
+      "to": "relationship:Chatroom.project"
     },
     {
       "from": "model:Chatroom",
       "type": "uses_behaviour",
       "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Chatroom",
+      "type": "uses_behaviour",
+      "to": "behaviour:chatRoomBehavior"
     },
     {
       "from": "model:Chatroom",
@@ -134752,116 +133970,6 @@
       "to": "behaviour:softDeleteBehavior"
     },
     {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.conversationRoomId"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.createdUser"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.createdUserName"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.dateCreated"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.dateModified"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.deleted"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.id"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.modifiedUser"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.modifiedUserName"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.projectId"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_field",
-      "to": "field:Conversationparticipant.userId"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_relationship",
-      "to": "relationship:Conversationparticipant.conversationroom"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_relationship",
-      "to": "relationship:Conversationparticipant.createdBy"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_relationship",
-      "to": "relationship:Conversationparticipant.modifiedBy"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "has_relationship",
-      "to": "relationship:Conversationparticipant.user"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:auditBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:conversationParticipantBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:createdUserBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:dateCreatedBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:dateModifiedBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:modifiedUserBehavior"
-    },
-    {
-      "from": "model:Conversationparticipant",
-      "type": "uses_behaviour",
-      "to": "behaviour:softDeleteBehavior"
-    },
-    {
       "from": "model:Conversationroom",
       "type": "has_field",
       "to": "field:Conversationroom.createdUser"
@@ -134890,16 +133998,6 @@
       "from": "model:Conversationroom",
       "type": "has_field",
       "to": "field:Conversationroom.description"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "has_field",
-      "to": "field:Conversationroom.directKey"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "has_field",
-      "to": "field:Conversationroom.directUserId"
     },
     {
       "from": "model:Conversationroom",
@@ -134964,27 +134062,12 @@
     {
       "from": "model:Conversationroom",
       "type": "has_relationship",
-      "to": "relationship:Conversationroom.directUser"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "has_relationship",
       "to": "relationship:Conversationroom.issue"
     },
     {
       "from": "model:Conversationroom",
       "type": "has_relationship",
       "to": "relationship:Conversationroom.modifiedBy"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "has_relationship",
-      "to": "relationship:Conversationroom.participantUsers"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "has_relationship",
-      "to": "relationship:Conversationroom.participants"
     },
     {
       "from": "model:Conversationroom",
@@ -135010,11 +134093,6 @@
       "from": "model:Conversationroom",
       "type": "uses_behaviour",
       "to": "behaviour:auditBehavior"
-    },
-    {
-      "from": "model:Conversationroom",
-      "type": "uses_behaviour",
-      "to": "behaviour:conversationRoomBehavior"
     },
     {
       "from": "model:Conversationroom",
@@ -135089,7 +134167,42 @@
     {
       "from": "model:Converser",
       "type": "has_field",
+      "to": "field:Converser.createdUser"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.createdUserName"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.dateCreated"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.dateModified"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.deleted"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
       "to": "field:Converser.id"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.modifiedUser"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_field",
+      "to": "field:Converser.modifiedUserName"
     },
     {
       "from": "model:Converser",
@@ -135104,7 +134217,52 @@
     {
       "from": "model:Converser",
       "type": "has_relationship",
-      "to": "relationship:Converser.users"
+      "to": "relationship:Converser.createdBy"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_relationship",
+      "to": "relationship:Converser.modifiedBy"
+    },
+    {
+      "from": "model:Converser",
+      "type": "has_relationship",
+      "to": "relationship:Converser.user"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:converserBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Converser",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
     },
     {
       "from": "model:Dashboard",
@@ -142799,11 +141957,6 @@
     {
       "from": "profile:aclMembers",
       "type": "grants",
-      "to": "permission:conversationparticipant.create"
-    },
-    {
-      "from": "profile:aclMembers",
-      "type": "grants",
       "to": "permission:conversationroom.get"
     },
     {
@@ -142925,11 +142078,6 @@
       "from": "profile:aclMembers",
       "type": "grants",
       "to": "permission:workflowrunstep.get"
-    },
-    {
-      "from": "profile:aclMembers",
-      "type": "grants_members",
-      "to": "permission:conversationparticipant.get"
     },
     {
       "from": "profile:aclMembers",
@@ -143524,6 +142672,26 @@
     {
       "from": "profile:default",
       "type": "grants",
+      "to": "permission:chatroom.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:chatroom.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:chatroom.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:chatroom.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
       "to": "permission:comment.create"
     },
     {
@@ -143540,26 +142708,6 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:comment.update"
-    },
-    {
-      "from": "profile:default",
-      "type": "grants",
-      "to": "permission:conversationparticipant.create"
-    },
-    {
-      "from": "profile:default",
-      "type": "grants",
-      "to": "permission:conversationparticipant.delete"
-    },
-    {
-      "from": "profile:default",
-      "type": "grants",
-      "to": "permission:conversationparticipant.get"
-    },
-    {
-      "from": "profile:default",
-      "type": "grants",
-      "to": "permission:conversationparticipant.update"
     },
     {
       "from": "profile:default",
@@ -143600,6 +142748,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:conversationroomcount.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:converser.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:converser.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:converser.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:converser.update"
     },
     {
       "from": "profile:default",
@@ -144752,6 +143920,26 @@
       "to": "model:Converser"
     },
     {
+      "from": "relationship:Chatroom.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Chatroom.directUser",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Chatroom.issue",
+      "type": "targets",
+      "to": "model:Issue"
+    },
+    {
+      "from": "relationship:Chatroom.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
       "from": "relationship:Chatroom.ownedby",
       "type": "targets",
       "to": "model:User"
@@ -144760,6 +143948,26 @@
       "from": "relationship:Chatroom.ownedby",
       "type": "via",
       "to": "model:Converser"
+    },
+    {
+      "from": "relationship:Chatroom.participantUsers",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Chatroom.participantUsers",
+      "type": "via",
+      "to": "model:Converser"
+    },
+    {
+      "from": "relationship:Chatroom.participants",
+      "type": "targets",
+      "to": "model:Converser"
+    },
+    {
+      "from": "relationship:Chatroom.project",
+      "type": "targets",
+      "to": "model:Project"
     },
     {
       "from": "relationship:Comment.chatRoom",
@@ -144787,37 +143995,12 @@
       "to": "model:User"
     },
     {
-      "from": "relationship:Conversationparticipant.conversationroom",
-      "type": "targets",
-      "to": "model:Conversationroom"
-    },
-    {
-      "from": "relationship:Conversationparticipant.createdBy",
-      "type": "targets",
-      "to": "model:User"
-    },
-    {
-      "from": "relationship:Conversationparticipant.modifiedBy",
-      "type": "targets",
-      "to": "model:User"
-    },
-    {
-      "from": "relationship:Conversationparticipant.user",
-      "type": "targets",
-      "to": "model:User"
-    },
-    {
       "from": "relationship:Conversationroom.comments",
       "type": "targets",
       "to": "model:Comment"
     },
     {
       "from": "relationship:Conversationroom.createdBy",
-      "type": "targets",
-      "to": "model:User"
-    },
-    {
-      "from": "relationship:Conversationroom.directUser",
       "type": "targets",
       "to": "model:User"
     },
@@ -144830,21 +144013,6 @@
       "from": "relationship:Conversationroom.modifiedBy",
       "type": "targets",
       "to": "model:User"
-    },
-    {
-      "from": "relationship:Conversationroom.participantUsers",
-      "type": "targets",
-      "to": "model:User"
-    },
-    {
-      "from": "relationship:Conversationroom.participantUsers",
-      "type": "via",
-      "to": "model:Conversationparticipant"
-    },
-    {
-      "from": "relationship:Conversationroom.participants",
-      "type": "targets",
-      "to": "model:Conversationparticipant"
     },
     {
       "from": "relationship:Conversationroom.project",
@@ -144877,7 +144045,17 @@
       "to": "model:Chatroom"
     },
     {
-      "from": "relationship:Converser.users",
+      "from": "relationship:Converser.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Converser.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Converser.user",
       "type": "targets",
       "to": "model:User"
     },
@@ -146227,16 +145405,6 @@
       "to": "action:comment.delete"
     },
     {
-      "from": "route:DELETE /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.deleteCollection"
-    },
-    {
-      "from": "route:DELETE /api/v1/conversationparticipant/{id}",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.delete"
-    },
-    {
       "from": "route:DELETE /api/v1/conversationroom",
       "type": "handled_by",
       "to": "action:conversationroom.deleteCollection"
@@ -146780,21 +145948,6 @@
       "from": "route:GET /api/v1/comment/{id}/{relation}",
       "type": "handled_by",
       "to": "action:comment.related"
-    },
-    {
-      "from": "route:GET /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.list"
-    },
-    {
-      "from": "route:GET /api/v1/conversationparticipant/{id}",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.get"
-    },
-    {
-      "from": "route:GET /api/v1/conversationparticipant/{id}/{relation}",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.related"
     },
     {
       "from": "route:GET /api/v1/conversationroom",
@@ -147852,11 +147005,6 @@
       "to": "action:comment.options"
     },
     {
-      "from": "route:OPTIONS /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.options"
-    },
-    {
       "from": "route:OPTIONS /api/v1/conversationroom",
       "type": "handled_by",
       "to": "action:conversationroom.options"
@@ -148295,16 +147443,6 @@
       "from": "route:PATCH /api/v1/comment/{id}",
       "type": "handled_by",
       "to": "action:comment.patch"
-    },
-    {
-      "from": "route:PATCH /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.patchCollection"
-    },
-    {
-      "from": "route:PATCH /api/v1/conversationparticipant/{id}",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.patch"
     },
     {
       "from": "route:PATCH /api/v1/conversationroom",
@@ -148832,11 +147970,6 @@
       "to": "action:comment.post"
     },
     {
-      "from": "route:POST /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.post"
-    },
-    {
       "from": "route:POST /api/v1/conversationroom",
       "type": "handled_by",
       "to": "action:conversationroom.post"
@@ -149195,16 +148328,6 @@
       "from": "route:PUT /api/v1/comment/{id}",
       "type": "handled_by",
       "to": "action:comment.put"
-    },
-    {
-      "from": "route:PUT /api/v1/conversationparticipant",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.putCollection"
-    },
-    {
-      "from": "route:PUT /api/v1/conversationparticipant/{id}",
-      "type": "handled_by",
-      "to": "action:conversationparticipant.put"
     },
     {
       "from": "route:PUT /api/v1/conversationroom",

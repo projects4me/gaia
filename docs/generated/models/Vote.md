@@ -24,7 +24,7 @@
 ## Summary
 
 - behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior
-- acl: participantPaths=[{"when":{"relatedTo":"conversationrooms"},"relatedModel":"Conversationroom","localKey":"relatedId","relatedKey":"id"},{"when":{"relatedTo":"conversationroom"},"relatedModel":"Conversationroom","localKey":"relatedId","relatedKey":"id"},{"when":{"relatedTo":"comment"},"relatedModel":"Comment","localKey":"relatedId","relatedKey":"id"}]
+- acl: 
 - controller: Gaia\MVC\REST\Controllers\VoteController
 - routes: DELETE /api/v1/vote, DELETE /api/v1/vote/{id}, GET /api/v1/vote, GET /api/v1/vote/{id}, GET /api/v1/vote/{id}/{relation}, OPTIONS /api/v1/vote, PATCH /api/v1/vote, PATCH /api/v1/vote/{id}, POST /api/v1/vote, PUT /api/v1/vote, PUT /api/v1/vote/{id}
 - components: Events\ConversationVoteLiveEvents

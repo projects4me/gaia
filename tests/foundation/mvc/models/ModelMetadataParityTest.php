@@ -59,6 +59,10 @@ class ModelMetadataParityTest extends TestCase
         . 'adds a column, so databases loaded from db/Dump20261118.sql keep the old default. The model sets the value '
         . 'before every create, so Phalcon never sends DEFAULT for it';
 
+    private const ADDED_NOT_NULL = 'a required column migrate added to a table that already existed: migrate adds every '
+        . 'column nullable (and introspection then reports a null default), so the database does not enforce it; the '
+        . 'model\'s not-null validation and its behaviours still require a value on every save';
+
     /**
      * Known differences: '<Model>' (the whole model), '<Model>.<aspect>' (the whole aspect) or
      * '<Model>.<aspect>.<field>' => why it is allowed.
@@ -105,6 +109,21 @@ class ModelMetadataParityTest extends TestCase
 
         'Issue.dataTypes.searchEmbedding' => self::SEARCH_COLUMN,
         'Issue.dataTypes.searchVector' => self::SEARCH_COLUMN,
+
+        // chat_rooms and conversers predate their thread fields (#5465).
+        'Chatroom.notNull.projectId' => self::ADDED_NOT_NULL,
+        'Chatroom.defaults.projectId' => self::ADDED_NOT_NULL,
+        'Chatroom.notNull.roomType' => self::ADDED_NOT_NULL,
+        'Chatroom.defaults.roomType' => self::ADDED_NOT_NULL,
+        'Converser.notNull.createdUser' => self::ADDED_NOT_NULL,
+        'Converser.defaults.createdUser' => self::ADDED_NOT_NULL,
+        'Converser.notNull.createdUserName' => self::ADDED_NOT_NULL,
+        'Converser.defaults.createdUserName' => self::ADDED_NOT_NULL,
+        'Converser.notNull.modifiedUser' => self::ADDED_NOT_NULL,
+        'Converser.defaults.modifiedUser' => self::ADDED_NOT_NULL,
+        'Converser.notNull.modifiedUserName' => self::ADDED_NOT_NULL,
+        'Converser.defaults.modifiedUserName' => self::ADDED_NOT_NULL,
+        'Converser.notNull.deleted' => self::ADDED_NOT_NULL,
 
         'Issuestatus.defaults.textColor' => self::STALE_DEFAULT,
         'User.defaults.type' => self::STALE_DEFAULT,

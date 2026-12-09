@@ -23,7 +23,7 @@
 ## Summary
 
 - behaviours: taggedBehavior
-- acl: group Project via {"paths":[{"when":{"relatedTo":"issue"},"relatedModel":"Issue","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"conversationroom"},"relatedModel":"Conversationroom","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"wiki"},"relatedModel":"Wiki","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"doc"},"relatedModel":"Doc","localKey":"relatedId","relatedKey":"id","projectField":"projectId"}]}
+- acl: group Project via {"paths":[{"when":{"relatedTo":"issue"},"relatedModel":"Issue","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"conversationroom"},"relatedModel":"Conversationroom","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"chatroom"},"relatedModel":"Chatroom","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"wiki"},"relatedModel":"Wiki","localKey":"relatedId","relatedKey":"id","projectField":"projectId"},{"when":{"relatedTo":"doc"},"relatedModel":"Doc","localKey":"relatedId","relatedKey":"id","projectField":"projectId"}]}
 - controller: Gaia\MVC\REST\Controllers\TaggedController
 - routes: DELETE /api/v1/tagged, DELETE /api/v1/tagged/{id}, GET /api/v1/tagged, GET /api/v1/tagged/{id}, GET /api/v1/tagged/{id}/{relation}, OPTIONS /api/v1/tagged, POST /api/v1/tagged
 - components: -

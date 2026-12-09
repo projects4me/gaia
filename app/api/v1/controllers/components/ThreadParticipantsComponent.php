@@ -12,7 +12,7 @@ use Gaia\Libraries\Conversations\ThreadRoomRules;
 use Phalcon\Events\Event;
 
 /**
- * Adds the first participants of a new direct or group room: both people of
+ * Adds the first conversers of a new chat room (direct or group): both people of
  * a direct room, the creator of a group (see {@see ThreadRoomRules::founders()}).
  * The room's checks have already made sure each of them is a project member.
  *
@@ -39,7 +39,7 @@ class ThreadParticipantsComponent
     /**
      * @param  Event                                         $event
      * @param  \Gaia\Core\MVC\REST\Controllers\RestController $controller
-     * @param  \Gaia\MVC\Models\Conversationroom             $model
+     * @param  \Gaia\MVC\Models\Chatroom                     $model
      * @return void
      * @throws \Gaia\Exception\Exception When a participant can't be saved
      */
@@ -55,8 +55,8 @@ class ThreadParticipantsComponent
             if ($this->records->hasParticipant($roomId, $userId)) {
                 continue;
             }
-            CreateModel::execute('Conversationparticipant', [
-                'conversationRoomId' => $roomId,
+            CreateModel::execute('Converser', [
+                'chatRoomId' => $roomId,
                 'userId' => $userId,
             ]);
         }

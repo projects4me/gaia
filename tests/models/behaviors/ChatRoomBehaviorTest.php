@@ -7,7 +7,7 @@
 namespace Gaia\Tests\Models\Behaviors;
 
 use Gaia\Libraries\Conversations\ThreadRoomRules;
-use Gaia\MVC\Models\Behaviors\conversationRoomBehavior;
+use Gaia\MVC\Models\Behaviors\chatRoomBehavior;
 use Gaia\Tests\Libraries\Conversations\FakeThreadRecords;
 use PHPUnit\Framework\TestCase;
 
@@ -15,7 +15,7 @@ require_once __DIR__ . '/../../libraries/conversations/FakeThreadRecords.php';
 require_once __DIR__ . '/ThreadFakeModel.php';
 
 /**
- * Unit tests for conversationRoomBehavior over in-memory records. The rules
+ * Unit tests for chatRoomBehavior over in-memory records. The rules
  * are covered by ThreadRoomRulesTest, the API by the api-tester thread cases.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
@@ -23,7 +23,7 @@ require_once __DIR__ . '/ThreadFakeModel.php';
  * @category Tests
  * @license  http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class ConversationRoomBehaviorTest extends TestCase
+class ChatRoomBehaviorTest extends TestCase
 {
     /**
      * @var string[] Lock names taken, in order
@@ -102,7 +102,7 @@ class ConversationRoomBehaviorTest extends TestCase
      */
     private function room($event, $model)
     {
-        $behavior = new conversationRoomBehavior([], new ThreadRoomRules($this->records), $this->lockSpy());
+        $behavior = new chatRoomBehavior([], new ThreadRoomRules($this->records), $this->lockSpy());
 
         return $behavior->notify($event, $model);
     }

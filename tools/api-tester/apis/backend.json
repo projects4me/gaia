@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 281,
+        "total": 280,
         "enabled": 251,
-        "disabled": 30,
-        "routeResources": 83,
-        "withMetadata": 60,
+        "disabled": 29,
+        "routeResources": 82,
+        "withMetadata": 59,
         "skippedResources": 21
     },
     "apis": [
@@ -379,6 +379,21 @@
             "source": "backend-metadata"
         },
         {
+            "id": "get-chatroom-api-v1-chatroom-id",
+            "method": "GET",
+            "path": "/api/v1/chatroom/{chatroomId}",
+            "resource": "chatroom",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{chatroomId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
             "id": "post-chatroom-api-v1-chatroom",
             "method": "POST",
             "path": "/api/v1/chatroom",
@@ -389,8 +404,10 @@
                     "type": "chatroom",
                     "attributes": {
                         "subject": "API Tester Chatroom",
-                        "status": "open",
-                        "type": "group"
+                        "status": "new",
+                        "type": "group",
+                        "projectId": "{projectId}",
+                        "roomType": "group"
                     }
                 }
             },
@@ -399,7 +416,7 @@
                 "shape": "jsonapi.resource"
             },
             "enabled": false,
-            "skipReason": "POST triggers Socket.IO; requires realtime server",
+            "skipReason": "A chat room is a direct thread (one per pair, no subject) or a group, and its type is fixed; client cases cover it",
             "source": "backend-metadata"
         },
         {
@@ -419,6 +436,21 @@
             "source": "backend-metadata"
         },
         {
+            "id": "get-converser-api-v1-converser-id",
+            "method": "GET",
+            "path": "/api/v1/converser/{converserId}",
+            "resource": "converser",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{converserId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
             "id": "post-converser-api-v1-converser",
             "method": "POST",
             "path": "/api/v1/converser",
@@ -429,7 +461,7 @@
                     "type": "converser",
                     "attributes": {
                         "userId": "{userId}",
-                        "chatRoomId": "api-converser-chatRoomId"
+                        "chatRoomId": "{chatroomId}"
                     }
                 }
             },
@@ -438,7 +470,7 @@
                 "shape": "jsonapi.resource"
             },
             "enabled": false,
-            "skipReason": "POST triggers Socket.IO; requires realtime server",
+            "skipReason": "A converser joins a direct or group chat room once, as a project member, and a direct room's are fixed; client cases cover it",
             "source": "backend-metadata"
         },
         {
@@ -1268,61 +1300,6 @@
                 ],
                 "shape": "json"
             },
-            "source": "backend-metadata"
-        },
-        {
-            "id": "get-conversationparticipant-api-v1-conversationparticipant",
-            "method": "GET",
-            "path": "/api/v1/conversationparticipant",
-            "resource": "conversationparticipant",
-            "auth": true,
-            "expects": {
-                "status": 200,
-                "shape": "jsonapi.collection"
-            },
-            "query": {
-                "limit": 5,
-                "page": 1
-            },
-            "source": "backend-metadata"
-        },
-        {
-            "id": "get-conversationparticipant-api-v1-conversationparticipant-id",
-            "method": "GET",
-            "path": "/api/v1/conversationparticipant/{conversationparticipantId}",
-            "resource": "conversationparticipant",
-            "auth": true,
-            "expects": {
-                "status": 200,
-                "shape": "jsonapi.resource",
-                "idsIncludes": [
-                    "{conversationparticipantId}"
-                ]
-            },
-            "source": "backend-metadata"
-        },
-        {
-            "id": "post-conversationparticipant-api-v1-conversationparticipant",
-            "method": "POST",
-            "path": "/api/v1/conversationparticipant",
-            "resource": "conversationparticipant",
-            "auth": true,
-            "body": {
-                "data": {
-                    "type": "conversationparticipant",
-                    "attributes": {
-                        "conversationRoomId": "api-conversationparticipant-conversa",
-                        "userId": "{userId}",
-                        "projectId": "{projectId}"
-                    }
-                }
-            },
-            "expects": {
-                "status": 201,
-                "shape": "jsonapi.resource"
-            },
-            "enabled": false,
-            "skipReason": "A participant joins a direct or group room once, as a project member, and a direct room's are fixed; client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

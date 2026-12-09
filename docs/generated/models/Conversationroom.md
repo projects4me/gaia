@@ -6,8 +6,6 @@
 ## Fields
 
 - description text
-- directKey varchar(80)
-- directUserId varchar(36)
 - issueId varchar(36)
 - issueNumber int(11)
 - projectId varchar(36) required
@@ -22,11 +20,8 @@
 
 - comments hasMany -> Comment
 - createdBy hasOne -> User
-- directUser hasOne -> User
 - issue hasOne -> Issue
 - modifiedBy hasOne -> User
-- participantUsers hasManyToMany -> User via Conversationparticipant
-- participants hasMany -> Conversationparticipant
 - project hasOne -> Project
 - tag hasManyToMany -> Tag via Tagged
 - tagged hasMany -> Tagged
@@ -35,9 +30,9 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, conversationRoomBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, mentionsBehavior, modifiedUserBehavior, softDeleteBehavior
-- acl: group Project via projectId; group=true; participants={"field":"roomType","values":["direct","group"],"model":"Conversationparticipant","roomKey":"conversationRoomId","userKey":"userId"}
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, mentionsBehavior, modifiedUserBehavior, softDeleteBehavior
+- acl: group Project via projectId; group=true
 - controller: Gaia\MVC\REST\Controllers\ConversationroomController
 - routes: DELETE /api/v1/conversationroom, DELETE /api/v1/conversationroom/{id}, GET /api/v1/conversationroom, GET /api/v1/conversationroom/{id}, GET /api/v1/conversationroom/{id}/{relation}, OPTIONS /api/v1/conversationroom, PATCH /api/v1/conversationroom, PATCH /api/v1/conversationroom/{id}, POST /api/v1/conversationroom, PUT /api/v1/conversationroom, PUT /api/v1/conversationroom/{id}
-- components: Conversationactivities, Events\ConversationLiveEvents, ThreadParticipants
-- cases: 62 (acl 11, backend 6, client 43, live 2); gaia-dev cases conversationroom
+- components: Conversationactivities, Events\ConversationLiveEvents
+- cases: 42 (acl 4, backend 6, client 30, live 2); gaia-dev cases conversationroom
