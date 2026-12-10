@@ -24,5 +24,5 @@ class ChatroomController extends RestController
      * @var $uses
      * @type array
      */
-    public $uses = array('ThreadParticipants');
+    public $uses = array('ThreadParticipants', 'Notification');
 }

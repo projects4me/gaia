@@ -19375,6 +19375,28 @@
       }
     },
     {
+      "id": "thread-direct-create-notifies-other-person",
+      "method": "GET",
+      "path": "/api/v1/systemnotification",
+      "resource": "systemnotification",
+      "auth": "aclMembers",
+      "query": {
+        "query": "((Systemnotification.relatedId : {runtime.directRoomId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.relatedTo": "chatroom"
+        },
+        "jsonPathAbsent": [
+          "data.1"
+        ]
+      }
+    },
+    {
       "id": "thread-direct-create-adds-both-participants",
       "method": "GET",
       "path": "/api/v1/converser",
@@ -19764,6 +19786,28 @@
         "attributesEqual": {
           "userId": "{aclMembersUserId}"
         }
+      }
+    },
+    {
+      "id": "thread-group-participant-add-notifies-added-person",
+      "method": "GET",
+      "path": "/api/v1/systemnotification",
+      "resource": "systemnotification",
+      "auth": "aclMembers",
+      "query": {
+        "query": "((Systemnotification.relatedId : {runtime.groupRoomId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.relatedTo": "chatroom"
+        },
+        "jsonPathAbsent": [
+          "data.1"
+        ]
       }
     },
     {

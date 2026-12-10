@@ -18,4 +18,11 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
  */
 class ConverserController extends RestController
 {
+    /**
+     * The components used by this controller
+     *
+     * @var $uses
+     * @type array
+     */
+    public $uses = array('Notification');
 }
