@@ -146,6 +146,13 @@ $models['Chatroom'] = array(
         'id' => 'primary',
         'projectId' => 'index',
         'directKey' => 'index',
+        // Backstop to the advisory lock: one live direct room per pair of people
+        // in a project (agaia-5466).
+        'projectId_directKey' => array(
+            'type' => 'unique',
+            'columns' => array('projectId', 'directKey'),
+            'where' => '"directKey" IS NOT NULL AND "directKey" <> \'\' AND deleted = 0',
+        ),
     ),
     'foriegnKeys' => array(
 

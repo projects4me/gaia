@@ -5176,7 +5176,7 @@
           }
         }
       },
-      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Chatroom not found" },
       "source": "acl-group"
     },
     {
@@ -5498,6 +5498,205 @@
       "resource": "conversationroom",
       "auth": true,
       "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{conversationroomId}"] },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-comment-create-participant-allowed",
+      "method": "POST",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "comment",
+          "attributes": {
+            "comment": "Hello",
+            "relatedTo": "chatrooms",
+            "relatedId": "{writeChatroomId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-comment-create-non-participant-not-found",
+      "method": "POST",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "comment",
+          "attributes": {
+            "comment": "Hello",
+            "relatedTo": "chatrooms",
+            "relatedId": "{privateChatroomId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 404,
+        "shape": "error",
+        "errorEqual": "Chatroom not found"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-converser-create-non-participant-not-found",
+      "method": "POST",
+      "path": "/api/v1/converser",
+      "resource": "converser",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "converser",
+          "attributes": {
+            "chatRoomId": "{privateChatroomId}",
+            "userId": "{writeAdminUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 404,
+        "shape": "error",
+        "errorEqual": "Chatroom not found"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-rename-non-participant-not-found",
+      "method": "PATCH",
+      "path": "/api/v1/chatroom/{privateChatroomId}",
+      "resource": "chatroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "id": "{privateChatroomId}",
+          "attributes": {
+            "subject": "Renamed by a stranger"
+          }
+        }
+      },
+      "expects": {
+        "status": 404,
+        "shape": "error",
+        "errorEqual": "Chatroom not found"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-rename-participant-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/chatroom/{writeChatroomId}",
+      "resource": "chatroom",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "id": "{writeChatroomId}",
+          "attributes": {
+            "subject": "Renamed by a participant"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "subject": "Renamed by a participant"
+        }
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-converser-create-participant-adds-allowed",
+      "method": "POST",
+      "path": "/api/v1/converser",
+      "resource": "converser",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "converser",
+          "attributes": {
+            "chatRoomId": "{addChatroomId}",
+            "userId": "{writeAdminUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-converser-delete-other-denied",
+      "method": "DELETE",
+      "path": "/api/v1/converser/{writeOtherConverserId}",
+      "resource": "converser",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-converser-delete-own-leaves-allowed",
+      "method": "DELETE",
+      "path": "/api/v1/converser/{leaveConverserId}",
+      "resource": "converser",
+      "auth": "aclMembers",
+      "expects": { "status": [200, 204] },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-left-group-not-found-for-leaver",
+      "method": "GET",
+      "path": "/api/v1/chatroom/{leaveChatroomId}",
+      "resource": "chatroom",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 404,
+        "shape": "error",
+        "errorEqual": "Chatroom not found"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-direct-converser-create-denied",
+      "method": "POST",
+      "path": "/api/v1/converser",
+      "resource": "converser",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "converser",
+          "attributes": {
+            "chatRoomId": "{directWriteChatroomId}",
+            "userId": "{writeAdminUserId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-chatroom-direct-converser-delete-own-denied",
+      "method": "DELETE",
+      "path": "/api/v1/converser/{directWriteConverserId}",
+      "resource": "converser",
+      "auth": "aclMembers",
+      "expects": { "status": 409, "shape": "error" },
       "source": "acl-group"
     }
   ]

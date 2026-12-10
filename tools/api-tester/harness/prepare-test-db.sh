@@ -1813,6 +1813,50 @@ INSERT INTO activities (
 )
 ON CONFLICT (id) DO UPDATE SET deleted = 0, "relatedTo" = EXCLUDED."relatedTo", "relatedId" = EXCLUDED."relatedId";
 
+-- agaia-5466: chat rooms the members user writes to. write-04 holds another
+-- person's row (cannot be removed), add-05 takes a new participant, leave-06
+-- is left by its only member's own row, direct-07 is a direct room with a
+-- fixed pair. The admin is a member of none of them.
+INSERT INTO chat_rooms (
+  id, subject, deleted, "createdUser", "modifiedUser", "roomType", "projectId", status, type,
+  "createdUserName", "modifiedUserName", "dateCreated", "dateModified", "directUserId", "directKey"
+) VALUES
+  ('api-test-chatroom-write-04', 'API Test Write Group', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'group', 'api-test-project-001', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW(), NULL, NULL),
+  ('api-test-chatroom-add-05', 'API Test Add Group', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'group', 'api-test-project-001', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW(), NULL, NULL),
+  ('api-test-chatroom-leave-06', 'API Test Leave Group', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'group', 'api-test-project-001', 'open', 'group', 'API Tester', 'API Tester', NOW(), NOW(), NULL, NULL),
+  ('api-test-chatroom-direct-07', 'API Test Direct', 0, 'api-test-user-acl-mem', 'api-test-user-acl-mem',
+   'direct', 'api-test-project-001', 'open', 'direct', 'API Tester', 'API Tester', NOW(), NOW(),
+   'api-test-user-0002', 'api-test-user-0002:api-test-user-acl-mem')
+ON CONFLICT (id) DO UPDATE SET deleted = 0, subject = EXCLUDED.subject, "roomType" = EXCLUDED."roomType", "projectId" = EXCLUDED."projectId";
+
+INSERT INTO conversers (
+  id, "chatRoomId", "userId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-converser-w04-self', 'api-test-chatroom-write-04', 'api-test-user-acl-mem', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-w04-other', 'api-test-chatroom-write-04', 'api-test-user-0002', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-a05-self', 'api-test-chatroom-add-05', 'api-test-user-acl-mem', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-l06-self', 'api-test-chatroom-leave-06', 'api-test-user-acl-mem', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-d07-self', 'api-test-chatroom-direct-07', 'api-test-user-acl-mem', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW()),
+  ('api-test-converser-d07-other', 'api-test-chatroom-direct-07', 'api-test-user-0002', 0, 'api-test-user-acl-mem', 'API Tester', 'api-test-user-acl-mem', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = 0;
+
+-- A rerun starts from the seeded people and subjects.
+UPDATE conversers SET deleted = 1
+WHERE "chatRoomId" IN ('api-test-chatroom-write-04', 'api-test-chatroom-add-05', 'api-test-chatroom-leave-06')
+  AND id NOT LIKE 'api-test-converser-%-self' AND id <> 'api-test-converser-w04-other' AND deleted = 0;
+UPDATE chat_rooms SET subject = 'API Test Write Group' WHERE id = 'api-test-chatroom-write-04';
+
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-mem-comment-create', 'api-test-role-acl-mem', 'comment.create', 1, NOW(), NOW()),
+  ('atp-acl-mem-converser-create', 'api-test-role-acl-mem', 'converser.create', 1, NOW(), NOW()),
+  ('atp-acl-mem-converser-delete', 'api-test-role-acl-mem', 'converser.delete', 1, NOW(), NOW()),
+  ('atp-acl-mem-chatroom-update', 'api-test-role-acl-mem', 'chatroom.update', 1, NOW(), NOW())
+ON CONFLICT (id) DO NOTHING;
+
 -- Keep serial in sync after seeding explicit issueNumber values
 SELECT setval(
   '"issues_issueNumber_seq"',
@@ -2184,6 +2228,14 @@ data = {
     "privateVoteId": "api-test-vote-priv-01",
     "privateTaggedId": "api-test-tagged-priv-01",
     "privateActivityId": "api-test-activity-priv-01",
+    "writeChatroomId": "api-test-chatroom-write-04",
+    "writeOtherConverserId": "api-test-converser-w04-other",
+    "addChatroomId": "api-test-chatroom-add-05",
+    "leaveChatroomId": "api-test-chatroom-leave-06",
+    "leaveConverserId": "api-test-converser-l06-self",
+    "directWriteChatroomId": "api-test-chatroom-direct-07",
+    "directWriteConverserId": "api-test-converser-d07-self",
+    "writeAdminUserId": "api-test-user-0001",
     "aclMembersUserId": "api-test-user-acl-mem",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",

@@ -118,4 +118,32 @@ class GroupMembershipScopeTest extends TestCase
         $this->assertStringStartsWith('(NOT (Note.relatedTo = :aclGroupValue0:', $where);
         $this->assertStringContainsString('NOT (1 = 0)', $where);
     }
+
+    public function testWriteTargetsNameTheGroupRowsAWriteLandsUnder()
+    {
+        $scope = $this->scope();
+
+        $this->assertSame(
+            [['model' => 'Room', 'id' => 'r1']],
+            $scope->writeTargets('Member', ['roomId' => 'r1'])
+        );
+        $this->assertSame(
+            [['model' => 'Room', 'id' => 'r1']],
+            $scope->writeTargets('Note', ['relatedTo' => 'rooms', 'relatedId' => 'r1'])
+        );
+        $this->assertSame(
+            [['model' => 'Note', 'id' => 'n1']],
+            $scope->writeTargets('Like', ['relatedTo' => 'note', 'relatedId' => 'n1'])
+        );
+    }
+
+    public function testWriteTargetsSkipPathsTheWriteDoesNotMatch()
+    {
+        $scope = $this->scope();
+
+        $this->assertSame([], $scope->writeTargets('Note', ['relatedTo' => 'issues', 'relatedId' => 'i1']));
+        $this->assertSame([], $scope->writeTargets('Note', ['relatedTo' => 'rooms']));
+        $this->assertSame([], $scope->writeTargets('Member', []));
+        $this->assertSame([], $scope->writeTargets('Issue', ['projectId' => 'p1']));
+    }
 }
