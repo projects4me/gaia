@@ -24,7 +24,5 @@
 - acl: group Project via {"paths":[{"relatedModel":"Chatroom","localKey":"chatRoomId","relatedKey":"id","projectField":"projectId"}]}; group Chatroom via chatRoomId; removeOwnOnly="userId"
 - controller: Gaia\MVC\REST\Controllers\ConverserController
 - routes: DELETE /api/v1/converser, DELETE /api/v1/converser/{id}, GET /api/v1/converser, GET /api/v1/converser/{id}, GET /api/v1/converser/{id}/{relation}, OPTIONS /api/v1/converser, PATCH /api/v1/converser, PATCH /api/v1/converser/{id}, POST /api/v1/converser, PUT /api/v1/converser, PUT /api/v1/converser/{id}
-- components: -
-- cases: 27 (acl 14, backend 3, client 10); gaia-dev cases converser
 - components: Notification
-- cases: 21 (acl 8, backend 3, client 10); gaia-dev cases converser
+- cases: 27 (acl 14, backend 3, client 10); gaia-dev cases converser
