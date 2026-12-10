@@ -30404,6 +30404,24 @@
       }
     },
     {
+      "id": "case:client/thread-direct-create-notifies-other-person",
+      "type": "case",
+      "key": "client/thread-direct-create-notifies-other-person",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/systemnotification",
+        "resource": "systemnotification",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.directRoomId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/thread-direct-participant-add-refused",
       "type": "case",
       "key": "client/thread-direct-participant-add-refused",
@@ -30666,6 +30684,24 @@
         "stores": [
           "runtime.groupParticipantId"
         ]
+      }
+    },
+    {
+      "id": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "case",
+      "key": "client/thread-group-participant-add-notifies-added-person",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/systemnotification",
+        "resource": "systemnotification",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.groupRoomId"
+        ],
+        "stores": []
       }
     },
     {
@@ -37277,6 +37313,25 @@
         "file": "app/api/v1/controllers/components/notifications/modules/NotificationModuleInterface.php",
         "extends": null,
         "implements": [],
+        "hooks": [
+          "onCreate",
+          "onUpdate",
+          "onDelete"
+        ]
+      }
+    },
+    {
+      "id": "component:Notifications\\Modules\\ThreadNotification",
+      "type": "component",
+      "key": "Notifications\\Modules\\ThreadNotification",
+      "attributes": {
+        "kind": "notification",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Notifications\\Modules\\ThreadNotification",
+        "file": "app/api/v1/controllers/components/notifications/modules/ThreadNotification.php",
+        "extends": null,
+        "implements": [
+          "NotificationModuleInterface"
+        ],
         "hooks": [
           "onCreate",
           "onUpdate",
@@ -117379,6 +117434,46 @@
       "to": "fixture:userId"
     },
     {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "covers",
+      "to": "controller:systemnotification"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "depends_on",
+      "to": "case:client/thread-direct-create"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "exercises",
+      "to": "route:GET /api/v1/systemnotification"
+    },
+    {
+      "from": "case:client/thread-direct-create-notifies-other-person",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
       "from": "case:client/thread-direct-participant-add-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -117902,6 +117997,46 @@
       "from": "case:client/thread-group-participant-add",
       "type": "uses_fixture",
       "to": "fixture:aclMembersUserId"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "covers",
+      "to": "controller:systemnotification"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "depends_on",
+      "to": "case:client/thread-group-create"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "exercises",
+      "to": "route:GET /api/v1/systemnotification"
+    },
+    {
+      "from": "case:client/thread-group-participant-add-notifies-added-person",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
     },
     {
       "from": "case:client/thread-group-participant-non-member-refused",
@@ -129146,6 +129281,11 @@
     {
       "from": "controller:chatroom",
       "type": "uses_component",
+      "to": "component:Notification"
+    },
+    {
+      "from": "controller:chatroom",
+      "type": "uses_component",
       "to": "component:ThreadParticipants"
     },
     {
@@ -129397,6 +129537,11 @@
       "from": "controller:converser",
       "type": "uses_component",
       "to": "component:Events\\ConverserLiveEvents"
+    },
+    {
+      "from": "controller:converser",
+      "type": "uses_component",
+      "to": "component:Notification"
     },
     {
       "from": "controller:doc",

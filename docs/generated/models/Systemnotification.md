@@ -24,4 +24,4 @@
 - controller: Gaia\MVC\REST\Controllers\SystemnotificationController
 - routes: GET /api/v1/systemnotification, GET /api/v1/systemnotification/{id}, GET /api/v1/systemnotification/{id}/{relation}, OPTIONS /api/v1/systemnotification
 - components: -
-- cases: 11 (backend 1, client 10); gaia-dev cases systemnotification
+- cases: 13 (backend 1, client 12); gaia-dev cases systemnotification

@@ -36,5 +36,5 @@
 - acl: group Project via projectId; group=true; membership={"model":"Converser","groupKey":"chatRoomId","userKey":"userId"}
 - controller: Gaia\MVC\REST\Controllers\ChatroomController
 - routes: DELETE /api/v1/chatroom, DELETE /api/v1/chatroom/{id}, GET /api/v1/chatroom, GET /api/v1/chatroom/{id}, GET /api/v1/chatroom/{id}/{relation}, OPTIONS /api/v1/chatroom, PATCH /api/v1/chatroom, PATCH /api/v1/chatroom/{id}, POST /api/v1/chatroom, PUT /api/v1/chatroom, PUT /api/v1/chatroom/{id}
-- components: Events\ChatroomLiveEvents, ThreadParticipants
+- components: Events\ChatroomLiveEvents, Notification, ThreadParticipants
 - cases: 30 (acl 7, backend 3, client 14, live 6); gaia-dev cases chatroom

@@ -33,7 +33,9 @@ class NotificationConfig
             'membership' => 'MembershipNotification',
             'comment' => 'CommentNotification',
             'timelog' => 'TimelogNotification',
-            'milestone' => 'MilestoneNotification'
+            'milestone' => 'MilestoneNotification',
+            'chatroom' => 'ThreadNotification',
+            'converser' => 'ThreadNotification'
         ];
     }
 
