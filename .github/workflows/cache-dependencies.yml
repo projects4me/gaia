@@ -5,16 +5,17 @@ on:
     branches:
       - 'dev'
 
-env:
-  # Keep in step with GAIA_ENV_TAG in ci.yml, so the warmed cache is the one CI reads.
-  GAIA_ENV_TAG: 8.5.12-phalcon5.23.0
-
 jobs:
   Install-and-cache-composer-packages:
 
     runs-on: ubuntu-latest
+    # The image tag is a one-entry matrix, not workflow env: GitHub doesn't allow the env context in container.image.
+    # Keep it in step with GAIA_ENV_TAG in ci.yml, so the warmed cache is the one CI reads.
+    strategy:
+      matrix:
+        gaia_env_tag: ['8.5.12-phalcon5.23.0']
     container:
-      image: ghcr.io/projects4me/gaia-env:${{ env.GAIA_ENV_TAG }}
+      image: ghcr.io/projects4me/gaia-env:${{ matrix.gaia_env_tag }}
     steps:
     - name: Checkout to Repository
       uses: actions/checkout@v5
@@ -24,8 +25,8 @@ jobs:
       uses: actions/cache@v5
       with:
         path: vendor
-        key: vendor-cache-gaia-env-${{ env.GAIA_ENV_TAG }}-${{ hashFiles('composer.lock') }}
-        restore-keys: vendor-cache-gaia-env-${{ env.GAIA_ENV_TAG }}-
+        key: vendor-cache-gaia-env-${{ matrix.gaia_env_tag }}-${{ hashFiles('composer.lock') }}
+        restore-keys: vendor-cache-gaia-env-${{ matrix.gaia_env_tag }}-
 
     - name: Install Dependencies
       if: steps.composer-packages.outputs.cache-hit != 'true'
