@@ -49,6 +49,9 @@ services:
       DB_NAME: pr4m_test
       HERMES_URL: http://host.docker.internal:9001
       HERMES_SECRET: hermes-dev-secret
+      # No Ares: the "Ares unavailable" cases (client.json docassist-*, search without Ares) need a refused
+      # connection. Left unset, LLM.php's default http://ares:8000 reaches ares-dev, whose network alias is "ares".
+      LLM_SERVICE_URL: http://127.0.0.1:9
       COLLAB_URL: ${COLLAB_URL:-}
       COLLAB_SECRET: ${COLLAB_SECRET:-}
       ARES_INTROSPECTION_SECRET: ${ARES_INTROSPECTION_SECRET:-}
@@ -86,6 +89,8 @@ services:
       DB_NAME: pr4m_test
       HERMES_URL: http://127.0.0.1:9
       HERMES_SECRET: hermes-dev-secret
+      # No Ares either, as in gaia-test.
+      LLM_SERVICE_URL: http://127.0.0.1:9
       COLLAB_URL: ${COLLAB_URL:-}
       COLLAB_SECRET: ${COLLAB_SECRET:-}
       ARES_INTROSPECTION_SECRET: ${ARES_INTROSPECTION_SECRET:-}
@@ -109,7 +114,8 @@ services:
       - backend
 
   # Same as gaia-test but LLM_SERVICE_URL reaches Ares — for the opt-in meaning-search cases
-  # (api-tester --mode search-semantic). gaia-test keeps no Ares, so its "Ares unavailable" cases still run.
+  # (api-tester --mode search-semantic). gaia-test keeps no Ares (LLM_SERVICE_URL unreachable), so its
+  # "Ares unavailable" cases still run.
   gaia-test-ares:
     container_name: gaia-test-ares
     environment:

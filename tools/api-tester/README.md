@@ -250,8 +250,11 @@ and local only, like live and mail. It needs:
 - Ares up, with its embedding model loaded (`POST /embeddings` answers);
 - the search fixture with its stored embeddings, loaded by `harness/seed-search.sh` (as for `--mode search`);
 - a test API that reaches Ares: `gaia-test-ares` (`:8083`) is `gaia-test` with `LLM_SERVICE_URL` set
-  (`TEST_ARES_URL`, default `http://host.docker.internal:8000`). `gaia-test` itself keeps no Ares, so its
-  "Ares unavailable" behaviour stays as it is. `TEST_DB` picks the database (default `pr4m_test`).
+  (`TEST_ARES_URL`, default `http://host.docker.internal:8000`). `gaia-test` itself keeps no Ares
+  (`LLM_SERVICE_URL=http://127.0.0.1:9`, a refused connection), so its "Ares unavailable" cases
+  (`docassist-create-ares-unavailable`, `docassist-create-ask-with-block-ids-reaches-ares`,
+  `search-without-ares-reports-semantic-unavailable`) hold whether or not Ares is up. A test API whose
+  `LLM_SERVICE_URL` reaches a running Ares fails them. `TEST_DB` picks the database (default `pr4m_test`).
 
 ```bash
 ./tools/api-tester/harness/seed-search.sh
