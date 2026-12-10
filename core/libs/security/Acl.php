@@ -1188,6 +1188,50 @@ class Acl
     }
 
     /**
+     * A write onto a members-only group (a comment, vote, tag or participant of a
+     * chat room) needs the user to be a member of the room it lands in; a room
+     * the user can't see answers 404, as for a read (D-083, D-084). A parent
+     * that does not exist is left to the model's validation.
+     *
+     * @param  string $modelName
+     * @param  array  $attributes The payload, merged over the stored row for an update
+     * @return void
+     * @throws \Gaia\Exception\ResourceNotFound
+     */
+    protected function assertWriteTargetsVisibleToMember($modelName, array $attributes)
+    {
+        $targets = $this->getGroupMembershipScope()->writeTargets($modelName, $attributes);
+        foreach ($targets as $target) {
+            $this->assertRecordIdVisibleToMember($target['model'], $target['id']);
+        }
+    }
+
+    /**
+     * Deny removing a row the user may not remove: a model that declares
+     * `'acl' => ['removeOwnOnly' => field]` (a chat room's participants) lets a
+     * member delete only the row whose field is their own id, so a participant
+     * can leave a group but not remove someone else (D-084).
+     *
+     * @param  string $modelName
+     * @param  string $recordId
+     * @return void
+     * @throws \Gaia\Exception\Access
+     */
+    public function assertDeleteAllowed($modelName, $recordId)
+    {
+        $metadata = $this->di->get('metaManager')->getModelMeta($modelName);
+        if (empty($metadata['acl']['removeOwnOnly'])) {
+            return;
+        }
+
+        $stored = $this->loadStoredAttributes($modelName, $recordId);
+        $field = (string) $metadata['acl']['removeOwnOnly'];
+        if (!empty($stored) && (string) ($stored[$field] ?? '') !== (string) $this->userId) {
+            $this->denyAccess("Access denied: {$modelName} rows can only be removed by their own user");
+        }
+    }
+
+    /**
      * @return GroupMembershipScope
      */
     protected function getGroupMembershipScope()
@@ -1247,6 +1291,10 @@ class Acl
         if ($existingId) {
             $this->assertRecordIdVisibleToMember($modelName, $existingId);
         }
+        $this->assertWriteTargetsVisibleToMember(
+            $modelName,
+            $existingId ? $this->mergeOverStoredRecord($modelName, $attributes, $existingId) : $attributes
+        );
 
         $binding = $this->resolveRecordScopeBinding($modelName);
         if ($binding === null || $binding['scope'] === self::SCOPE_ALL) {

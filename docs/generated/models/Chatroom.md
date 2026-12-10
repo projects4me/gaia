@@ -37,4 +37,4 @@
 - controller: Gaia\MVC\REST\Controllers\ChatroomController
 - routes: DELETE /api/v1/chatroom, DELETE /api/v1/chatroom/{id}, GET /api/v1/chatroom, GET /api/v1/chatroom/{id}, GET /api/v1/chatroom/{id}/{relation}, OPTIONS /api/v1/chatroom, PATCH /api/v1/chatroom, PATCH /api/v1/chatroom/{id}, POST /api/v1/chatroom, PUT /api/v1/chatroom, PUT /api/v1/chatroom/{id}
 - components: Notification, ThreadParticipants
-- cases: 24 (acl 7, backend 3, client 14); gaia-dev cases chatroom
+- cases: 27 (acl 10, backend 3, client 14); gaia-dev cases chatroom

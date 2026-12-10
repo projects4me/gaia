@@ -747,7 +747,20 @@ class Postgres
             "CREATE {$unique}INDEX IF NOT EXISTS " . $connection->escapeIdentifier($name)
             . ' ON ' . $connection->escapeIdentifier($tableName)
             . ' (' . implode(', ', $quotedColumns) . ')'
+            . $this->partialIndexPredicate($definition)
         );
+    }
+
+    /**
+     * The WHERE clause of a partial index, from the metadata's `where` entry
+     * (trusted model metadata, never request input).
+     *
+     * @param array $definition Index definition from model metadata
+     * @return string The clause with a leading space, or an empty string
+     */
+    private function partialIndexPredicate(array $definition)
+    {
+        return empty($definition['where']) ? '' : ' WHERE ' . $definition['where'];
     }
 
     /**

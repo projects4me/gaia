@@ -19880,16 +19880,13 @@
       }
     },
     {
-      "id": "thread-group-participant-remove",
+      "id": "thread-group-participant-remove-other-refused",
       "method": "DELETE",
       "path": "/api/v1/converser/{runtime.groupParticipantId}",
       "resource": "converser",
       "auth": true,
       "expects": {
-        "status": [
-          200,
-          204
-        ]
+        "status": 403
       }
     },
     {

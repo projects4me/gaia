@@ -132,6 +132,9 @@ $models['Converser'] = array(
     ),
     // A participant row belongs to its chat room (RBAC D-083).
     'acl' => [
+        // A participant may remove only their own row: leave a group, not
+        // remove someone else (D-084).
+        'removeOwnOnly' => 'userId',
         'groups' => ['Project', 'Chatroom'],
         'groupKeys' => [
             'Project' => [

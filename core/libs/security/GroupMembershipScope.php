@@ -108,6 +108,37 @@ class GroupMembershipScope
     }
 
     /**
+     * The group rows (or rows leading to one) a write of the attributes lands
+     * under: for each path of the model whose `when` the attributes match, the
+     * parent model and the id the attributes name. A create or update is only
+     * allowed when the user can see each of them.
+     *
+     * @param  string $modelName
+     * @param  array  $attributes The write payload, merged over the stored row for an update
+     * @return array  List of ['model' => string, 'id' => string]
+     */
+    public function writeTargets($modelName, array $attributes)
+    {
+        $modelName = (string) $modelName;
+        $targets = [];
+        foreach ($this->parentPaths($modelName) as $path) {
+            if (!$this->reaches($path['relatedModel'], [$modelName])) {
+                continue;
+            }
+            foreach ($path['when'] as $field => $value) {
+                if (!isset($attributes[$field]) || (string) $attributes[$field] !== (string) $value) {
+                    continue 2;
+                }
+            }
+            $id = isset($attributes[$path['localKey']]) ? (string) $attributes[$path['localKey']] : '';
+            if ($id !== '') {
+                $targets[] = ['model' => $path['relatedModel'], 'id' => $id];
+            }
+        }
+        return $targets;
+    }
+
+    /**
      * @param  string $modelName
      * @param  array  $visited Models on the current path, to stop at a cycle
      * @return bool
