@@ -5815,6 +5815,207 @@
       }
     },
     {
+      "id": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "case",
+      "key": "acl/acl-chatroom-comment-create-non-participant-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-chatroom-comment-create-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "writeChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "case",
+      "key": "acl/acl-chatroom-converser-create-non-participant-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/converser",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId",
+          "writeAdminUserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "case",
+      "key": "acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/converser",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "addChatroomId",
+          "writeAdminUserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "case",
+      "key": "acl/acl-chatroom-converser-delete-other-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/converser/{writeOtherConverserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "writeOtherConverserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "case",
+      "key": "acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/converser/{leaveConverserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "leaveConverserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "case",
+      "key": "acl/acl-chatroom-direct-converser-create-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/converser",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "directWriteChatroomId",
+          "writeAdminUserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "case",
+      "key": "acl/acl-chatroom-direct-converser-delete-own-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/converser/{directWriteConverserId}",
+        "resource": "converser",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "directWriteConverserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "case",
+      "key": "acl/acl-chatroom-left-group-not-found-for-leaver",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/chatroom/{leaveChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "leaveChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "case",
+      "key": "acl/acl-chatroom-rename-non-participant-not-found",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/chatroom/{privateChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "privateChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "case",
+      "key": "acl/acl-chatroom-rename-participant-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/chatroom/{writeChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "writeChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-comment-denied-without-conversation-group",
       "type": "case",
       "key": "acl/acl-comment-denied-without-conversation-group",
@@ -30724,9 +30925,9 @@
       }
     },
     {
-      "id": "case:client/thread-group-participant-remove",
+      "id": "case:client/thread-group-participant-remove-other-refused",
       "type": "case",
-      "key": "client/thread-group-participant-remove",
+      "key": "client/thread-group-participant-remove-other-refused",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
@@ -50436,6 +50637,14 @@
       }
     },
     {
+      "id": "fixture:addChatroomId",
+      "type": "fixture",
+      "key": "addChatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:agentId",
       "type": "fixture",
       "key": "agentId",
@@ -50575,6 +50784,22 @@
       "id": "fixture:developerRoleId",
       "type": "fixture",
       "key": "developerRoleId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:directWriteChatroomId",
+      "type": "fixture",
+      "key": "directWriteChatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:directWriteConverserId",
+      "type": "fixture",
+      "key": "directWriteConverserId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -50783,6 +51008,22 @@
       "id": "fixture:laterDocassisttotalId",
       "type": "fixture",
       "key": "laterDocassisttotalId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:leaveChatroomId",
+      "type": "fixture",
+      "key": "leaveChatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:leaveConverserId",
+      "type": "fixture",
+      "key": "leaveConverserId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -51532,6 +51773,30 @@
       }
     },
     {
+      "id": "fixture:writeAdminUserId",
+      "type": "fixture",
+      "key": "writeAdminUserId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:writeChatroomId",
+      "type": "fixture",
+      "key": "writeChatroomId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:writeOtherConverserId",
+      "type": "fixture",
+      "key": "writeOtherConverserId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "model:Aclcontroller",
       "type": "model",
       "key": "Aclcontroller",
@@ -51887,6 +52152,7 @@
         "registered": true,
         "hasMetadata": true,
         "acl": {
+          "removeOwnOnly": "userId",
           "groups": [
             "Project",
             "Chatroom"
@@ -71337,6 +71603,376 @@
       "from": "case:acl/acl-bulk-item-denied-others-allowed",
       "type": "uses_fixture",
       "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "exercises",
+      "to": "route:POST /api/v1/comment"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/comment"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-comment-create-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:writeChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "exercises",
+      "to": "route:POST /api/v1/converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-non-participant-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:writeAdminUserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:addChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-create-participant-adds-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:writeAdminUserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-other-denied",
+      "type": "uses_fixture",
+      "to": "fixture:writeOtherConverserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-converser-delete-own-leaves-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:leaveConverserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "uses_fixture",
+      "to": "fixture:directWriteChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-create-denied",
+      "type": "uses_fixture",
+      "to": "fixture:writeAdminUserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "covers",
+      "to": "controller:converser"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/converser/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-direct-converser-delete-own-denied",
+      "type": "uses_fixture",
+      "to": "fixture:directWriteConverserId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "exercises",
+      "to": "route:GET /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-left-group-not-found-for-leaver",
+      "type": "uses_fixture",
+      "to": "fixture:leaveChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-non-participant-not-found",
+      "type": "uses_fixture",
+      "to": "fixture:privateChatroomId"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-chatroom-rename-participant-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:writeChatroomId"
     },
     {
       "from": "case:acl/acl-comment-denied-without-conversation-group",
@@ -118079,27 +118715,27 @@
       "to": "fixture:memberUserId"
     },
     {
-      "from": "case:client/thread-group-participant-remove",
+      "from": "case:client/thread-group-participant-remove-other-refused",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/thread-group-participant-remove",
+      "from": "case:client/thread-group-participant-remove-other-refused",
       "type": "covers",
       "to": "controller:converser"
     },
     {
-      "from": "case:client/thread-group-participant-remove",
+      "from": "case:client/thread-group-participant-remove-other-refused",
       "type": "depends_on",
       "to": "case:client/thread-group-participant-add"
     },
     {
-      "from": "case:client/thread-group-participant-remove",
+      "from": "case:client/thread-group-participant-remove-other-refused",
       "type": "exercises",
       "to": "route:DELETE /api/v1/converser/{id}"
     },
     {
-      "from": "case:client/thread-group-participant-remove",
+      "from": "case:client/thread-group-participant-remove-other-refused",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -142651,6 +143287,16 @@
     {
       "from": "profile:aclMembers",
       "type": "grants",
+      "to": "permission:chatroom.update"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants",
+      "to": "permission:comment.create"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants",
       "to": "permission:comment.get"
     },
     {
@@ -142662,6 +143308,16 @@
       "from": "profile:aclMembers",
       "type": "grants",
       "to": "permission:conversationroomcount.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants",
+      "to": "permission:converser.create"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants",
+      "to": "permission:converser.delete"
     },
     {
       "from": "profile:aclMembers",

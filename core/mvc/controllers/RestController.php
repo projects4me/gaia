@@ -1198,6 +1198,7 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
         if ($this->getDI()->has('acl')) {
             $this->getDI()->get('acl')->assertRecordIdInScope($modelAlias, $this->id);
             $this->getDI()->get('acl')->assertSystemRecordWrite($modelAlias, [], $this->id);
+            $this->getDI()->get('acl')->assertDeleteAllowed($modelAlias, $this->id);
         }
 
         $model = $modelName::findFirst('id = "' . $this->id . '"');

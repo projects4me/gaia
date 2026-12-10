@@ -28,4 +28,4 @@
 - controller: Gaia\MVC\REST\Controllers\CommentController
 - routes: DELETE /api/v1/comment, DELETE /api/v1/comment/{id}, GET /api/v1/comment, GET /api/v1/comment/{id}, GET /api/v1/comment/{id}/{relation}, OPTIONS /api/v1/comment, PATCH /api/v1/comment, PATCH /api/v1/comment/{id}, POST /api/v1/comment, PUT /api/v1/comment, PUT /api/v1/comment/{id}
 - components: Events\ChatroomCommentLiveEvents, Events\ConversationCommentLiveEvents, Events\WorkflowReplies, Events\WorkflowTriggers, Issuemention, Notification
-- cases: 37 (acl 16, backend 5, client 10, live 6); gaia-dev cases comment
+- cases: 39 (acl 18, backend 5, client 10, live 6); gaia-dev cases comment
