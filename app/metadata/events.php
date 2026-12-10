@@ -168,6 +168,43 @@ return [
         'consumers' => ['prometheus'],
         'enabled' => true,
     ],
+    'chatroom.created' => [
+        'description' => 'Chat room (direct or group thread) created, or a person added to a group; scoped to '
+            . 'user:<userId> of each participant (only the new one when a person is added), never the project.',
+        'scopes' => ['user'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
+    'chatroom.updated' => [
+        'description' => 'Chat room changed (group name, linked issue); scoped to user:<userId> of each '
+            . 'participant, never the project.',
+        'scopes' => ['user'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
+    'chatroom.comment.created' => [
+        'description' => 'Chat-room comment created; scoped to user:<userId> of each participant, never the project.',
+        'scopes' => ['user'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
+    'chatroom.comment.updated' => [
+        'description' => 'Chat-room comment updated; scoped to user:<userId> of each participant, never the project.',
+        'scopes' => ['user'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
+    'chatroom.comment.deleted' => [
+        'description' => 'Chat-room comment deleted; scoped to user:<userId> of each participant, never the project.',
+        'scopes' => ['user'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
     'wiki.created' => [
         'description' => 'Wiki page created.',
         'scopes' => ['project'],

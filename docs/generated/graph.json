@@ -34445,6 +34445,184 @@
       }
     },
     {
+      "id": "case:live/live-chatroom-cleanup-direct",
+      "type": "case",
+      "key": "live/live-chatroom-cleanup-direct",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "DELETE",
+        "path": "/api/v1/chatroom/{runtime.liveDirectChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.liveDirectChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "case",
+      "key": "live/live-chatroom-cleanup-fail-open-group",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "DELETE",
+        "path": "/api/v1/chatroom/{runtime.failOpenGroupChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.failOpenGroupChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-cleanup-group",
+      "type": "case",
+      "key": "live/live-chatroom-cleanup-group",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "DELETE",
+        "path": "/api/v1/chatroom/{runtime.liveGroupChatroomId}",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.liveGroupChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "case",
+      "key": "live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.failOpenGroupChatroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "case",
+      "key": "live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.liveDirectChatroomId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "case",
+      "key": "live/live-chatroom-direct-create-publishes-chatroom-created",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "aclMembersUserId",
+          "projectId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.liveDirectChatroomId"
+        ]
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "case",
+      "key": "live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.liveGroupChatroomId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "case",
+      "key": "live/live-chatroom-group-create-publishes-chatroom-created",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.liveGroupChatroomId"
+        ]
+      }
+    },
+    {
+      "id": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "case",
+      "key": "live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "attributes": {
+        "catalog": "live",
+        "file": "tools/api-tester/apis/live.json",
+        "method": "POST",
+        "path": "/api/v1/chatroom",
+        "resource": "chatroom",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId"
+        ],
+        "stores": [
+          "runtime.failOpenGroupChatroomId"
+        ]
+      }
+    },
+    {
       "id": "case:live/live-comment-mention-publishes-user-mentioned",
       "type": "case",
       "key": "live/live-comment-mention-publishes-user-mentioned",
@@ -36404,6 +36582,52 @@
       }
     },
     {
+      "id": "component:Events\\ChatroomCommentLiveEvents",
+      "type": "component",
+      "key": "Events\\ChatroomCommentLiveEvents",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\ChatroomCommentLiveEventsComponent",
+        "file": "app/api/v1/controllers/components/events/ChatroomCommentLiveEventsComponent.php",
+        "extends": "ChatroomScopedLiveEvents",
+        "implements": [],
+        "hooks": [
+          "afterCreate",
+          "afterUpdate",
+          "afterDelete"
+        ]
+      }
+    },
+    {
+      "id": "component:Events\\ChatroomLiveEvents",
+      "type": "component",
+      "key": "Events\\ChatroomLiveEvents",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\ChatroomLiveEventsComponent",
+        "file": "app/api/v1/controllers/components/events/ChatroomLiveEventsComponent.php",
+        "extends": "ChatroomScopedLiveEvents",
+        "implements": [],
+        "hooks": [
+          "afterCreate",
+          "afterUpdate"
+        ]
+      }
+    },
+    {
+      "id": "component:Events\\ChatroomScopedLiveEvents",
+      "type": "component",
+      "key": "Events\\ChatroomScopedLiveEvents",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\ChatroomScopedLiveEvents",
+        "file": "app/api/v1/controllers/components/events/ChatroomScopedLiveEvents.php",
+        "extends": "LiveEventsComponent",
+        "implements": [],
+        "hooks": []
+      }
+    },
+    {
       "id": "component:Events\\ConversationCommentLiveEvents",
       "type": "component",
       "key": "Events\\ConversationCommentLiveEvents",
@@ -36448,6 +36672,21 @@
         "hooks": [
           "afterCreate",
           "afterDelete"
+        ]
+      }
+    },
+    {
+      "id": "component:Events\\ConverserLiveEvents",
+      "type": "component",
+      "key": "Events\\ConverserLiveEvents",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\ConverserLiveEventsComponent",
+        "file": "app/api/v1/controllers/components/events/ConverserLiveEventsComponent.php",
+        "extends": "ChatroomScopedLiveEvents",
+        "implements": [],
+        "hooks": [
+          "afterCreate"
         ]
       }
     },
@@ -124725,6 +124964,306 @@
       "to": "fixture:workspaceId"
     },
     {
+      "from": "case:live/live-chatroom-cleanup-direct",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-direct",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-direct",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-direct-create-publishes-chatroom-created"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-direct",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-direct",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-fail-open-group",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-group",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-group",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-group",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-group-create-publishes-chatroom-created"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-group",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/chatroom/{id}"
+    },
+    {
+      "from": "case:live/live-chatroom-cleanup-group",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "exercises",
+      "to": "route:POST /api/v1/comment"
+    },
+    {
+      "from": "case:live/live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:hermes.expect"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-direct-create-publishes-chatroom-created"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "exercises",
+      "to": "route:POST /api/v1/comment"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:hermes.expect"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "exercises",
+      "to": "route:POST /api/v1/chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "uses_fixture",
+      "to": "fixture:aclMembersUserId"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:live/live-chatroom-direct-create-publishes-chatroom-created",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:hermes.expect"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "depends_on",
+      "to": "case:live/live-chatroom-group-create-publishes-chatroom-created"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "exercises",
+      "to": "route:POST /api/v1/comment"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:hermes.expect"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "exercises",
+      "to": "route:POST /api/v1/chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-publishes-chatroom-created",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "covers",
+      "to": "controller:chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "exercises",
+      "to": "route:POST /api/v1/chatroom"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:live/live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
       "from": "case:live/live-comment-mention-publishes-user-mentioned",
       "type": "asserts",
       "to": "assertion:hermes.expect"
@@ -128602,6 +129141,11 @@
     {
       "from": "controller:chatroom",
       "type": "uses_component",
+      "to": "component:Events\\ChatroomLiveEvents"
+    },
+    {
+      "from": "controller:chatroom",
+      "type": "uses_component",
       "to": "component:ThreadParticipants"
     },
     {
@@ -128663,6 +129207,11 @@
       "from": "controller:comment",
       "type": "serves",
       "to": "model:Comment"
+    },
+    {
+      "from": "controller:comment",
+      "type": "uses_component",
+      "to": "component:Events\\ChatroomCommentLiveEvents"
     },
     {
       "from": "controller:comment",
@@ -128843,6 +129392,11 @@
       "from": "controller:converser",
       "type": "serves",
       "to": "model:Converser"
+    },
+    {
+      "from": "controller:converser",
+      "type": "uses_component",
+      "to": "component:Events\\ConverserLiveEvents"
     },
     {
       "from": "controller:doc",

@@ -28,6 +28,11 @@ class EventRegistryTest extends TestCase
         EventNames::WORKFLOW_AGENT_RUN_REQUESTED,
         EventNames::USER_ACCESS_CHANGED,
         EventNames::USER_MENTIONED,
+        EventNames::CHATROOM_CREATED,
+        EventNames::CHATROOM_UPDATED,
+        EventNames::CHATROOM_COMMENT_CREATED,
+        EventNames::CHATROOM_COMMENT_UPDATED,
+        EventNames::CHATROOM_COMMENT_DELETED,
     ];
 
     private function registry()
@@ -144,7 +149,7 @@ class EventRegistryTest extends TestCase
 
         $this->assertSame($declared, $hermes);
         $this->assertSame((new EventRegistry())->names(EventRegistry::CHANNEL_HERMES), EventNames::allowed());
-        $this->assertCount(29, $declared);
+        $this->assertCount(34, $declared);
     }
 
     public function testTheFileRaisesEveryWorkflowTriggerWithTheCatalogsSource()
@@ -170,7 +175,7 @@ class EventRegistryTest extends TestCase
             $registry->names(EventRegistry::CHANNEL_WORKFLOW)
         ));
 
-        $this->assertCount(34, $everyName);
+        $this->assertCount(39, $everyName);
         foreach ($everyName as $name) {
             $definition = $registry->definition($name);
             $this->assertNotEmpty($definition['description'], $name);

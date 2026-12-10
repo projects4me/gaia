@@ -1,5 +1,65 @@
 [
     {
+        "name": "chatroom.comment.created",
+        "scopes": [
+            "user"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "Chat-room comment created; scoped to user:<userId> of each participant, never the project."
+    },
+    {
+        "name": "chatroom.comment.deleted",
+        "scopes": [
+            "user"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "Chat-room comment deleted; scoped to user:<userId> of each participant, never the project."
+    },
+    {
+        "name": "chatroom.comment.updated",
+        "scopes": [
+            "user"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "Chat-room comment updated; scoped to user:<userId> of each participant, never the project."
+    },
+    {
+        "name": "chatroom.created",
+        "scopes": [
+            "user"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "Chat room (direct or group thread) created, or a person added to a group; scoped to user:<userId> of each participant (only the new one when a person is added), never the project."
+    },
+    {
+        "name": "chatroom.updated",
+        "scopes": [
+            "user"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "Chat room changed (group name, linked issue); scoped to user:<userId> of each participant, never the project."
+    },
+    {
         "name": "comment.added",
         "scopes": [
             "project"

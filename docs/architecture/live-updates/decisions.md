@@ -141,6 +141,15 @@ are out of scope here.
 | Rationale | Gaia raised events from two lists kept by hand (`EventNames` for Hermes, `TriggerEventCatalog` for workflows); one registry makes adding, removing or switching off an event one edit. A PHP file and not a database table: the registry is read on almost every API call, a `require` of a PHP array is served from opcache with no query, and changing it is a reviewed code change, like the model metadata next to it. |
 | Implications | Hermes still has its own allowlist (`hermes/src/contract/names.js`) and checks it against the export (ah-4643): Gaia's enabled, non-planned `hermes` names must be in the allowlist; every allowlisted name must be in the registry on the `hermes` channel, planned included; the `user`, `runtimes` and `service` scope sets must match. A planned entry drops `planned` in the change that starts publishing it, and `check live-events` fails with "remove planned from <name>" when code emits a planned name. Turning `enabled` off needs a deploy, not an admin screen. An unknown name is still logged as an error. `TriggerEventCatalog` does not read the registry yet (a follow-up issue). gaia-dev's live-events scaffold writes the registry entry next to the `EventNames` constant, `check live-events` ties constants and hermes entries together, and `docs generate` exports the registry to `docs/generated/events.json` for Hermes' CI check; the hand-kept constants list in `EventNames` is gone. |
 
+### D-014 — Chat-room events go to each participant's user scope, never to the project
+
+| | |
+|---|---|
+| Status | Accepted |
+| Decision | Direct and group threads (`Chatroom`, participants in `Converser`) publish `chatroom.created`, `chatroom.updated`, `chatroom.comment.created`, `chatroom.comment.updated` and `chatroom.comment.deleted` once per live participant, to `user:<userId>`, never to the project id. A person added to a room through `POST /converser` gets `chatroom.created` on their own scope only. Envelopes carry the room's `projectId` in `meta` so a client can ignore other projects. |
+| Rationale | A chat room is readable by its participants only (agaia-5465); a project-scoped event would reach every project member's socket. New names keep them apart from the dual-scoped `conversation.*` events of discussion and vote rooms (D-007), which are unchanged. |
+| Implications | `ChatroomScopedLiveEvents` reads the participants at publish time through `ThreadRecords::participantIds()`, so someone who left gets nothing more; a failed lookup publishes nothing (fail-open). The founders of a new room are added by `ThreadParticipantsComponent` without the Converser controller, so `ChatroomLiveEventsComponent` also sends `chatroom.created` to the founders taken from the model (`ThreadRoomRules::founders()`), whatever order the listeners run in. Hermes lists the names in `USER_SCOPED_EVENTS` (ah-5468). Leaving and deleting a room publish nothing yet. |
+
 ---
 
 ## Open questions

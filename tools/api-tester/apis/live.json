@@ -199,6 +199,162 @@
       }
     },
     {
+      "id": "live-chatroom-direct-create-publishes-chatroom-created",
+      "method": "POST",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "roomType": "direct",
+            "directUserId": "{aclMembersUserId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.liveDirectChatroomId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "expect": [
+          {
+            "eventName": "chatroom.created",
+            "projectId": "user:{userId}",
+            "resourceType": "chatroom"
+          }
+        ],
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "id": "live-chatroom-direct-comment-create-publishes-chatroom-comment-created",
+      "method": "POST",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "comment",
+          "attributes": {
+            "comment": "Live direct message {runId}",
+            "relatedTo": "chatrooms",
+            "relatedId": "{runtime.liveDirectChatroomId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "expect": [
+          {
+            "eventName": "chatroom.comment.created",
+            "projectId": "user:{userId}",
+            "resourceType": "comment"
+          }
+        ],
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "id": "live-chatroom-group-create-publishes-chatroom-created",
+      "method": "POST",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "roomType": "group",
+            "subject": "Live Group {runId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.liveGroupChatroomId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "expect": [
+          {
+            "eventName": "chatroom.created",
+            "projectId": "user:{userId}",
+            "resourceType": "chatroom"
+          }
+        ],
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "id": "live-chatroom-group-comment-create-publishes-chatroom-comment-created",
+      "method": "POST",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "comment",
+          "attributes": {
+            "comment": "Live group message {runId}",
+            "relatedTo": "chatrooms",
+            "relatedId": "{runtime.liveGroupChatroomId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "expect": [
+          {
+            "eventName": "chatroom.comment.created",
+            "projectId": "user:{userId}",
+            "resourceType": "comment"
+          }
+        ],
+        "timeoutMs": 5000
+      }
+    },
+    {
+      "id": "live-chatroom-cleanup-direct",
+      "method": "DELETE",
+      "path": "/api/v1/chatroom/{runtime.liveDirectChatroomId}",
+      "resource": "chatroom",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "id": "live-chatroom-cleanup-group",
+      "method": "DELETE",
+      "path": "/api/v1/chatroom/{runtime.liveGroupChatroomId}",
+      "resource": "chatroom",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
       "id": "live-fail-open-setup-issuestatus",
       "method": "POST",
       "path": "/api/v1/issuestatus",
@@ -331,6 +487,73 @@
       "expects": {
         "status": 201,
         "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "requireUp": false
+      }
+    },
+    {
+      "id": "live-chatroom-group-create-succeeds-when-hermes-unreachable-fail-open",
+      "method": "POST",
+      "path": "/api/v1/chatroom",
+      "resource": "chatroom",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "chatroom",
+          "attributes": {
+            "projectId": "{projectId}",
+            "roomType": "group",
+            "subject": "Fail-Open Group {runId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.failOpenGroupChatroomId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "requireUp": false
+      }
+    },
+    {
+      "id": "live-chatroom-comment-create-succeeds-when-hermes-unreachable-fail-open",
+      "method": "POST",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "comment",
+          "attributes": {
+            "comment": "Fail-open group message {runId}",
+            "relatedTo": "chatrooms",
+            "relatedId": "{runtime.failOpenGroupChatroomId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "hermes": {
+        "requireUp": false
+      }
+    },
+    {
+      "id": "live-chatroom-cleanup-fail-open-group",
+      "method": "DELETE",
+      "path": "/api/v1/chatroom/{runtime.failOpenGroupChatroomId}",
+      "resource": "chatroom",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
       },
       "hermes": {
         "requireUp": false
