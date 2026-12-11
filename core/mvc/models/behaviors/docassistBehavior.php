@@ -139,26 +139,29 @@ class docassistBehavior extends Behavior implements BehaviorInterface
         $model->outputTokens = null;
         $model->costUsd = null;
         $model->dateFinished = null;
-        $this->applyLimits($model, $settings);
+        $this->applyLimits($model, $settings, $doc);
         return true;
     }
 
     /**
      * A request over one of the project's limits is still saved, as rejected with the limit's reason code, so usage
      * and abuse show up in one place; the limit hit is left on the model as limitHit for the response. A proactive run
-     * is not a request a person made, so only the budgets apply to it.
+     * is not a request a person made, so only the budgets apply to it, its doc's daily budget included (Docs D-016).
      *
      * @param  ModelInterface $model
      * @param  object         $settings The project's Projectai
+     * @param  object         $doc      The request's doc
      * @return void
      */
-    protected function applyLimits($model, $settings)
+    protected function applyLimits($model, $settings, $doc)
     {
+        $proactive = $model->kind === DocassistRunPolicy::PROACTIVE;
         $hit = $this->limits()->check(
             $settings,
             (string) $model->requestedBy,
             new \DateTimeImmutable('now', new \DateTimeZone('UTC')),
-            $model->kind !== DocassistRunPolicy::PROACTIVE
+            !$proactive,
+            $proactive ? $doc : null
         );
         if ($hit === null) {
             return;
@@ -174,7 +177,20 @@ class docassistBehavior extends Behavior implements BehaviorInterface
      */
     protected function limits()
     {
-        return new DocassistLimits();
+        return new DocassistLimits(null, $this->defaultDocBudgetUsd());
+    }
+
+    /**
+     * The daily proactive budget of a doc without its own, from config/docs.php; null when none is set.
+     *
+     * @return float|null
+     */
+    protected function defaultDocBudgetUsd()
+    {
+        $di = \Phalcon\Di\Di::getDefault();
+        $config = $di !== null && $di->has('config') ? $di->get('config')->get('docs') : null;
+        $value = $config && isset($config->proactiveDailyBudgetUsd) ? trim((string) $config->proactiveDailyBudgetUsd) : '';
+        return is_numeric($value) && (float) $value > 0 ? (float) $value : null;
     }
 
     /**

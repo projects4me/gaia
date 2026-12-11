@@ -54,6 +54,25 @@ $models['Doc'] = array(
             'null' => true,
             'default' => 'asked',
         ),
+        'aiOpenPerPerson' => array(
+            'name' => 'aiOpenPerPerson',
+            'label' => 'LBL_DOC_AI_OPEN_PER_PERSON',
+            'type' => 'int',
+            'null' => true,
+        ),
+        'aiExpiryMinutes' => array(
+            'name' => 'aiExpiryMinutes',
+            'label' => 'LBL_DOC_AI_EXPIRY_MINUTES',
+            'type' => 'int',
+            'null' => true,
+        ),
+        'aiDailyBudgetUsd' => array(
+            'name' => 'aiDailyBudgetUsd',
+            'label' => 'LBL_DOC_AI_DAILY_BUDGET_USD',
+            'type' => 'float',
+            'length' => '11',
+            'null' => true,
+        ),
         'createdUser' => array(
             'name' => 'createdUser',
             'label' => 'LBL_DOC_CREATED_USER',

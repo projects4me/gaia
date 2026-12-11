@@ -6310,6 +6310,42 @@
       }
     },
     {
+      "id": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "case",
+      "key": "acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-limits",
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "case",
+      "key": "acl/acl-doc-ai-limits-zero-rejected",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-limits",
+        "placeholders": [
+          "docId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
       "type": "case",
       "key": "acl/acl-doc-ai-mode-change-denied-without-doc-update",
@@ -7390,6 +7426,24 @@
         "placeholders": [
           "otherProjectConversationroomId",
           "voteConversationroomId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "case",
+      "key": "acl/acl-members-doc-ai-limits-change-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "PATCH",
+        "path": "/api/v1/doc/{membersDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-ai-limits",
+        "placeholders": [
+          "membersDocId"
         ],
         "stores": []
       }
@@ -40631,6 +40685,27 @@
       }
     },
     {
+      "id": "field:Doc.aiDailyBudgetUsd",
+      "type": "field",
+      "key": "Doc.aiDailyBudgetUsd",
+      "attributes": {
+        "label": "LBL_DOC_AI_DAILY_BUDGET_USD",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Doc.aiExpiryMinutes",
+      "type": "field",
+      "key": "Doc.aiExpiryMinutes",
+      "attributes": {
+        "label": "LBL_DOC_AI_EXPIRY_MINUTES",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
       "id": "field:Doc.aiMode",
       "type": "field",
       "key": "Doc.aiMode",
@@ -40640,6 +40715,16 @@
         "length": "20",
         "null": true,
         "default": "asked"
+      }
+    },
+    {
+      "id": "field:Doc.aiOpenPerPerson",
+      "type": "field",
+      "key": "Doc.aiOpenPerPerson",
+      "attributes": {
+        "label": "LBL_DOC_AI_OPEN_PER_PERSON",
+        "type": "int",
+        "null": true
       }
     },
     {
@@ -72590,6 +72675,71 @@
       "to": "profile:aclScopedToken"
     },
     {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-change-denied-without-doc-update",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-doc-ai-limits-zero-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
       "from": "case:acl/acl-doc-ai-mode-change-denied-without-doc-update",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -74638,6 +74788,41 @@
       "from": "case:acl/acl-members-conversationroomcount-list-member-only",
       "type": "uses_fixture",
       "to": "fixture:voteConversationroomId"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doc-ai-limits-change-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
     },
     {
       "from": "case:acl/acl-members-doc-ai-mode-change-allowed",
@@ -135757,7 +135942,22 @@
     {
       "from": "model:Doc",
       "type": "has_field",
+      "to": "field:Doc.aiDailyBudgetUsd"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_field",
+      "to": "field:Doc.aiExpiryMinutes"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_field",
       "to": "field:Doc.aiMode"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_field",
+      "to": "field:Doc.aiOpenPerPerson"
     },
     {
       "from": "model:Doc",
