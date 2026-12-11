@@ -17,8 +17,8 @@
 - aclScopedToken role ACL Agent | allow 27, members 0, deny 1 | cases 10 | ACL Agent
 - anonymous no login | allow 0, members 0, deny 0 | cases 54
 - default role Admin | allow 244, members 0, deny 0 | cases 1269 | Admin role of the seeded main user
-- serviceAres no login | allow 0, members 0, deny 0 | cases 29
+- serviceAres no login | allow 0, members 0, deny 0 | cases 30
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 17
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 13
-- serviceRuntime no login | allow 0, members 0, deny 0 | cases 26
+- serviceRuntime no login | allow 0, members 0, deny 0 | cases 27
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

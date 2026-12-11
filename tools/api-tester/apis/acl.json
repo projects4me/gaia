@@ -5081,6 +5081,26 @@
       "source": "acl-service-token"
     },
     {
+      "id": "acl-service-token-ares-projectai-list-allowed",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": "serviceAres",
+      "query": { "limit": 100, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{projectaiId}"] },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-runtime-projectai-list-denied",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": "serviceRuntime",
+      "query": { "limit": 5, "page": 1 },
+      "expects": { "status": 401, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-service-token"
+    },
+    {
       "id": "acl-service-token-mnemosyne-issue-create-denied",
       "method": "POST",
       "path": "/api/v1/issue",
