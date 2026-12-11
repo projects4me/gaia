@@ -10909,6 +10909,24 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-projectai-list-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "projectaiId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-ares-scheduletick-create-denied",
       "type": "case",
       "key": "acl/acl-service-token-ares-scheduletick-create-denied",
@@ -11336,6 +11354,22 @@
         "placeholders": [
           "issueId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtime-projectai-list-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -52852,7 +52886,8 @@
               "get"
             ],
             "kinds": [
-              "mnemosyne"
+              "mnemosyne",
+              "ares"
             ],
             "filter": "Projectai.deleted = false",
             "ignoreGroups": true
@@ -81520,6 +81555,41 @@
       "to": "profile:serviceAres"
     },
     {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-projectai-list-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:projectaiId"
+    },
+    {
       "from": "case:acl/acl-service-token-ares-scheduletick-create-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -82393,6 +82463,36 @@
       "from": "case:acl/acl-service-token-runtime-issue-denied",
       "type": "uses_fixture",
       "to": "fixture:issueId"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtime-projectai-list-denied",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
     },
     {
       "from": "case:acl/acl-service-token-runtime-scheduletick-list-denied",

@@ -27,8 +27,8 @@
 ## Summary
 
 - behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, projectaiBehavior, softDeleteBehavior
-- acl: group Project via projectId; service={"actions":["get"],"kinds":["mnemosyne"],"filter":"Projectai.deleted = false","ignoreGroups":true}
+- acl: group Project via projectId; service={"actions":["get"],"kinds":["mnemosyne","ares"],"filter":"Projectai.deleted = false","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\ProjectaiController
 - routes: GET /api/v1/projectai, GET /api/v1/projectai/{id}, GET /api/v1/projectai/{id}/{relation}, OPTIONS /api/v1/projectai, PATCH /api/v1/projectai, PATCH /api/v1/projectai/{id}, POST /api/v1/projectai
 - components: -
-- cases: 18 (acl 5, backend 1, client 12); gaia-dev cases projectai
+- cases: 20 (acl 7, backend 1, client 12); gaia-dev cases projectai

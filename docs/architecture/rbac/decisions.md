@@ -641,7 +641,7 @@ These scenarios are settled and should become tests later:
 | | |
 |---|---|
 | Status | Accepted (amends D-079; agaia-5417) |
-| Decision | The `mnemosyne` kind's scopes add `issue.get`, `comment.get`, `doc.get`, `doccontent.get` and `projectai.get`. `Issue`, `Doc`, `Doccontent` and `Comment` each get a `mnemosyne` service rule (D-078): action `get`, `ignoreGroups`, filter limited to projects whose `Projectai` is enabled and not deleted (as Doc's `ares` rule); `Comment` only where `relatedTo = 'issues'`, through the issue's project, so conversation-room comments stay closed. The filters do not exclude deleted rows: Mnemosyne reads `deleted` and `dateModified` to drop what was deleted, and may filter and sort by `dateModified` to page. `Projectai` opens `get` to the kind (`deleted = false`), so Mnemosyne can purge a project when AI is switched off. The `ares` and `runtime` rules are unchanged; every write stays denied. |
+| Decision | The `mnemosyne` kind's scopes add `issue.get`, `comment.get`, `doc.get`, `doccontent.get` and `projectai.get`. `Issue`, `Doc`, `Doccontent` and `Comment` each get a `mnemosyne` service rule (D-078): action `get`, `ignoreGroups`, filter limited to projects whose `Projectai` is enabled and not deleted (as Doc's `ares` rule); `Comment` only where `relatedTo = 'issues'`, through the issue's project, so conversation-room comments stay closed. The filters do not exclude deleted rows: Mnemosyne reads `deleted` and `dateModified` to drop what was deleted, and may filter and sort by `dateModified` to page. `Projectai` opens `get` to the kind (`deleted = false`), so Mnemosyne can purge a project when AI is switched off. The `ares` kind gets the same `Projectai` read (`projectai.get`, agaia-5435), so Clio's proactive runs, which no Gaia request starts, read a project's `enabled`, `agentId` and `provider` themselves. The `ares` and `runtime` rules are unchanged; every write stays denied. |
 | Rationale | Mnemosyne mines issues, comments and docs for claims and search, and filters what it returns per caller. It must only hold content of projects whose owners opted in to AI, the same boundary Ares uses for docs. |
 | Implications | Live events to Mnemosyne and conversation-room comments are out of scope. |
 
@@ -666,6 +666,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-09 | D-083: direct and group threads are Chatrooms, a members-only ACL group (Converser membership, chatroom.get Members or None, no admin bypass); the comments, votes, tags, activity and conversers under them follow; hidden records are 404 |
+| 2026-12-08 | D-082 amended: the `ares` kind also reads `Projectai` (`get`, `deleted = false`, scope `projectai.get`) for proactive Docs AI runs (agaia-5435) |
 | 2026-12-06 | D-082: the `mnemosyne` kind reads issues, issue comments, docs, doc content (deleted rows included) and `Projectai` of AI-enabled projects |
 | 2026-12-06 | D-081: the actor's own user record carries `aclDecisions`, Gaia's resolved decision (token scope, resolution mode, missing rows, several roles) for every catalog `{module}.{action}`, nested by module and action |
 | 2026-12-06 | D-080: an agent may be bound to its own runtime client (kind `runtime` or `ares`), which serves it in place of its workspace's runtime |

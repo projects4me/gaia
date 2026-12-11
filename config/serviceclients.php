@@ -30,7 +30,7 @@ $config['serviceClients'] = array(
         // and stores their embeddings (D-072), and lists the records whose
         // embedding is pending (search D-009). Searchable today: issues.
         'ares' => array(
-            'scopes' => array('issue.get', 'issue.update', 'searchpending.get', 'serviceclient.rotate'),
+            'scopes' => array('issue.get', 'issue.update', 'searchpending.get', 'projectai.get', 'serviceclient.rotate'),
         ),
         // The Mnemosyne knowledge service: checks the tokens of its callers and reads
         // the repositories, workspaces and projects they may see (D-079).
