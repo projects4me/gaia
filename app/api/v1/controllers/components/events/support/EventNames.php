@@ -119,6 +119,44 @@ class EventNames
     const CONVERSATION_CREATED = 'conversation.created';
 
     /**
+     * Chat room (direct or group thread) created, or a person added to a
+     * group. Scoped to user:<userId> of each participant (the new one only
+     * when a person is added), never to the project.
+     *
+     * @var string
+     */
+    const CHATROOM_CREATED = 'chatroom.created';
+
+    /**
+     * Chat room changed (group name or linked issue). Scoped to each
+     * participant's user:<userId>.
+     *
+     * @var string
+     */
+    const CHATROOM_UPDATED = 'chatroom.updated';
+
+    /**
+     * Chat-room comment created. Scoped to each participant's user:<userId>.
+     *
+     * @var string
+     */
+    const CHATROOM_COMMENT_CREATED = 'chatroom.comment.created';
+
+    /**
+     * Chat-room comment updated. Scoped to each participant's user:<userId>.
+     *
+     * @var string
+     */
+    const CHATROOM_COMMENT_UPDATED = 'chatroom.comment.updated';
+
+    /**
+     * Chat-room comment deleted. Scoped to each participant's user:<userId>.
+     *
+     * @var string
+     */
+    const CHATROOM_COMMENT_DELETED = 'chatroom.comment.deleted';
+
+    /**
      * System notification created for a recipient.
      *
      * @var string

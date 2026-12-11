@@ -9,6 +9,9 @@ use Gaia\MVC\REST\Controllers\Components\Events\MilestoneLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\ConversationCommentLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\ConversationVoteLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\ConversationLiveEventsComponent;
+use Gaia\MVC\REST\Controllers\Components\Events\ChatroomLiveEventsComponent;
+use Gaia\MVC\REST\Controllers\Components\Events\ChatroomCommentLiveEventsComponent;
+use Gaia\MVC\REST\Controllers\Components\Events\ConverserLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\NotificationLiveEvents;
@@ -1045,6 +1048,232 @@ class LiveEventsComponentsTest extends TestCase
     protected function metaWithoutActor(array $envelope)
     {
         return array_diff_key($envelope['meta'], array('actorName' => true));
+    }
+
+    public function testChatroomCreatedGoesToEachParticipantsUserScopeNeverTheProject()
+    {
+        $posted = array();
+        $this->fire($this->makeChatroom(ChatroomLiveEventsComponent::class, $posted), 'afterCreate', (object) array(
+            'id' => 'room-1',
+            'projectId' => 'project-1',
+            'roomType' => 'group',
+            'subject' => 'Design crew',
+            'createdUser' => 'user-a',
+        ));
+
+        $this->assertCount(2, $posted);
+        $this->assertSame(array('user:user-a', 'user:user-b'), array_column($posted, 'projectId'));
+        foreach ($posted as $envelope) {
+            $this->assertSame('chatroom.created', $envelope['eventName']);
+            $this->assertSame('chatroom', $envelope['resource']['type']);
+            $this->assertSame('room-1', $envelope['resource']['id']);
+            $this->assertSame('Design crew', $envelope['changes']['subject']);
+            $this->assertSame('project-1', $envelope['meta']['projectId']);
+            $this->assertSame('group', $envelope['meta']['roomType']);
+        }
+    }
+
+    public function testChatroomCreatedReachesFoundersBeforeTheirConverserRowsExist()
+    {
+        $posted = array();
+        $this->fire($this->makeChatroom(ChatroomLiveEventsComponent::class, $posted), 'afterCreate', (object) array(
+            'id' => 'room-2',
+            'projectId' => 'project-1',
+            'roomType' => 'direct',
+            'createdUser' => 'user-a',
+            'directUserId' => 'user-d',
+        ));
+
+        $this->assertSame(array('user:user-a', 'user:user-d'), array_column($posted, 'projectId'));
+        $this->assertSame(array('chatroom.created', 'chatroom.created'), array_column($posted, 'eventName'));
+    }
+
+    public function testChatroomUpdatedOnlyWhenAVisibleFieldChanged()
+    {
+        $untouched = array();
+        $this->fire($this->makeChatroom(ChatroomLiveEventsComponent::class, $untouched), 'afterUpdate', (object) array(
+            'id' => 'room-1',
+            'projectId' => 'project-1',
+            'audit' => array('dateModified' => array('old' => 'a', 'new' => 'b')),
+        ));
+        $this->assertSame(array(), $untouched);
+
+        $renamed = array();
+        $this->fire($this->makeChatroom(ChatroomLiveEventsComponent::class, $renamed), 'afterUpdate', (object) array(
+            'id' => 'room-1',
+            'projectId' => 'project-1',
+            'roomType' => 'group',
+            'subject' => 'New name',
+            'audit' => array('subject' => array('old' => 'Old name', 'new' => 'New name')),
+        ));
+        $this->assertCount(2, $renamed);
+        $this->assertSame('chatroom.updated', $renamed[0]['eventName']);
+        $this->assertSame(array('subject' => 'New name'), $renamed[0]['changes']);
+        $this->assertSame(array('user:user-a', 'user:user-b'), array_column($renamed, 'projectId'));
+    }
+
+    public function testChatroomCommentEventsGoToEachParticipantAndIgnoreOtherComments()
+    {
+        $ignored = array();
+        $component = $this->makeChatroom(ChatroomCommentLiveEventsComponent::class, $ignored);
+        $this->fire($component, 'afterCreate', (object) array(
+            'id' => 'c1', 'relatedTo' => 'conversationrooms', 'relatedId' => 'room-9',
+        ));
+        $this->fire($component, 'afterCreate', (object) array(
+            'id' => 'c1', 'relatedTo' => 'issue', 'relatedId' => 'issue-1',
+        ));
+        $this->assertSame(array(), $ignored);
+
+        $created = array();
+        $this->fire($this->makeChatroom(ChatroomCommentLiveEventsComponent::class, $created), 'afterCreate', (object) array(
+            'id' => 'c2',
+            'relatedTo' => 'chatrooms',
+            'relatedId' => 'room-1',
+            'comment' => 'hello',
+        ));
+        $this->assertCount(2, $created);
+        $this->assertSame(array('user:user-a', 'user:user-b'), array_column($created, 'projectId'));
+        $this->assertSame('chatroom.comment.created', $created[0]['eventName']);
+        $this->assertSame('comment', $created[0]['resource']['type']);
+        $this->assertSame('hello', $created[0]['changes']['comment']);
+        $this->assertSame('room-1', $created[0]['meta']['chatRoomId']);
+        $this->assertSame('project-1', $created[0]['meta']['projectId']);
+
+        $updated = array();
+        $this->fire($this->makeChatroom(ChatroomCommentLiveEventsComponent::class, $updated), 'afterUpdate', (object) array(
+            'id' => 'c2',
+            'relatedTo' => 'chatrooms',
+            'relatedId' => 'room-1',
+            'audit' => array('comment' => array('old' => 'hello', 'new' => 'hi')),
+        ));
+        $this->assertSame('chatroom.comment.updated', $updated[0]['eventName']);
+        $this->assertSame(array('comment' => 'hi'), $updated[0]['changes']);
+
+        $deleted = array();
+        $this->fire($this->makeChatroom(ChatroomCommentLiveEventsComponent::class, $deleted), 'afterDelete', (object) array(
+            'id' => 'c2',
+            'relatedTo' => 'chatrooms',
+            'relatedId' => 'room-1',
+        ));
+        $this->assertCount(2, $deleted);
+        $this->assertSame('chatroom.comment.deleted', $deleted[0]['eventName']);
+    }
+
+    public function testChatroomCommentUpdateWithoutVisibleChangesPublishesNothing()
+    {
+        $posted = array();
+        $this->fire($this->makeChatroom(ChatroomCommentLiveEventsComponent::class, $posted), 'afterUpdate', (object) array(
+            'id' => 'c2',
+            'relatedTo' => 'chatrooms',
+            'relatedId' => 'room-1',
+            'audit' => array(),
+        ));
+        $this->assertSame(array(), $posted);
+    }
+
+    public function testChatroomFanOutStopsAfterHermesIsUnreachable()
+    {
+        $attempts = 0;
+        $publisher = new HermesPublisher(function ($envelope) use (&$attempts) {
+            $attempts++;
+            throw new \RuntimeException('hermes down');
+        });
+        $records = new class {
+            public function participantIds($roomId)
+            {
+                return array('user-a', 'user-b', 'user-c');
+            }
+            public function room($roomId)
+            {
+                return array('id' => 'room-1', 'projectId' => 'project-1');
+            }
+        };
+        $this->fire(new ChatroomCommentLiveEventsComponent($publisher, $this->createStubResolver('project-1'), $records), 'afterCreate', (object) array(
+            'id' => 'c2', 'relatedTo' => 'chatrooms', 'relatedId' => 'room-1', 'comment' => 'hello',
+        ));
+        $this->assertSame(1, $attempts);
+    }
+
+    public function testConversationCommentComponentIgnoresChatroomComments()
+    {
+        $posted = array();
+        $this->fire($this->make(ConversationCommentLiveEventsComponent::class, $posted), 'afterCreate', (object) array(
+            'id' => 'c3', 'relatedTo' => 'chatrooms', 'relatedId' => 'room-1', 'comment' => 'private',
+        ));
+        $this->assertSame(array(), $posted);
+    }
+
+    public function testAddedConverserGetsChatroomCreatedOnTheirOwnScopeOnly()
+    {
+        $posted = array();
+        $this->fire($this->makeChatroom(ConverserLiveEventsComponent::class, $posted), 'afterCreate', (object) array(
+            'id' => 'cv-1',
+            'chatRoomId' => 'room-1',
+            'userId' => 'user-c',
+        ));
+
+        $this->assertCount(1, $posted);
+        $this->assertSame('chatroom.created', $posted[0]['eventName']);
+        $this->assertSame('user:user-c', $posted[0]['projectId']);
+        $this->assertSame('room-1', $posted[0]['resource']['id']);
+        $this->assertSame('Design crew', $posted[0]['changes']['subject']);
+        $this->assertSame('project-1', $posted[0]['meta']['projectId']);
+    }
+
+    public function testChatroomEventsFailOpenWhenParticipantsCannotBeRead()
+    {
+        $posted = array();
+        $publisher = new HermesPublisher(function ($envelope) use (&$posted) {
+            $posted[] = $envelope;
+        });
+        $records = new class {
+            public function participantIds($roomId)
+            {
+                throw new \RuntimeException('db down');
+            }
+            public function room($roomId)
+            {
+                throw new \RuntimeException('db down');
+            }
+        };
+        $this->fire(new ChatroomLiveEventsComponent($publisher, $this->createStubResolver('project-1'), $records), 'afterCreate', (object) array(
+            'id' => 'room-1', 'projectId' => 'project-1',
+        ));
+        $this->fire(new ConverserLiveEventsComponent($publisher, $this->createStubResolver('project-1'), $records), 'afterCreate', (object) array(
+            'chatRoomId' => 'room-1', 'userId' => 'user-c',
+        ));
+        $this->assertSame(array(), $posted);
+    }
+
+    /**
+     * @param string $class
+     * @param array $posted
+     * @return object
+     */
+    protected function makeChatroom($class, array &$posted)
+    {
+        $publisher = new HermesPublisher(function ($envelope) use (&$posted) {
+            $posted[] = $envelope;
+        });
+        $records = new class {
+            public function participantIds($roomId)
+            {
+                return $roomId === 'room-1' ? array('user-a', 'user-b') : array();
+            }
+            public function room($roomId)
+            {
+                return $roomId === 'room-1' ? array(
+                    'id' => 'room-1',
+                    'roomType' => 'group',
+                    'projectId' => 'project-1',
+                    'createdUser' => 'user-a',
+                    'directUserId' => '',
+                    'subject' => 'Design crew',
+                    'issueId' => '',
+                ) : null;
+            }
+        };
+        return new $class($publisher, $this->createStubResolver('project-1'), $records);
     }
 
     /**

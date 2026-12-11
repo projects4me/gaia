@@ -24,5 +24,5 @@ class ConverserController extends RestController
      * @var $uses
      * @type array
      */
-    public $uses = array('Notification');
+    public $uses = array('Notification', 'Events\\ConverserLiveEvents');
 }

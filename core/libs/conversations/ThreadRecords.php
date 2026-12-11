@@ -25,7 +25,7 @@ class ThreadRecords
      * A live room, or null.
      *
      * @param  string $roomId
-     * @return array|null ['id', 'roomType', 'projectId', 'createdUser', 'directUserId']
+     * @return array|null ['id', 'roomType', 'projectId', 'createdUser', 'directUserId', 'subject', 'issueId']
      */
     public function room($roomId)
     {
@@ -43,6 +43,8 @@ class ThreadRecords
             'projectId' => (string) $room->projectId,
             'createdUser' => (string) $room->createdUser,
             'directUserId' => (string) $room->directUserId,
+            'subject' => (string) $room->subject,
+            'issueId' => (string) $room->issueId,
         ];
     }
 
@@ -71,6 +73,27 @@ class ThreadRecords
         ]);
 
         return $room ? (string) $room->id : null;
+    }
+
+    /**
+     * The user ids of the room's live participants (its Converser rows).
+     *
+     * @param  string $roomId
+     * @return string[]
+     */
+    public function participantIds($roomId)
+    {
+        $rows = Converser::find([
+            'conditions' => 'chatRoomId = :roomId: AND deleted = 0',
+            'bind' => ['roomId' => (string) $roomId],
+            'columns' => 'userId',
+        ]);
+        $userIds = [];
+        foreach ($rows as $row) {
+            $userIds[(string) $row->userId] = true;
+        }
+
+        return array_keys($userIds);
     }
 
     /**

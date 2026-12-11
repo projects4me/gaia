@@ -24,5 +24,5 @@ class CommentController extends RestController
      * @var  $uses
      * @type array
      */
-    public $uses = ['Notification', 'Issuemention', 'Events\\ConversationCommentLiveEvents', 'Events\\WorkflowTriggers', 'Events\\WorkflowReplies'];
+    public $uses = ['Notification', 'Issuemention', 'Events\\ConversationCommentLiveEvents', 'Events\\ChatroomCommentLiveEvents', 'Events\\WorkflowTriggers', 'Events\\WorkflowReplies'];
 }

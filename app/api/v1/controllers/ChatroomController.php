@@ -19,10 +19,12 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 class ChatroomController extends RestController
 {
     /**
-     * The components used by this controller
+     * The components used by this controller. ChatroomLiveEvents sends
+     * chatroom.created to the founders from the model, so it doesn't rely on
+     * ThreadParticipants having created their Converser rows first (D-014).
      *
      * @var $uses
      * @type array
      */
-    public $uses = array('ThreadParticipants', 'Notification');
+    public $uses = array('ThreadParticipants', 'Notification', 'Events\\ChatroomLiveEvents');
 }
