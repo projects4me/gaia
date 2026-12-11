@@ -10,8 +10,9 @@ use Gaia\MVC\Models\Serviceclient;
 
 /**
  * The scopes of service clients: the kinds of service and the scopes each
- * kind gets by default (`serviceClients` in `config/serviceclients.php`), and
- * the stored form of a client's scopes, a JSON list of scope names.
+ * kind gets by default (`serviceClients` in `config/serviceclients.php`), the
+ * resources a kind asks introspection to judge for it, and the stored form of
+ * a client's scopes, a JSON list of scope names.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Foundation
@@ -61,6 +62,29 @@ class ServiceClientScopes
 
         $scopes = isset($kinds[$kind]['scopes']) ? $kinds[$kind]['scopes'] : [];
         return array_values(array_map('strval', (array) $scopes));
+    }
+
+    /**
+     * The resources and fields a kind indexes, whose readability token
+     * introspection reports to its callers (`introspectReadable`, D-085).
+     *
+     * @param  string $kind
+     * @return array<string, string[]> Resource name => field names; empty when the kind lists none
+     */
+    public function readableFor($kind)
+    {
+        $kinds = $this->kindsConfig();
+        $readable = isset($kinds[$kind]['introspectReadable']) ? $kinds[$kind]['introspectReadable'] : [];
+        if (!is_array($readable)) {
+            return [];
+        }
+
+        $result = [];
+        foreach ($readable as $resource => $fields) {
+            $result[(string) $resource] = array_values(array_map('strval', (array) $fields));
+        }
+
+        return $result;
     }
 
     /**

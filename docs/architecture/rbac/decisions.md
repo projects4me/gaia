@@ -470,7 +470,7 @@ These scenarios are settled and should become tests later:
 
 | | |
 |---|---|
-| Status | Accepted |
+| Status | Accepted (amended by D-085) |
 | Decision | `POST /api/v1/introspect` accepts a service bearer token: no user, an active service client (`ServiceClientGuard`) and the scope word `token.introspect` itself (`IntrospectionCallerGuard`; a pattern such as `token.*` does not count). Such a caller gets `TokenIntrospection` of the posted token: `active`, `token_type`, `clientId`, `scope`, `exp`, `sub` (user id), `actorType` (`user`, `agent` or `service`), `act` (the service's client id when a service holds a token of an agent, i.e. a delegated token), `projectIds` (memberships, for users and agents) and `serviceKind` (the kind of the service client, for service and delegated tokens). Every active response has these keys (null or empty when they do not apply); an agent's token also carries `agent` and `toolGrants` as before. A missing, expired or revoked token, a disabled or deleted user, agent or service client, an agent token from a client that is not the agent's own, and a service token that names a person are `{"active": false}` with no detail. The `X-Ares-Secret` door (`AresCallerGuard`, `AgentTokenIntrospection`) is unchanged and is taken whenever that header is sent. |
 | Rationale | Hermes checks socket tokens with its own service token instead of the user's token and a membership query, so it needs the actor and its projects in one call. Requiring the exact scope word keeps introspection to services granted it (the `hermes` kind's default). |
 | Implications | Hermes (A Hermes) switches its socket auth to this response; Ares keeps the shared secret until it signs in as a service client. Delegated tokens (a service client with a user) are issued by the delegation grant; introspection already reports them. |
@@ -645,6 +645,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Mnemosyne mines issues, comments and docs for claims and search, and filters what it returns per caller. It must only hold content of projects whose owners opted in to AI, the same boundary Ares uses for docs. |
 | Implications | Live events to Mnemosyne and conversation-room comments are out of scope. |
 
+### D-085 — Introspection tells a service that indexes content what the token may read
+
+| | |
+|---|---|
+| Status | Accepted (amends D-065; agaia-5418) |
+| Decision | A service kind may list in `config/serviceclients.php` the resources and fields it indexes (`introspectReadable`, resource => fields; the `mnemosyne` kind lists `issue` subject and description, `comment` comment, `doc` title, `doccontent` plainText and html). An active introspection response to a caller of such a kind gains `readable`: per listed resource `{"get": bool, "fields": {field: bool}}`, e.g. `{"issue": {"get": true, "fields": {"subject": true, "description": false}}}`. Each value is the decision the token's own request would get: for a user or agent token, `Acl::isModelActionAllowed($model, 'get')` (role permissions under the resolution mode, closed resources D-077, authorization groups, permission maps D-075) and `Acl::isFieldActionAllowed($model, $field, 'get')` (field ACL D-030 to D-037, system fields D-071), both narrowed by the token's scope and its hard exclusions (D-064); for a service token, `ServiceAcl` (the resource's service opt-in and the scope, D-066). A field is readable only when its resource is. Responses to callers whose kind lists nothing (Hermes), the Ares door and inactive tokens are unchanged. |
+| Rationale | Mnemosyne must not return a claim from an issue or doc the caller cannot read. `projectIds` covers project scope, but readability also depends on role permissions, field ACL and the token's scope: a Clio token delegated with `doc.*` must not see issue claims. Gaia owns every authorization decision, so it hands the service the answer instead of the inputs (as D-081 does for the actor). Configuring the list per kind keeps the response small and to what the service indexes. Rejected: the full D-081 catalog in every response (large, and without field decisions); a separate resource (the decision depends on the posted token, not stored data). |
+| Implications | `TokenReadability` (`core/libs/security/TokenReadability.php`) loads the token's actor into a fresh `Acl` (`Acl::loadActor()`) or `ServiceAcl` and judges each resource; `ServiceClientScopes::readableFor()` reads the list; `IntrospectController` passes the caller kind's list to `TokenIntrospection::introspect()`. Not part of `readable`, and left to the service: record scope (D-060; the service filters by `projectIds`) and per-record checks. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -665,6 +674,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-11 | D-085 (amends D-065): introspection reports `readable` (get and listed fields per resource, the token's own ACL decision) to callers whose kind lists `introspectReadable`; `mnemosyne` lists issue, comment, doc and doccontent text fields |
 | 2026-12-09 | D-083: direct and group threads are Chatrooms, a members-only ACL group (Converser membership, chatroom.get Members or None, no admin bypass); the comments, votes, tags, activity and conversers under them follow; hidden records are 404 |
 | 2026-12-08 | D-082 amended: the `ares` kind also reads `Projectai` (`get`, `deleted = false`, scope `projectai.get`) for proactive Docs AI runs (agaia-5435) |
 | 2026-12-06 | D-082: the `mnemosyne` kind reads issues, issue comments, docs, doc content (deleted rows included) and `Projectai` of AI-enabled projects |

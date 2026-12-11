@@ -9,6 +9,7 @@ namespace Gaia\Libraries\Authorization;
 use Gaia\Libraries\Security\AclLockoutGuard;
 use Gaia\Libraries\Security\LiveAccessTokens;
 use Gaia\Libraries\Security\ServiceClientGuard;
+use Gaia\Libraries\Security\TokenReadability;
 use Gaia\Libraries\Tools\AgentToolGrants;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Oauthclient;
@@ -30,9 +31,11 @@ use Gaia\MVC\Models\User;
  *   user must be a live agent;
  * - a token without a user is a service client's own token.
  *
- * Every active response has the same keys. A missing, expired or revoked
- * token, a disabled or deleted user, agent or service client, and anything
- * else is `{"active": false}` with no detail.
+ * Every active response has the same keys. A caller whose kind indexes
+ * resources (`introspectReadable`) also gets `readable`: per resource, whether
+ * the token may read it and each listed field (D-085). A missing, expired or
+ * revoked token, a disabled or deleted user, agent or service client, and
+ * anything else is `{"active": false}` with no detail.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Foundation
@@ -59,20 +62,67 @@ class TokenIntrospection
     private $grants;
 
     /**
-     * @param \OAuth2\Storage\AccessTokenInterface|null $storage Token storage; null uses Gaia's
-     * @param AgentToolGrants|null                      $grants
+     * @var TokenReadability
      */
-    public function __construct($storage = null, ?AgentToolGrants $grants = null)
+    private $readability;
+
+    /**
+     * @param \OAuth2\Storage\AccessTokenInterface|null $storage     Token storage; null uses Gaia's
+     * @param AgentToolGrants|null                      $grants
+     * @param TokenReadability|null                     $readability
+     */
+    public function __construct($storage = null, ?AgentToolGrants $grants = null, ?TokenReadability $readability = null)
     {
         $this->tokens = new LiveAccessTokens($storage);
         $this->grants = $grants ?: new AgentToolGrants();
+        $this->readability = $readability ?: new TokenReadability();
     }
 
     /**
-     * @param  mixed $token The bearer token to introspect
+     * @param  mixed $token    The bearer token to introspect
+     * @param  array $readable The calling kind's `introspectReadable` (resource => fields);
+     *                         empty leaves `readable` out of the response
      * @return array
      */
-    public function introspect($token)
+    public function introspect($token, array $readable = [])
+    {
+        $response = $this->describe($token);
+        if ($readable !== [] && $response['active']) {
+            $response['readable'] = $this->readable($response, $readable);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Whether the token may read each resource and field, as its own request
+     * would be judged.
+     *
+     * @param  array $response An active response
+     * @param  array $readable
+     * @return array
+     */
+    private function readable(array $response, array $readable)
+    {
+        if ($response['actorType'] === self::ACTOR_SERVICE) {
+            return $this->readability->forService(
+                $response['serviceKind'],
+                $response['clientId'],
+                $response['scope'],
+                $readable
+            );
+        }
+
+        return $this->readability->forUser($response['sub'], $response['scope'], $readable);
+    }
+
+    /**
+     * The response without `readable`.
+     *
+     * @param  mixed $token
+     * @return array
+     */
+    private function describe($token)
     {
         $data = $this->tokens->find($token);
         if (!$data || empty($data['client_id'])) {

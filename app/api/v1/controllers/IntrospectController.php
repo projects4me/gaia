@@ -8,6 +8,7 @@ namespace  Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Agents\AgentTokenIntrospection;
+use Gaia\Libraries\Authorization\ServiceClientScopes;
 use Gaia\Libraries\Authorization\TokenIntrospection;
 use Gaia\Libraries\Security\AresCallerGuard;
 use Gaia\Libraries\Security\BearerToken;
@@ -21,7 +22,9 @@ use Gaia\Libraries\Security\IntrospectionCallerGuard;
  * one of two doors takes its place:
  * - a service bearer token with the `token.introspect` scope
  *   (`IntrospectionCallerGuard`): any token is introspected with its actor
- *   type, client, scope and project ids (`TokenIntrospection`, D-065);
+ *   type, client, scope and project ids (`TokenIntrospection`, D-065), and,
+ *   when the caller's kind lists the resources it indexes, whether the token
+ *   may read each of them and their fields (D-085);
  * - Ares's `X-Ares-Secret` header (`AresCallerGuard`): only agent tokens are
  *   active, with the agent and its tool grants (`AgentTokenIntrospection`).
  *   It stays until Ares signs in as a service client.
@@ -53,8 +56,9 @@ class IntrospectController extends RestController
             (new AresCallerGuard())->assertCaller($aresSecret);
             $result = (new AgentTokenIntrospection())->introspect($this->requestedToken());
         } else {
-            (new IntrospectionCallerGuard())->assertCaller($this->callerToken());
-            $result = (new TokenIntrospection())->introspect($this->requestedToken());
+            $caller = (new IntrospectionCallerGuard())->assertCaller($this->callerToken());
+            $readable = (new ServiceClientScopes())->readableFor((string) $caller->kind);
+            $result = (new TokenIntrospection())->introspect($this->requestedToken(), $readable);
         }
 
         $this->response->setStatusCode(200, 'OK');

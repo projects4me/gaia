@@ -9,7 +9,8 @@
  * client_credentials, and the scopes each kind's client gets when it is
  * created without its own list. Every kind gets serviceclient.rotate, so
  * each service can rotate its own secret. See docs/architecture/rbac/decisions.md
- * (D-062, D-063, D-068, D-072).
+ * (D-062, D-063, D-068, D-072). A kind may list the resources and fields it
+ * indexes (`introspectReadable`), which introspection judges for it (D-085).
  */
 $config['serviceClients'] = array(
     'kinds' => array(
@@ -37,6 +38,14 @@ $config['serviceClients'] = array(
         'mnemosyne' => array(
             'scopes' => array('token.introspect', 'repository.get', 'workspace.get', 'project.get',
                 'issue.get', 'comment.get', 'doc.get', 'doccontent.get', 'projectai.get', 'serviceclient.rotate'),
+            // What Mnemosyne indexes: introspection tells it whether a caller's
+            // token may read each of these resources and fields (D-085).
+            'introspectReadable' => array(
+                'issue' => array('subject', 'description'),
+                'comment' => array('comment'),
+                'doc' => array('title'),
+                'doccontent' => array('plainText', 'html'),
+            ),
         ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an

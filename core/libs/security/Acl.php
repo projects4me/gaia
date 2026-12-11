@@ -187,6 +187,20 @@ class Acl
     }
 
     /**
+     * Load the actor's permissions without authorizing anything, for a caller
+     * that asks this ACL for decisions about an actor other than the request's
+     * (token introspection, D-085).
+     *
+     * @param  string|null $userId Null for a service (ServiceAcl)
+     * @return $this
+     */
+    public function loadActor($userId)
+    {
+        $this->loadPermissions($userId);
+        return $this;
+    }
+
+    /**
      * Load user action permissions and authorize a model action, including
      * every authorization group declared on that model.
      *
