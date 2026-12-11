@@ -43,6 +43,13 @@ class DocassistBehaviorTest extends TestCase
     private $lastLimitsRated;
 
     /**
+     * The doc the last create's limits check got for its daily budget (null for ask and review).
+     *
+     * @var object|null
+     */
+    private $lastLimitsDoc;
+
+    /**
      * @return void
      */
     protected function setUp(): void
@@ -174,6 +181,42 @@ class DocassistBehaviorTest extends TestCase
         $this->assertSame('agent-user-1', $model->agentUserId);
         $this->assertSame('user-2', $this->lastLimitsUser);
         $this->assertFalse($this->lastLimitsRated);
+        $this->assertSame($found['doc'], $this->lastLimitsDoc);
+    }
+
+    /**
+     * A proactive run over its doc's daily budget is saved as rejected with doc_budget.
+     *
+     * @return void
+     */
+    public function testAProactiveRunOverTheDocBudgetIsSavedAsRejected()
+    {
+        global $currentUser;
+        $currentUser = (object) ['id' => 'agent-user-1', 'name' => 'Clio'];
+        $model = $this->model(['kind' => 'proactive', 'requestedBy' => 'user-2']);
+        $found = [
+            'doc' => (object) ['id' => 'doc-1', 'projectId' => 'project-1', 'locked' => 0, 'aiMode' => 'mine', 'aiDailyBudgetUsd' => 1.0],
+            'hit' => ['reason' => 'doc_budget', 'limit' => 1.0],
+        ];
+
+        $this->assertTrue($this->create($model, $found));
+        $this->assertSame('rejected', $model->status);
+        $this->assertSame('doc_budget', $model->reason);
+    }
+
+    /**
+     * An ask is not checked against the doc's daily proactive budget.
+     *
+     * @return void
+     */
+    public function testAnAskIsNotCheckedAgainstTheDocBudget()
+    {
+        $model = $this->model(['kind' => 'ask', 'prompt' => 'Shorter?']);
+        $found = ['doc' => (object) ['id' => 'doc-1', 'projectId' => 'project-1', 'locked' => 0, 'aiDailyBudgetUsd' => 1.0]];
+
+        $this->assertTrue($this->create($model, $found));
+        $this->assertTrue($this->lastLimitsRated);
+        $this->assertNull($this->lastLimitsDoc);
     }
 
     /**
@@ -444,9 +487,10 @@ class DocassistBehaviorTest extends TestCase
             'optedOut' => false,
         ];
         $limits = $this->createMock(DocassistLimits::class);
-        $limits->method('check')->willReturnCallback(function ($settings, $userId, $now, $rated = true) use ($found) {
+        $limits->method('check')->willReturnCallback(function ($settings, $userId, $now, $rated = true, $doc = null) use ($found) {
             $this->lastLimitsUser = $userId;
             $this->lastLimitsRated = $rated;
+            $this->lastLimitsDoc = $doc;
             return $found['hit'];
         });
         $behavior = $this->getMockBuilder(docassistBehavior::class)

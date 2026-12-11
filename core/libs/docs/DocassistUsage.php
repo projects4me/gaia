@@ -87,6 +87,24 @@ class DocassistUsage
     }
 
     /**
+     * The cost in USD of the doc's proactive runs created at or after $since.
+     *
+     * @param  string             $docId
+     * @param  \DateTimeImmutable $since
+     * @return float
+     */
+    public function proactiveDocCostSince(string $docId, \DateTimeImmutable $since): float
+    {
+        $row = $this->db()->fetchOne(
+            'SELECT COALESCE(SUM("costUsd"), 0) AS total FROM docassists'
+            . ' WHERE "docId" = ? AND kind = \'proactive\' AND deleted = false AND "dateCreated" >= ?',
+            \Phalcon\Db\Enum::FETCH_ASSOC,
+            [$docId, $since->setTimezone(new \DateTimeZone('UTC'))->format(self::FORMAT)]
+        );
+        return (float) ($row['total'] ?? 0);
+    }
+
+    /**
      * @param  string             $projectId
      * @param  string|null        $userId
      * @param  \DateTimeImmutable $since

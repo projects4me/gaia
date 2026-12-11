@@ -15,7 +15,8 @@ use Phalcon\Mvc\Model\Behavior;
 /**
  * This behavior guards the lock of a doc (Docs D-005): only the doc's stored
  * owner, or a user who may update projects (`project.update`), may lock or
- * unlock it. Other changes to the doc are left to the ACL.
+ * unlock it. Other changes to the doc are left to the ACL. It also checks the
+ * doc's AI mode and its proactive limits (Docs D-013, D-016).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -44,12 +45,89 @@ class docBehavior extends Behavior implements BehaviorInterface
     public const AI_MODES = ['off', 'asked', 'mine', 'everywhere'];
 
     /**
-     * The AI mode must be one of the four modes; an empty one on create is `asked`.
+     * The per-doc limits of Clio's proactive mode (Docs D-016), each with whether it must be a whole number. Empty
+     * means the default.
+     */
+    public const AI_LIMITS = [
+        'aiOpenPerPerson' => true,
+        'aiExpiryMinutes' => true,
+        'aiDailyBudgetUsd' => false,
+    ];
+
+    /**
+     * The largest whole-number limit: the columns are Postgres integers, so a larger one is refused with 422 here
+     * instead of failing at the database.
+     */
+    private const MAX_WHOLE_LIMIT = 2147483647;
+
+    /**
+     * The AI mode and the proactive limits must be valid.
      *
      * @param  ModelInterface $model
      * @return bool
      */
     protected function beforeValidation($model)
+    {
+        return $this->validAiMode($model) && $this->validAiLimits($model);
+    }
+
+    /**
+     * Each proactive limit is empty (stored as null, the default) or a number over 0; the counts and minutes are
+     * whole numbers.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    private function validAiLimits($model)
+    {
+        foreach (self::AI_LIMITS as $field => $whole) {
+            $value = $model->$field ?? null;
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                $model->$field = null;
+                continue;
+            }
+            if (self::isPositiveLimit($value, $whole)) {
+                continue;
+            }
+            $model->appendMessage(new Message(
+                $field . ' must be ' . ($whole ? 'a whole number' : 'a number') . ' over 0, or empty for the default.',
+                $field,
+                'InvalidValue'
+            ));
+            return false;
+        }
+        return true;
+    }
+
+    /**
+     * Whether a sent limit is a number over 0 (and whole when asked).
+     *
+     * @param  mixed $value
+     * @param  bool  $whole
+     * @return bool
+     */
+    private static function isPositiveLimit($value, $whole)
+    {
+        if (!is_int($value) && !is_float($value) && !is_string($value)) {
+            return false;
+        }
+        $text = trim((string) $value);
+        if (!is_numeric($text) || (float) $text <= 0 || !is_finite((float) $text)) {
+            return false;
+        }
+        if (!$whole) {
+            return true;
+        }
+        return preg_match('/^\+?\d+(\.0*)?$/', $text) === 1 && (float) $text <= self::MAX_WHOLE_LIMIT;
+    }
+
+    /**
+     * The AI mode must be one of the four modes; an empty one on create is `asked`.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    private function validAiMode($model)
     {
         $mode = $model->aiMode ?? null;
         if (($mode === null || $mode === '') && empty($model->getSnapshotData())) {

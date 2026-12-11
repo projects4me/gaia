@@ -5,7 +5,10 @@
 <a id="fields"></a>
 ## Fields
 
+- aiDailyBudgetUsd float(11)
+- aiExpiryMinutes int
 - aiMode varchar(20)
+- aiOpenPerPerson int
 - locked bool(1) required
 - ownerId varchar(36) required
 - projectId varchar(36) required
@@ -31,4 +34,4 @@
 - controller: Gaia\MVC\REST\Controllers\DocController
 - routes: DELETE /api/v1/doc, DELETE /api/v1/doc/{id}, GET /api/v1/doc, GET /api/v1/doc/{id}, GET /api/v1/doc/{id}/{relation}, OPTIONS /api/v1/doc, PATCH /api/v1/doc, PATCH /api/v1/doc/{id}, POST /api/v1/doc, PUT /api/v1/doc, PUT /api/v1/doc/{id}
 - components: Collab\DocAccess, Docs\DocHistory, Events\DocLiveEvents
-- cases: 29 (acl 18, backend 6, client 5); gaia-dev cases doc
+- cases: 32 (acl 21, backend 6, client 5); gaia-dev cases doc

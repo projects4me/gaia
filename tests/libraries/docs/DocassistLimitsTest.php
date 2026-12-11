@@ -174,6 +174,102 @@ class DocassistLimitsTest extends TestCase
     }
 
     /**
+     * A proactive run is refused with doc_budget when the doc's proactive cost today has reached its own budget; the
+     * project's limits come first, and the day starts at midnight UTC.
+     *
+     * @return void
+     */
+    public function testAProactiveRunOverTheDocsOwnBudgetIsRefused()
+    {
+        $usage = new FakeDocassistUsage(['docCost' => 2.0]);
+        $settings = $this->settings(['userBudgetUsd' => 50.0]);
+
+        $hit = (new DocassistLimits($usage, 9.0))->check($settings, 'user-1', $this->now(), false, $this->doc(2.0));
+
+        $this->assertSame(['reason' => 'doc_budget', 'limit' => 2.0], $hit);
+        $this->assertSame(['lock', 'cost:user', 'doccost'], $this->kinds($usage));
+        $this->assertSame(['doccost', 'doc-1', '2026-06-15 00:00:00'], $usage->calls[2]);
+        $this->assertSame('project-1', $usage->calls[0][1]);
+    }
+
+    /**
+     * Under the doc's budget the run is allowed.
+     *
+     * @return void
+     */
+    public function testAProactiveRunUnderTheDocBudgetIsAllowed()
+    {
+        $usage = new FakeDocassistUsage(['docCost' => 1.99]);
+
+        $this->assertNull((new DocassistLimits($usage))->check($this->settings([]), 'user-1', $this->now(), false, $this->doc(2.0)));
+        $this->assertSame(['lock', 'doccost'], $this->kinds($usage));
+    }
+
+    /**
+     * A doc without its own budget uses the configured default.
+     *
+     * @return void
+     */
+    public function testADocWithoutABudgetUsesTheDefault()
+    {
+        $usage = new FakeDocassistUsage(['docCost' => 3.0]);
+
+        $hit = (new DocassistLimits($usage, 3.0))->check($this->settings([]), 'user-1', $this->now(), false, $this->doc(null));
+
+        $this->assertSame(['reason' => 'doc_budget', 'limit' => 3.0], $hit);
+    }
+
+    /**
+     * No budget on the doc and no default means no doc limit: nothing is locked or counted.
+     *
+     * @return void
+     */
+    public function testNoDocBudgetAndNoDefaultMeansNoLimit()
+    {
+        $usage = new FakeDocassistUsage(['docCost' => 1000.0]);
+
+        $this->assertNull((new DocassistLimits($usage))->check($this->settings([]), 'user-1', $this->now(), false, $this->doc(null)));
+        $this->assertSame([], $usage->calls);
+    }
+
+    /**
+     * The day is the UTC day, whatever the clock's zone: yesterday's spend is not counted.
+     *
+     * @return void
+     */
+    public function testTheDayIsTheUtcDay()
+    {
+        $usage = new FakeDocassistUsage([]);
+        $now = new \DateTimeImmutable('2026-06-15 01:30:00', new \DateTimeZone('Asia/Karachi'));
+
+        (new DocassistLimits($usage))->check($this->settings([]), 'user-1', $now, false, $this->doc(1.0));
+
+        $this->assertSame(['doccost', 'doc-1', '2026-06-14 00:00:00'], $usage->calls[1]);
+    }
+
+    /**
+     * Without a doc (ask and review) the doc budget is not checked, even with a default.
+     *
+     * @return void
+     */
+    public function testWithoutADocTheDocBudgetIsNotChecked()
+    {
+        $usage = new FakeDocassistUsage(['docCost' => 1000.0]);
+
+        $this->assertNull((new DocassistLimits($usage, 1.0))->check($this->settings([]), 'user-1', $this->now()));
+        $this->assertSame([], $usage->calls);
+    }
+
+    /**
+     * @param  mixed $budget
+     * @return object
+     */
+    private function doc($budget)
+    {
+        return (object) ['id' => 'doc-1', 'aiDailyBudgetUsd' => $budget];
+    }
+
+    /**
      * @param  array $limits
      * @return object
      */
@@ -203,7 +299,10 @@ class DocassistLimitsTest extends TestCase
     private function kinds(FakeDocassistUsage $usage)
     {
         return array_map(function ($call) {
-            return $call[0] === 'lock' ? 'lock' : $call[0] . ':' . ($call[2] === null ? 'project' : 'user');
+            if ($call[0] === 'lock' || $call[0] === 'doccost') {
+                return $call[0];
+            }
+            return $call[0] . ':' . ($call[2] === null ? 'project' : 'user');
         }, $usage->calls);
     }
 }
@@ -224,7 +323,7 @@ class FakeDocassistUsage extends DocassistUsage
     private $used;
 
     /**
-     * @param array $used userRequests, projectRequests, userCost, projectCost
+     * @param array $used userRequests, projectRequests, userCost, projectCost, docCost
      */
     public function __construct(array $used)
     {
@@ -246,6 +345,12 @@ class FakeDocassistUsage extends DocassistUsage
     {
         $this->calls[] = ['cost', $projectId, $userId, $this->utc($since)];
         return (float) ($this->used[$userId === null ? 'projectCost' : 'userCost'] ?? 0);
+    }
+
+    public function proactiveDocCostSince(string $docId, \DateTimeImmutable $since): float
+    {
+        $this->calls[] = ['doccost', $docId, $this->utc($since)];
+        return (float) ($this->used['docCost'] ?? 0);
     }
 
     private function utc(\DateTimeImmutable $time)

@@ -4593,6 +4593,36 @@
       "source": "doc-ai-mode"
     },
     {
+      "id": "acl-members-doc-ai-limits-change-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{membersDocId}",
+      "resource": "doc",
+      "auth": "aclMembers",
+      "body": { "data": { "type": "doc", "id": "{membersDocId}", "attributes": { "aiOpenPerPerson": 3, "aiExpiryMinutes": 60, "aiDailyBudgetUsd": 1.5 } } },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "attributesEqual": { "aiOpenPerPerson": 3, "aiExpiryMinutes": 60 } },
+      "source": "doc-ai-limits"
+    },
+    {
+      "id": "acl-doc-ai-limits-change-denied-without-doc-update",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": "aclProjectOnly",
+      "body": { "data": { "type": "doc", "id": "{docId}", "attributes": { "aiDailyBudgetUsd": 1.5 } } },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-ai-limits"
+    },
+    {
+      "id": "acl-doc-ai-limits-zero-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": true,
+      "body": { "data": { "type": "doc", "id": "{docId}", "attributes": { "aiOpenPerPerson": 0 } } },
+      "expects": { "status": 422, "shape": "error" },
+      "source": "doc-ai-limits"
+    },
+    {
       "id": "acl-service-token-ares-doc-ai-enabled-project-allowed",
       "method": "GET",
       "path": "/api/v1/doc/{docId}",

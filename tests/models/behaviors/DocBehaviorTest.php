@@ -181,6 +181,66 @@ class DocBehaviorTest extends TestCase
     }
 
     /**
+     * Proactive limits over 0 are accepted, and an empty one is stored as null (the default).
+     *
+     * @return void
+     */
+    public function testValidProactiveLimitsAreAccepted()
+    {
+        $behavior = $this->behavior('owner-1', false);
+        $model = $this->model(false, false);
+        $model->aiMode = 'mine';
+        $model->aiOpenPerPerson = 3;
+        $model->aiExpiryMinutes = '60';
+        $model->aiDailyBudgetUsd = '';
+
+        $this->assertTrue($behavior->notify('beforeValidation', $model));
+        $this->assertNull($model->aiDailyBudgetUsd);
+
+        $model->aiDailyBudgetUsd = 0.25;
+        $this->assertTrue($behavior->notify('beforeValidation', $model));
+    }
+
+    /**
+     * A limit of 0 or below, a fraction where a whole number is needed, or a non-number is refused on that field.
+     *
+     * @dataProvider invalidLimits
+     * @param  string $field
+     * @param  mixed  $value
+     * @return void
+     */
+    public function testAnInvalidProactiveLimitIsRefused($field, $value)
+    {
+        $behavior = $this->behavior('owner-1', false);
+        $model = $this->model(false, false);
+        $model->aiMode = 'mine';
+        $model->$field = $value;
+        $model->expects($this->once())->method('appendMessage')->with($this->callback(function ($message) use ($field) {
+            return $message->getField() === $field;
+        }));
+
+        $this->assertFalse($behavior->notify('beforeValidation', $model));
+    }
+
+    /**
+     * @return array
+     */
+    public static function invalidLimits()
+    {
+        return [
+            'open zero' => ['aiOpenPerPerson', 0],
+            'open negative' => ['aiOpenPerPerson', -2],
+            'open fraction' => ['aiOpenPerPerson', '1.5'],
+            'expiry zero' => ['aiExpiryMinutes', '0'],
+            'expiry text' => ['aiExpiryMinutes', 'soon'],
+            'expiry over integer' => ['aiExpiryMinutes', '2147483648'],
+            'budget zero' => ['aiDailyBudgetUsd', 0.0],
+            'budget negative' => ['aiDailyBudgetUsd', '-1'],
+            'budget bool' => ['aiDailyBudgetUsd', true],
+        ];
+    }
+
+    /**
      * @param  string $userId
      * @param  bool   $mayUpdateProjects
      * @return docBehavior
