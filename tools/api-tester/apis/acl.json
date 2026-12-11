@@ -5748,6 +5748,36 @@
       "auth": "aclMembers",
       "expects": { "status": 409, "shape": "error" },
       "source": "acl-group"
+    },
+    {
+      "id": "acl-field-count-denied-subject",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": "aclFields",
+      "query": { "limit": 5, "page": 1, "group": "Issue.id", "fields": "Issue.id", "count": "Issue.subject" },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "acl-field"
+    },
+    {
+      "id": "acl-field-sort-expression-denied-subject-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": "aclFields",
+      "query": { "limit": 5, "page": 1, "sort": "LENGTH(Issue.subject)" },
+      "expects": { "status": 400, "shape": "error", "errorEqual": "Invalid sort: \"LENGTH(Issue.subject)\" is not a field name, optionally followed by ASC or DESC." },
+      "source": "acl-field"
+    },
+    {
+      "id": "acl-field-bare-aliased-fields-omits-denied-subject",
+      "method": "GET",
+      "path": "/api/v1/issue/{issueId}",
+      "resource": "issue",
+      "auth": "aclFields",
+      "query": { "fields": "subject AS s,description AS d" },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{issueId}"], "attributesAbsent": ["s", "subject"], "attributesPresent": ["d"] },
+      "source": "acl-field"
     }
   ]
 }

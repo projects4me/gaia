@@ -9,6 +9,8 @@ namespace Gaia\Libraries\Security;
 use Gaia\MVC\Models\Permission;
 use Gaia\MVC\Models\Project;
 use Gaia\Libraries\Utils\Util;
+use Gaia\Core\MVC\Models\Query\CountParam;
+use Gaia\Core\MVC\Models\Query\FieldListParam;
 
 /**
  * RBAC/ACL policy layer for REST authorization.
@@ -297,9 +299,10 @@ class Acl
      *
      * @param  string $modelAlias
      * @param  string $action
-     * @param  array  $clauses Supported keys: query, sort, groupBy, having.
+     * @param  array  $clauses Supported keys: query, sort, groupBy, having, count.
      * @return void
      * @throws \Gaia\Exception\Access
+     * @throws \Gaia\Exception\BadRequest When sort, groupBy or count is not a list of plain field names
      */
     public function authorizeClauseUsage($modelAlias, $action, array $clauses)
     {
@@ -420,25 +423,33 @@ class Acl
     /**
      * Drop denied SELECT columns; always keep id and linkage/join FKs.
      *
-     * Column entries may be `Model.field`, `rel.field`, or `… AS alias`.
+     * Column entries may be `field`, `Model.field`, `rel.field` or `alias.*`, each optionally `… AS alias`; a bare
+     * field belongs to the base model. Any other form (an expression) is a BadRequest: it could read a denied or
+     * system field the name check cannot see (agaia-4669). `alias.*` is kept: the response allow-list
+     * (applyACLOnFields) drops its denied and system fields, as for the default select's `rel.*` columns.
      *
      * @param  string $modelAlias Base model alias for the query
      * @param  array  $fields
      * @param  string $action
      * @return array
+     * @throws \Gaia\Exception\BadRequest When a column is not a field name
      */
     public function filterAuthorizedFields($modelAlias, array $fields, $action = 'get')
     {
         $filtered = [];
 
         foreach ($fields as $column) {
-            $parsed = $this->parseSelectColumn($column);
-            if ($parsed === null) {
+            if (is_string($column) && trim($column) === '') {
+                continue;
+            }
+
+            $parsed = FieldListParam::selectColumn($column);
+            if ($parsed['field'] === '*') {
                 $filtered[] = $column;
                 continue;
             }
 
-            $targetModel = $this->resolveColumnModel($modelAlias, $parsed['alias']);
+            $targetModel = $this->resolveColumnModel($modelAlias, $parsed['alias'] ?? $modelAlias);
             if ($targetModel === null) {
                 $filtered[] = $column;
                 continue;
@@ -695,33 +706,17 @@ class Acl
             $this->appendQueryClauseFieldReferences($references, $having, $modelAlias);
         }
 
-        foreach (['sort', 'groupBy'] as $clauseName) {
-            if (!isset($clauses[$clauseName]) || $clauses[$clauseName] === '') {
-                continue;
-            }
+        // Sort, group and count name plain fields only; any other form is a BadRequest, never skipped (agaia-4669).
+        $listFields = array_merge(
+            FieldListParam::sortFields($clauses['sort'] ?? ''),
+            FieldListParam::groupFields($clauses['groupBy'] ?? ''),
+            (isset($clauses['count']) && $clauses['count'] !== '')
+                ? [CountParam::parse($clauses['count'])->getField()]
+                : []
+        );
 
-            $clause = is_array($clauses[$clauseName])
-                ? implode(',', $clauses[$clauseName])
-                : (string) $clauses[$clauseName];
-
-            foreach (preg_split('/\s*,\s*/', $clause) as $part) {
-                $part = trim($part);
-                if ($part === '') {
-                    continue;
-                }
-
-                $part = ltrim($part, '-+');
-                $part = preg_replace('/\s+(ASC|DESC)$/i', '', $part);
-                if (!preg_match(
-                    '/^([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)?)/',
-                    $part,
-                    $match
-                )) {
-                    continue;
-                }
-
-                $this->appendClauseFieldToken($references, $match[1], $modelAlias);
-            }
+        foreach ($listFields as $token) {
+            $this->appendClauseFieldToken($references, $token, $modelAlias);
         }
 
         return array_values($references);
@@ -1591,7 +1586,11 @@ class Acl
         $aliasByFields = $this->getAliasByFields($params);
 
         if (in_array($fieldName, array_keys($aliasByFields))) {
-            list($moduleName, $moduleField) = explode('.', $aliasByFields[$fieldName]);
+            $column = $aliasByFields[$fieldName];
+            // A bare name (`subject AS s`) is a field of the base model.
+            list($moduleName, $moduleField) = strpos($column, '.') === false
+                ? [$modelAlias, $column]
+                : explode('.', $column, 2);
             $isModel = $modelAlias === $moduleName;
 
             if (!$isModel) {
@@ -1674,35 +1673,6 @@ class Acl
     protected function buildFieldResourceName($modelName, $field, $action)
     {
         return strtolower($modelName) . '.' . $field . '.' . $action;
-    }
-
-    /**
-     * Parse a SELECT column into alias + field (strips AS aliases).
-     *
-     * @param  string $column
-     * @return array|null {alias, field} or null if not Model.field form
-     */
-    protected function parseSelectColumn($column)
-    {
-        $expression = trim((string) $column);
-        if ($expression === '') {
-            return null;
-        }
-
-        if (preg_match('/\s+AS\s+/i', $expression)) {
-            $parts = preg_split('/\s+AS\s+/i', $expression, 2);
-            $expression = trim($parts[0]);
-        }
-
-        // Skip aggregates / expressions without a simple Alias.field form.
-        if (!preg_match('/^([A-Za-z_][A-Za-z0-9_]*)\.([A-Za-z_][A-Za-z0-9_]*)$/', $expression, $matches)) {
-            return null;
-        }
-
-        return [
-            'alias' => $matches[1],
-            'field' => $matches[2],
-        ];
     }
 
     /**

@@ -19924,6 +19924,139 @@
           "messages.0": "The thread does not exist."
         }
       }
+    },
+    {
+      "id": "issue-list-sort-expression-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "sort": "LENGTH(Issue.subject)",
+        "order": "DESC"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid sort: \"LENGTH(Issue.subject)\" is not a field name, optionally followed by ASC or DESC."
+      }
+    },
+    {
+      "id": "issue-list-sort-parenthesised-field-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "sort": "Issue.issueNumber,(Issue.subject)"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid sort: \"(Issue.subject)\" is not a field name, optionally followed by ASC or DESC."
+      }
+    },
+    {
+      "id": "issue-list-order-expression-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "sort": "Issue.issueNumber",
+        "order": ", LENGTH(Issue.subject)"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid order: \", LENGTH(Issue.subject)\" is not ASC or DESC."
+      }
+    },
+    {
+      "id": "issue-list-group-expression-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "fields": "Issue.priority",
+        "group": "LENGTH(Issue.subject)"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid group: \"LENGTH(Issue.subject)\" is not a field name."
+      }
+    },
+    {
+      "id": "issue-list-fields-expression-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "fields": "Issue.id,LENGTH(Issue.subject) AS x"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid fields: \"LENGTH(Issue.subject) AS x\" is not a field name, optionally followed by AS and an alias."
+      }
+    },
+    {
+      "id": "issue-list-plain-sort-with-lowercase-order",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 2,
+        "sort": "Issue.issueNumber",
+        "order": "asc"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection"
+      }
+    },
+    {
+      "id": "issue-list-count-expression-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "group": "Issue.id",
+        "fields": "Issue.id",
+        "count": "LENGTH(Issue.id)"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid count: \"LENGTH(Issue.id)\" is not a field name, optionally followed by AS and an alias."
+      }
+    },
+    {
+      "id": "issue-list-fields-star-with-alias-bad-request",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "query": {
+        "limit": 1,
+        "fields": "Issue.* AS x"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Invalid fields: \"Issue.* AS x\" is not a field name, optionally followed by AS and an alias."
+      }
     }
   ]
 }

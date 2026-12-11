@@ -197,7 +197,112 @@ class SystemFieldTest extends TestCase
             'sort' => [['sort' => self::MODEL . '.searchText']],
             'descending sort' => [['sort' => '-' . self::MODEL . '.embeddingModelId']],
             'group' => [['groupBy' => [self::MODEL . '.searchText']]],
+            'count' => [['count' => self::MODEL . '.searchText AS n']],
         ];
+    }
+
+    /**
+     * A sort or group that wraps a field in an expression is refused before its field is even looked at, so a
+     * system or denied field cannot hide inside one (agaia-4669).
+     *
+     * @dataProvider expressionClauses
+     */
+    public function testAnExpressionInASortOrGroupIsABadRequest(array $clauses, $message)
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage($message);
+
+        $this->acl()->authorizeClauseUsage(self::MODEL, 'list', $clauses);
+    }
+
+    public static function expressionClauses()
+    {
+        return [
+            'parenthesised sort' => [['sort' => '(' . self::MODEL . '.searchText)'], 'Invalid sort: "('],
+            'function sort' => [['sort' => 'LENGTH(' . self::MODEL . '.searchText)'], 'Invalid sort: "LENGTH('],
+            'second sort part' => [
+                ['sort' => self::MODEL . '.name, LENGTH(' . self::MODEL . '.name) DESC'],
+                'Invalid sort: "LENGTH(',
+            ],
+            'function group' => [['groupBy' => ['LENGTH(' . self::MODEL . '.searchText)']], 'Invalid group: "LENGTH('],
+            'function count' => [['count' => 'LENGTH(' . self::MODEL . '.searchText)'], 'Invalid count: "LENGTH('],
+        ];
+    }
+
+    /**
+     * @dataProvider deniedFieldClauses
+     */
+    public function testADeniedFieldInASortGroupOrCountIsForbidden(array $clauses)
+    {
+        $this->expectException(\Gaia\Exception\Access::class);
+
+        $this->aclDenyingName()->authorizeClauseUsage(self::MODEL, 'list', $clauses);
+    }
+
+    public static function deniedFieldClauses()
+    {
+        return [
+            'sort' => [['sort' => self::MODEL . '.id, -' . self::MODEL . '.name DESC']],
+            'bare sort' => [['sort' => 'name']],
+            'group' => [['groupBy' => self::MODEL . '.id,' . self::MODEL . '.name']],
+            'count' => [['count' => self::MODEL . '.name']],
+        ];
+    }
+
+    public function testAnExpressionColumnInFieldsIsABadRequest()
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage('Invalid fields: "LENGTH(' . self::MODEL . '.searchText) AS x"');
+
+        $this->acl()->filterAuthorizedFields(self::MODEL, [
+            self::MODEL . '.id',
+            'LENGTH(' . self::MODEL . '.searchText) AS x',
+        ]);
+    }
+
+    public function testBareAndAliasedFieldColumnsAreCheckedAgainstTheirModel()
+    {
+        $fields = $this->aclDenyingName()->filterAuthorizedFields(self::MODEL, [
+            'id',
+            'name',
+            'searchText AS s',
+            self::MODEL . '.name AS n',
+            'parent.name AS parent_name',
+            'parent.id AS parent_id',
+            '',
+        ]);
+
+        $this->assertSame(['id', 'parent.id AS parent_id'], $fields);
+    }
+
+    public function testTheResponseAllowListReadsABareAliasedFieldOfTheBaseModel()
+    {
+        $acl = $this->aclDenyingName();
+
+        $acl->applyACLOnFields(['n' => 'x', 'i' => 'y'], self::MODEL, ['fields' => ['name AS n', 'id AS i']]);
+
+        $this->assertSame(['i' => 'i'], $acl->getAllowedFields());
+    }
+
+    /**
+     * `alias.*` stays in the select, as the default select's `rel.*` does: the response allow-list drops the
+     * denied and system fields of the object it returns.
+     */
+    public function testAStarColumnIsKeptForTheResponseAllowList()
+    {
+        $acl = $this->aclDenyingName();
+
+        $this->assertSame(
+            [self::MODEL . '.*', 'parent.*'],
+            $acl->filterAuthorizedFields(self::MODEL, [self::MODEL . '.*', 'parent.*'])
+        );
+
+        $acl->applyACLOnFields(
+            ['parent' => ['id' => 'p1', 'name' => 'n', 'searchText' => 's', 'embeddingModelId' => 'e']],
+            self::MODEL,
+            ['fields' => ['parent.*']]
+        );
+        $this->assertSame(['parent.id'], $acl->getAllowedFields());
     }
 
     public function testOrdinaryFieldsInAClauseStillPass()
@@ -274,6 +379,25 @@ class SystemFieldTest extends TestCase
             ->getMock();
         $acl->method('isModelActionAllowed')->willReturn(true);
         $acl->method('isResourceAllowed')->willReturn(true);
+
+        return $acl;
+    }
+
+    /**
+     * An Acl like acl() whose field grants deny `name` on the fixture model.
+     *
+     * @return Acl
+     */
+    private function aclDenyingName()
+    {
+        $acl = $this->getMockBuilder(Acl::class)
+            ->setConstructorArgs([$this->di, Acl::RESOLUTION_PERMISSIVE])
+            ->onlyMethods(['isModelActionAllowed', 'isResourceAllowed'])
+            ->getMock();
+        $acl->method('isModelActionAllowed')->willReturn(true);
+        $acl->method('isResourceAllowed')->willReturnCallback(function ($resource) {
+            return $resource !== strtolower(self::MODEL) . '.name.get';
+        });
 
         return $acl;
     }

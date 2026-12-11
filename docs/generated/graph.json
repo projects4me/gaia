@@ -6675,6 +6675,40 @@
       }
     },
     {
+      "id": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "case",
+      "key": "acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/issue/{issueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": "acl-field",
+        "placeholders": [
+          "issueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-field-count-denied-subject",
+      "type": "case",
+      "key": "acl/acl-field-count-denied-subject",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": "acl-field",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-field-default-select-keeps-structural-projectId",
       "type": "case",
       "key": "acl/acl-field-default-select-keeps-structural-projectId",
@@ -7014,6 +7048,22 @@
       "id": "case:acl/acl-field-sort-desc-denied-subject",
       "type": "case",
       "key": "acl/acl-field-sort-desc-denied-subject",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": "acl-field",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "case",
+      "key": "acl/acl-field-sort-expression-denied-subject-bad-request",
       "attributes": {
         "catalog": "acl",
         "file": "tools/api-tester/apis/acl.json",
@@ -23213,6 +23263,22 @@
       }
     },
     {
+      "id": "case:client/issue-list-count-expression-bad-request",
+      "type": "case",
+      "key": "client/issue-list-count-expression-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/issue-list-count-group-without-id-bad-request",
       "type": "case",
       "key": "client/issue-list-count-group-without-id-bad-request",
@@ -23277,6 +23343,86 @@
       }
     },
     {
+      "id": "case:client/issue-list-fields-expression-bad-request",
+      "type": "case",
+      "key": "client/issue-list-fields-expression-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "case",
+      "key": "client/issue-list-fields-star-with-alias-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-group-expression-bad-request",
+      "type": "case",
+      "key": "client/issue-list-group-expression-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-order-expression-bad-request",
+      "type": "case",
+      "key": "client/issue-list-order-expression-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-plain-sort-with-lowercase-order",
+      "type": "case",
+      "key": "client/issue-list-plain-sort-with-lowercase-order",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/issue-list-query-relation-in-rels-allowed",
       "type": "case",
       "key": "client/issue-list-query-relation-in-rels-allowed",
@@ -23318,6 +23464,38 @@
       "id": "case:client/issue-list-rels-none",
       "type": "case",
       "key": "client/issue-list-rels-none",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-sort-expression-bad-request",
+      "type": "case",
+      "key": "client/issue-list-sort-expression-bad-request",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "case",
+      "key": "client/issue-list-sort-parenthesised-field-bad-request",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client.json",
@@ -73335,6 +73513,81 @@
       "to": "profile:aclNoProject"
     },
     {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "asserts",
+      "to": "assertion:attributesAbsent"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "runs_as",
+      "to": "profile:aclFields"
+    },
+    {
+      "from": "case:acl/acl-field-bare-aliased-fields-omits-denied-subject",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:acl/acl-field-count-denied-subject",
+      "type": "runs_as",
+      "to": "profile:aclFields"
+    },
+    {
       "from": "case:acl/acl-field-default-select-keeps-structural-projectId",
       "type": "asserts",
       "to": "assertion:attributesPresent"
@@ -74016,6 +74269,36 @@
     },
     {
       "from": "case:acl/acl-field-sort-desc-denied-subject",
+      "type": "runs_as",
+      "to": "profile:aclFields"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:acl/acl-field-sort-expression-denied-subject-bad-request",
       "type": "runs_as",
       "to": "profile:aclFields"
     },
@@ -104135,6 +104418,36 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-count-expression-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/issue-list-count-group-without-id-bad-request",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -104251,6 +104564,151 @@
     },
     {
       "from": "case:client/issue-list-count-without-group-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-fields-expression-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-fields-star-with-alias-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-group-expression-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-order-expression-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-plain-sort-with-lowercase-order",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-plain-sort-with-lowercase-order",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-plain-sort-with-lowercase-order",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-plain-sort-with-lowercase-order",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-plain-sort-with-lowercase-order",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -104351,6 +104809,66 @@
     },
     {
       "from": "case:client/issue-list-rels-none",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-sort-expression-bad-request",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-list-sort-parenthesised-field-bad-request",
       "type": "runs_as",
       "to": "profile:default"
     },
