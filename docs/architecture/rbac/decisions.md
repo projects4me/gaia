@@ -654,6 +654,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Mnemosyne must not return a claim from an issue or doc the caller cannot read. `projectIds` covers project scope, but readability also depends on role permissions, field ACL and the token's scope: a Clio token delegated with `doc.*` must not see issue claims. Gaia owns every authorization decision, so it hands the service the answer instead of the inputs (as D-081 does for the actor). Configuring the list per kind keeps the response small and to what the service indexes. Rejected: the full D-081 catalog in every response (large, and without field decisions); a separate resource (the decision depends on the posted token, not stored data). |
 | Implications | `TokenReadability` (`core/libs/security/TokenReadability.php`) loads the token's actor into a fresh `Acl` (`Acl::loadActor()`) or `ServiceAcl` and judges each resource; `ServiceClientScopes::readableFor()` reads the list; `IntrospectController` passes the caller kind's list to `TokenIntrospection::introspect()`. Not part of `readable`, and left to the service: record scope (D-060; the service filters by `projectIds`) and per-record checks. |
 
+### D-086 — Sort, group, count and `fields=` accept plain field names only
+
+| | |
+|---|---|
+| Status | Accepted (agaia-4669; tightens D-033, D-036, D-071) |
+| Decision | A list request's `sort` parts are `[-\|+]field [ASC\|DESC]`, its `group` and `count` parts are `field`, and its `fields=` columns are `field` or `alias.field`, optionally `AS <alias>`, or `alias.*`; a bare `field` is always a field of the base model (qualify a field of a joined relationship). `order` is `ASC` or `DESC` in any case. Any other form (a function, a parenthesised field, arithmetic, a bare `*`) is **400**: `Invalid sort: "<part>" is not a field name, optionally followed by ASC or DESC.`, `Invalid group: …`, `Invalid order: …`, `Invalid fields: …`, `Invalid count: …`. Every named field then goes through the clause rules (403 for a denied field, D-036; 400 unknown field for a system field, D-071) or, in `fields=`, is omitted when denied (D-033). An `alias.*` column stays in the select; the response allow-list drops its denied and system fields, as for the default select's `rel.*`. |
+| Rationale | Field ACL and the system-field rule check names. Before this, a clause only read the leading identifier of each part and a select column that was not `Alias.field` skipped the check, so a function or parenthesised form of a field (`(Issue.secret)`, `LENGTH` of it) reached PHQL: sorting or grouping on a denied or hidden column is an oracle on its values, and an expression alias escaped the response allow-list. Rejected: parsing each expression and checking every field in it (a PHQL expression grammar in the ACL layer, for a form no client uses: Prometheus, the MCP server, Ares and the api cases send plain names only). |
+| Owner | `FieldListParam` (`core/mvc/models/query/FieldListParam.php`) parses the lists; `Acl::authorizeClauseUsage()` (sort, group, count) and `Acl::filterAuthorizedFields()` (`fields=`) reject before authorizing, and `Clause::prepareOrderBy()` / `prepareGroupBy()` check again before PHQL. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -674,6 +683,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-11 | D-086: `sort`, `group`, `count`, `order` and `fields=` accept plain field names only; any expression is 400 (agaia-4669) |
 | 2026-12-11 | D-085 (amends D-065): introspection reports `readable` (get and listed fields per resource, the token's own ACL decision) to callers whose kind lists `introspectReadable`; `mnemosyne` lists issue, comment, doc and doccontent text fields |
 | 2026-12-09 | D-083: direct and group threads are Chatrooms, a members-only ACL group (Converser membership, chatroom.get Members or None, no admin bypass); the comments, votes, tags, activity and conversers under them follow; hidden records are 404 |
 | 2026-12-08 | D-082 amended: the `ares` kind also reads `Projectai` (`get`, `deleted = false`, scope `projectai.get`) for proactive Docs AI runs (agaia-5435) |

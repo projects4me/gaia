@@ -420,6 +420,7 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
                     'sort' => $this->request->get('sort', null, ''),
                     'groupBy' => $this->request->get('group', null, []),
                     'having' => $this->request->get('having', null, ''),
+                    'count' => $this->request->get('count', null, ''),
                 ]
             );
 

@@ -483,13 +483,19 @@ class Clause
     /**
      * This function prepare ORDER BY clause.
      * 
+     * Only plain field names reach PHQL: an expression would sort on a column the field ACL cannot see (agaia-4669).
+     *
      * @param string $sort Field of model.
      * @param string $order Order of sorting e.g DESC or ASC.
+     * @throws \Gaia\Exception\BadRequest When sort is not a list of field names or order is not ASC or DESC
      */
     public function prepareOrderBy($sort, $order)
     {
         // if sorting is requested then set it up
         if (isset($sort) && !empty($sort)) {
+            FieldListParam::sortFields($sort);
+            FieldListParam::assertOrder($order);
+
             $orderBy['field'] = $sort;
             $orderBy['order'] = "";
 
@@ -515,11 +521,16 @@ class Clause
     /**
      * This function prepare GROUP BY clause.
      * 
+     * Only plain field names reach PHQL: an expression would group on a column the field ACL cannot see (agaia-4669).
+     *
      * @param string $groupBy Field of model
+     * @throws \Gaia\Exception\BadRequest When groupBy is not a list of field names
      */
     public function prepareGroupBy($groupBy)
     {
         if (isset($groupBy) && !empty($groupBy)) {
+            FieldListParam::groupFields($groupBy);
+
             $this->groupBy = [$groupBy];
         }
     }

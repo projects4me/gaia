@@ -265,6 +265,52 @@ class ClauseTest extends TestCase
         $this->assertSame('Issue.id = :q0:', $this->clause->where);
         $this->assertSame(['q0' => "1' OR '1'='1"], $this->clause->getBindParams());
     }
+
+    public function testAPlainSortAndOrderReachTheOrderBy()
+    {
+        $this->clause->prepareOrderBy('Issue.subject, -Issue.issueNumber', 'asc');
+
+        $this->assertSame('Issue.subject, -Issue.issueNumber asc', $this->clause->orderBy);
+    }
+
+    /**
+     * An `order` is appended to the ORDER BY as written, so anything but ASC or DESC would add an expression to
+     * it (agaia-4669).
+     */
+    public function testAnOrderOtherThanAscOrDescIsABadRequest()
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage('Invalid order: ", LENGTH(Issue.subject)" is not ASC or DESC.');
+
+        try {
+            $this->clause->prepareOrderBy('Issue.subject', ', LENGTH(Issue.subject)');
+        } finally {
+            $this->assertNull($this->clause->orderBy);
+        }
+    }
+
+    public function testASortExpressionIsABadRequest()
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage('Invalid sort: "LENGTH(Issue.subject)"');
+
+        $this->clause->prepareOrderBy('LENGTH(Issue.subject)', 'DESC');
+    }
+
+    public function testAPlainGroupReachesTheGroupBy()
+    {
+        $this->clause->prepareGroupBy('Issue.id');
+
+        $this->assertSame(['Issue.id'], $this->clause->groupBy);
+    }
+
+    public function testAGroupExpressionIsABadRequest()
+    {
+        $this->expectException(BadRequest::class);
+        $this->expectExceptionMessage('Invalid group: "LENGTH(Issue.subject)"');
+
+        $this->clause->prepareGroupBy('LENGTH(Issue.subject)');
+    }
 }
 
 /**
