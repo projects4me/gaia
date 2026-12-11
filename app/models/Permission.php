@@ -138,6 +138,28 @@ class Permission extends Model
     }
 
     /**
+     * The stored effective permissions and whose they are, for
+     * restoreEffectivePermissions() after loading another actor's.
+     *
+     * @return array{0: array|null, 1: string|null}
+     */
+    public static function snapshotEffectivePermissions()
+    {
+        return [self::$effectivePermissions, self::$loadedUserId];
+    }
+
+    /**
+     * Put back what snapshotEffectivePermissions() returned.
+     *
+     * @param  array $snapshot
+     * @return void
+     */
+    public static function restoreEffectivePermissions(array $snapshot)
+    {
+        [self::$effectivePermissions, self::$loadedUserId] = $snapshot;
+    }
+
+    /**
      * Clear stored effective permissions.
      *
      * @return void

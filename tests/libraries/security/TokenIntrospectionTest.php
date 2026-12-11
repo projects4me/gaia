@@ -10,10 +10,12 @@ use PHPUnit\Framework\TestCase;
 use Gaia\Libraries\Agents\AgentCredentials;
 use Gaia\Libraries\Agents\AgentLifecycle;
 use Gaia\Libraries\Authorization\ClientKind;
+use Gaia\Libraries\Authorization\ServiceClientScopes;
 use Gaia\Libraries\Authorization\ServiceClients;
 use Gaia\Libraries\Authorization\TokenIntrospection;
 use Gaia\Libraries\Oauth\Storage\Pdo;
 use Gaia\Libraries\Security\IntrospectionCallerGuard;
+use Gaia\Libraries\Security\TokenReadability;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Serviceclient;
 use Gaia\MVC\Models\User;
@@ -45,6 +47,8 @@ class TokenIntrospectionTest extends TestCase
 
     private const HERMES_CLIENT = 'unit-tintro-hermes';
 
+    private const READABLE = ['issue' => ['subject', 'description'], 'doc' => ['title']];
+
     public static function setUpBeforeClass(): void
     {
         AgentTestFixtures::ensureHumanUser(self::USER_ID, self::USER_EMAIL);
@@ -54,6 +58,7 @@ class TokenIntrospectionTest extends TestCase
     {
         self::purge();
         AgentTestFixtures::deleteUser(self::USER_ID);
+        \Gaia\MVC\Models\Permission::clearEffectivePermissions();
     }
 
     protected function setUp(): void
@@ -129,6 +134,93 @@ class TokenIntrospectionTest extends TestCase
         $this->assertSame('runtime', $result['serviceKind']);
         $this->assertSame('issue.get', $result['scope']);
         $this->assertSame($agent->id, $result['agent']['id']);
+    }
+
+    public function testTheMnemosyneKindListsWhatItIndexesAndHermesNothing(): void
+    {
+        $scopes = new ServiceClientScopes();
+
+        $this->assertSame([
+            'issue' => ['subject', 'description'],
+            'comment' => ['comment'],
+            'doc' => ['title'],
+            'doccontent' => ['plainText', 'html'],
+        ], $scopes->readableFor('mnemosyne'));
+        $this->assertSame([], $scopes->readableFor('hermes'));
+    }
+
+    public function testACallerWithoutReadableResourcesGetsNoReadable(): void
+    {
+        $token = $this->token(self::APP_CLIENT, self::USER_EMAIL, 'application');
+
+        $result = $this->introspection()->introspect($token, (new ServiceClientScopes())->readableFor('hermes'));
+
+        $this->assertTrue($result['active']);
+        $this->assertArrayNotHasKey('readable', $result);
+    }
+
+    public function testAUsersTokenReportsWhatTheUserMayRead(): void
+    {
+        $token = $this->token(self::APP_CLIENT, self::USER_EMAIL, 'application');
+
+        $judged = ['issue' => ['get' => true, 'fields' => []]];
+        $readability = $this->createMock(TokenReadability::class);
+        $readability->expects($this->once())->method('forUser')
+            ->with(self::USER_ID, 'application', self::READABLE)
+            ->willReturn($judged);
+        $readability->expects($this->never())->method('forService');
+
+        $result = (new TokenIntrospection($this->storage(), null, $readability))->introspect($token, self::READABLE);
+
+        $this->assertSame($judged, $result['readable']);
+    }
+
+    public function testADelegatedAgentTokenScopedToDocsReadsNoIssues(): void
+    {
+        $this->createAgent('unit-agent-tintro-rd@gaia.test');
+        $token = $this->token(self::RUNTIME_CLIENT, 'unit-agent-tintro-rd@gaia.test', 'doc.*');
+
+        $result = $this->introspection()->introspect($token, self::READABLE);
+
+        $this->assertSame(
+            ['get' => false, 'fields' => ['subject' => false, 'description' => false]],
+            $result['readable']['issue']
+        );
+    }
+
+    public function testAnUnscopedAgentTokenIsJudgedByTheAgentsAcl(): void
+    {
+        $agent = $this->createAgent('unit-agent-tintro-ru@gaia.test');
+        $clientId = (new AgentCredentials())->issue($agent->id)['credential']->clientId;
+        $token = $this->token($clientId, 'unit-agent-tintro-ru@gaia.test');
+
+        $judged = ['doc' => ['get' => true, 'fields' => []]];
+        $readability = $this->createMock(TokenReadability::class);
+        $readability->expects($this->once())->method('forUser')
+            ->with($agent->userId, null, self::READABLE)
+            ->willReturn($judged);
+
+        $result = (new TokenIntrospection($this->storage(), null, $readability))->introspect($token, self::READABLE);
+
+        $this->assertSame($judged, $result['readable']);
+    }
+
+    public function testAServiceTokenIsJudgedByItsKindAndScope(): void
+    {
+        $this->createServiceClient('unit-tintro-mnemosyne', 'mnemosyne', '["issue.get"]');
+        $token = $this->token('unit-tintro-mnemosyne', null, 'issue.get');
+
+        $result = $this->introspection()->introspect($token, self::READABLE);
+
+        $this->assertSame(TokenIntrospection::ACTOR_SERVICE, $result['actorType']);
+        $this->assertTrue($result['readable']['issue']['get']);
+        $this->assertTrue($result['readable']['issue']['fields']['subject']);
+        $this->assertSame(['get' => false, 'fields' => ['title' => false]], $result['readable']['doc']);
+    }
+
+    public function testAnInactiveTokenGetsNoReadable(): void
+    {
+        $this->assertSame(['active' => false], $this->introspection()->introspect('unit-tintro-unknown', self::READABLE));
     }
 
     public function testAServiceCannotActForAPerson(): void
