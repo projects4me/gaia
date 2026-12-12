@@ -8,5 +8,8 @@ dependencies:
 - name: grafana
   repository: https://grafana.github.io/helm-charts
   version: 10.5.15
-digest: sha256:da35f7a90cea8561358886e6e846635a8ac5c5c44ffffc970fbe702d0b96b3a6
-generated: "2026-12-12T22:32:22.613554046+01:00"
+- name: opentelemetry-collector
+  repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+  version: 0.184.3
+digest: sha256:2cdfffa8d8d6dc3b092da01e0efa0b73df1000eee7b56f069072cfc9eb7510ae
+generated: "2026-12-12T23:07:49.054969999+01:00"
