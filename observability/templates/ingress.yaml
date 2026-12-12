@@ -1,0 +1,11 @@
+# templates/ingress.yaml
+#
+# Grafana is the only service this chart exposes. The metrics store and Loki stay inside the cluster;
+# Grafana reaches them through their ClusterIP services. Host or path routing: see _routing.tpl.
+
+{{- $routing := .Values.global.routing }}
+{{ include "observability.routing.ingress" (dict
+    "routing" $routing
+    "name" (printf "%s-grafana" .Release.Name)
+    "serviceName" .Values.grafana.fullnameOverride
+    "servicePort" .Values.grafana.service.port) }}

@@ -1,0 +1,21 @@
+apiVersion: v2
+name: observability
+description: >-
+  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs and Grafana.
+  One release (observability) in its own namespace, shared by the dev and qa environments.
+type: application
+version: 0.1.0
+
+# Upstream charts, pinned. Bump a version here, run `helm dependency update` and commit Chart.lock.
+dependencies:
+  # The metrics store (the upstream chart is called prometheus; not to be confused with the Prometheus UI).
+  - name: prometheus
+    alias: metrics-store
+    version: 31.2.0
+    repository: https://prometheus-community.github.io/helm-charts
+  - name: loki
+    version: 7.7.0
+    repository: https://grafana.github.io/helm-charts
+  - name: grafana
+    version: 10.5.15
+    repository: https://grafana.github.io/helm-charts
