@@ -70,7 +70,7 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 
 | | |
 |---|---|
-| Status | Proposed |
+| Status | Proposed; narrowed to AI suggestions by D-017 (an API client's own content write is not one) |
 | Decision | Agents never write `Doccontent`, its `html` or its `plainText` directly. They send intents to the doc server, which applies them to the doc as suggestions or notes that a person accepts or rejects (Hermes D-027). |
 | Rationale | The doc server holds the live Yjs state, so only it can merge an AI change with what people are typing at the same moment. Making every AI change a suggestion keeps a person in charge of what the doc says. |
 | Consequence | No agent or service needs write access to `Doccontent`. An accepted suggestion is saved like any other edit, with the accepting user's token (D-003) and under the doc lock (D-005). |
@@ -155,3 +155,12 @@ Agreed decisions for the Docs module in Gaia. Add a new decision whenever behavi
 | Decision | `Doc` has three nullable proactive limits: `aiOpenPerPerson` (int, open proactive suggestions per person), `aiExpiryMinutes` (int, when an unanswered suggestion expires) and `aiDailyBudgetUsd` (float, the daily budget of the doc's proactive runs). Null means the default. `docBehavior` refuses a value of 0 or below, a fraction for the two whole numbers, or a non-number (422), and stores an empty value as null. Changing them needs `doc.update`, like `aiMode`; they are readable wherever the doc is, the `ares` service read included. A null `aiDailyBudgetUsd` falls back to `proactiveDailyBudgetUsd` in `config/docs.php` (`DOCS_PROACTIVE_DAILY_BUDGET_USD`); no value there means no limit. `DocassistLimits` checks a proactive run against it after the project's budgets (D-011, D-014): the reason is `doc_budget`, hit when the `costUsd` of the doc's proactive Docassist rows created since midnight UTC has reached the budget. A run over it is saved as rejected and answered 429, under the same per-project advisory lock. Ask and review are not checked against it. The other two limits are Clio's to enforce, with their defaults in Ares' env. |
 | Rationale | Gaia already counts Docassist cost and records refusals as rejected rows, so enforcing the daily stop there gives it a record in the log and the Docassisttotal view (D-015). The open-suggestion count and the expiry concern suggestions Clio holds, which Gaia does not track. |
 | Consequence | Ares reads the limits with the doc (aa-5451). Like the other budgets, the doc budget is soft by the runs in flight. No Prometheus controls yet. |
+
+### D-017 — API clients write doc content through a collab-server HTTP endpoint
+
+| | |
+|---|---|
+| Status | Proposed |
+| Decision | An API client (a person's tool, or an agent such as gaia-mcp) writes doc content through an HTTP endpoint of the collab server, not by writing `Doccontent` itself. The endpoint takes Markdown or HTML, converts it with the deltos schema, applies it to the live doc if the doc is loaded, and saves it with the caller's own token as a normal edit (D-002, D-003). Such a write is not a suggestion and needs no Docassist row. It respects the lock (D-005) and `doccontent.update`, and a replace takes a checkpoint version first (D-006). D-007 is narrowed to AI suggestions: AI changes that are suggestions still enter only through the doc server and are accepted by a person, while a client's own write is a direct edit made under that client's authority. |
+| Rationale | The doc server holds the live Yjs state and the deltos schema, so only it can merge a write with what people are typing and keep the derived `html` and `plainText` in step (D-002). Saving with the caller's token keeps Gaia authoritative for access and `modifiedUser` (D-003). |
+| Consequence | Gaia gains no new route or resource: content stays the `Doccontent` row the collab server saves. The endpoint itself is Hermes work (ah-5554). A caller without `doccontent.update`, or writing to a locked doc, is refused as in any other content write; a replace appears in the version history as a checkpoint. Out of scope: how agents author content, images and attachments, and doc hierarchy. |
