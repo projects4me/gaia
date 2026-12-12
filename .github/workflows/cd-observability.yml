@@ -1,0 +1,54 @@
+name: Deploy Observability | OVH
+
+on:
+  push:
+    branches:
+      - dev
+    paths:
+      - 'observability/**'
+      - '.github/workflows/cd-observability.yml'
+  workflow_dispatch:
+
+# One shared release for all environments: never deploy twice at once, and never cancel a running upgrade.
+concurrency:
+  group: deploy-observability
+  cancel-in-progress: false
+
+jobs:
+  Deploy-Observability:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout to Repository
+        uses: actions/checkout@v5
+
+      - name: Sync the chart to the server
+        uses: appleboy/scp-action@v0.1.7
+        with:
+          host: ${{ secrets.OVH_HOST }}
+          username: ${{ secrets.OVH_USERNAME }}
+          key: ${{ secrets.OVH_KEY }}
+          port: ${{ secrets.OVH_PORT }}
+          source: observability/*
+          target: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
+          strip_components: 1
+          overwrite: true
+
+      - name: Deploy
+        uses: appleboy/ssh-action@v1.0.3
+        with:
+          host: ${{ secrets.OVH_HOST }}
+          username: ${{ secrets.OVH_USERNAME }}
+          key: ${{ secrets.OVH_KEY }}
+          port: ${{ secrets.OVH_PORT }}
+          envs: CHART_PATH,KUBECONFIG_PATH
+          script: |
+            set -e
+            : "${CHART_PATH:?OVH_OBSERVABILITY_HELM_PATH secret is empty}"
+            : "${KUBECONFIG_PATH:?KUBECONFIG_PATH secret is empty}"
+            cd "$CHART_PATH"
+            helm --kubeconfig "$KUBECONFIG_PATH" dependency build .
+            helm --kubeconfig "$KUBECONFIG_PATH" upgrade --install observability . -n observability --create-namespace -f values-ovh.yaml --atomic --timeout 10m
+        env:
+          CHART_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
+          KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
