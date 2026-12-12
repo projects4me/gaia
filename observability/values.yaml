@@ -1,4 +1,4 @@
-# Default values for the observability chart: a metrics store, Loki and Grafana.
+# Default values for the observability chart: a metrics store, Loki, Grafana and the OpenTelemetry Collector.
 # Environment-specific values (hosts, TLS, sizes) go in values-<env>.yaml, e.g. values-ovh.yaml.
 # Secrets never go here: see "Secrets" in README.md.
 
@@ -67,6 +67,10 @@ metrics-store:
         - service.namespace
         - deployment.environment.name
         - k8s.namespace.name
+        # Pod identity, so kubelet metrics from different pods don't collide in one series.
+        - k8s.pod.name
+        - k8s.container.name
+        - k8s.node.name
     persistentVolume:
       enabled: true
       size: 20Gi
@@ -105,9 +109,9 @@ metrics-store:
 
 # ---------------------------------------------------------------------------------------------------
 # Loki: single binary, filesystem storage. Not exposed; Grafana queries it at http://loki:3100.
-# Log streams carry these labels, set by the collector: service, namespace, environment, workspace,
-# lane. Keep labels to that low-cardinality set; anything per request belongs in the log line or in
-# structured metadata.
+# The collector sends logs over OTLP; Loki labels streams from a fixed set of resource attributes
+# (service, namespace, pod, container, environment; README: Retention and sizes). Anything per
+# request belongs in the log line or in structured metadata.
 # ---------------------------------------------------------------------------------------------------
 loki:
   fullnameOverride: loki
@@ -257,3 +261,158 @@ grafana:
       limits:
         cpu: 50m
         memory: 32Mi
+
+# ---------------------------------------------------------------------------------------------------
+# OpenTelemetry Collector (upstream chart open-telemetry/opentelemetry-collector, aliased
+# otel-collector): the single entry point for all telemetry. A DaemonSet (one pod per node; the
+# cluster is a single node) that
+#   - receives OTLP from every service at the ClusterIP service below (no ingress, no host ports):
+#       observability-otel-collector.observability.svc:4317 (gRPC) and :4318 (HTTP);
+#   - reads container logs from /var/log/pods (preset logsCollection);
+#   - reads node, pod and container metrics from the kubelet (preset kubeletMetrics);
+#   - adds pod metadata (preset kubernetesAttributes).
+# Logs go to Loki's OTLP endpoint, metrics to the metrics store's OTLP receiver. Traces are accepted
+# and only sampled to the debug exporter (the collector's own log) until Tempo arrives in phase 2.
+# ---------------------------------------------------------------------------------------------------
+otel-collector:
+  # The in-cluster address is the contract instrumentation uses; keep this name.
+  fullnameOverride: observability-otel-collector
+  mode: daemonset
+
+  image:
+    # The Kubernetes distribution: has filelog, kubeletstats, k8s_attributes, transform and redaction.
+    repository: otel/opentelemetry-collector-k8s
+
+  presets:
+    logsCollection:
+      enabled: true
+      # The collector's own log carries the sampled traces; keep it out of Loki.
+      includeCollectorLogs: false
+      # Remember file offsets (file_storage on a hostPath), so a restart resumes instead of
+      # skipping what was written while the collector was down.
+      storeCheckpoints: true
+    kubernetesAttributes:
+      enabled: true
+    kubeletMetrics:
+      enabled: true
+
+  # Only OTLP. No host ports: senders use the ClusterIP service.
+  ports:
+    otlp:
+      enabled: true
+      hostPort: 0
+    otlp-http:
+      enabled: true
+      hostPort: 0
+    jaeger-compact:
+      enabled: false
+    jaeger-thrift:
+      enabled: false
+    jaeger-grpc:
+      enabled: false
+    zipkin:
+      enabled: false
+
+  # A DaemonSet gets no service unless asked. ClusterIP only, never exposed.
+  service:
+    enabled: true
+    type: ClusterIP
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # The whole collector config. `config` is merged with the chart's defaults (jaeger, zipkin and a
+  # self-scrape that a subchart cannot remove), so this chart owns the config through
+  # alternateConfig instead. The presets above still add their receivers and processors to it:
+  # filelog to the logs pipeline, kubeletstats to the metrics pipeline and the k8s_attributes
+  # settings. k8s_attributes is listed in the pipelines below so it runs after memory_limiter (the
+  # preset would otherwise put it first).
+  alternateConfig:
+    extensions:
+      # Required by the chart's liveness and readiness probes.
+      health_check:
+        endpoint: ${env:MY_POD_IP}:13133
+
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: ${env:MY_POD_IP}:4317
+          http:
+            endpoint: ${env:MY_POD_IP}:4318
+
+    processors:
+      # First in every pipeline. Percentages of the container's memory limit (resources.limits
+      # above, 512 Mi): refuses data above 80% (~410 Mi) and starts dropping at 55% (~280 Mi). The
+      # chart also sets GOMEMLIMIT to 80% of the limit.
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 80
+        spike_limit_percentage: 25
+
+      # deployment.environment.name from the namespace: gaia-dev -> dev, hermes-qa -> qa. A sender
+      # that sets it itself wins. Other namespaces (observability, kube-system) get none.
+      transform/environment:
+        error_mode: ignore
+        log_statements: &environmentStatements
+          - context: resource
+            statements:
+              - set(resource.attributes["deployment.environment.name"], resource.attributes["k8s.namespace.name"]) where resource.attributes["deployment.environment.name"] == nil and IsMatch(resource.attributes["k8s.namespace.name"], "-(dev|qa|staging|prod)$")
+              - replace_pattern(resource.attributes["deployment.environment.name"], "^.*-(dev|qa|staging|prod)$", "$$1") where resource.attributes["deployment.environment.name"] == resource.attributes["k8s.namespace.name"]
+        metric_statements: *environmentStatements
+        trace_statements: *environmentStatements
+
+      # Redaction backstop (doc section 4.2): masks the value of any attribute whose key ends in
+      # key, password, passwd, pwd, secret, token, passphrase, credential(s), authorization or
+      # cookie, with or without a separator (password, db.password, api_key, apiKey, clientSecret,
+      # access_token). Plural keys such as gen_ai.usage.input_tokens are counts and stay; keys such
+      # as cache.key are masked too, which is the safe side. Senders still redact first; this only
+      # catches what slips through.
+      redaction:
+        allow_all_keys: true
+        blocked_key_patterns:
+          - (?i)(key|password|passwd|pwd|secret|token|passphrase|credentials?|authorization|cookie)$
+        summary: silent
+
+      batch:
+        send_batch_size: 1024
+        send_batch_max_size: 2048
+        timeout: 5s
+
+    exporters:
+      # Loki's native OTLP endpoint. It turns these resource attributes into stream labels:
+      # k8s.namespace.name, k8s.pod.name, k8s.container.name, deployment.environment.name,
+      # service.name and service.namespace.
+      otlphttp/loki:
+        endpoint: http://loki:3100/otlp
+      # The metrics store's OTLP receiver (--web.enable-otlp-receiver).
+      otlphttp/metrics-store:
+        metrics_endpoint: http://metrics-store/api/v1/otlp/v1/metrics
+      # Traces until Tempo (phase 2): one line per batch in the collector's log, first 5 per second
+      # then 1 in 200. Nothing is stored.
+      debug/traces:
+        verbosity: basic
+        sampling_initial: 5
+        sampling_thereafter: 200
+
+    service:
+      extensions:
+        - health_check
+      pipelines:
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
+          exporters: [otlphttp/loki]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
+          exporters: [otlphttp/metrics-store]
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
+          exporters: [debug/traces]

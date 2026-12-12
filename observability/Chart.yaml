@@ -1,7 +1,7 @@
 apiVersion: v2
 name: observability
 description: >-
-  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs and Grafana.
+  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs, Grafana and the OpenTelemetry Collector.
   One release (observability) in its own namespace, shared by the dev and qa environments.
 type: application
 version: 0.1.0
@@ -19,3 +19,8 @@ dependencies:
   - name: grafana
     version: 10.5.15
     repository: https://grafana.github.io/helm-charts
+  # The OpenTelemetry Collector: the OTLP entry point for every service, plus pod logs and kubelet metrics.
+  - name: opentelemetry-collector
+    alias: otel-collector
+    version: 0.184.3
+    repository: https://open-telemetry.github.io/opentelemetry-helm-charts

@@ -9,6 +9,7 @@ apart from `helm/`, which is Gaia's own chart.
 | Metrics store | `prometheus-community/prometheus` 31.2.0 (alias `metrics-store`) | `http://metrics-store` | no |
 | Loki (single binary, filesystem) | `grafana/loki` 7.7.0 | `http://loki:3100` | no |
 | Grafana | `grafana/grafana` 10.5.15 | `http://grafana` | yes, see [Routing](#routing) |
+| OpenTelemetry Collector (DaemonSet) | `open-telemetry/opentelemetry-collector` 0.184.3 (alias `otel-collector`, collector 0.166.0) | `observability-otel-collector.observability.svc:4317` (gRPC), `:4318` (HTTP) | no |
 
 The metrics store has the OTLP receiver on (`--web.enable-otlp-receiver`), so the OpenTelemetry Collector pushes
 metrics to `http://metrics-store/api/v1/otlp/v1/metrics`. Its bundled node-exporter, kube-state-metrics,
@@ -16,7 +17,74 @@ alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes
 
 Grafana gets two provisioned datasources, **Metrics store** (default) and **Loki**, and anonymous access is off.
 
-Not in this chart yet: the OpenTelemetry Collector, dashboards, alert rules and Tempo.
+Not in this chart yet: dashboards, alert rules and Tempo.
+
+## OpenTelemetry Collector
+
+The collector is the single entry point for all telemetry. Every service sends OTLP to it; nothing else writes to
+Loki or the metrics store.
+
+**Sending to it (the contract for instrumentation).** In-cluster only, through a ClusterIP service; there is no
+ingress and no host port:
+
+| Protocol | Endpoint |
+|---|---|
+| OTLP/HTTP | `http://observability-otel-collector.observability.svc:4318` (`/v1/logs`, `/v1/metrics`, `/v1/traces`) |
+| OTLP/gRPC | `observability-otel-collector.observability.svc:4317` |
+
+For the OpenTelemetry SDKs that is `OTEL_EXPORTER_OTLP_ENDPOINT=http://observability-otel-collector.observability.svc:4318`.
+The service name is fixed by `otel-collector.fullnameOverride`; don't change it. The service uses
+`internalTrafficPolicy: Local`, so a pod reaches the collector on its own node (the cluster is one node).
+
+**What it collects without app changes** (chart presets, which also bring the RBAC they need):
+
+- `logsCollection`: container logs from `/var/log/pods` (its own logs excluded), from the end of each file on first
+  start. File offsets are checkpointed (`storeCheckpoints`, a hostPath at `/var/lib/otelcol`), so a restart resumes
+  where it stopped.
+- `kubeletMetrics`: node, pod and container CPU, memory, filesystem and network from the kubelet, every 20 s.
+- `kubernetesAttributes`: pod metadata (namespace, pod, container, deployment, …) on every log, metric and trace.
+
+**Pipelines.** The config is set in full under `otel-collector.alternateConfig` (a subchart can't remove the
+upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets add their parts to it.
+
+| Signal | Receivers | Processors | Exporter |
+|---|---|---|---|
+| logs | OTLP, pod logs | memory_limiter, k8s_attributes, transform/environment, redaction, batch | Loki, `http://loki:3100/otlp` |
+| metrics | OTLP, kubelet | memory_limiter, k8s_attributes, transform/environment, redaction, batch | metrics store, `http://metrics-store/api/v1/otlp/v1/metrics` |
+| traces | OTLP | memory_limiter, k8s_attributes, transform/environment, redaction, batch | debug (sampled to the collector's log) |
+
+- **Environment.** `transform/environment` sets the resource attribute `deployment.environment.name` from the
+  namespace suffix: `gaia-dev` → `dev`, `hermes-qa` → `qa` (also `staging`, `prod`). A value the sender sets wins.
+  Namespaces without such a suffix (`observability`, `kube-system`) get none. It is `deployment.environment.name`
+  (the current semantic convention), the attribute the metrics store already promotes to a label.
+- **Redaction backstop** (doc section 4.2). The `redaction` processor masks with `****` the value of every log,
+  metric, span and resource attribute whose key ends in `key`, `password`, `passwd`, `pwd`, `secret`, `token`,
+  `passphrase`, `credential(s)`, `authorization` or `cookie`, in any case and with or without a separator:
+  `password`, `db.password`, `API_KEY`, `apiKey`, `client_secret`, `clientSecret`, `access_token`. Plural keys such
+  as `gen_ai.usage.input_tokens` are counts and are kept; keys like `cache.key` are masked too. It does not look inside log bodies. Services stay
+  responsible for redacting first; this only catches what slips through.
+- **Traces.** Accepted, so senders get no errors, but not stored until Tempo (phase 2): the debug exporter logs a
+  one-line summary per batch, the first 5 each second and then 1 in 200.
+- **Memory.** `memory_limiter` is first in every pipeline, set as a share of the container limit (512 Mi): it
+  refuses data above 80 % (~410 Mi) and starts dropping at 55 % (~280 Mi); senders retry. The chart sets
+  `GOMEMLIMIT` to 80 % of the limit too.
+
+**Checking it after a deploy.**
+
+```sh
+# A test log with a password attribute, from inside the cluster.
+kubectl -n observability run otlp-smoke --rm -i --restart=Never --image=curlimages/curl -- \
+  -s -H 'Content-Type: application/json' \
+  http://observability-otel-collector.observability.svc:4318/v1/logs -d '{"resourceLogs":[{"resource":{"attributes":[
+  {"key":"service.name","value":{"stringValue":"otlp-smoke"}},{"key":"k8s.namespace.name","value":{"stringValue":"gaia-dev"}}]},
+  "scopeLogs":[{"logRecords":[{"body":{"stringValue":"otlp smoke test"},
+  "attributes":[{"key":"password","value":{"stringValue":"hunter2"}}]}]}]}]}'
+```
+
+In Grafana Explore: `{service_name="otlp-smoke"}` on Loki shows the line with `password` = `****` and
+`deployment_environment_name` = `dev`; `{k8s_namespace_name="gaia-dev"}` shows the Gaia pods' logs;
+`container_cpu_time_seconds_total` or `k8s_pod_memory_working_set_bytes` on the metrics store shows the kubelet
+metrics.
 
 ## Secrets
 
@@ -46,6 +114,7 @@ The upstream repositories must be known to Helm once per machine:
 ```sh
 helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
 helm repo add grafana https://grafana.github.io/helm-charts
+helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
 ```
 
 Then, from the gaia repo root:
@@ -102,8 +171,10 @@ missing. With TLS on, the ingress requests a certificate for the host or domain 
 | Loki volume | 20 Gi | `loki.singleBinary.persistence.size` |
 | Grafana volume | 5 Gi | `grafana.persistence.size` |
 
-Loki's log streams carry these labels, set by the collector: `service`, `namespace`, `environment`, `workspace`,
-`lane`. Keep labels to that low-cardinality set.
+Loki makes stream labels from a fixed set of resource attributes the collector sends: `service_name`,
+`service_namespace`, `deployment_environment_name`, `k8s_namespace_name`, `k8s_pod_name`, `k8s_container_name` and
+the workload names (`k8s_deployment_name`, …). Everything else lands in structured metadata. Keep high-cardinality
+values (ids, users, requests) out of resource attributes.
 
 ## Resources
 
@@ -114,7 +185,8 @@ Loki's log streams carry these labels, set by the collector: `service`, `namespa
 | Loki | 200m, 512 Mi | 1 CPU, 1 Gi |
 | Grafana | 100m, 256 Mi | 500m, 512 Mi |
 | Grafana init (volume chown) | 10m, 16 Mi | 50m, 32 Mi |
-| **Total** | **~570m CPU, ~1.6 Gi** | **~2.6 CPU, ~3.1 Gi** |
+| OpenTelemetry Collector (per node) | 100m, 256 Mi | 500m, 512 Mi |
+| **Total** | **~670m CPU, ~1.8 Gi** | **~3.1 CPU, ~3.6 Gi** |
 
 This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary, gateway and rules sidecar are off.
 
