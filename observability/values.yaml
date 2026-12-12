@@ -1,0 +1,259 @@
+# Default values for the observability chart: a metrics store, Loki and Grafana.
+# Environment-specific values (hosts, TLS, sizes) go in values-<env>.yaml, e.g. values-ovh.yaml.
+# Secrets never go here: see "Secrets" in README.md.
+
+global:
+  # How Grafana (and any service this chart exposes later) is reached from outside the cluster.
+  # Read by templates/_routing.tpl. It sits under `global` so the Grafana subchart can build its
+  # root_url from the same values.
+  routing:
+    # host: every service gets its own subdomain (routing.host), served at /.
+    # path: every service is a path (routing.pathPrefix) under one shared domain (routing.domain).
+    mode: host
+    # Host mode: Grafana's own host, e.g. grafana.projects4.me.
+    host: ""
+    # Path mode: the shared domain, e.g. projects4.me, and Grafana's prefix on it.
+    domain: ""
+    pathPrefix: /grafana
+    # Ingress class, always set (Gaia's chart sets it only with TLS).
+    ingressClassName: traefik
+    tls:
+      enabled: false
+      # cert-manager ClusterIssuer that issues the certificate.
+      issuer: letsencrypt
+
+# ---------------------------------------------------------------------------------------------------
+# Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
+# It receives metrics pushed by the OpenTelemetry Collector over OTLP and is not exposed outside the
+# cluster: Grafana queries it at http://metrics-store.
+# ---------------------------------------------------------------------------------------------------
+metrics-store:
+  # Grafana does the alerting; the collector ships node and kubelet metrics. None of these are needed.
+  alertmanager:
+    enabled: false
+  kube-state-metrics:
+    enabled: false
+  prometheus-node-exporter:
+    enabled: false
+  prometheus-pushgateway:
+    enabled: false
+
+  configmapReload:
+    prometheus:
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          cpu: 50m
+          memory: 64Mi
+
+  server:
+    fullnameOverride: metrics-store
+    extraFlags:
+      - web.enable-lifecycle
+      # Lets the OpenTelemetry Collector push metrics to /api/v1/otlp/v1/metrics.
+      - web.enable-otlp-receiver
+    # How long samples are kept. Change it here or per environment.
+    retention: 30d
+    # Optional cap on disk use (e.g. 18GB); the oldest blocks go first. Empty means no cap.
+    retentionSize: ""
+    # OTLP pushes can arrive slightly out of order (batching, retries).
+    tsdb:
+      out_of_order_time_window: 30m
+    otlp:
+      # Resource attributes kept as labels on every series pushed over OTLP.
+      promote_resource_attributes:
+        - service.namespace
+        - deployment.environment.name
+        - k8s.namespace.name
+    persistentVolume:
+      enabled: true
+      size: 20Gi
+    service:
+      type: ClusterIP
+    ingress:
+      enabled: false
+    resources:
+      requests:
+        cpu: 250m
+        memory: 768Mi
+      limits:
+        cpu: "1"
+        memory: 1536Mi
+
+  # Only the metrics store scrapes itself. Kubernetes and pod metrics come through the collector.
+  scrapeConfigs:
+    kubernetes-api-servers:
+      enabled: false
+    kubernetes-nodes:
+      enabled: false
+    kubernetes-nodes-cadvisor:
+      enabled: false
+    kubernetes-service-endpoints:
+      enabled: false
+    kubernetes-service-endpoints-slow:
+      enabled: false
+    prometheus-pushgateway:
+      enabled: false
+    kubernetes-services:
+      enabled: false
+    kubernetes-pods:
+      enabled: false
+    kubernetes-pods-slow:
+      enabled: false
+
+# ---------------------------------------------------------------------------------------------------
+# Loki: single binary, filesystem storage. Not exposed; Grafana queries it at http://loki:3100.
+# Log streams carry these labels, set by the collector: service, namespace, environment, workspace,
+# lane. Keep labels to that low-cardinality set; anything per request belongs in the log line or in
+# structured metadata.
+# ---------------------------------------------------------------------------------------------------
+loki:
+  fullnameOverride: loki
+  deploymentMode: SingleBinary
+
+  loki:
+    auth_enabled: false
+    commonConfig:
+      replication_factor: 1
+    storage:
+      type: filesystem
+    schemaConfig:
+      configs:
+        - from: "2026-01-01"
+          store: tsdb
+          object_store: filesystem
+          schema: v13
+          index:
+            prefix: index_
+            period: 24h
+    limits_config:
+      # How long logs are kept (336h = 14 days). The compactor deletes older chunks.
+      retention_period: 336h
+    compactor:
+      retention_enabled: true
+      delete_request_store: filesystem
+
+  singleBinary:
+    replicas: 1
+    persistence:
+      enabled: true
+      size: 20Gi
+    resources:
+      requests:
+        cpu: 200m
+        memory: 512Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+  # Simple-scalable and distributed components: off in single-binary mode.
+  read:
+    replicas: 0
+  write:
+    replicas: 0
+  backend:
+    replicas: 0
+  gateway:
+    enabled: false
+  # The memcached caches reserve gigabytes of memory; not worth it at this volume.
+  chunksCache:
+    enabled: false
+  resultsCache:
+    enabled: false
+  lokiCanary:
+    enabled: false
+  test:
+    enabled: false
+  sidecar:
+    rules:
+      enabled: false
+  minio:
+    enabled: false
+
+# ---------------------------------------------------------------------------------------------------
+# Grafana: the only exposed service (templates/ingress.yaml). Datasources are provisioned below.
+# ---------------------------------------------------------------------------------------------------
+grafana:
+  fullnameOverride: grafana
+
+  # The volume is ReadWriteOnce: stop the old pod before the new one starts, or the rollout hangs on Multi-Attach.
+  deploymentStrategy:
+    type: Recreate
+
+  # Admin login from a secret created on the server (README: Secrets). Never committed.
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+
+  # SMTP settings (GF_SMTP_* variables) from a secret created on the server. Optional: without it
+  # Grafana runs with email off.
+  envFromSecrets:
+    - name: grafana-smtp
+      optional: true
+
+  service:
+    type: ClusterIP
+    port: 80
+
+  # The chart's own ingress stays off; templates/ingress.yaml routes to Grafana in either mode.
+  ingress:
+    enabled: false
+
+  grafana.ini:
+    server:
+      # Built from global.routing, so redirects, links and alert-email links match the public address
+      # (with the prefix in path mode).
+      domain: '{{ include "observability.routing.host" (dict "routing" .Values.global.routing) }}'
+      root_url: '{{ include "observability.routing.url" (dict "routing" .Values.global.routing) }}'
+      serve_from_sub_path: '{{ include "observability.routing.subPath" (dict "routing" .Values.global.routing) }}'
+    auth.anonymous:
+      enabled: false
+    analytics:
+      check_for_updates: false
+      reporting_enabled: false
+
+  datasources:
+    datasources.yaml:
+      apiVersion: 1
+      datasources:
+        - name: Metrics store
+          uid: metrics-store
+          type: prometheus
+          access: proxy
+          url: http://metrics-store
+          isDefault: true
+          editable: false
+        - name: Loki
+          uid: loki
+          type: loki
+          access: proxy
+          url: http://loki:3100
+          editable: false
+
+  persistence:
+    enabled: true
+    size: 5Gi
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+
+  # The chart's `helm test` pod is not used.
+  testFramework:
+    enabled: false
+
+  initChownData:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        cpu: 50m
+        memory: 32Mi

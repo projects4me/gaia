@@ -1,0 +1,31 @@
+# Values for the OVH cluster: one observability release in its own namespace, shared by dev and qa.
+#   helm upgrade --install observability . -n observability --create-namespace -f values-ovh.yaml
+
+global:
+  routing:
+    # Grafana on its own subdomain. To serve it as https://projects4.me/grafana instead, set
+    # mode: path and domain: projects4.me (pathPrefix defaults to /grafana).
+    mode: host
+    host: grafana.projects4.me
+    domain: projects4.me
+    tls:
+      enabled: true
+      issuer: letsencrypt
+
+metrics-store:
+  server:
+    retention: 30d
+    persistentVolume:
+      size: 20Gi
+
+loki:
+  loki:
+    limits_config:
+      retention_period: 336h   # 14 days
+  singleBinary:
+    persistence:
+      size: 20Gi
+
+grafana:
+  persistence:
+    size: 5Gi
