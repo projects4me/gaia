@@ -39,9 +39,12 @@ class HasOneAndManyBase extends Relationship
                 ' = ' . $relationshipName . '.' . $relationshipMeta['relatedKey'];
         }
 
-        // if a condition is set in the metadata then use it
+        // if a condition is set in the metadata then use it; the related-records path passes a key to
+        // rename the alias in it, a ?rels= join uses it as written
         if (isset($relationshipMeta['condition'])) {
-            $condition = str_replace($relConditionKey['keyToReplace'], $relConditionKey['key'], $relationshipMeta['condition']);
+            $condition = isset($relConditionKey)
+                ? str_replace($relConditionKey['keyToReplace'], $relConditionKey['key'], $relationshipMeta['condition'])
+                : $relationshipMeta['condition'];
             $relatedQuery .= ' AND ' . $condition;
         }
 
