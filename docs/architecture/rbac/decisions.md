@@ -663,6 +663,15 @@ These scenarios are settled and should become tests later:
 | Rationale | Field ACL and the system-field rule check names. Before this, a clause only read the leading identifier of each part and a select column that was not `Alias.field` skipped the check, so a function or parenthesised form of a field (`(Issue.secret)`, `LENGTH` of it) reached PHQL: sorting or grouping on a denied or hidden column is an oracle on its values, and an expression alias escaped the response allow-list. Rejected: parsing each expression and checking every field in it (a PHQL expression grammar in the ACL layer, for a form no client uses: Prometheus, the MCP server, Ares and the api cases send plain names only). |
 | Owner | `FieldListParam` (`core/mvc/models/query/FieldListParam.php`) parses the lists; `Acl::authorizeClauseUsage()` (sort, group, count) and `Acl::filterAuthorizedFields()` (`fields=`) reject before authorizing, and `Clause::prepareOrderBy()` / `prepareGroupBy()` check again before PHQL. |
 
+### D-087 — A row bound to two projects is visible only when both are in scope
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5551) |
+| Decision | A Project `groupKeys` binding may list `alsoFields`, further project-id fields of the row, e.g. `'Project' => ['field' => 'projectId', 'alsoFields' => ['targetProjectId']]`. Under the members scope (D-060) the row is visible only when `field` and every `alsoFields` value are projects in scope: the list filter ANDs one `IN` per field, a detail, related, update or delete of a row outside it is denied as for `field`, and the rows of such a model included through another resource's relationship (`rels`, or a related read) are filtered the same way. Writes keep checking `field` and the declared `references`; the model sets the `alsoFields` values itself. An entry that is not a plain field name fails at once. |
+| Rationale | A doc link joins docs in two projects (Docs D-018): its parent doc being visible does not make the other doc visible, and a reader must not learn of a doc they cannot see through a link to it. Included relationships are otherwise not project-scoped (D-020 checks the permission only), so the filter is limited to models that declare `alsoFields`. Rejected: a per-model row filter in a behaviour (reads would need code per resource). |
+| Owner | `Project::buildAclWhere()`, `Project::alsoScopeFields()` and `resolveAlsoProjectIdsForRecord()`; `Acl::applyProjectScopeToRelated()` and `Acl::assertRecordIdInProjectScope()`. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -683,6 +692,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-12 | D-087: a Project `groupKeys` binding may list `alsoFields`; such a row, listed, read, written or included, needs every bound project in the members scope (agaia-5551) |
 | 2026-12-11 | D-086: `sort`, `group`, `count`, `order` and `fields=` accept plain field names only; any expression is 400 (agaia-4669) |
 | 2026-12-11 | D-085 (amends D-065): introspection reports `readable` (get and listed fields per resource, the token's own ACL decision) to callers whose kind lists `introspectReadable`; `mnemosyne` lists issue, comment, doc and doccontent text fields |
 | 2026-12-09 | D-083: direct and group threads are Chatrooms, a members-only ACL group (Converser membership, chatroom.get Members or None, no admin bypass); the comments, votes, tags, activity and conversers under them follow; hidden records are 404 |

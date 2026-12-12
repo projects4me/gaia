@@ -198,6 +198,17 @@
             ],
             "identifier": "id"
         },
+        "doclink": {
+            "path": "/api/:version/doclink",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "issuelink": {
             "path": "/api/:version/issuelink",
             "allowedMethods": [

@@ -15,6 +15,7 @@ $config['models'] = [
     'Conversationroomcount',
     'Converser',
     'Dashboard',
+    'Doclink',
     'Downloadtoken',
     'Doc',
     'Docaioptout',

@@ -1020,6 +1020,31 @@ class Acl
         }
 
         $params['aclWhere'] = $aclWhere;
+        $this->applyProjectScopeToRelated($modelName, $params);
+    }
+
+    /**
+     * Rows of a requested relationship whose model's project binding has
+     * `alsoFields` (RBAC D-087) span more than one project, so the parent
+     * row being visible does not make them visible: they are limited to
+     * rows whose every bound project is in scope.
+     *
+     * @param  string $modelName
+     * @param  array  $params
+     * @return void
+     */
+    protected function applyProjectScopeToRelated($modelName, array &$params)
+    {
+        foreach ($this->requestedRelatedModels($modelName, $params) as $relName => $relatedModel) {
+            $binding = $this->resolveRecordScopeBinding($relatedModel);
+            if ($binding === null || Project::alsoScopeFields($binding['binding']) === []) {
+                continue;
+            }
+            $relWhere = Project::buildAclWhere($relName, $binding['binding'], $this->getAccessibleProjectIds());
+            $params['aclRelWhere'][$relName] = isset($params['aclRelWhere'][$relName])
+                ? '(' . $params['aclRelWhere'][$relName] . ') AND ' . $relWhere
+                : $relWhere;
+        }
     }
 
     /**
@@ -1087,6 +1112,9 @@ class Acl
             return;
         }
         $this->assertProjectIdInScope($projectId);
+        foreach (Project::resolveAlsoProjectIdsForRecord($modelName, $recordId, $binding['binding']) as $alsoId) {
+            $this->assertProjectIdInScope($alsoId);
+        }
     }
 
     /**

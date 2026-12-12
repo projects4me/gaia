@@ -18,9 +18,11 @@
 <a id="relationships"></a>
 ## Relationships
 
+- backlinks hasMany -> Doclink
 - content hasOne -> Doccontent
 - createdBy hasOne -> User
 - modifiedBy hasOne -> User
+- outgoingLinks hasMany -> Doclink
 - owner hasOne -> User
 - project hasOne -> Project
 - tag hasManyToMany -> Tag via Tagged
@@ -34,4 +36,4 @@
 - controller: Gaia\MVC\REST\Controllers\DocController
 - routes: DELETE /api/v1/doc, DELETE /api/v1/doc/{id}, GET /api/v1/doc, GET /api/v1/doc/{id}, GET /api/v1/doc/{id}/{relation}, OPTIONS /api/v1/doc, PATCH /api/v1/doc, PATCH /api/v1/doc/{id}, POST /api/v1/doc, PUT /api/v1/doc, PUT /api/v1/doc/{id}
 - components: Collab\DocAccess, Docs\DocHistory, Events\DocLiveEvents
-- cases: 32 (acl 21, backend 6, client 5); gaia-dev cases doc
+- cases: 38 (acl 25, backend 6, client 7); gaia-dev cases doc
