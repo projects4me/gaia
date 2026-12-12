@@ -225,6 +225,17 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'doclink' => array(
+                'path' => '/api/:version/doclink',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PUT',
+                    'DELETE',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'issuelink' => array(
                 'path' => '/api/:version/issuelink',
                 'allowedMethods' => array(

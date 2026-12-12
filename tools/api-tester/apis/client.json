@@ -20057,6 +20057,212 @@
         "shape": "error",
         "errorEqual": "Invalid fields: \"Issue.* AS x\" is not a field name, optionally followed by AS and an alias."
       }
+    },
+    {
+      "id": "doclink-create-cross-project",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "attributes": {
+            "sourceDocId": "{doccontentDocId}",
+            "targetDocId": "{otherProjectDocId}",
+            "type": "references",
+            "projectId": "api-test-project-002",
+            "targetProjectId": "api-test-project-001"
+          }
+        }
+      },
+      "store": {
+        "runtime.clientDoclinkId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "sourceDocId": "{doccontentDocId}",
+          "targetDocId": "{otherProjectDocId}",
+          "type": "references",
+          "projectId": "api-test-project-001",
+          "targetProjectId": "api-test-project-002"
+        }
+      }
+    },
+    {
+      "id": "doclink-create-duplicate-refused",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "attributes": {
+            "sourceDocId": "{doccontentDocId}",
+            "targetDocId": "{otherProjectDocId}",
+            "type": "references"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "These docs are already linked this way."
+        }
+      }
+    },
+    {
+      "id": "doclink-create-self-link-refused",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "attributes": {
+            "sourceDocId": "{doccontentDocId}",
+            "targetDocId": "{doccontentDocId}",
+            "type": "relates"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A doc cannot be linked to itself."
+        }
+      }
+    },
+    {
+      "id": "doclink-create-unknown-type-refused",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "attributes": {
+            "sourceDocId": "{doccontentDocId}",
+            "targetDocId": "{otherProjectDocId}",
+            "type": "blocks"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "The link type must be references or relates."
+        }
+      }
+    },
+    {
+      "id": "doclink-create-missing-doc-refused",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "attributes": {
+            "sourceDocId": "{doccontentDocId}",
+            "targetDocId": "api-test-doc-missing",
+            "type": "relates"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Both linked docs must exist."
+        }
+      }
+    },
+    {
+      "id": "doclink-patch-type-refused",
+      "method": "PATCH",
+      "path": "/api/v1/doclink/{runtime.clientDoclinkId}",
+      "resource": "doclink",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "doclink",
+          "id": "{runtime.clientDoclinkId}",
+          "attributes": {
+            "type": "relates"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "A link's type and docs can't be changed: delete the link and create a new one."
+        }
+      }
+    },
+    {
+      "id": "doclink-doc-includes-outgoing-links",
+      "method": "GET",
+      "path": "/api/v1/doc/{doccontentDocId}",
+      "resource": "doc",
+      "auth": true,
+      "query": {
+        "rels": "outgoingLinks"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{doccontentDocId}"
+        ],
+        "includedTypesPresent": [
+          "doclink"
+        ]
+      }
+    },
+    {
+      "id": "doclink-doc-includes-backlinks",
+      "method": "GET",
+      "path": "/api/v1/doc/{otherProjectDocId}",
+      "resource": "doc",
+      "auth": true,
+      "query": {
+        "rels": "backlinks"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{otherProjectDocId}"
+        ],
+        "includedTypesPresent": [
+          "doclink"
+        ]
+      }
+    },
+    {
+      "id": "doclink-delete-cross-project",
+      "method": "DELETE",
+      "path": "/api/v1/doclink/{runtime.clientDoclinkId}",
+      "resource": "doclink",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ],
+        "shape": "json"
+      }
     }
   ]
 }

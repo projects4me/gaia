@@ -88,6 +88,37 @@ class ProjectAclScopeTest extends TestCase
         );
     }
 
+    /**
+     * RBAC D-087: every alsoFields project must be in scope too.
+     */
+    public function testBuildAclWhereRequiresAlsoFieldsInScope()
+    {
+        $where = \Gaia\MVC\Models\Project::buildAclWhere(
+            'outgoingLinks',
+            ['field' => 'projectId', 'alsoFields' => ['targetProjectId']],
+            ['proj-a']
+        );
+        $this->assertSame(
+            "outgoingLinks.projectId IN ('proj-a') AND outgoingLinks.targetProjectId IN ('proj-a')",
+            $where
+        );
+    }
+
+    public function testAlsoScopeFieldsDefaultsToNone()
+    {
+        $this->assertSame([], \Gaia\MVC\Models\Project::alsoScopeFields(['field' => 'projectId']));
+        $this->assertSame(
+            ['targetProjectId'],
+            \Gaia\MVC\Models\Project::alsoScopeFields(['field' => 'projectId', 'alsoFields' => ['targetProjectId']])
+        );
+    }
+
+    public function testAlsoScopeFieldsRejectsAnythingButAFieldName()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        \Gaia\MVC\Models\Project::alsoScopeFields(['field' => 'projectId', 'alsoFields' => ['x) OR (1 = 1']]);
+    }
+
     public function testBuildAclWhereForPaths()
     {
         $where = \Gaia\MVC\Models\Project::buildAclWhere(

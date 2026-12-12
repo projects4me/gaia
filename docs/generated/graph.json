@@ -1005,6 +1005,72 @@
       "attributes": {}
     },
     {
+      "id": "action:doclink.delete",
+      "type": "action",
+      "key": "doclink.delete",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.deleteCollection",
+      "type": "action",
+      "key": "doclink.deleteCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.get",
+      "type": "action",
+      "key": "doclink.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.list",
+      "type": "action",
+      "key": "doclink.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.options",
+      "type": "action",
+      "key": "doclink.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.patch",
+      "type": "action",
+      "key": "doclink.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.patchCollection",
+      "type": "action",
+      "key": "doclink.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.post",
+      "type": "action",
+      "key": "doclink.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.put",
+      "type": "action",
+      "key": "doclink.put",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.putCollection",
+      "type": "action",
+      "key": "doclink.putCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:doclink.related",
+      "type": "action",
+      "key": "doclink.related",
+      "attributes": {}
+    },
+    {
       "id": "action:docversion.get",
       "type": "action",
       "key": "docversion.get",
@@ -4654,6 +4720,18 @@
       }
     },
     {
+      "id": "behaviour:docLinkBehavior",
+      "type": "behaviour",
+      "key": "docLinkBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\docLinkBehavior",
+        "file": "core/mvc/models/behaviors/docLinkBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:docaioptoutBehavior",
       "type": "behaviour",
       "key": "docaioptoutBehavior",
@@ -6382,6 +6460,24 @@
       }
     },
     {
+      "id": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "case",
+      "key": "acl/acl-doc-cross-project-links-shown-to-admin",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{membersDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-doc-denied-without-project-group",
       "type": "case",
       "key": "acl/acl-doc-denied-without-project-group",
@@ -6600,6 +6696,25 @@
         "source": "doc-lock",
         "placeholders": [
           "lockedDoccontentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "case",
+      "key": "acl/acl-doclink-create-denied-without-doc-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "contentClientDocId",
+          "docId"
         ],
         "stores": []
       }
@@ -7517,6 +7632,24 @@
       }
     },
     {
+      "id": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "case",
+      "key": "acl/acl-members-doc-backlinks-hide-unseen-source",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{membersDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-members-doc-delete-denied-without-doc-delete",
       "type": "case",
       "key": "acl/acl-members-doc-delete-denied-without-doc-delete",
@@ -7621,6 +7754,42 @@
         "source": "doc-lock",
         "placeholders": [
           "membersDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "case",
+      "key": "acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{membersDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "membersDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "case",
+      "key": "acl/acl-members-doc-outgoing-links-included",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{docId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "docId"
         ],
         "stores": []
       }
@@ -8070,6 +8239,157 @@
         "source": "acl-action",
         "placeholders": [
           "doccontentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "case",
+      "key": "acl/acl-members-doclink-create-by-doc-update-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "contentClientDocId",
+          "docId",
+          "projectId"
+        ],
+        "stores": [
+          "runtime.membersDoclinkId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "case",
+      "key": "acl/acl-members-doclink-create-unseen-target-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "docId",
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "case",
+      "key": "acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/doclink/{runtime.membersDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "runtime.membersDoclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "case",
+      "key": "acl/acl-members-doclink-delete-hidden-target-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "DELETE",
+        "path": "/api/v1/doclink/{crossProjectDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "crossProjectDoclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "case",
+      "key": "acl/acl-members-doclink-detail-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doclink/{doclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "doclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "case",
+      "key": "acl/acl-members-doclink-detail-hidden-source-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doclink/{otherProjectDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "otherProjectDoclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "case",
+      "key": "acl/acl-members-doclink-detail-hidden-target-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doclink/{crossProjectDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "crossProjectDoclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "case",
+      "key": "acl/acl-members-doclink-list-both-docs-visible-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl.json",
+        "method": "GET",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "doc-link",
+        "placeholders": [
+          "crossProjectDoclinkId",
+          "doclinkId",
+          "otherProjectDoclinkId"
         ],
         "stores": []
       }
@@ -14236,6 +14556,40 @@
       }
     },
     {
+      "id": "case:backend/get-doclink-api-v1-doclink",
+      "type": "case",
+      "key": "backend/get-doclink-api-v1-doclink",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "case",
+      "key": "backend/get-doclink-api-v1-doclink-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/doclink/{doclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "doclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-docversion-api-v1-docversion",
       "type": "case",
       "key": "backend/get-docversion-api-v1-docversion",
@@ -17140,6 +17494,24 @@
         "stores": [
           "runtime.doccontentId"
         ]
+      }
+    },
+    {
+      "id": "case:backend/post-doclink-api-v1-doclink",
+      "type": "case",
+      "key": "backend/post-doclink-api-v1-doclink",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "projectId"
+        ],
+        "stores": []
       }
     },
     {
@@ -21901,6 +22273,173 @@
           "otherProjectDocassisttotalId",
           "otherProjectId",
           "proactiveDocassisttotalId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-create-cross-project",
+      "type": "case",
+      "key": "client/doclink-create-cross-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId",
+          "otherProjectDocId"
+        ],
+        "stores": [
+          "runtime.clientDoclinkId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/doclink-create-duplicate-refused",
+      "type": "case",
+      "key": "client/doclink-create-duplicate-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId",
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-create-missing-doc-refused",
+      "type": "case",
+      "key": "client/doclink-create-missing-doc-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-create-self-link-refused",
+      "type": "case",
+      "key": "client/doclink-create-self-link-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-create-unknown-type-refused",
+      "type": "case",
+      "key": "client/doclink-create-unknown-type-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "POST",
+        "path": "/api/v1/doclink",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId",
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-delete-cross-project",
+      "type": "case",
+      "key": "client/doclink-delete-cross-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "DELETE",
+        "path": "/api/v1/doclink/{runtime.clientDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.clientDoclinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-doc-includes-backlinks",
+      "type": "case",
+      "key": "client/doclink-doc-includes-backlinks",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{otherProjectDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "case",
+      "key": "client/doclink-doc-includes-outgoing-links",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/doc/{doccontentDocId}",
+        "resource": "doc",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doccontentDocId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/doclink-patch-type-refused",
+      "type": "case",
+      "key": "client/doclink-patch-type-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "PATCH",
+        "path": "/api/v1/doclink/{runtime.clientDoclinkId}",
+        "resource": "doclink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.clientDoclinkId"
         ],
         "stores": []
       }
@@ -38177,6 +38716,17 @@
       }
     },
     {
+      "id": "controller:doclink",
+      "type": "controller",
+      "key": "doclink",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\DoclinkController",
+        "file": "app/api/v1/controllers/DoclinkController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:docversion",
       "type": "controller",
       "key": "docversion",
@@ -41808,6 +42358,154 @@
         "label": "LBL_DOCCONTENT_STATE",
         "type": "text",
         "null": true
+      }
+    },
+    {
+      "id": "field:Doclink.createdUser",
+      "type": "field",
+      "key": "Doclink.createdUser",
+      "attributes": {
+        "label": "LBL_DOCLINKS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Doclink.createdUserName",
+      "type": "field",
+      "key": "Doclink.createdUserName",
+      "attributes": {
+        "label": "LBL_DOCLINKS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Doclink.dateCreated",
+      "type": "field",
+      "key": "Doclink.dateCreated",
+      "attributes": {
+        "label": "LBL_DOCLINKS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Doclink.dateModified",
+      "type": "field",
+      "key": "Doclink.dateModified",
+      "attributes": {
+        "label": "LBL_DOCLINKS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Doclink.deleted",
+      "type": "field",
+      "key": "Doclink.deleted",
+      "attributes": {
+        "label": "LBL_DOCLINKS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Doclink.id",
+      "type": "field",
+      "key": "Doclink.id",
+      "attributes": {
+        "label": "LBL_DOCLINKS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Doclink.modifiedUser",
+      "type": "field",
+      "key": "Doclink.modifiedUser",
+      "attributes": {
+        "label": "LBL_DOCLINKS_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Doclink.modifiedUserName",
+      "type": "field",
+      "key": "Doclink.modifiedUserName",
+      "attributes": {
+        "label": "LBL_DOCLINKS_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Doclink.projectId",
+      "type": "field",
+      "key": "Doclink.projectId",
+      "attributes": {
+        "label": "LBL_DOCLINKS_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Doclink.sourceDocId",
+      "type": "field",
+      "key": "Doclink.sourceDocId",
+      "attributes": {
+        "label": "LBL_DOCLINKS_SOURCE_DOC_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Doclink.targetDocId",
+      "type": "field",
+      "key": "Doclink.targetDocId",
+      "attributes": {
+        "label": "LBL_DOCLINKS_TARGET_DOC_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Doclink.targetProjectId",
+      "type": "field",
+      "key": "Doclink.targetProjectId",
+      "attributes": {
+        "label": "LBL_DOCLINKS_TARGET_PROJECT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Doclink.type",
+      "type": "field",
+      "key": "Doclink.type",
+      "attributes": {
+        "label": "LBL_DOCLINKS_TYPE",
+        "type": "varchar",
+        "length": "25",
+        "null": false
       }
     },
     {
@@ -51070,6 +51768,14 @@
       }
     },
     {
+      "id": "fixture:crossProjectDoclinkId",
+      "type": "fixture",
+      "key": "crossProjectDoclinkId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:dashboardId",
       "type": "fixture",
       "key": "dashboardId",
@@ -51153,6 +51859,14 @@
       "id": "fixture:doccontentId",
       "type": "fixture",
       "key": "doccontentId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:doclinkId",
+      "type": "fixture",
+      "key": "doclinkId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -51505,6 +52219,14 @@
       "id": "fixture:otherProjectDoccontentId",
       "type": "fixture",
       "key": "otherProjectDoccontentId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherProjectDoclinkId",
+      "type": "fixture",
+      "key": "otherProjectDoclinkId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -52661,6 +53383,49 @@
             ],
             "filter": "Doccontent.projectId IN (SELECT DoccontentProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DoccontentProjectai WHERE DoccontentProjectai.enabled = true AND DoccontentProjectai.deleted = false)",
             "ignoreGroups": true
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Doclink",
+      "type": "model",
+      "key": "Doclink",
+      "attributes": {
+        "file": "app/metadata/model/Doclink.php",
+        "tableName": "doclinks",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": {
+              "field": "projectId",
+              "alsoFields": [
+                "targetProjectId"
+              ]
+            }
+          },
+          "permissions": {
+            "get": "doc.get",
+            "create": "doc.update",
+            "update": "doc.update",
+            "delete": "doc.update"
+          },
+          "references": {
+            "sourceDocId": {
+              "relatedModel": "Doc",
+              "relatedKey": "id",
+              "projectField": "projectId"
+            },
+            "targetDocId": {
+              "relatedModel": "Doc",
+              "relatedKey": "id",
+              "projectField": "projectId"
+            }
           }
         }
       }
@@ -54641,6 +55406,42 @@
       "id": "permission:doccontent.update",
       "type": "permission",
       "key": "doccontent.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:doclink.create",
+      "type": "permission",
+      "key": "doclink.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:doclink.delete",
+      "type": "permission",
+      "key": "doclink.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:doclink.get",
+      "type": "permission",
+      "key": "doclink.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:doclink.update",
+      "type": "permission",
+      "key": "doclink.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -57440,6 +58241,17 @@
       }
     },
     {
+      "id": "relationship:Doc.backlinks",
+      "type": "relationship",
+      "key": "Doc.backlinks",
+      "attributes": {
+        "kind": "hasMany",
+        "primaryKey": "id",
+        "relatedKey": "targetDocId",
+        "condition": "backlinks.deleted = \"0\""
+      }
+    },
+    {
       "id": "relationship:Doc.content",
       "type": "relationship",
       "key": "Doc.content",
@@ -57467,6 +58279,17 @@
         "kind": "hasOne",
         "primaryKey": "modifiedUser",
         "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doc.outgoingLinks",
+      "type": "relationship",
+      "key": "Doc.outgoingLinks",
+      "attributes": {
+        "kind": "hasMany",
+        "primaryKey": "id",
+        "relatedKey": "sourceDocId",
+        "condition": "outgoingLinks.deleted = \"0\""
       }
     },
     {
@@ -57710,6 +58533,66 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.createdBy",
+      "type": "relationship",
+      "key": "Doclink.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.modifiedBy",
+      "type": "relationship",
+      "key": "Doclink.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.project",
+      "type": "relationship",
+      "key": "Doclink.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.sourceDoc",
+      "type": "relationship",
+      "key": "Doclink.sourceDoc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "sourceDocId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.targetDoc",
+      "type": "relationship",
+      "key": "Doclink.targetDoc",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "targetDocId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Doclink.targetProject",
+      "type": "relationship",
+      "key": "Doclink.targetProject",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "targetProjectId",
         "relatedKey": "id"
       }
     },
@@ -60255,6 +61138,30 @@
       }
     },
     {
+      "id": "route:DELETE /api/v1/doclink",
+      "type": "route",
+      "key": "DELETE /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
+      "id": "route:DELETE /api/v1/doclink/{id}",
+      "type": "route",
+      "key": "DELETE /api/v1/doclink/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/doclink/{id}"
+      }
+    },
+    {
       "id": "route:DELETE /api/v1/idea",
       "type": "route",
       "key": "DELETE /api/v1/idea",
@@ -61764,6 +62671,42 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/doccontent/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/doclink",
+      "type": "route",
+      "key": "GET /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/doclink/{id}",
+      "type": "route",
+      "key": "GET /api/v1/doclink/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/doclink/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/doclink/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/doclink/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/doclink/{id}/{relation}"
       }
     },
     {
@@ -64083,6 +65026,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/doclink",
+      "type": "route",
+      "key": "OPTIONS /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/docversion",
       "type": "route",
       "key": "OPTIONS /api/v1/docversion",
@@ -65172,6 +66127,30 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/doccontent/{id}"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/doclink",
+      "type": "route",
+      "key": "PATCH /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/doclink/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/doclink/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/doclink/{id}"
       }
     },
     {
@@ -66375,6 +67354,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/doclink",
+      "type": "route",
+      "key": "POST /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
       "id": "route:POST /api/v1/docversion",
       "type": "route",
       "key": "POST /api/v1/docversion",
@@ -67248,6 +68239,30 @@
         "version": "v1",
         "method": "PUT",
         "path": "/api/v1/doccontent/{id}"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/doclink",
+      "type": "route",
+      "key": "PUT /api/v1/doclink",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/doclink"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/doclink/{id}",
+      "type": "route",
+      "key": "PUT /api/v1/doclink/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "doclink",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/doclink/{id}"
       }
     },
     {
@@ -68706,6 +69721,46 @@
       "from": "action:doccontent.related",
       "type": "requires",
       "to": "permission:doccontent.get"
+    },
+    {
+      "from": "action:doclink.delete",
+      "type": "requires",
+      "to": "permission:doclink.delete"
+    },
+    {
+      "from": "action:doclink.get",
+      "type": "requires",
+      "to": "permission:doclink.get"
+    },
+    {
+      "from": "action:doclink.list",
+      "type": "requires",
+      "to": "permission:doclink.get"
+    },
+    {
+      "from": "action:doclink.patch",
+      "type": "requires",
+      "to": "permission:doclink.update"
+    },
+    {
+      "from": "action:doclink.patchCollection",
+      "type": "requires",
+      "to": "permission:doclink.update"
+    },
+    {
+      "from": "action:doclink.post",
+      "type": "requires",
+      "to": "permission:doclink.create"
+    },
+    {
+      "from": "action:doclink.put",
+      "type": "requires",
+      "to": "permission:doclink.update"
+    },
+    {
+      "from": "action:doclink.related",
+      "type": "requires",
+      "to": "permission:doclink.get"
     },
     {
       "from": "action:docversion.get",
@@ -72983,6 +74038,46 @@
       "to": "fixture:docId"
     },
     {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "asserts",
+      "to": "assertion:includedTypesPresent"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-doc-cross-project-links-shown-to-admin",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
       "from": "case:acl/acl-doc-denied-without-project-group",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -73381,6 +74476,46 @@
       "from": "case:acl/acl-doccontent-update-locked-doc-rejected",
       "type": "uses_fixture",
       "to": "fixture:lockedDoccontentId"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "runs_as",
+      "to": "profile:aclProjectOnly"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "uses_fixture",
+      "to": "fixture:contentClientDocId"
+    },
+    {
+      "from": "case:acl/acl-doclink-create-denied-without-doc-update",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
     },
     {
       "from": "case:acl/acl-docversion-create-locked-doc-rejected",
@@ -75143,6 +76278,46 @@
       "to": "fixture:membersDocId"
     },
     {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "asserts",
+      "to": "assertion:includedTypesAbsent"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doc-backlinks-hide-unseen-source",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
       "from": "case:acl/acl-members-doc-delete-denied-without-doc-delete",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -75351,6 +76526,86 @@
       "from": "case:acl/acl-members-doc-lock-by-owner-allowed",
       "type": "uses_fixture",
       "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "asserts",
+      "to": "assertion:includedTypesAbsent"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-hide-unseen-target",
+      "type": "uses_fixture",
+      "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "asserts",
+      "to": "assertion:includedTypesPresent"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doc-outgoing-links-included",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
     },
     {
       "from": "case:acl/acl-members-doc-owner-change-by-other-editor-rejected",
@@ -76251,6 +77506,311 @@
       "from": "case:acl/acl-members-doccontent-update-denied-without-doccontent-update",
       "type": "uses_fixture",
       "to": "fixture:doccontentId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:contentClientDocId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-by-doc-update-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "uses_fixture",
+      "to": "fixture:docId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-create-unseen-target-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-members-doclink-create-by-doc-update-allowed"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-by-doc-update-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-delete-hidden-target-denied",
+      "type": "uses_fixture",
+      "to": "fixture:crossProjectDoclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:doclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-source-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDoclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-detail-hidden-target-denied",
+      "type": "uses_fixture",
+      "to": "fixture:crossProjectDoclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "uses_fixture",
+      "to": "fixture:crossProjectDoclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "uses_fixture",
+      "to": "fixture:doclinkId"
+    },
+    {
+      "from": "case:acl/acl-members-doclink-list-both-docs-visible-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDoclinkId"
     },
     {
       "from": "case:acl/acl-members-docversion-create-denied-without-doccontent-update",
@@ -87943,6 +89503,66 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-doclink-api-v1-doclink",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-doclink-api-v1-doclink-id",
+      "type": "uses_fixture",
+      "to": "fixture:doclinkId"
+    },
+    {
       "from": "case:backend/get-docversion-api-v1-docversion",
       "type": "asserts",
       "to": "assertion:shape"
@@ -93134,6 +94754,36 @@
     },
     {
       "from": "case:backend/post-doccontent-api-v1-doccontent",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-doclink-api-v1-doclink",
       "type": "uses_fixture",
       "to": "fixture:projectId"
     },
@@ -101971,6 +103621,341 @@
       "from": "case:client/docassisttotal-project-filter-covers-its-docs-only",
       "type": "uses_fixture",
       "to": "fixture:proactiveDocassisttotalId"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-create-cross-project",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-create-duplicate-refused",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-create-missing-doc-refused",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-create-self-link-refused",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/doclink"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-create-unknown-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "depends_on",
+      "to": "case:client/doclink-create-cross-project"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:client/doclink-delete-cross-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "asserts",
+      "to": "assertion:includedTypesPresent"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-backlinks",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectDocId"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "asserts",
+      "to": "assertion:includedTypesPresent"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "covers",
+      "to": "controller:doc"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "exercises",
+      "to": "route:GET /api/v1/doc/{id}"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/doclink-doc-includes-outgoing-links",
+      "type": "uses_fixture",
+      "to": "fixture:doccontentDocId"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "covers",
+      "to": "controller:doclink"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "depends_on",
+      "to": "case:client/doclink-create-cross-project"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/doclink/{id}"
+    },
+    {
+      "from": "case:client/doclink-patch-type-refused",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:client/get-activity-api-v1-activity",
@@ -131263,6 +133248,66 @@
       "to": "model:Doccontent"
     },
     {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.delete"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.deleteCollection"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.get"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.list"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.options"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.patch"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.patchCollection"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.post"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.put"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.putCollection"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "has_action",
+      "to": "action:doclink.related"
+    },
+    {
+      "from": "controller:doclink",
+      "type": "serves",
+      "to": "model:Doclink"
+    },
+    {
       "from": "controller:docversion",
       "type": "has_action",
       "to": "action:docversion.get"
@@ -134458,6 +136503,16 @@
       "to": "field:Doccontent.modifiedUser"
     },
     {
+      "from": "field:Doclink.createdUserName",
+      "type": "linked_to",
+      "to": "field:Doclink.createdUser"
+    },
+    {
+      "from": "field:Doclink.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Doclink.modifiedUser"
+    },
+    {
       "from": "field:Docversion.createdUserName",
       "type": "linked_to",
       "to": "field:Docversion.createdUser"
@@ -136540,6 +138595,11 @@
     {
       "from": "model:Doc",
       "type": "has_relationship",
+      "to": "relationship:Doc.backlinks"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_relationship",
       "to": "relationship:Doc.content"
     },
     {
@@ -136551,6 +138611,11 @@
       "from": "model:Doc",
       "type": "has_relationship",
       "to": "relationship:Doc.modifiedBy"
+    },
+    {
+      "from": "model:Doc",
+      "type": "has_relationship",
+      "to": "relationship:Doc.outgoingLinks"
     },
     {
       "from": "model:Doc",
@@ -137129,6 +139194,136 @@
     },
     {
       "from": "model:Doccontent",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.createdUser"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.createdUserName"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.dateCreated"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.dateModified"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.deleted"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.id"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.modifiedUser"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.modifiedUserName"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.projectId"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.sourceDocId"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.targetDocId"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.targetProjectId"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_field",
+      "to": "field:Doclink.type"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.createdBy"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.modifiedBy"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.project"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.sourceDoc"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.targetDoc"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "has_relationship",
+      "to": "relationship:Doclink.targetProject"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:docLinkBehavior"
+    },
+    {
+      "from": "model:Doclink",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Doclink",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -145005,6 +147200,26 @@
     {
       "from": "profile:default",
       "type": "grants",
+      "to": "permission:doclink.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:doclink.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:doclink.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:doclink.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
       "to": "permission:docversion.create"
     },
     {
@@ -146233,6 +148448,11 @@
       "to": "model:User"
     },
     {
+      "from": "relationship:Doc.backlinks",
+      "type": "targets",
+      "to": "model:Doclink"
+    },
+    {
       "from": "relationship:Doc.content",
       "type": "targets",
       "to": "model:Doccontent"
@@ -146246,6 +148466,11 @@
       "from": "relationship:Doc.modifiedBy",
       "type": "targets",
       "to": "model:User"
+    },
+    {
+      "from": "relationship:Doc.outgoingLinks",
+      "type": "targets",
+      "to": "model:Doclink"
     },
     {
       "from": "relationship:Doc.owner",
@@ -146369,6 +148594,36 @@
     },
     {
       "from": "relationship:Doccontent.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Doclink.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Doclink.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Doclink.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Doclink.sourceDoc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Doclink.targetDoc",
+      "type": "targets",
+      "to": "model:Doc"
+    },
+    {
+      "from": "relationship:Doclink.targetProject",
       "type": "targets",
       "to": "model:Project"
     },
@@ -147628,6 +149883,16 @@
       "to": "action:doccontent.delete"
     },
     {
+      "from": "route:DELETE /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.deleteCollection"
+    },
+    {
+      "from": "route:DELETE /api/v1/doclink/{id}",
+      "type": "handled_by",
+      "to": "action:doclink.delete"
+    },
+    {
       "from": "route:DELETE /api/v1/idea",
       "type": "handled_by",
       "to": "action:idea.deleteCollection"
@@ -148256,6 +150521,21 @@
       "from": "route:GET /api/v1/doccontent/{id}/{relation}",
       "type": "handled_by",
       "to": "action:doccontent.related"
+    },
+    {
+      "from": "route:GET /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.list"
+    },
+    {
+      "from": "route:GET /api/v1/doclink/{id}",
+      "type": "handled_by",
+      "to": "action:doclink.get"
+    },
+    {
+      "from": "route:GET /api/v1/doclink/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:doclink.related"
     },
     {
       "from": "route:GET /api/v1/docversion",
@@ -149223,6 +151503,11 @@
       "to": "action:doccontent.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/docversion",
       "type": "handled_by",
       "to": "action:docversion.options"
@@ -149676,6 +151961,16 @@
       "from": "route:PATCH /api/v1/doccontent/{id}",
       "type": "handled_by",
       "to": "action:doccontent.patch"
+    },
+    {
+      "from": "route:PATCH /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/doclink/{id}",
+      "type": "handled_by",
+      "to": "action:doclink.patch"
     },
     {
       "from": "route:PATCH /api/v1/idea",
@@ -150178,6 +152473,11 @@
       "to": "action:doccontent.post"
     },
     {
+      "from": "route:POST /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.post"
+    },
+    {
       "from": "route:POST /api/v1/docversion",
       "type": "handled_by",
       "to": "action:docversion.post"
@@ -150541,6 +152841,16 @@
       "from": "route:PUT /api/v1/doccontent/{id}",
       "type": "handled_by",
       "to": "action:doccontent.put"
+    },
+    {
+      "from": "route:PUT /api/v1/doclink",
+      "type": "handled_by",
+      "to": "action:doclink.putCollection"
+    },
+    {
+      "from": "route:PUT /api/v1/doclink/{id}",
+      "type": "handled_by",
+      "to": "action:doclink.put"
     },
     {
       "from": "route:PUT /api/v1/idea",

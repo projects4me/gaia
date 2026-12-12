@@ -212,7 +212,73 @@ class Project extends Model
         }
 
         $field = isset($binding['field']) ? (string) $binding['field'] : 'projectId';
-        return "{$modelName}.{$field} IN ({$inList})";
+        $where = "{$modelName}.{$field} IN ({$inList})";
+        foreach (self::alsoScopeFields($binding) as $alsoField) {
+            $where .= " AND {$modelName}.{$alsoField} IN ({$inList})";
+        }
+
+        return $where;
+    }
+
+    /**
+     * Further project fields a field binding requires in scope besides its
+     * own field, e.g. a doc link's targetProjectId: such a row spans two
+     * projects and is visible only when both are (RBAC D-087). Declared as
+     * `'groupKeys' => ['Project' => ['field' => 'projectId', 'alsoFields' => ['targetProjectId']]]`.
+     *
+     * @param  array $binding
+     * @return string[]
+     */
+    public static function alsoScopeFields(array $binding)
+    {
+        if (empty($binding['alsoFields']) || !is_array($binding['alsoFields'])) {
+            return [];
+        }
+
+        $fields = [];
+        foreach ($binding['alsoFields'] as $field) {
+            if (!is_string($field) || !preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $field)) {
+                throw new \InvalidArgumentException('Invalid alsoFields entry in a Project groupKeys binding.');
+            }
+            $fields[] = $field;
+        }
+
+        return $fields;
+    }
+
+    /**
+     * The values of a record's {@see alsoScopeFields()}, empty ones left out.
+     *
+     * @param  string $modelName
+     * @param  string $recordId
+     * @param  array  $binding
+     * @return string[]
+     */
+    public static function resolveAlsoProjectIdsForRecord($modelName, $recordId, array $binding)
+    {
+        $fields = self::alsoScopeFields($binding);
+        $modelClass = '\\Gaia\\MVC\\Models\\' . $modelName;
+        if ($fields === [] || !class_exists($modelClass)) {
+            return [];
+        }
+
+        $record = $modelClass::findFirst([
+            'conditions' => 'id = :id:',
+            'bind' => ['id' => (string) $recordId],
+        ]);
+        if (!$record) {
+            return [];
+        }
+
+        $ids = [];
+        foreach ($fields as $field) {
+            $value = isset($record->{$field}) ? (string) $record->{$field} : '';
+            if ($value !== '') {
+                $ids[] = $value;
+            }
+        }
+
+        return $ids;
     }
 
     /**

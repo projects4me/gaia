@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 280,
-        "enabled": 251,
-        "disabled": 29,
-        "routeResources": 82,
-        "withMetadata": 59,
+        "total": 283,
+        "enabled": 253,
+        "disabled": 30,
+        "routeResources": 83,
+        "withMetadata": 60,
         "skippedResources": 21
     },
     "apis": [
@@ -1300,6 +1300,63 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-doclink-api-v1-doclink",
+            "method": "GET",
+            "path": "/api/v1/doclink",
+            "resource": "doclink",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-doclink-api-v1-doclink-id",
+            "method": "GET",
+            "path": "/api/v1/doclink/{doclinkId}",
+            "resource": "doclink",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{doclinkId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-doclink-api-v1-doclink",
+            "method": "POST",
+            "path": "/api/v1/doclink",
+            "resource": "doclink",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "doclink",
+                    "attributes": {
+                        "projectId": "{projectId}",
+                        "sourceDocId": "api-doclink-sourceDocId",
+                        "targetDocId": "api-doclink-targetDocId",
+                        "type": "api-doclink-type",
+                        "targetProjectId": "api-doclink-targetProjectId"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A link joins two existing docs once and a PATCH may not change its type or docs (Docs D-018); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

@@ -283,6 +283,23 @@
 | PUT | /api/v1/doccontent | rest | doccontent.putCollection |
 | PUT | /api/v1/doccontent/{id} | rest | doccontent.put |
 
+<a id="doclink"></a>
+## doclink
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/doclink | rest | doclink.deleteCollection |
+| DELETE | /api/v1/doclink/{id} | rest | doclink.delete |
+| GET | /api/v1/doclink | rest | doclink.list |
+| GET | /api/v1/doclink/{id} | rest | doclink.get |
+| GET | /api/v1/doclink/{id}/{relation} | rest | doclink.related |
+| OPTIONS | /api/v1/doclink | rest | doclink.options |
+| PATCH | /api/v1/doclink | rest | doclink.patchCollection |
+| PATCH | /api/v1/doclink/{id} | rest | doclink.patch |
+| POST | /api/v1/doclink | rest | doclink.post |
+| PUT | /api/v1/doclink | rest | doclink.putCollection |
+| PUT | /api/v1/doclink/{id} | rest | doclink.put |
+
 <a id="docversion"></a>
 ## docversion
 

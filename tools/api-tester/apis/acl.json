@@ -5778,6 +5778,132 @@
       "query": { "fields": "subject AS s,description AS d" },
       "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{issueId}"], "attributesAbsent": ["s", "subject"], "attributesPresent": ["d"] },
       "source": "acl-field"
+    },
+    {
+      "id": "acl-members-doclink-list-both-docs-visible-only",
+      "method": "GET",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "query": { "limit": 50, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{doclinkId}"], "idsExcludes": ["{crossProjectDoclinkId}", "{otherProjectDoclinkId}"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-detail-allowed",
+      "method": "GET",
+      "path": "/api/v1/doclink/{doclinkId}",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{doclinkId}"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-detail-hidden-target-denied",
+      "method": "GET",
+      "path": "/api/v1/doclink/{crossProjectDoclinkId}",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-detail-hidden-source-denied",
+      "method": "GET",
+      "path": "/api/v1/doclink/{otherProjectDoclinkId}",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doc-outgoing-links-included",
+      "method": "GET",
+      "path": "/api/v1/doc/{docId}",
+      "resource": "doc",
+      "auth": "aclMembers",
+      "query": { "rels": "outgoingLinks" },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{docId}"], "includedTypesPresent": ["doclink"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doc-outgoing-links-hide-unseen-target",
+      "method": "GET",
+      "path": "/api/v1/doc/{membersDocId}",
+      "resource": "doc",
+      "auth": "aclMembers",
+      "query": { "rels": "outgoingLinks" },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{membersDocId}"], "includedTypesAbsent": ["doclink"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doc-backlinks-hide-unseen-source",
+      "method": "GET",
+      "path": "/api/v1/doc/{membersDocId}",
+      "resource": "doc",
+      "auth": "aclMembers",
+      "query": { "rels": "backlinks" },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{membersDocId}"], "includedTypesAbsent": ["doclink"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-doc-cross-project-links-shown-to-admin",
+      "method": "GET",
+      "path": "/api/v1/doc/{membersDocId}",
+      "resource": "doc",
+      "auth": true,
+      "query": { "rels": "outgoingLinks,backlinks" },
+      "expects": { "status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{membersDocId}"], "includedTypesPresent": ["doclink"] },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-doclink-create-denied-without-doc-update",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": "aclProjectOnly",
+      "body": { "data": {"type": "doclink", "attributes": {"sourceDocId": "{docId}", "targetDocId": "{contentClientDocId}", "type": "relates"}} },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-create-unseen-target-denied",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "body": { "data": {"type": "doclink", "attributes": {"sourceDocId": "{docId}", "targetDocId": "{otherProjectDocId}", "type": "references"}} },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-create-by-doc-update-allowed",
+      "method": "POST",
+      "path": "/api/v1/doclink",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "body": { "data": {"type": "doclink", "attributes": {"sourceDocId": "{docId}", "targetDocId": "{contentClientDocId}", "type": "relates"}} },
+      "store": { "runtime.membersDoclinkId": "data.id" },
+      "expects": { "status": 201, "shape": "jsonapi.resource", "attributesEqual": {"projectId": "{projectId}", "targetProjectId": "{projectId}"} },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-delete-by-doc-update-allowed",
+      "method": "DELETE",
+      "path": "/api/v1/doclink/{runtime.membersDoclinkId}",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "expects": { "status": [200, 204], "shape": "json" },
+      "source": "doc-link"
+    },
+    {
+      "id": "acl-members-doclink-delete-hidden-target-denied",
+      "method": "DELETE",
+      "path": "/api/v1/doclink/{crossProjectDoclinkId}",
+      "resource": "doclink",
+      "auth": "aclMembers",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" },
+      "source": "doc-link"
     }
   ]
 }

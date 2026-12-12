@@ -174,6 +174,19 @@ $models['Doc'] = array(
                 'relatedKey' => 'relatedId',
                 'condition' => 'tagged.relatedTo = "doc"'
             ),
+            // Docs D-018: links out of this doc, and links into it.
+            'outgoingLinks' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Doclink',
+                'relatedKey' => 'sourceDocId',
+                'condition' => 'outgoingLinks.deleted = "0"'
+            ),
+            'backlinks' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Doclink',
+                'relatedKey' => 'targetDocId',
+                'condition' => 'backlinks.deleted = "0"'
+            ),
         ),
         'hasManyToMany' => array(
             'tag' => array(
