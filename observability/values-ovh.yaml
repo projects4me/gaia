@@ -12,6 +12,11 @@ global:
       enabled: true
       issuer: letsencrypt
 
+# Recipients of alert emails. Placeholder: set the real address before deploying.
+alerting:
+  email:
+    addresses: ops@projects4.me
+
 metrics-store:
   server:
     retention: 30d

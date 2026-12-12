@@ -1,0 +1,20 @@
+# Contact point and notification policy, provisioned from a ConfigMap (templates/alerting-configmap.yaml).
+# Rendered with Helm's tpl. Emails go through the SMTP settings of the grafana-smtp secret, and the links in
+# them are built from Grafana's root_url, so they work in host and path routing.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: Ops email
+    receivers:
+      - uid: p4m-ops-email
+        type: email
+        settings:
+          addresses: {{ required "alerting.email.addresses is required (comma-separated addresses)" .Values.alerting.email.addresses | quote }}
+          singleEmail: false
+policies:
+  - orgId: 1
+    receiver: Ops email
+    group_by: [grafana_folder, alertname]
+    group_wait: 30s
+    group_interval: 5m
+    repeat_interval: {{ .Values.alerting.repeatInterval }}

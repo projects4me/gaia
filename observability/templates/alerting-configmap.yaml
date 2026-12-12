@@ -1,0 +1,20 @@
+{{- /*
+  Alert rules, contact point and notification policy from observability/alerting/*.yaml, rendered with tpl so
+  thresholds and the email address come from values (alerting.*). Grafana's alerts sidecar loads every ConfigMap
+  with the label grafana_alert (values: grafana.sidecar.alerts) and reloads the alerting provisioning.
+  Provisioned objects cannot be edited in the Grafana UI.
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-alerting
+  namespace: {{ .Release.Namespace }}
+  labels:
+    grafana_alert: "1"
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+{{- range $path, $_ := .Files.Glob "alerting/*.yaml" }}
+  {{ base $path }}: |-
+{{ tpl ($.Files.Get $path) $ | indent 4 }}
+{{- end }}

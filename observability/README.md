@@ -17,7 +17,7 @@ alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes
 
 Grafana gets two provisioned datasources, **Metrics store** (default) and **Loki**, and anonymous access is off.
 
-Not in this chart yet: dashboards, alert rules, Tempo and the deploy workflow.
+Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting). Not in this chart yet: Tempo and the deploy workflow.
 
 ## OpenTelemetry Collector
 
@@ -85,6 +85,51 @@ In Grafana Explore: `{service_name="otlp-smoke"}` on Loki shows the line with `p
 `deployment_environment_name` = `dev`; `{k8s_namespace_name="gaia-dev"}` shows the Gaia pods' logs;
 `container_cpu_time_seconds_total` or `k8s_pod_memory_working_set_bytes` on the metrics store shows the kubelet
 metrics.
+
+## Dashboards and alerting
+
+Both are code in this chart and load without a manual import (decision PP-007). Grafana's sidecars watch the release
+namespace for ConfigMaps this chart builds; everything provisioned this way is read-only in the Grafana UI.
+
+| What | Source | ConfigMap template |
+|---|---|---|
+| Dashboards (JSON, label `grafana_dashboard`) | `dashboards/*.json` | `templates/dashboards-configmap.yaml`, one ConfigMap per file |
+| Alert rules, contact point, notification policy (label `grafana_alert`) | `alerting/*.yaml`, rendered with `tpl` | `templates/alerting-configmap.yaml` |
+
+Add a dashboard by dropping its JSON (with a fixed `uid`) into `dashboards/`; add a rule to `alerting/rules.yaml`.
+
+**Dashboards**
+
+- **Containers**: CPU, memory working set, memory against limit (%), restarts in the last 15 minutes and network in
+  and out, per namespace and pod (variables `namespace`, `pod`). From the kubelet metrics, plus
+  `k8s_container_restarts` and `k8s_container_memory_limit_bytes` from the collector's `clusterMetrics` preset.
+- **Logs**: log volume and error-level rate (`detected_level` error, critical or fatal) per service and
+  environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
+
+**Alert rules** (group Containers and group Telemetry, evaluated every minute; thresholds under `alerting` in
+`values.yaml`). All have No data and Error state set to Alerting.
+
+| Rule | Fires when | Values |
+|---|---|---|
+| Pod restarting | a container restarted more than 3 times in 15 minutes | `alerting.podRestarts.count`, `.window` |
+| Container memory near its limit | working set above 90 % of the limit for 5 minutes | `alerting.memoryNearLimit.percent`, `.for` |
+| Persistent volume nearly full | a PVC more than 80 % full for 5 minutes | `alerting.volumeFull.percent`, `.for` |
+| No data from the collector | no kubelet metric samples for 2 minutes (the query returns nothing, which is Alerting) | `alerting.collectorSilence.window` |
+
+**Contact point.** One email contact point, `Ops email`, is the default of the notification policy. Set the
+recipients in `alerting.email.addresses` (comma-separated; rendering fails without it). Sending uses the SMTP settings
+of the `grafana-smtp` secret. Links in the emails are built from Grafana's `root_url`, so they work in host and path
+routing.
+
+**Path routing.** The alerts sidecar reloads provisioning through Grafana's local API, which in path mode lives under
+the prefix. Set `grafana.sidecar.alerts.reloadURL` to `http://localhost:3000/<pathPrefix>/api/admin/provisioning/alerting/reload`
+(e.g. `/grafana/`) when `global.routing.mode` is `path`. Dashboards need no reload: Grafana re-reads them from disk.
+
+**Checking after a deploy.** Dashboards *Containers* and *Logs* appear under Dashboards and show data; Alerting →
+Alert rules lists the four rules as provisioned. To test the silence alert, scale the collector down
+(`kubectl -n observability rollout pause` is not enough; use
+`kubectl -n observability patch daemonset observability-otel-collector -p '{"spec":{"template":{"spec":{"nodeSelector":{"none":"true"}}}}}'`,
+and remove the patch afterwards): the *No data from the collector* alert fires within about 3 minutes.
 
 ## Secrets
 
