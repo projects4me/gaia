@@ -30799,6 +30799,22 @@
       }
     },
     {
+      "id": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "case",
+      "key": "client/systemsetting-exposes-acl-resolution-mode",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client.json",
+        "method": "GET",
+        "path": "/api/v1/systemsetting",
+        "resource": "systemsetting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/tag-filter-conversationroom-and-two-tags",
       "type": "case",
       "key": "client/tag-filter-conversationroom-and-two-tags",
@@ -119406,6 +119422,36 @@
       "from": "case:client/skill-patch-workspace-refused",
       "type": "uses_fixture",
       "to": "fixture:otherWorkspaceId"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "covers",
+      "to": "controller:systemsetting"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "exercises",
+      "to": "route:GET /api/v1/systemsetting"
+    },
+    {
+      "from": "case:client/systemsetting-exposes-acl-resolution-mode",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:client/tag-filter-conversationroom-and-two-tags",
