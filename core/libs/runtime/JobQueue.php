@@ -101,6 +101,15 @@ interface JobQueue
     public function cancel(string $jobId): bool;
 
     /**
+     * Cancel the live (queued or leased) job with this idempotency key, if there is one. A worker holding it finds out
+     * at its next renewLease or succeed.
+     *
+     * @param string $idempotencyKey
+     * @return bool False when no live job has the key
+     */
+    public function cancelLive(string $idempotencyKey): bool;
+
+    /**
      * Queue a dead job again (an operator's replay): due now, its attempts reset, its lease and finish cleared, with
      * the same idempotency key, and wake the lane's workers. Its attempt history and last error stay.
      *

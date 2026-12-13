@@ -59,6 +59,27 @@ class ScheduleOccurrences
     }
 
     /**
+     * The occurrences of a schedule's definition: exactly one of a cron expression (read in the timezone) and an
+     * interval in seconds.
+     *
+     * @param  string|null     $expression
+     * @param  int|string|null $intervalSeconds
+     * @param  string|null     $timezone IANA name, UTC when empty
+     * @return self
+     * @throws \InvalidArgumentException When neither or both are given, or the one given is not valid
+     */
+    public static function of($expression, $intervalSeconds, $timezone = 'UTC')
+    {
+        $hasExpression = $expression !== null && $expression !== '';
+        $hasInterval = $intervalSeconds !== null && $intervalSeconds !== '';
+        if ($hasExpression === $hasInterval) {
+            throw new \InvalidArgumentException('needs exactly one of a cron expression and an interval.');
+        }
+
+        return $hasExpression ? self::cron($expression, $timezone) : self::interval($intervalSeconds);
+    }
+
+    /**
      * @param  int $seconds
      * @return self
      * @throws \InvalidArgumentException When the interval is not a positive number of seconds

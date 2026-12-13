@@ -48846,6 +48846,181 @@
       }
     },
     {
+      "id": "field:Schedule.dateCreated",
+      "type": "field",
+      "key": "Schedule.dateCreated",
+      "attributes": {
+        "label": "LBL_SCHEDULE_DATE_CREATED",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.dateModified",
+      "type": "field",
+      "key": "Schedule.dateModified",
+      "attributes": {
+        "label": "LBL_SCHEDULE_DATE_MODIFIED",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.expression",
+      "type": "field",
+      "key": "Schedule.expression",
+      "attributes": {
+        "label": "LBL_SCHEDULE_EXPRESSION",
+        "type": "varchar",
+        "length": "100",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Schedule.id",
+      "type": "field",
+      "key": "Schedule.id",
+      "attributes": {
+        "label": "LBL_SCHEDULE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Schedule.intervalSeconds",
+      "type": "field",
+      "key": "Schedule.intervalSeconds",
+      "attributes": {
+        "label": "LBL_SCHEDULE_INTERVAL_SECONDS",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Schedule.jobKind",
+      "type": "field",
+      "key": "Schedule.jobKind",
+      "attributes": {
+        "label": "LBL_SCHEDULE_JOB_KIND",
+        "type": "varchar",
+        "length": "60",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.lane",
+      "type": "field",
+      "key": "Schedule.lane",
+      "attributes": {
+        "label": "LBL_SCHEDULE_LANE",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.misfirePolicy",
+      "type": "field",
+      "key": "Schedule.misfirePolicy",
+      "attributes": {
+        "label": "LBL_SCHEDULE_MISFIRE_POLICY",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "fire_once"
+      }
+    },
+    {
+      "id": "field:Schedule.name",
+      "type": "field",
+      "key": "Schedule.name",
+      "attributes": {
+        "label": "LBL_SCHEDULE_NAME",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.nextDueAt",
+      "type": "field",
+      "key": "Schedule.nextDueAt",
+      "attributes": {
+        "label": "LBL_SCHEDULE_NEXT_DUE_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Schedule.ownerId",
+      "type": "field",
+      "key": "Schedule.ownerId",
+      "attributes": {
+        "label": "LBL_SCHEDULE_OWNER_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Schedule.ownerType",
+      "type": "field",
+      "key": "Schedule.ownerType",
+      "attributes": {
+        "label": "LBL_SCHEDULE_OWNER_TYPE",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.payload",
+      "type": "field",
+      "key": "Schedule.payload",
+      "attributes": {
+        "label": "LBL_SCHEDULE_PAYLOAD",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Schedule.status",
+      "type": "field",
+      "key": "Schedule.status",
+      "attributes": {
+        "label": "LBL_SCHEDULE_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "active"
+      }
+    },
+    {
+      "id": "field:Schedule.timezone",
+      "type": "field",
+      "key": "Schedule.timezone",
+      "attributes": {
+        "label": "LBL_SCHEDULE_TIMEZONE",
+        "type": "varchar",
+        "length": "64",
+        "null": false,
+        "default": "UTC"
+      }
+    },
+    {
+      "id": "field:Schedule.workspaceId",
+      "type": "field",
+      "key": "Schedule.workspaceId",
+      "attributes": {
+        "label": "LBL_SCHEDULE_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Scheduletick.dateCreated",
       "type": "field",
       "key": "Scheduletick.dateCreated",
@@ -57162,6 +57337,19 @@
             "Project": "projectId"
           }
         }
+      }
+    },
+    {
+      "id": "model:Schedule",
+      "type": "model",
+      "key": "Schedule",
+      "attributes": {
+        "file": "app/metadata/model/Schedule.php",
+        "tableName": "schedules",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
       }
     },
     {
@@ -149587,6 +149775,86 @@
       "from": "model:Savedsearch",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.dateCreated"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.dateModified"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.expression"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.id"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.intervalSeconds"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.jobKind"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.lane"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.misfirePolicy"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.name"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.nextDueAt"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.ownerId"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.ownerType"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.payload"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.status"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.timezone"
+    },
+    {
+      "from": "model:Schedule",
+      "type": "has_field",
+      "to": "field:Schedule.workspaceId"
     },
     {
       "from": "model:Scheduletick",

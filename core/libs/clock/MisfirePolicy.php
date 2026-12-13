@@ -28,6 +28,11 @@ class MisfirePolicy
     public const SKIP = 'skip';
 
     /**
+     * Every policy.
+     */
+    public const POLICIES = [self::FIRE_ONCE, self::FIRE_ALL, self::SKIP];
+
+    /**
      * Default cap on the slots one fire_all run catches up.
      */
     public const DEFAULT_MAX = 100;
@@ -49,7 +54,7 @@ class MisfirePolicy
         $max = self::DEFAULT_MAX
     ) {
         $policy = $policy ?: self::FIRE_ONCE;
-        if (!in_array($policy, [self::FIRE_ONCE, self::FIRE_ALL, self::SKIP], true)) {
+        if (!in_array($policy, self::POLICIES, true)) {
             throw new \InvalidArgumentException("has an unknown misfire policy '{$policy}'.");
         }
 

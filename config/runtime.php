@@ -24,6 +24,9 @@
  * - heartbeatIntervalSeconds: the most often a worker writes its heartbeat (workers.lastSeenAt), whatever the tick rate
  *   (Runtime D-010).
  * - heartbeatDeadlineSeconds: how long a worker may go without a heartbeat before the overdue view counts it as silent.
+ * - schedules (Clock D-002): misfirePolicy is the policy of a schedule defined without one (fire_once, fire_all or skip;
+ *   fire_once when unknown); fireAllMax is the most missed slots one fire of a fire_all schedule runs, the rest stay
+ *   due.
  */
 $runtimePositiveInt = function ($name, $default) {
     $value = filter_var(getenv($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -50,6 +53,10 @@ $config['runtime'] = array(
     'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
     'heartbeatIntervalSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_INTERVAL_SECONDS', 30),
     'heartbeatDeadlineSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_DEADLINE_SECONDS', 120),
+    'schedules' => array(
+        'misfirePolicy' => getenv('RUNTIME_SCHEDULE_MISFIRE_POLICY') ?: 'fire_once',
+        'fireAllMax' => $runtimePositiveInt('RUNTIME_SCHEDULE_FIRE_ALL_MAX', 100),
+    ),
     'retry' => array(
         'baseSeconds' => getenv('RUNTIME_RETRY_BASE_SECONDS'),
         'factor' => getenv('RUNTIME_RETRY_FACTOR'),

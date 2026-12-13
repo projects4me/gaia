@@ -207,6 +207,24 @@ class RuntimeConfigTest extends TestCase
     }
 
     /**
+     * The schedules' default misfire policy and fire_all cap (Clock D-002): configured values are kept; an unknown
+     * policy or a cap that is not positive falls back to fire_once and 100.
+     *
+     * @return void
+     */
+    public function testScheduleMisfireSettings()
+    {
+        $defaults = new RuntimeConfig();
+        $this->assertSame(['fire_once', 100], [$defaults->misfirePolicy(), $defaults->misfireFireAllMax()]);
+
+        $set = new RuntimeConfig(['schedules' => ['misfirePolicy' => 'fire_all', 'fireAllMax' => 5]]);
+        $this->assertSame(['fire_all', 5], [$set->misfirePolicy(), $set->misfireFireAllMax()]);
+
+        $bad = new RuntimeConfig(['schedules' => ['misfirePolicy' => 'later', 'fireAllMax' => 0]]);
+        $this->assertSame(['fire_once', 100], [$bad->misfirePolicy(), $bad->misfireFireAllMax()]);
+    }
+
+    /**
      * Bad jobs are refused before they reach the database.
      *
      * @dataProvider badJobs
