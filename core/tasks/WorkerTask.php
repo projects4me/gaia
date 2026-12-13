@@ -6,6 +6,7 @@
 
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\LeaseReaper;
 use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
@@ -21,7 +22,7 @@ use Phalcon\Cli\Task;
  * The durable runtime's worker process (PP-002; Runtime D-004):
  *
  * - `php cli.php worker run --lanes=internal,agent` runs the lanes' jobs until SIGTERM, woken by NOTIFY p4m_jobs and
- *   p4m_clock; on SIGTERM it lets the running job finish within the grace period and exits 0.
+ *   p4m_clock (which also reaps expired leases); on SIGTERM it lets the running job finish within the grace period and exits 0.
  * - `php cli.php worker drain --lanes=internal,agent` runs every job of the lanes that is due now, then exits; tests
  *   and api-tester cases use it to run async work deterministically.
  *
@@ -106,6 +107,7 @@ class WorkerTask extends Task
                 JobHandlers::discover(),
                 $config,
                 $signals,
+                new LeaseReaper($connections->control(), $config),
                 $logger,
                 gethostname() . ':' . getmypid(),
                 // The dispatcher's runs and first-step jobs commit with the row's dispatchedAt on the work connection.

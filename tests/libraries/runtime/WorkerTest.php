@@ -8,8 +8,10 @@ namespace Gaia\Tests\Libraries\Runtime;
 
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\LeaseReaper;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\OutboxDispatcher;
@@ -383,6 +385,146 @@ class WorkerTest extends TestCase
     }
 
     /**
+     * A worker that died left its job leased: on the next clock tick, after the lease expired, the reaper gives the job
+     * back (one log line names it) and the woken worker runs it. Without a tick nothing is reaped.
+     *
+     * @return void
+     */
+    public function testAClockTickReapsAnExpiredLeaseAndAnotherWorkerRunsTheJob()
+    {
+        $id = $this->enqueue(['payload' => ['n' => 1]]);
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $this->assertSame([$id], array_column($queue->claim($this->lane, 'dead-worker'), 'id'));
+        $this->app->execute(
+            'UPDATE jobs SET "leaseExpiresAt" = (now() AT TIME ZONE \'UTC\') - interval \'1 second\' WHERE id = ?',
+            [$id]
+        );
+        $ran = [];
+        RecordingTestHandler::$callback = function (Job $job) use (&$ran) {
+            $ran[] = $job->attempt();
+            $this->signals->requestStop();
+        };
+        $ticks = [
+            [['channel' => 'p4m_jobs', 'payload' => 'other-lane']],
+            [['channel' => Worker::CLOCK_CHANNEL, 'payload' => 'clock-gaia']],
+        ];
+        $notifications = new class ($this->control, $ticks, $this->signals) extends JobNotifications {
+            /**
+             * @var array[]
+             */
+            private $ticks;
+
+            /**
+             * @var WorkerSignals
+             */
+            private $signals;
+
+            /**
+             * @param \Phalcon\Db\Adapter\AdapterInterface $db
+             * @param array[] $ticks What each wait returns, in order
+             * @param WorkerSignals $signals
+             */
+            public function __construct($db, array $ticks, WorkerSignals $signals)
+            {
+                parent::__construct($db);
+                $this->ticks = $ticks;
+                $this->signals = $signals;
+            }
+
+            /**
+             * {@inheritdoc}
+             */
+            public function wait(int $timeoutMs): array
+            {
+                if ($this->ticks === []) {
+                    $this->signals->requestStop();
+                    return [];
+                }
+
+                return array_shift($this->ticks);
+            }
+        };
+
+        $this->worker([], $notifications)->run([$this->lane]);
+
+        $this->assertSame([2], $ran, 'the job ran once more, as its second attempt');
+        $this->assertSame('succeeded', $this->job($id)['status']);
+        $outcomes = $this->app->fetchAll(
+            'SELECT outcome FROM job_attempts WHERE "jobId" = ? ORDER BY attempt',
+            Enum::FETCH_ASSOC,
+            [$id]
+        );
+        $this->assertSame(['lease_expired', 'succeeded'], array_column($outcomes, 'outcome'));
+        $reaps = array_values(array_filter($this->logs(), function ($entry) {
+            return $entry['msg'] === 'leases reaped';
+        }));
+        $this->assertCount(1, $reaps);
+        $this->assertStringContainsString($id, $reaps[0]['job_ids']);
+        $this->assertGreaterThanOrEqual(1, $reaps[0]['queued']);
+    }
+
+    /**
+     * A reap that fails on a clock tick is logged and the worker still claims every lane.
+     *
+     * @return void
+     */
+    public function testAFailedReapIsLoggedAndTheWorkerStillClaims()
+    {
+        $ran = 0;
+        RecordingTestHandler::$callback = function () use (&$ran) {
+            $ran++;
+            $this->signals->requestStop();
+        };
+        $reaper = new class extends LeaseReaper {
+            public function __construct()
+            {
+            }
+
+            public function reap(): array
+            {
+                throw new \RuntimeException('reaper down');
+            }
+        };
+        $notifications = new class ($this->control, function () {
+            $this->enqueue();
+        }) extends JobNotifications {
+            /**
+             * @var callable
+             */
+            private $beforeTick;
+
+            /**
+             * @param \Phalcon\Db\Adapter\AdapterInterface $db
+             * @param callable $beforeTick Queues the job the tick should get claimed
+             */
+            public function __construct($db, callable $beforeTick)
+            {
+                parent::__construct($db);
+                $this->beforeTick = $beforeTick;
+            }
+
+            /**
+             * {@inheritdoc}
+             */
+            public function wait(int $timeoutMs): array
+            {
+                ($this->beforeTick)();
+
+                return [['channel' => Worker::CLOCK_CHANNEL, 'payload' => 'clock-gaia']];
+            }
+        };
+
+        $this->worker([], $notifications, null, $reaper)->run([$this->lane]);
+
+        $this->assertSame(1, $ran, 'the job queued before the tick ran');
+        $failures = array_values(array_filter($this->logs(), function ($entry) {
+            return $entry['msg'] === 'lease reap failed';
+        }));
+        $this->assertCount(1, $failures);
+        $this->assertSame('reaper down', $failures[0]['error']);
+    }
+
+    /**
      * A lane that is not open is refused.
      *
      * @return void
@@ -429,12 +571,14 @@ class WorkerTest extends TestCase
      * @param array $config
      * @param JobNotifications|null $notifications
      * @param OutboxDispatcher|null $dispatcher
+     * @param LeaseReaper|null $reaper
      * @return Worker
      */
     private function worker(
         array $config = [],
         ?JobNotifications $notifications = null,
-        ?OutboxDispatcher $dispatcher = null
+        ?OutboxDispatcher $dispatcher = null,
+        ?LeaseReaper $reaper = null
     ): Worker {
         $config = $this->config($config);
         $logger = new Logger('test', ['local' => $this->logAdapter()]);
@@ -447,6 +591,9 @@ class WorkerTest extends TestCase
             JobHandlers::fromDirectory(__DIR__ . '/fixtures/handlers', 'Gaia\\Tests\\Libraries\\Runtime\\Fixtures\\Handlers'),
             $config,
             $this->signals,
+            $reaper ?? new LeaseReaper($this->control, $config, new JobFailurePolicy($config, function () {
+                return 0;
+            })),
             $logger,
             'test-worker',
             $dispatcher

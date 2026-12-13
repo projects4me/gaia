@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Runtime;
 /**
  * The durable runtime's job queue (PP-002; Runtime D-001): the boundary that keeps the queue's backend replaceable.
  * A job is queued, claimed by a worker under a lease, and ends succeeded, cancelled or, after failed attempts that
- * JobFailurePolicy no longer retries, dead; expired leases come with the reaper (rt-reaper).
+ * JobFailurePolicy no longer retries, dead; LeaseReaper gives back a job whose lease expired.
  *
  * A job is returned as its row: column name => value, as stored (payload as JSON, times in UTC).
  *
