@@ -397,6 +397,20 @@ Use `{runtime.milestoneId}` in later `path` / `body` / `expects`. Order in `apis
 
 Disabled entries (`enabled: false`) cover custom/auth/file/Socket.IO/ACL endpoints, missing metadata, or known broken routes (e.g. mention).
 
+## Draining the runtime's worker
+
+A request only writes outbox rows; the durable runtime's worker runs the workflows (Runtime D-009). A case whose
+effect comes from a workflow lists the lanes to run after its request in `drain`:
+
+```json
+"drain": ["dispatcher", "internal", "external", "agent"]
+```
+
+After the response passes its `expects`, the runner calls `php cli.php worker drain --lanes=…` in the Gaia checkout
+it runs from (`WorkerDrain`), so the tester must run where the API under test runs (the `gaia-test` container, as
+`p4m test api` does). A drain that fails fails the case. Later cases then assert the effect. Leave out `bulk`: the
+seeded jobs on it must stay as they are.
+
 ## Hermes live assertions
 
 Cases may declare a `hermes` block (used by `apis/live.json`):

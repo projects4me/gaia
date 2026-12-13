@@ -4354,7 +4354,7 @@
       "key": "hermes.absent",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 237,
+        "line": 239,
         "messages": [],
         "values": [],
         "example": "live/live-agent-run-non-delegable-agent-request-skips-runtimes"
@@ -4366,7 +4366,7 @@
       "key": "hermes.expect",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 234,
+        "line": 236,
         "messages": [],
         "values": [],
         "example": "live/live-issue-create-publishes-issue-created"
@@ -4521,7 +4521,7 @@
       "key": "mail.bodyContains",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 364,
+        "line": 370,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4533,7 +4533,7 @@
       "key": "mail.fromEmail",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 352,
+        "line": 358,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4545,7 +4545,7 @@
       "key": "mail.fromName",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 352,
+        "line": 358,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4557,7 +4557,7 @@
       "key": "mail.subject",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 339,
+        "line": 345,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4569,7 +4569,7 @@
       "key": "mail.to",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 339,
+        "line": 345,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -33397,6 +33397,244 @@
       }
     },
     {
+      "id": "case:client/workflow-outbox-cleanup-issue",
+      "type": "case",
+      "key": "client/workflow-outbox-cleanup-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "DELETE",
+        "path": "/api/v1/issue/{runtime.outboxIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "case",
+      "key": "client/workflow-outbox-cleanup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.outboxFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-effect-after-drain",
+      "type": "case",
+      "key": "client/workflow-outbox-effect-after-drain",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "GET",
+        "path": "/api/v1/issue/{runtime.outboxIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "case",
+      "key": "client/workflow-outbox-patch-does-not-run-the-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "PATCH",
+        "path": "/api/v1/issue/{runtime.outboxIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.outboxIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-activate",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-activate",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.outboxFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-edge-set-field",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxEndId",
+          "runtime.outboxFlowId",
+          "runtime.outboxSetFieldId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-edge-trigger",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId",
+          "runtime.outboxSetFieldId",
+          "runtime.outboxTriggerId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-end",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-end",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId"
+        ],
+        "stores": [
+          "runtime.outboxEndId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-issue",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "projectId",
+          "projectShortcode",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.outboxIssueId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-set-field",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-set-field",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId"
+        ],
+        "stores": [
+          "runtime.outboxSetFieldId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-trigger",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-trigger",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.outboxFlowId"
+        ],
+        "stores": [
+          "runtime.outboxTriggerId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflow-outbox-setup-workflow",
+      "type": "case",
+      "key": "client/workflow-outbox-setup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-outbox.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.outboxFlowId"
+        ]
+      }
+    },
+    {
       "id": "case:client/workflow-patch-rejects-foreign-scope",
       "type": "case",
       "key": "client/workflow-patch-rejects-foreign-scope",
@@ -38979,9 +39217,8 @@
         "extends": null,
         "implements": [],
         "hooks": [
-          "afterCreate",
-          "afterUpdate",
-          "runner"
+          "afterCreateInTransaction",
+          "afterUpdateInTransaction"
         ]
       }
     },
@@ -126246,6 +126483,416 @@
       "from": "case:client/workflow-delete",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-issue",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-issue",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-outbox-cleanup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/workflow-outbox-effect-after-drain",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/workflow-outbox-patch-does-not-run-the-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-activate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-end"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-set-field"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-set-field",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-set-field"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-trigger"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-edge-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-end",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-set-field",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflow-outbox-setup-workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/workflow-outbox-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:client/workflow-patch-rejects-foreign-scope",

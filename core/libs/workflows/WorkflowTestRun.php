@@ -125,7 +125,7 @@ class WorkflowTestRun
     {
         $workflow = $this->graph->workflow($workflowId);
         $projectId = isset($payload['projectId']) ? $payload['projectId'] : null;
-        // As TriggerDispatcher: a workflow only runs for the projects of its scope.
+        // As TriggerMatcher: a workflow only runs for the projects of its scope.
         if (!WorkflowScope::covers(isset($workflow['scope']) ? $workflow['scope'] : [], $projectId)) {
             throw new TestRunRefusal(
                 $projectId === null || $projectId === ''

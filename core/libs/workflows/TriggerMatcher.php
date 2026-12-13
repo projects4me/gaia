@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Workflows;
 /**
  * Finds the trigger nodes an event starts: the trigger nodes of the event's
  * kind in Active workflows whose scope covers the event's project. Used by the
- * inline TriggerDispatcher and by the runtime's outbox dispatcher.
+ * runtime's outbox dispatcher (EventRunStarter).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows

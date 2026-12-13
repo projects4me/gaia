@@ -903,7 +903,10 @@
       },
       "store": {
         "runtime.liveRunFlowId": "data.id"
-      }
+      },
+      "drain": [
+        "dispatcher"
+      ]
     },
     {
       "id": "live-agent-run-setup-trigger",
@@ -1176,7 +1179,13 @@
           }
         ],
         "timeoutMs": 5000
-      }
+      },
+      "drain": [
+        "dispatcher",
+        "internal",
+        "external",
+        "agent"
+      ]
     },
     {
       "id": "live-agent-run-setup-back-to-draft",
@@ -1287,7 +1296,13 @@
           }
         ],
         "timeoutMs": 3000
-      }
+      },
+      "drain": [
+        "dispatcher",
+        "internal",
+        "external",
+        "agent"
+      ]
     },
     {
       "id": "live-agent-run-cleanup-workflow",

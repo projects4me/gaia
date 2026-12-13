@@ -6,19 +6,21 @@
 
 namespace Gaia\MVC\REST\Controllers\Components\Events;
 
-use Gaia\Libraries\Workflows\TriggerDispatcher;
+use Gaia\Libraries\Runtime\EventOrigin;
 use Gaia\Libraries\Workflows\TriggerEventCatalog;
-use Gaia\Libraries\Workflows\TriggerPayload;
-use Gaia\Libraries\Workflows\WorkflowRunner;
-use Gaia\MVC\REST\Controllers\Components\Events\Support\ProjectIdResolver;
+use Gaia\Libraries\Workflows\WorkflowChangeEvents;
 use Phalcon\Events\Event;
 
 /**
- * Raises the workflow trigger events of a successful create or update (see
- * TriggerEventCatalog) and hands each to the workflows it starts. Like live
- * events this fails open: a workflow problem never fails the user's write.
- * The writes a workflow run makes go to the outbox instead
- * (WorkflowChangeOutbox), so the runs they start are runs of their own.
+ * Writes the workflow trigger events of a person's create or update (see
+ * TriggerEventCatalog) to the outbox (PP-001), with the person as their
+ * origin; the runtime's dispatcher lane starts the workflows they trigger. A
+ * request never runs a workflow itself.
+ *
+ * It listens to the 'InTransaction' events RestController fires inside the
+ * save's transaction, so the rows commit with the write or roll back with it:
+ * a failure to write them throws and fails the write, since an outbox row must
+ * exist if and only if the change committed.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\MVC\REST\Controllers\Components\Events
@@ -27,100 +29,55 @@ use Phalcon\Events\Event;
 class WorkflowTriggersComponent
 {
     /**
-     * @var WorkflowTriggerPayloads
+     * @var WorkflowChangeEvents
      */
-    protected $payloads;
+    protected $events;
 
     /**
-     * @var TriggerDispatcher|null Built on first use, so a write that raises
-     *                             no trigger event never touches it.
+     * @param WorkflowChangeEvents|null $events Where the events go; the outbox by default.
      */
-    protected $dispatcher;
-
-    /**
-     * @param TriggerEventCatalog|null $catalog
-     * @param TriggerPayload|null      $payloads
-     * @param TriggerDispatcher|null   $dispatcher
-     * @param ProjectIdResolver|null   $resolver
-     */
-    public function __construct(
-        ?TriggerEventCatalog $catalog = null,
-        ?TriggerPayload $payloads = null,
-        ?TriggerDispatcher $dispatcher = null,
-        ?ProjectIdResolver $resolver = null
-    ) {
-        $this->payloads = new WorkflowTriggerPayloads($catalog, $payloads, $resolver);
-        $this->dispatcher = $dispatcher;
+    public function __construct(?WorkflowChangeEvents $events = null)
+    {
+        $this->events = $events ?: new WorkflowChangeOutbox();
     }
 
     /**
      * @param  Event $event
      * @param  mixed $controller
-     * @param  mixed $model The persisted record.
+     * @param  mixed $model The saved record, inside the save's transaction.
      * @return void
      */
-    public function afterCreate(Event $event, $controller, $model)
+    public function afterCreateInTransaction(Event $event, $controller, $model)
     {
-        $this->raise($model, TriggerEventCatalog::ON_CREATE, []);
+        $this->events->changed($model, TriggerEventCatalog::ON_CREATE, $this->origin());
     }
 
     /**
      * @param  Event $event
      * @param  mixed $controller
-     * @param  mixed $model The persisted record, with its audit diff.
+     * @param  mixed $model The saved record with its audit diff, inside the save's transaction.
      * @return void
      */
-    public function afterUpdate(Event $event, $controller, $model)
+    public function afterUpdateInTransaction(Event $event, $controller, $model)
     {
-        $audit = isset($model->audit) && is_array($model->audit) ? $model->audit : [];
-        if ($audit) {
-            $this->raise($model, TriggerEventCatalog::ON_UPDATE, $audit);
-        }
+        $this->events->changed($model, TriggerEventCatalog::ON_UPDATE, $this->origin());
     }
 
     /**
-     * Hands each event the write raised to the dispatcher.
+     * The person whose request made the write.
      *
-     * @param  mixed  $model
-     * @param  string $on
-     * @param  array  $audit field => ['old' => ..., 'new' => ...]
-     * @return void
+     * @return EventOrigin
+     * @throws \LogicException when the request has no user (only users write the records that raise trigger events)
      */
-    protected function raise($model, $on, array $audit)
+    protected function origin()
     {
-        global $logger;
+        global $currentUser;
 
-        try {
-            foreach ($this->payloads->of($model, $on, $audit) as $payload) {
-                $this->dispatcher()->dispatch($payload);
-            }
-        } catch (\Throwable $e) {
-            if ($logger) {
-                $logger->error('Workflow trigger failed: ' . $e->getMessage());
-            }
-        }
-    }
-
-    /**
-     * @return TriggerDispatcher
-     */
-    protected function dispatcher()
-    {
-        if ($this->dispatcher === null) {
-            $this->dispatcher = new TriggerDispatcher(null, $this->runner());
+        $userId = isset($currentUser->id) ? (string) $currentUser->id : '';
+        if ($userId === '') {
+            throw new \LogicException('A write that raises workflow trigger events needs a user.');
         }
 
-        return $this->dispatcher;
-    }
-
-    /**
-     * A workflow runner whose changes go to the outbox and whose 'Run agent'
-     * steps reach the agents' runtimes.
-     *
-     * @return WorkflowRunner
-     */
-    public function runner()
-    {
-        return new WorkflowRunner(new WorkflowChangeOutbox(), null, null, null, null, null, new AgentRunLiveEvents(), new WorkflowRunLiveEvents());
+        return EventOrigin::person($userId);
     }
 }

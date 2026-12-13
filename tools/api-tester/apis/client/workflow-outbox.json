@@ -1,0 +1,279 @@
+{
+  "apis": [
+    {
+      "id": "workflow-outbox-setup-workflow",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Outbox set field {runId}",
+            "workspaceId": "{workspaceId}",
+            "scope": [
+              "{projectId}"
+            ]
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "drain": [
+        "dispatcher"
+      ],
+      "store": {
+        "runtime.outboxFlowId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-trigger",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.outboxFlowId}",
+            "category": "trigger",
+            "kind": "issue.modified",
+            "name": "Modified"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.outboxTriggerId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-set-field",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.outboxFlowId}",
+            "category": "action",
+            "kind": "set_field",
+            "name": "Set description",
+            "config": "{\"field\":\"description\",\"value\":\"Set by workflow\"}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.outboxSetFieldId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-end",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.outboxFlowId}",
+            "category": "action",
+            "kind": "end",
+            "name": "End"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.outboxEndId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-edge-trigger",
+      "method": "POST",
+      "path": "/api/v1/workflowedge",
+      "resource": "workflowedge",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowedge",
+          "attributes": {
+            "workflowId": "{runtime.outboxFlowId}",
+            "fromNodeId": "{runtime.outboxTriggerId}",
+            "fromPort": "next",
+            "toNodeId": "{runtime.outboxSetFieldId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-edge-set-field",
+      "method": "POST",
+      "path": "/api/v1/workflowedge",
+      "resource": "workflowedge",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowedge",
+          "attributes": {
+            "workflowId": "{runtime.outboxFlowId}",
+            "fromNodeId": "{runtime.outboxSetFieldId}",
+            "fromPort": "next",
+            "toNodeId": "{runtime.outboxEndId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-issue",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Outbox set field {runId}",
+            "description": "Before the workflow",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "statusId": "{issuestatusId}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.outboxIssueId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-outbox-setup-activate",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.outboxFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.outboxFlowId}",
+          "attributes": {
+            "status": "Active"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "Active"
+        }
+      }
+    },
+    {
+      "id": "workflow-outbox-patch-does-not-run-the-workflow",
+      "method": "PATCH",
+      "path": "/api/v1/issue/{runtime.outboxIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "id": "{runtime.outboxIssueId}",
+          "attributes": {
+            "subject": "Outbox set field {runId} changed"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "subject": "Outbox set field {runId} changed",
+          "description": "Before the workflow"
+        }
+      },
+      "drain": [
+        "dispatcher",
+        "internal",
+        "external",
+        "agent"
+      ]
+    },
+    {
+      "id": "workflow-outbox-effect-after-drain",
+      "method": "GET",
+      "path": "/api/v1/issue/{runtime.outboxIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "description": "Set by workflow"
+        }
+      }
+    },
+    {
+      "id": "workflow-outbox-cleanup-workflow",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.outboxFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    },
+    {
+      "id": "workflow-outbox-cleanup-issue",
+      "method": "DELETE",
+      "path": "/api/v1/issue/{runtime.outboxIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    }
+  ]
+}

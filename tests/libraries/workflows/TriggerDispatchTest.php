@@ -8,7 +8,7 @@ namespace Gaia\Tests\Libraries\Workflows;
 
 use Gaia\Libraries\Workflows\ActiveTriggerNodes;
 use Gaia\Libraries\Workflows\ScheduleTriggerRunner;
-use Gaia\Libraries\Workflows\TriggerDispatcher;
+use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\TriggerPayload;
 use Gaia\Libraries\Workflows\WorkflowEngine;
 use Gaia\Libraries\Workflows\WorkflowScope;
@@ -31,31 +31,28 @@ class TriggerDispatchTest extends TestCase
      */
     private $started = [];
 
-    public function testAnEventStartsTheWorkflowsWhoseScopeCoversItsProject()
+    public function testAnEventMatchesTheTriggerNodesWhoseScopeCoversItsProject()
     {
-        $dispatcher = new TriggerDispatcher($this->nodes([
+        $matcher = new TriggerMatcher($this->nodes([
             'issue.created' => [
                 $this->node('wf-no-scope', []),
                 $this->node('wf-project-1', ['project-1']),
                 $this->node('wf-projects-1-3', ['project-3', 'project-1']),
                 $this->node('wf-project-2', ['project-2']),
             ],
-        ]), $this->engine());
+        ]));
 
-        $started = $dispatcher->dispatch(['eventName' => 'issue.created', 'projectId' => 'project-1']);
+        $matches = $matcher->matches('issue.created', 'project-1');
 
-        $this->assertSame(2, $started);
-        $this->assertSame(['wf-project-1', 'wf-projects-1-3'], array_column($this->started, 0));
-        $this->assertSame('node-wf-project-1', $this->started[0][1]);
-        $this->assertSame('project-1', $this->started[0][2]['projectId']);
+        $this->assertSame(['wf-project-1', 'wf-projects-1-3'], array_column($matches, 'workflowId'));
+        $this->assertSame('node-wf-project-1', $matches[0]['nodeId']);
     }
 
-    public function testAnEventNoWorkflowWaitsForStartsNothing()
+    public function testAnEventNoWorkflowWaitsForMatchesNothing()
     {
-        $dispatcher = new TriggerDispatcher($this->nodes([]), $this->engine());
+        $matcher = new TriggerMatcher($this->nodes([]));
 
-        $this->assertSame(0, $dispatcher->dispatch(['eventName' => 'wiki.created', 'projectId' => 'project-1']));
-        $this->assertSame([], $this->started);
+        $this->assertSame([], $matcher->matches('wiki.created', 'project-1'));
     }
 
     public function testScopeDecodingAndCover()
