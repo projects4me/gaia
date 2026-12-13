@@ -47,4 +47,29 @@ final class ErrorResponse
         }
         return $response;
     }
+
+    /**
+     * Add the request's correlation id to a JSON error body, so a person can
+     * quote it and the logs and traces of the request can be found.
+     *
+     * A response without a JSON object body, or a null id, is left as it is.
+     *
+     * @param Response $response a built error response
+     * @param string|null $correlationId the trace id; null adds nothing
+     * @return Response
+     */
+    public static function withCorrelationId(Response $response, ?string $correlationId): Response
+    {
+        if ($correlationId === null) {
+            return $response;
+        }
+        // Decode as objects so nested empty objects stay objects when re-encoded.
+        $body = json_decode((string) $response->getContent(), false, 512, JSON_BIGINT_AS_STRING);
+        if (!is_object($body)) {
+            return $response;
+        }
+        $body->correlationId = $correlationId;
+        $response->setJsonContent($body);
+        return $response;
+    }
 }

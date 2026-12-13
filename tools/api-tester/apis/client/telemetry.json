@@ -1,0 +1,109 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "telemetry-traceparent-sets-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "query": {"limit": 1},
+      "resource": "issue",
+      "auth": true,
+      "headers": {"traceparent": "00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01"},
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "headersEqual": {"X-Correlation-Id": "4bf92f3577b34da6a3ce929d0e0e4736"}
+      }
+    },
+    {
+      "id": "telemetry-no-traceparent-gets-new-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "query": {"limit": 1},
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "headersMatch": {"X-Correlation-Id": "/^[0-9a-f]{32,32}$/"}
+      }
+    },
+    {
+      "id": "telemetry-invalid-traceparent-gets-new-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "query": {"limit": 1},
+      "resource": "issue",
+      "auth": true,
+      "headers": {"traceparent": "00-00000000000000000000000000000000-00f067aa0ba902b7-01"},
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "headersMatch": {"X-Correlation-Id": "/^(?!0+$)[0-9a-f]{32,32}$/"}
+      }
+    },
+    {
+      "id": "telemetry-not-found-error-carries-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue/5606dead-0000-4000-8000-000000005606",
+      "resource": "issue",
+      "auth": true,
+      "headers": {"traceparent": "00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01"},
+      "expects": {
+        "status": 404,
+        "shape": "error",
+        "headersEqual": {"X-Correlation-Id": "0af7651916cd43dd8448eb211c80319c"},
+        "jsonEqual": {"correlationId": "0af7651916cd43dd8448eb211c80319c"}
+      }
+    },
+    {
+      "id": "telemetry-unauthorized-error-carries-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": false,
+      "headers": {"traceparent": "00-5606f2c0ffee4a1b9c3d7e8f90a1b2c3-1a2b3c4d5e6f7081-01"},
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "headersEqual": {"X-Correlation-Id": "5606f2c0ffee4a1b9c3d7e8f90a1b2c3"},
+        "jsonEqual": {"correlationId": "5606f2c0ffee4a1b9c3d7e8f90a1b2c3"}
+      }
+    },
+    {
+      "id": "telemetry-preflight-allows-traceparent",
+      "method": "OPTIONS",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": false,
+      "headers": {
+        "Origin": "http://localhost:4200",
+        "Access-Control-Request-Method": "GET",
+        "Access-Control-Request-Headers": "authorization,traceparent,tracestate"
+      },
+      "expects": {
+        "status": 200,
+        "headersMatch": {
+          "Access-Control-Allow-Origin": "/^http:\\/\\/localhost:4200$/",
+          "Access-Control-Allow-Headers": "/traceparent/i"
+        }
+      }
+    },
+    {
+      "id": "telemetry-cors-exposes-correlation-id",
+      "method": "GET",
+      "path": "/api/v1/issue",
+      "query": {"limit": 1},
+      "resource": "issue",
+      "auth": true,
+      "headers": {"Origin": "http://localhost:4200"},
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "headersMatch": {"Access-Control-Expose-Headers": "/(^|, )X-Correlation-Id(,|$)/"}
+      }
+    }
+  ]
+}

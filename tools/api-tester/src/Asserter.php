@@ -109,6 +109,31 @@ class Asserter
             }
         }
 
+        $headers = $this->responseHeaders(isset($response['headers']) ? $response['headers'] : '');
+
+        if (!empty($expects['headersEqual']) && is_array($expects['headersEqual'])) {
+            foreach ($expects['headersEqual'] as $name => $expected) {
+                $actual = isset($headers[strtolower($name)]) ? $headers[strtolower($name)] : null;
+                if ($actual !== (string) $expected) {
+                    $failures[] = "headersEqual: {$name} expected '{$expected}', got " .
+                        ($actual === null ? 'no header' : "'{$actual}'");
+                }
+            }
+        }
+
+        if (!empty($expects['headersMatch']) && is_array($expects['headersMatch'])) {
+            foreach ($expects['headersMatch'] as $name => $pattern) {
+                $actual = isset($headers[strtolower($name)]) ? $headers[strtolower($name)] : null;
+                $matched = $actual === null ? 0 : @preg_match((string) $pattern, $actual);
+                if ($matched === false) {
+                    $failures[] = "headersMatch: {$name} has an invalid pattern {$pattern}";
+                } elseif ($matched !== 1) {
+                    $failures[] = "headersMatch: {$name} does not match {$pattern}, got " .
+                        ($actual === null ? 'no header' : "'{$actual}'");
+                }
+            }
+        }
+
         if (!empty($expects['jsonPathAbsent']) && is_array($expects['jsonPathAbsent'])) {
             foreach ($expects['jsonPathAbsent'] as $path) {
                 if ($this->valueAtPath($json, $path, $actual)) {
@@ -326,6 +351,32 @@ class Asserter
         }
 
         return $failures;
+    }
+
+    /**
+     * The final response's headers by lowercase name (the last block after any 100 Continue or redirect).
+     * A repeated header keeps its values joined with ", ".
+     *
+     * @param string $rawHeaders
+     * @return array<string, string>
+     */
+    private function responseHeaders($rawHeaders)
+    {
+        $headers = [];
+        foreach (preg_split('/\r?\n/', (string) $rawHeaders) as $line) {
+            if (stripos($line, 'HTTP/') === 0) {
+                $headers = [];
+                continue;
+            }
+            $colon = strpos($line, ':');
+            if ($colon === false) {
+                continue;
+            }
+            $name = strtolower(trim(substr($line, 0, $colon)));
+            $value = trim(substr($line, $colon + 1));
+            $headers[$name] = isset($headers[$name]) ? $headers[$name] . ', ' . $value : $value;
+        }
+        return $headers;
     }
 
     /**

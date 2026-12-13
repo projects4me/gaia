@@ -29,6 +29,9 @@ $timer = new executiontime();
 // Using the CLI factory default services container
 $di = new CliDI();
 
+// Every command starts its own trace; outbound calls (Ares, Hermes) send a child traceparent.
+$di->setShared(\Gaia\Libraries\Telemetry\CurrentTrace::SERVICE, \Gaia\Libraries\Telemetry\TraceContext::start());
+
 $di->set('db', function () {
     $config = $GLOBALS['settings']['database']->toArray();
     $connection = \Gaia\Db\Factory\ConnectionFactory::create($config);

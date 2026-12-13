@@ -345,6 +345,8 @@ Each API entry can declare `expects`:
 - `errorEqual`: exact `error` string (used by ACL 403 cases)
 - `jsonEqual`: map of body key (top-level, or a dotted path such as `meta.unreadCount`) → expected scalar value, for non-JSON:API bodies (e.g. `{"testResult": "TEST_EMAIL_SENT"}`)
 - `jsonPathAbsent`: list of dotted body paths that must not exist
+- `headersEqual`: map of response header name (any case) → exact expected value
+- `headersMatch`: map of response header name (any case) → PCRE pattern the value must match (e.g. `"/^[0-9a-f]{32,32}$/"`; write a quantifier as `{n,n}`, since a bare `{32}` reads as a fixture placeholder)
 - `includedTypesAbsent`: list of JSON:API `included[].type` values that must not appear
 - `includedTypesPresent`: list of JSON:API `included[].type` values that must appear
 - `resourceNamesAbsent` / `resourceNamesPresent`: `attributes.resourceName` values across a permission (or similar) collection
@@ -358,6 +360,9 @@ Each API entry can declare `expects`:
 - `idsSameAs`: `{ "case": "<earlier case id>", "top": N, "ordered": true }`, the same ids as that case returned (as a set unless `ordered`; only the first N when `top` is given)
 - `scoresWithin`: `[min, max]`, every item's `attributes.score` in the range
 - `scoresFalling`: `true`, no item's `attributes.score` is above the one before it
+
+An entry can send extra request headers with `"headers": {"traceparent": "00-…-01"}` (fixture placeholders resolve);
+the auth profile's `Authorization` header always wins.
 
 An entry with `"stopOnFailure": true` ends the run when it fails: the remaining cases are not run and the report's
 `stoppedAt` names it. Use it for a precondition case (e.g. the service a catalog needs is up).

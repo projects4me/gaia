@@ -6,6 +6,7 @@
 
 namespace Gaia\Exception;
 
+use Gaia\Libraries\Telemetry\CurrentTrace;
 use Phalcon\Http\Response;
 
 /**
@@ -30,13 +31,17 @@ trait SendsErrorResponse
     abstract public function toResponse(?Response $response = null): Response;
 
     /**
-     * This function is used to set, send and return the http response.
+     * This function is used to set, send and return the http response. The JSON
+     * body carries the request's correlation id.
      *
      * @return Response
      */
     public function handle()
     {
-        $response = $this->toResponse(\Phalcon\Di\Di::getDefault()->get('response'));
+        $response = ErrorResponse::withCorrelationId(
+            $this->toResponse(\Phalcon\Di\Di::getDefault()->get('response')),
+            CurrentTrace::correlationId()
+        );
         $response->send();
         return $response;
     }

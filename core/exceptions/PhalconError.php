@@ -111,6 +111,7 @@ class PhalconError
         $response = $response ?? \Phalcon\Di\Di::getDefault()->get('response');
         $response->setStatusCode($this->statusCode(), $this->isNotFound() ? 'Not Found' : 'Internal Server Error');
         $response->setJsonContent($this->body());
+        ErrorResponse::withCorrelationId($response, \Gaia\Libraries\Telemetry\CurrentTrace::correlationId());
         $response->send();
         return $response;
     }

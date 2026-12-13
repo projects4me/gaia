@@ -3,6 +3,7 @@
 namespace Gaia\Services;
 
 use Gaia\Exception\AresRequestException;
+use Gaia\Libraries\Telemetry\CurrentTrace;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
 
@@ -87,10 +88,7 @@ class LLM
     {
         try {
             $response = $this->client->post($this->llmServiceUrl . '/planissue', [
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                    'Accept' => 'application/json',
-                ],
+                'headers' => $this->headers(),
                 'json' => [
                     'issueDetails' => $issueDetails
                 ]
@@ -135,10 +133,7 @@ class LLM
 
         try {
             $response = $this->client->post($this->llmServiceUrl . '/clio/requests', [
-                'headers' => [
-                    'Content-Type' => 'application/json',
-                    'Accept' => 'application/json',
-                ],
+                'headers' => $this->headers(),
                 'json' => $payload,
                 'connect_timeout' => self::DOC_ASSIST_CONNECT_TIMEOUT,
                 'timeout' => self::DOC_ASSIST_TIMEOUT,
@@ -177,11 +172,24 @@ class LLM
     public function testConnection()
     {
         try {
-            $response = $this->client->get($this->llmServiceUrl . '/');
+            $response = $this->client->get($this->llmServiceUrl . '/', ['headers' => CurrentTrace::outboundHeaders()]);
             return $response->getStatusCode() === 200;
         } catch (\Exception $e) {
             error_log("LLM service connection test failed: " . $e->getMessage());
             return false;
         }
+    }
+
+    /**
+     * The headers of a JSON call to Ares, with a child traceparent so Ares joins the current trace.
+     *
+     * @return array<string, string>
+     */
+    private function headers(): array
+    {
+        return [
+            'Content-Type' => 'application/json',
+            'Accept' => 'application/json',
+        ] + CurrentTrace::outboundHeaders();
     }
 }
