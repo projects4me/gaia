@@ -6,8 +6,8 @@
 
 /**
  * One attempt at running a job (Runtime D-001): which attempt it was, how it ended (outcome, error class and error)
- * and how long it took. Written by Gaia\Libraries\Runtime\JobQueue in the transaction that ends the attempt; internal
- * like Job until the admin resource (rt-jobs-api). Times are UTC.
+ * and how long it took. Written by Gaia\Libraries\Runtime\JobQueue in the transaction that ends the attempt; read
+ * through the API by system administrators, like Job (Runtime D-008). Times are UTC.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -94,9 +94,8 @@ $models['Jobattempt'] = array(
         ),
     ),
     'behaviors' => array(),
-    'acl' => [
-        'users' => false,
-    ],
+    // System work: no project scope, open to the roles granted jobattempt.get (D-008).
+    'acl' => [],
 );
 
 return $models;

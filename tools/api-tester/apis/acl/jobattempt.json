@@ -1,0 +1,21 @@
+{
+  "apis": [
+    {
+      "id": "acl-jobattempt-denied-acl-no-setting",
+      "method": "GET",
+      "path": "/api/v1/jobattempt",
+      "resource": "jobattempt",
+      "auth": "aclNoSetting",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    }
+  ]
+}

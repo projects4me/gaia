@@ -1773,6 +1773,66 @@
       "attributes": {}
     },
     {
+      "id": "action:job.get",
+      "type": "action",
+      "key": "job.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:job.list",
+      "type": "action",
+      "key": "job.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:job.options",
+      "type": "action",
+      "key": "job.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:job.patch",
+      "type": "action",
+      "key": "job.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:job.patchCollection",
+      "type": "action",
+      "key": "job.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:job.related",
+      "type": "action",
+      "key": "job.related",
+      "attributes": {}
+    },
+    {
+      "id": "action:jobattempt.get",
+      "type": "action",
+      "key": "jobattempt.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:jobattempt.list",
+      "type": "action",
+      "key": "jobattempt.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:jobattempt.options",
+      "type": "action",
+      "key": "jobattempt.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:jobattempt.related",
+      "type": "action",
+      "key": "jobattempt.related",
+      "attributes": {}
+    },
+    {
       "id": "action:membership.delete",
       "type": "action",
       "key": "membership.delete",
@@ -4038,6 +4098,18 @@
       "id": "action:workflowrun.options",
       "type": "action",
       "key": "workflowrun.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowrun.patch",
+      "type": "action",
+      "key": "workflowrun.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowrun.patchCollection",
+      "type": "action",
+      "key": "workflowrun.patchCollection",
       "attributes": {}
     },
     {
@@ -7603,6 +7675,92 @@
         "resource": "issuetype",
         "enabled": true,
         "source": "acl-setting",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "case",
+      "key": "acl/acl-job-denied-acl-no-setting",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/job.json",
+        "method": "GET",
+        "path": "/api/v1/job",
+        "resource": "job",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-job-detail-allowed-default",
+      "type": "case",
+      "key": "acl/acl-job-detail-allowed-default",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/job.json",
+        "method": "GET",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "case",
+      "key": "acl/acl-job-detail-denied-acl-no-setting",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/job.json",
+        "method": "GET",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "case",
+      "key": "acl/acl-job-patch-denied-acl-no-setting",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{succeededJobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [
+          "succeededJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "case",
+      "key": "acl/acl-jobattempt-denied-acl-no-setting",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/jobattempt.json",
+        "method": "GET",
+        "path": "/api/v1/jobattempt",
+        "resource": "jobattempt",
+        "enabled": true,
+        "source": "acl-group",
         "placeholders": [],
         "stores": []
       }
@@ -15227,6 +15385,74 @@
       }
     },
     {
+      "id": "case:backend/get-job-api-v1-job",
+      "type": "case",
+      "key": "backend/get-job-api-v1-job",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/job",
+        "resource": "job",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-job-api-v1-job-id",
+      "type": "case",
+      "key": "backend/get-job-api-v1-job-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "case",
+      "key": "backend/get-jobattempt-api-v1-jobattempt",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/jobattempt",
+        "resource": "jobattempt",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "case",
+      "key": "backend/get-jobattempt-api-v1-jobattempt-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/jobattempt/{jobattemptId}",
+        "resource": "jobattempt",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "jobattemptId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-membership-api-v1-membership",
       "type": "case",
       "key": "backend/get-membership-api-v1-membership",
@@ -17014,6 +17240,24 @@
         "source": "backend-metadata",
         "placeholders": [
           "runtime.issuetypeId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/patch-job-api-v1-job-id",
+      "type": "case",
+      "key": "backend/patch-job-api-v1-job-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "jobId"
         ],
         "stores": []
       }
@@ -25880,6 +26124,187 @@
       }
     },
     {
+      "id": "case:client/job-cancel-finished-refused",
+      "type": "case",
+      "key": "client/job-cancel-finished-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{succeededJobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "succeededJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-cancel-queued",
+      "type": "case",
+      "key": "client/job-cancel-queued",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{queuedJobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "queuedJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-detail-masks-secrets",
+      "type": "case",
+      "key": "client/job-detail-masks-secrets",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "GET",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-included-attempts-mask-secrets",
+      "type": "case",
+      "key": "client/job-included-attempts-mask-secrets",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "GET",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-list-filters-dead",
+      "type": "case",
+      "key": "client/job-list-filters-dead",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "GET",
+        "path": "/api/v1/job",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId",
+          "queuedJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-patch-bad-status-rejected",
+      "type": "case",
+      "key": "client/job-patch-bad-status-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-patch-other-field-rejected",
+      "type": "case",
+      "key": "client/job-patch-other-field-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-replay-dead",
+      "type": "case",
+      "key": "client/job-replay-dead",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{jobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/job-replay-not-dead-refused",
+      "type": "case",
+      "key": "client/job-replay-not-dead-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/job.json",
+        "method": "PATCH",
+        "path": "/api/v1/job/{succeededJobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "succeededJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/jobattempt-list-masks-errors",
+      "type": "case",
+      "key": "client/jobattempt-list-masks-errors",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/jobattempt.json",
+        "method": "GET",
+        "path": "/api/v1/jobattempt",
+        "resource": "jobattempt",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "jobId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/list-issuestatus-rejected-creates-saved-nothing",
       "type": "case",
       "key": "client/list-issuestatus-rejected-creates-saved-nothing",
@@ -33509,6 +33934,60 @@
       }
     },
     {
+      "id": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "case",
+      "key": "client/workflowrun-cancel-cancels-its-jobs",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "GET",
+        "path": "/api/v1/job/{runJobId}",
+        "resource": "job",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runJobId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-cancel-ended-refused",
+      "type": "case",
+      "key": "client/workflowrun-cancel-ended-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{endedRunId}",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "endedRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-cancel-running",
+      "type": "case",
+      "key": "client/workflowrun-cancel-running",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{cancelRunId}",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "cancelRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflowrun-lists-runs-per-entity",
       "type": "case",
       "key": "client/workflowrun-lists-runs-per-entity",
@@ -33544,6 +34023,24 @@
           "otherProjectWorkflowrunId",
           "workflowId",
           "workflowrunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "case",
+      "key": "client/workflowrun-patch-bad-status-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{cancelRunId}",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "cancelRunId"
         ],
         "stores": []
       }
@@ -39322,6 +39819,28 @@
       }
     },
     {
+      "id": "controller:job",
+      "type": "controller",
+      "key": "job",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\JobController",
+        "file": "app/api/v1/controllers/JobController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:jobattempt",
+      "type": "controller",
+      "key": "jobattempt",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\JobattemptController",
+        "file": "app/api/v1/controllers/JobattemptController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:membership",
       "type": "controller",
       "key": "membership",
@@ -44752,6 +45271,16 @@
         "type": "int",
         "null": false,
         "default": 0
+      }
+    },
+    {
+      "id": "field:Job.cancelRequestedAt",
+      "type": "field",
+      "key": "Job.cancelRequestedAt",
+      "attributes": {
+        "label": "LBL_JOB_CANCEL_REQUESTED_AT",
+        "type": "datetime",
+        "null": true
       }
     },
     {
@@ -52629,6 +53158,14 @@
       }
     },
     {
+      "id": "fixture:cancelRunId",
+      "type": "fixture",
+      "key": "cancelRunId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:chatroomId",
       "type": "fixture",
       "key": "chatroomId",
@@ -52813,6 +53350,14 @@
       }
     },
     {
+      "id": "fixture:endedRunId",
+      "type": "fixture",
+      "key": "endedRunId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:ideaId",
       "type": "fixture",
       "key": "ideaId",
@@ -52912,6 +53457,22 @@
       "id": "fixture:issuetypeId",
       "type": "fixture",
       "key": "issuetypeId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:jobId",
+      "type": "fixture",
+      "key": "jobId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:jobattemptId",
+      "type": "fixture",
+      "key": "jobattemptId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -53437,6 +53998,14 @@
       }
     },
     {
+      "id": "fixture:queuedJobId",
+      "type": "fixture",
+      "key": "queuedJobId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:repositoryId",
       "type": "fixture",
       "key": "repositoryId",
@@ -53448,6 +54017,14 @@
       "id": "fixture:roleId",
       "type": "fixture",
       "key": "roleId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:runJobId",
+      "type": "fixture",
+      "key": "runJobId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -53512,6 +54089,14 @@
       "id": "fixture:staleRuntimeWorkspaceId",
       "type": "fixture",
       "key": "staleRuntimeWorkspaceId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:succeededJobId",
+      "type": "fixture",
+      "key": "succeededJobId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -54662,9 +55247,7 @@
         "isView": false,
         "registered": true,
         "hasMetadata": true,
-        "acl": {
-          "users": false
-        }
+        "acl": []
       }
     },
     {
@@ -54677,9 +55260,7 @@
         "isView": false,
         "registered": true,
         "hasMetadata": true,
-        "acl": {
-          "users": false
-        }
+        "acl": []
       }
     },
     {
@@ -56919,6 +57500,78 @@
       "id": "permission:issuewatcher.update",
       "type": "permission",
       "key": "issuewatcher.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:job.create",
+      "type": "permission",
+      "key": "job.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:job.delete",
+      "type": "permission",
+      "key": "job.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:job.get",
+      "type": "permission",
+      "key": "job.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:job.update",
+      "type": "permission",
+      "key": "job.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:jobattempt.create",
+      "type": "permission",
+      "key": "jobattempt.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:jobattempt.delete",
+      "type": "permission",
+      "key": "jobattempt.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:jobattempt.get",
+      "type": "permission",
+      "key": "jobattempt.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:jobattempt.update",
+      "type": "permission",
+      "key": "jobattempt.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -64108,6 +64761,78 @@
       }
     },
     {
+      "id": "route:GET /api/v1/job",
+      "type": "route",
+      "key": "GET /api/v1/job",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/job"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/job/{id}",
+      "type": "route",
+      "key": "GET /api/v1/job/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/job/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/job/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/job/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/job/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/jobattempt",
+      "type": "route",
+      "key": "GET /api/v1/jobattempt",
+      "attributes": {
+        "type": "rest",
+        "name": "jobattempt",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/jobattempt"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/jobattempt/{id}",
+      "type": "route",
+      "key": "GET /api/v1/jobattempt/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "jobattempt",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/jobattempt/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/jobattempt/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/jobattempt/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "jobattempt",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/jobattempt/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/membership",
       "type": "route",
       "key": "GET /api/v1/membership",
@@ -66220,6 +66945,30 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/job",
+      "type": "route",
+      "key": "OPTIONS /api/v1/job",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/job"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/jobattempt",
+      "type": "route",
+      "key": "OPTIONS /api/v1/jobattempt",
+      "attributes": {
+        "type": "rest",
+        "name": "jobattempt",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/jobattempt"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/membership",
       "type": "route",
       "key": "OPTIONS /api/v1/membership",
@@ -67384,6 +68133,30 @@
       }
     },
     {
+      "id": "route:PATCH /api/v1/job",
+      "type": "route",
+      "key": "PATCH /api/v1/job",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/job"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/job/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/job/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "job",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/job/{id}"
+      }
+    },
+    {
       "id": "route:PATCH /api/v1/membership",
       "type": "route",
       "key": "PATCH /api/v1/membership",
@@ -68149,6 +68922,30 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/workflownode/{id}"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/workflowrun",
+      "type": "route",
+      "key": "PATCH /api/v1/workflowrun",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowrun",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/workflowrun/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/workflowrun/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowrun",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{id}"
       }
     },
     {
@@ -71199,6 +71996,46 @@
       "to": "permission:issuewatcher.create"
     },
     {
+      "from": "action:job.get",
+      "type": "requires",
+      "to": "permission:job.get"
+    },
+    {
+      "from": "action:job.list",
+      "type": "requires",
+      "to": "permission:job.get"
+    },
+    {
+      "from": "action:job.patch",
+      "type": "requires",
+      "to": "permission:job.update"
+    },
+    {
+      "from": "action:job.patchCollection",
+      "type": "requires",
+      "to": "permission:job.update"
+    },
+    {
+      "from": "action:job.related",
+      "type": "requires",
+      "to": "permission:job.get"
+    },
+    {
+      "from": "action:jobattempt.get",
+      "type": "requires",
+      "to": "permission:jobattempt.get"
+    },
+    {
+      "from": "action:jobattempt.list",
+      "type": "requires",
+      "to": "permission:jobattempt.get"
+    },
+    {
+      "from": "action:jobattempt.related",
+      "type": "requires",
+      "to": "permission:jobattempt.get"
+    },
+    {
       "from": "action:membership.delete",
       "type": "requires",
       "to": "permission:membership.delete"
@@ -72587,6 +73424,16 @@
       "from": "action:workflowrun.list",
       "type": "requires",
       "to": "permission:workflowrun.get"
+    },
+    {
+      "from": "action:workflowrun.patch",
+      "type": "requires",
+      "to": "permission:workflowrun.update"
+    },
+    {
+      "from": "action:workflowrun.patchCollection",
+      "type": "requires",
+      "to": "permission:workflowrun.update"
     },
     {
       "from": "action:workflowrun.post",
@@ -77145,6 +77992,171 @@
     },
     {
       "from": "case:acl/acl-issuetype-project-count-denied-without-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job"
+    },
+    {
+      "from": "case:acl/acl-job-denied-acl-no-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-job-detail-allowed-default",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-job-detail-denied-acl-no-setting",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-job-patch-denied-acl-no-setting",
+      "type": "uses_fixture",
+      "to": "fixture:succeededJobId"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "covers",
+      "to": "controller:jobattempt"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "exercises",
+      "to": "route:GET /api/v1/jobattempt"
+    },
+    {
+      "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
     },
@@ -91649,6 +92661,126 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-job-api-v1-job",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-job-api-v1-job-id",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "covers",
+      "to": "controller:jobattempt"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "exercises",
+      "to": "route:GET /api/v1/jobattempt"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "covers",
+      "to": "controller:jobattempt"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/jobattempt/{id}"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-jobattempt-api-v1-jobattempt-id",
+      "type": "uses_fixture",
+      "to": "fixture:jobattemptId"
+    },
+    {
       "from": "case:backend/get-membership-api-v1-membership",
       "type": "asserts",
       "to": "assertion:shape"
@@ -94832,6 +95964,36 @@
       "from": "case:backend/patch-issuetype-api-v1-issuetype-id",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/patch-job-api-v1-job-id",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
     },
     {
       "from": "case:backend/patch-milestone-api-v1-milestone-id",
@@ -111224,6 +112386,371 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-cancel-finished-refused",
+      "type": "uses_fixture",
+      "to": "fixture:succeededJobId"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-cancel-queued",
+      "type": "uses_fixture",
+      "to": "fixture:queuedJobId"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-detail-masks-secrets",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-included-attempts-mask-secrets",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-list-filters-dead",
+      "type": "uses_fixture",
+      "to": "fixture:queuedJobId"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-patch-bad-status-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-patch-other-field-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-replay-dead",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/job-replay-not-dead-refused",
+      "type": "uses_fixture",
+      "to": "fixture:succeededJobId"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "covers",
+      "to": "controller:jobattempt"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "exercises",
+      "to": "route:GET /api/v1/jobattempt"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/jobattempt-list-masks-errors",
+      "type": "uses_fixture",
+      "to": "fixture:jobId"
+    },
+    {
       "from": "case:client/list-issuestatus-rejected-creates-saved-nothing",
       "type": "asserts",
       "to": "assertion:jsonPathAbsent"
@@ -125814,6 +127341,111 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "covers",
+      "to": "controller:job"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "exercises",
+      "to": "route:GET /api/v1/job/{id}"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-cancels-its-jobs",
+      "type": "uses_fixture",
+      "to": "fixture:runJobId"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowrun/{id}"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-ended-refused",
+      "type": "uses_fixture",
+      "to": "fixture:endedRunId"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowrun/{id}"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-cancel-running",
+      "type": "uses_fixture",
+      "to": "fixture:cancelRunId"
+    },
+    {
       "from": "case:client/workflowrun-lists-runs-per-entity",
       "type": "asserts",
       "to": "assertion:idsExcludes"
@@ -125907,6 +127539,41 @@
       "from": "case:client/workflowrun-lists-runs-per-workflow",
       "type": "uses_fixture",
       "to": "fixture:workflowrunId"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowrun/{id}"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-patch-bad-status-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:cancelRunId"
     },
     {
       "from": "case:client/workflowrun-post-without-test-is-refused",
@@ -135619,6 +137286,66 @@
       "to": "model:Issuewatcher"
     },
     {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.get"
+    },
+    {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.list"
+    },
+    {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.options"
+    },
+    {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.patch"
+    },
+    {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.patchCollection"
+    },
+    {
+      "from": "controller:job",
+      "type": "has_action",
+      "to": "action:job.related"
+    },
+    {
+      "from": "controller:job",
+      "type": "serves",
+      "to": "model:Job"
+    },
+    {
+      "from": "controller:jobattempt",
+      "type": "has_action",
+      "to": "action:jobattempt.get"
+    },
+    {
+      "from": "controller:jobattempt",
+      "type": "has_action",
+      "to": "action:jobattempt.list"
+    },
+    {
+      "from": "controller:jobattempt",
+      "type": "has_action",
+      "to": "action:jobattempt.options"
+    },
+    {
+      "from": "controller:jobattempt",
+      "type": "has_action",
+      "to": "action:jobattempt.related"
+    },
+    {
+      "from": "controller:jobattempt",
+      "type": "serves",
+      "to": "model:Jobattempt"
+    },
+    {
       "from": "controller:membership",
       "type": "has_action",
       "to": "action:membership.delete"
@@ -137817,6 +139544,16 @@
       "from": "controller:workflowrun",
       "type": "has_action",
       "to": "action:workflowrun.options"
+    },
+    {
+      "from": "controller:workflowrun",
+      "type": "has_action",
+      "to": "action:workflowrun.patch"
+    },
+    {
+      "from": "controller:workflowrun",
+      "type": "has_action",
+      "to": "action:workflowrun.patchCollection"
     },
     {
       "from": "controller:workflowrun",
@@ -142337,6 +144074,11 @@
       "from": "model:Job",
       "type": "has_field",
       "to": "field:Job.attempts"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.cancelRequestedAt"
     },
     {
       "from": "model:Job",
@@ -148411,6 +150153,21 @@
     {
       "from": "profile:aclNoSetting",
       "type": "denies",
+      "to": "permission:job.get"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "denies",
+      "to": "permission:job.update"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "denies",
+      "to": "permission:jobattempt.get"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "denies",
       "to": "permission:repository.delete"
     },
     {
@@ -149282,6 +151039,46 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:issuetype.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:job.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:job.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:job.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:job.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:jobattempt.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:jobattempt.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:jobattempt.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:jobattempt.update"
     },
     {
       "from": "profile:default",
@@ -152579,6 +154376,36 @@
       "to": "action:issuetype.related"
     },
     {
+      "from": "route:GET /api/v1/job",
+      "type": "handled_by",
+      "to": "action:job.list"
+    },
+    {
+      "from": "route:GET /api/v1/job/{id}",
+      "type": "handled_by",
+      "to": "action:job.get"
+    },
+    {
+      "from": "route:GET /api/v1/job/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:job.related"
+    },
+    {
+      "from": "route:GET /api/v1/jobattempt",
+      "type": "handled_by",
+      "to": "action:jobattempt.list"
+    },
+    {
+      "from": "route:GET /api/v1/jobattempt/{id}",
+      "type": "handled_by",
+      "to": "action:jobattempt.get"
+    },
+    {
+      "from": "route:GET /api/v1/jobattempt/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:jobattempt.related"
+    },
+    {
       "from": "route:GET /api/v1/membership",
       "type": "handled_by",
       "to": "action:membership.list"
@@ -153459,6 +155286,16 @@
       "to": "action:issuewatcher.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/job",
+      "type": "handled_by",
+      "to": "action:job.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/jobattempt",
+      "type": "handled_by",
+      "to": "action:jobattempt.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/membership",
       "type": "handled_by",
       "to": "action:membership.options"
@@ -153944,6 +155781,16 @@
       "to": "action:issuewatcher.patch"
     },
     {
+      "from": "route:PATCH /api/v1/job",
+      "type": "handled_by",
+      "to": "action:job.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/job/{id}",
+      "type": "handled_by",
+      "to": "action:job.patch"
+    },
+    {
       "from": "route:PATCH /api/v1/membership",
       "type": "handled_by",
       "to": "action:membership.patchCollection"
@@ -154262,6 +156109,16 @@
       "from": "route:PATCH /api/v1/workflownode/{id}",
       "type": "handled_by",
       "to": "action:workflownode.patch"
+    },
+    {
+      "from": "route:PATCH /api/v1/workflowrun",
+      "type": "handled_by",
+      "to": "action:workflowrun.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/workflowrun/{id}",
+      "type": "handled_by",
+      "to": "action:workflowrun.patch"
     },
     {
       "from": "route:PATCH /api/v1/workspace",

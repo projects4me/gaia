@@ -525,6 +525,28 @@
 | PATCH | /api/v1/issuewatcher/{id} | rest | issuewatcher.patch |
 | POST | /api/v1/issuewatcher | rest | issuewatcher.post |
 
+<a id="job"></a>
+## job
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/job | rest | job.list |
+| GET | /api/v1/job/{id} | rest | job.get |
+| GET | /api/v1/job/{id}/{relation} | rest | job.related |
+| OPTIONS | /api/v1/job | rest | job.options |
+| PATCH | /api/v1/job | rest | job.patchCollection |
+| PATCH | /api/v1/job/{id} | rest | job.patch |
+
+<a id="jobattempt"></a>
+## jobattempt
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/jobattempt | rest | jobattempt.list |
+| GET | /api/v1/jobattempt/{id} | rest | jobattempt.get |
+| GET | /api/v1/jobattempt/{id}/{relation} | rest | jobattempt.related |
+| OPTIONS | /api/v1/jobattempt | rest | jobattempt.options |
+
 <a id="membership"></a>
 ## membership
 
@@ -1185,6 +1207,8 @@
 | GET | /api/v1/workflowrun/{id} | rest | workflowrun.get |
 | GET | /api/v1/workflowrun/{id}/{relation} | rest | workflowrun.related |
 | OPTIONS | /api/v1/workflowrun | rest | workflowrun.options |
+| PATCH | /api/v1/workflowrun | rest | workflowrun.patchCollection |
+| PATCH | /api/v1/workflowrun/{id} | rest | workflowrun.patch |
 | POST | /api/v1/workflowrun | rest | workflowrun.post |
 
 <a id="workflowrunstep"></a>

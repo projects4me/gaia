@@ -62,6 +62,17 @@ class JobContext
     }
 
     /**
+     * Whether the job was cancelled, or flagged because its run was. A handler checks this at its safe points (between
+     * steps) and stops there; the job then ends as any finished job does, so a step already taken stays taken.
+     *
+     * @return bool
+     */
+    public function cancelled(): bool
+    {
+        return $this->queue->cancelRequested($this->jobId);
+    }
+
+    /**
      * Do something once the job's writes and its success have committed, such as telling the outside about them
      * (Runtime D-007). Nothing is done when the job fails, is given back or is lost. The worker calls each callback once,
      * in the order given, after the commit; a callback that throws is logged and does not touch the job, so it must fail

@@ -1,0 +1,201 @@
+{
+  "apis": [
+    {
+      "id": "job-list-filters-dead",
+      "method": "GET",
+      "path": "/api/v1/job",
+      "resource": "job",
+      "auth": true,
+      "query": {
+        "query": "((Job.status : dead) AND (Job.lane : bulk))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{jobId}"
+        ],
+        "idsExcludes": [
+          "{queuedJobId}"
+        ]
+      }
+    },
+    {
+      "id": "job-detail-masks-secrets",
+      "method": "GET",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "payload": "{\"issueId\":\"api-test-issue-000001\",\"apiKey\":\"[REDACTED]\",\"auth\":{\"token\":\"[REDACTED]\"}}",
+          "lastError": "RuntimeException: call failed with token=[REDACTED]"
+        }
+      }
+    },
+    {
+      "id": "job-included-attempts-mask-secrets",
+      "method": "GET",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "included.0.type": "jobattempt",
+          "included.0.attributes.error": "RuntimeException: call failed with token=[REDACTED]"
+        }
+      },
+      "query": {
+        "rels": "attempts"
+      }
+    },
+    {
+      "id": "job-patch-other-field-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{jobId}",
+          "attributes": {
+            "status": "queued",
+            "priority": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "Only the status can be changed."
+      }
+    },
+    {
+      "id": "job-patch-bad-status-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{jobId}",
+          "attributes": {
+            "status": "succeeded"
+          }
+        }
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "A job's status can only be set to 'queued' (replay) or 'cancelled'."
+      }
+    },
+    {
+      "id": "job-replay-not-dead-refused",
+      "method": "PATCH",
+      "path": "/api/v1/job/{succeededJobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{succeededJobId}",
+          "attributes": {
+            "status": "queued"
+          }
+        }
+      },
+      "expects": {
+        "status": 409,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "conflict",
+          "error_description": "Only a dead job can be replayed, and only while no queued or leased job has its idempotency key."
+        }
+      }
+    },
+    {
+      "id": "job-replay-dead",
+      "method": "PATCH",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{jobId}",
+          "attributes": {
+            "status": "queued"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "queued",
+          "attempts": 0,
+          "idempotencyKey": "api-test-job:dead",
+          "finishedAt": null,
+          "leaseOwner": null,
+          "payload": "{\"issueId\":\"api-test-issue-000001\",\"apiKey\":\"[REDACTED]\",\"auth\":{\"token\":\"[REDACTED]\"}}"
+        }
+      }
+    },
+    {
+      "id": "job-cancel-queued",
+      "method": "PATCH",
+      "path": "/api/v1/job/{queuedJobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{queuedJobId}",
+          "attributes": {
+            "status": "cancelled"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "cancelled"
+        }
+      }
+    },
+    {
+      "id": "job-cancel-finished-refused",
+      "method": "PATCH",
+      "path": "/api/v1/job/{succeededJobId}",
+      "resource": "job",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{succeededJobId}",
+          "attributes": {
+            "status": "cancelled"
+          }
+        }
+      },
+      "expects": {
+        "status": 409,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "conflict",
+          "error_description": "Only a queued or leased job can be cancelled."
+        }
+      }
+    }
+  ]
+}

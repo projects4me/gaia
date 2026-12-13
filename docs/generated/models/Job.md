@@ -6,6 +6,7 @@
 ## Fields
 
 - attempts int required
+- cancelRequestedAt datetime
 - concurrencyKey varchar(255)
 - createdAt datetime required
 - dueAt datetime required
@@ -34,4 +35,8 @@
 ## Summary
 
 - behaviours: -
-- acl: users=false
+- acl: -
+- controller: Gaia\MVC\REST\Controllers\JobController
+- routes: GET /api/v1/job, GET /api/v1/job/{id}, GET /api/v1/job/{id}/{relation}, OPTIONS /api/v1/job, PATCH /api/v1/job, PATCH /api/v1/job/{id}
+- components: -
+- cases: 17 (acl 4, backend 3, client 10); gaia-dev cases job

@@ -1,0 +1,80 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobQueue;
+use Phalcon\Db\Adapter\AdapterInterface;
+
+/**
+ * Cancels a workflow run (Runtime D-008): a running or waiting run becomes cancelled, its waiting steps are cancelled
+ * so no actor's answer carries it on, and its jobs are cancelled (queued) or flagged (leased), all in one transaction.
+ *
+ * The run's row is updated first, which waits for a step job holding the run's lock (WorkflowStepJob) and then sees
+ * where that step left the run: a run the step finished is not cancelled, and the job the step queued is.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class RunCancellation
+{
+    /**
+     * @var AdapterInterface
+     */
+    private $db;
+
+    /**
+     * @var JobQueue
+     */
+    private $queue;
+
+    /**
+     * @param AdapterInterface $db    The connection the cancel's transaction runs on, the queue's too
+     * @param JobQueue         $queue
+     */
+    public function __construct(AdapterInterface $db, JobQueue $queue)
+    {
+        $this->db = $db;
+        $this->queue = $queue;
+    }
+
+    /**
+     * Cancel the run.
+     *
+     * @param  string $runId
+     * @return bool False when the run is not running or waiting (it ended, or is gone); nothing changes then
+     */
+    public function cancel(string $runId): bool
+    {
+        $now = RunJournal::now();
+        $this->db->begin();
+        try {
+            $this->db->execute(
+                'UPDATE workflow_runs SET status = ?, "finishedAt" = ?, "dateModified" = ?'
+                . ' WHERE id = ? AND deleted = false AND status IN (?, ?)',
+                [RunStatus::CANCELLED, $now, $now, $runId, RunStatus::RUNNING, RunStatus::WAITING]
+            );
+            if ($this->db->affectedRows() !== 1) {
+                $this->db->rollback();
+
+                return false;
+            }
+            $this->db->execute(
+                'UPDATE workflow_run_steps SET status = ?, "finishedAt" = ?, "dateModified" = ?'
+                . ' WHERE "runId" = ? AND status = ?',
+                [RunStatus::CANCELLED, $now, $now, $runId, RunStatus::WAITING]
+            );
+            $this->queue->cancelRunJobs($runId);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+
+        return true;
+    }
+}

@@ -64,6 +64,11 @@ class WorkflowStepHandler implements JobHandler
      */
     public function handle(Job $job, JobContext $context): void
     {
+        // Between two steps is the safe point: a job of a cancelled run takes no step (the locked run check in
+        // WorkflowStepJob covers a cancel that lands while this job waits for the run's lock).
+        if ($context->cancelled()) {
+            return;
+        }
         $taken = $this->steps()->take($job->payload(), $job->traceparent());
         if ($taken === null) {
             return;

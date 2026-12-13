@@ -43,6 +43,19 @@ class PostgresJobQueue implements JobQueue
     private const CLAIM_ROUNDS = 4;
 
     /**
+     * Postgres' SQLSTATE for a unique index violation.
+     */
+    private const UNIQUE_VIOLATION = '23505';
+
+    /**
+     * When the held job's retry window started (bind the attempt's start twice): its latest attempt 1, so a replay
+     * (which counts attempts from 0 again) gets a fresh window rather than the one its first life used up.
+     */
+    private const FIRST_ATTEMPT_AT = 'CASE WHEN attempts <= 1 THEN CAST(? AS timestamp)'
+        . ' ELSE LEAST(CAST(? AS timestamp), (SELECT MAX(a."startedAt") FROM job_attempts a'
+        . ' WHERE a."jobId" = jobs.id AND a.attempt = 1)) END';
+
+    /**
      * The due, unlocked jobs of a lane in claim order, skipping concurrency keys already at their cap. Served by the
      * partial index jobs_claim. Parameters: lane, caps by key prefix (JSON), default cap, ids to skip (JSON), batch.
      */
@@ -255,6 +268,66 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
+     * {@inheritdoc}
+     */
+    public function replay(string $jobId): bool
+    {
+        try {
+            $replayed = $this->db->fetchAll(
+                'WITH replayed AS ('
+                . 'UPDATE jobs SET status = \'queued\', attempts = 0, "dueAt" = ' . self::NOW . ','
+                . ' "leaseOwner" = NULL, "leaseExpiresAt" = NULL, "finishedAt" = NULL, "cancelRequestedAt" = NULL'
+                . ' WHERE id = ? AND status = \'dead\' AND NOT EXISTS ('
+                . 'SELECT 1 FROM jobs live WHERE live."idempotencyKey" = jobs."idempotencyKey"'
+                . ' AND live.status IN (\'queued\', \'leased\'))'
+                . ' RETURNING lane'
+                . ') SELECT pg_notify(?, lane) FROM replayed',
+                Enum::FETCH_ASSOC,
+                [$jobId, self::CHANNEL]
+            );
+        } catch (\PDOException $e) {
+            // Two replays of dead jobs with one key raced past the NOT EXISTS: the live index lets one through.
+            if ($e->getCode() === self::UNIQUE_VIOLATION) {
+                return false;
+            }
+            throw $e;
+        }
+
+        return count($replayed) > 0;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function cancelRunJobs(string $runId): void
+    {
+        if (!$this->db->isUnderTransaction()) {
+            throw new \LogicException('A run\'s jobs are cancelled only inside the transaction that cancels the run.');
+        }
+        $this->db->execute(
+            'UPDATE jobs SET status = \'cancelled\', "finishedAt" = ' . self::NOW
+            . ' WHERE "runId" = ? AND status = \'queued\'',
+            [$runId]
+        );
+        $this->db->execute(
+            'UPDATE jobs SET "cancelRequestedAt" = ' . self::NOW
+            . ' WHERE "runId" = ? AND status = \'leased\' AND "cancelRequestedAt" IS NULL',
+            [$runId]
+        );
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function cancelRequested(string $jobId): bool
+    {
+        return (bool) $this->db->fetchColumn(
+            'SELECT COUNT(*) FROM jobs WHERE id = ? AND (status = \'cancelled\' OR "cancelRequestedAt" IS NOT NULL)',
+            [$jobId]
+        );
+    }
+
+    /**
      * Lock the held job, let the policy decide, then move the job and write the attempt.
      *
      * @param string $jobId
@@ -267,11 +340,10 @@ class PostgresJobQueue implements JobQueue
     {
         $job = $this->db->fetchOne(
             'SELECT lane, kind, attempts, "maxAttempts", ' . self::NOW . ' AS now,'
-            . ' LEAST(CAST(? AS timestamp), (SELECT MIN(a."startedAt") FROM job_attempts a WHERE a."jobId" = jobs.id))'
-            . ' AS "firstAttemptAt"'
+            . ' ' . self::FIRST_ATTEMPT_AT . ' AS "firstAttemptAt"'
             . ' FROM jobs WHERE id = ? AND status = \'leased\' AND "leaseOwner" = ? FOR UPDATE',
             Enum::FETCH_ASSOC,
-            [$started, $jobId, $worker]
+            [$started, $started, $jobId, $worker]
         );
         if (!$job) {
             return null;

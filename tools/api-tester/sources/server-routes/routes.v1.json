@@ -282,7 +282,23 @@
             "path": "/api/:version/workflowrun",
             "allowedMethods": [
                 "GET",
-                "POST"
+                "POST",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
+        "job": {
+            "path": "/api/:version/job",
+            "allowedMethods": [
+                "GET",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
+        "jobattempt": {
+            "path": "/api/:version/jobattempt",
+            "allowedMethods": [
+                "GET"
             ],
             "identifier": "id"
         },

@@ -1,0 +1,26 @@
+{
+  "apis": [
+    {
+      "id": "jobattempt-list-masks-errors",
+      "method": "GET",
+      "path": "/api/v1/jobattempt",
+      "resource": "jobattempt",
+      "auth": true,
+      "query": {
+        "query": "((Jobattempt.jobId : {jobId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "api-test-jobattempt-000001"
+        ],
+        "jsonEqual": {
+          "data.0.attributes.error": "RuntimeException: call failed with token=[REDACTED]"
+        }
+      }
+    }
+  ]
+}
