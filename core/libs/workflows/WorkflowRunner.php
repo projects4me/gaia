@@ -6,8 +6,6 @@
 
 namespace Gaia\Libraries\Workflows;
 
-use function Gaia\Libraries\Utils\create_guid;
-
 /**
  * Runs a workflow for one event: walks its graph from the trigger node,
  * evaluates each condition, carries out each action and writes every step
@@ -48,29 +46,14 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
     private $journal;
 
     /**
-     * @var ActionCatalog
+     * @var WorkflowStep
      */
-    private $actions;
+    private $steps;
 
     /**
-     * @var ActorCatalog
+     * @var RunNotices
      */
-    private $actors;
-
-    /**
-     * @var AgentRunRequests|null
-     */
-    private $requests;
-
-    /**
-     * @var ConditionEvaluator
-     */
-    private $conditions;
-
-    /**
-     * @var ExpressionResolver
-     */
-    private $expressions;
+    private $notices;
 
     /**
      * @var LoopGuard
@@ -81,11 +64,6 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
      * @var WorkflowChangeEvents|null
      */
     private $events;
-
-    /**
-     * @var WorkflowRunEvents|null
-     */
-    private $runEvents;
 
     /**
      * @param WorkflowChangeEvents|null $events  Raises the events of the run's changes; none when null.
@@ -107,18 +85,12 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
         ?AgentRunRequests $requests = null,
         ?WorkflowRunEvents $runEvents = null
     ) {
-        $users = $users ?: new UserSelector();
-        $this->expressions = new ExpressionResolver($users->functions());
-        $this->conditions = new ConditionEvaluator($this->expressions);
         $this->events = $events;
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($this->graph);
         $this->journal = $journal ?: new RunJournal();
-        $this->actions = $actions ?: new ActionCatalog(new WorkflowRecords(), $users, $this->expressions);
-        $this->actors = $actors
-            ?: new ActorCatalog(new WorkflowRecords(), $users, $this->expressions, new ActorSteps());
-        $this->requests = $requests;
-        $this->runEvents = $runEvents;
+        $this->steps = new WorkflowStep($actions, $actors, $users);
+        $this->notices = new RunNotices($requests, $runEvents);
         $this->guard = new LoopGuard();
     }
 
@@ -256,60 +228,7 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
                 . $exception->getMessage()
             );
         }
-        $this->requestAgents($context, $status);
-        $this->announceEnd($context, $status);
-    }
-
-    /**
-     * Tells the outside the run ended. A waiting run has not, and a failure to
-     * tell never touches the run.
-     *
-     * @param  RunContext $context
-     * @param  string     $status
-     * @return void
-     */
-    private function announceEnd(RunContext $context, $status)
-    {
-        if ($this->runEvents === null || !in_array($status, [RunStatus::COMPLETED, RunStatus::FAILED], true)) {
-            return;
-        }
-        $payload = $context->payload;
-        $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
-        try {
-            $this->runEvents->finished([
-                'runId' => $context->runId,
-                'workflowId' => $context->workflow['id'],
-                'projectId' => isset($payload['projectId']) ? $payload['projectId'] : null,
-                'status' => $status,
-                'test' => false,
-                'entityType' => isset($resource['type']) ? $resource['type'] : null,
-                'entityId' => isset($resource['id']) ? $resource['id'] : null,
-            ]);
-        } catch (\Throwable $exception) {
-            $this->log('error', "Run {$context->runId} end could not be announced: {$exception->getMessage()}");
-        }
-    }
-
-    /**
-     * Tells the agents' runtimes about the run's 'Run agent' step, now that
-     * the run is saved as waiting for it. A failed run tells nobody.
-     *
-     * @param  RunContext $context
-     * @param  string     $status
-     * @return void
-     */
-    private function requestAgents(RunContext $context, $status)
-    {
-        foreach ($context->takeAgentRequests() as $step) {
-            if ($this->requests === null || $status !== RunStatus::WAITING) {
-                continue;
-            }
-            try {
-                $this->requests->requested($step);
-            } catch (\Throwable $exception) {
-                $this->log('error', "Agent run request for step {$step['id']} failed: {$exception->getMessage()}");
-            }
-        }
+        $this->notices->told($context, $status);
     }
 
     /**
@@ -323,7 +242,7 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
     private function walk($nodeId, RunContext $context, $first)
     {
         return $this->walk->from($context->workflow['id'], $nodeId, $first, function (array $node, $sequence) use ($context) {
-            $step = $this->step($node, $context, $sequence);
+            $step = $this->steps->take($node, $context, $sequence);
             try {
                 $this->journal->step($context->runId, $step);
             } finally {
@@ -334,104 +253,6 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
 
             return $step;
         });
-    }
-
-    /**
-     * Carries out one node and describes the step.
-     *
-     * @param  array      $node
-     * @param  RunContext $context
-     * @param  int        $sequence
-     * @return array
-     */
-    private function step(array $node, RunContext $context, $sequence)
-    {
-        $started = microtime(true);
-        $startedAt = RunJournal::now();
-        $context->step = ['id' => create_guid(), 'nodeId' => (string) $node['id']];
-        $port = null;
-        $outputs = [];
-        $error = null;
-
-        try {
-            list($port, $outputs) = $this->carryOut($node, $context);
-        } catch (WorkflowStepException $e) {
-            $error = $e->getMessage();
-        } catch (\Throwable $e) {
-            $error = $e->getMessage();
-            $this->log('error', "Workflow {$context->workflow['id']} step {$node['id']} failed: {$error}");
-        }
-
-        if ($error !== null) {
-            $status = RunStatus::FAILED;
-        } else {
-            $status = $node['category'] === NodeKindCatalog::ACTOR ? RunStatus::WAITING : RunStatus::COMPLETED;
-        }
-
-        return [
-            'id' => $context->step['id'],
-            'sequence' => $sequence,
-            'nodeId' => $node['id'],
-            'category' => $node['category'],
-            'kind' => $node['kind'],
-            'status' => $status,
-            'port' => $error === null ? $port : null,
-            'inputs' => $this->inputs($node['config'], $context),
-            'outputs' => $outputs,
-            'error' => $error,
-            'startedAt' => $startedAt,
-            'finishedAt' => RunJournal::now(),
-            'durationMs' => (int) round((microtime(true) - $started) * 1000),
-        ];
-    }
-
-    /**
-     * @param  array      $node
-     * @param  RunContext $context
-     * @return array [port taken (null ends the run, or for an actor waits), outputs]
-     * @throws WorkflowStepException
-     */
-    private function carryOut(array $node, RunContext $context)
-    {
-        switch ($node['category']) {
-            case NodeKindCatalog::TRIGGER:
-                return ['next', []];
-            case NodeKindCatalog::CONDITION:
-                $port = $node['kind'] === 'switch'
-                    ? $this->conditions->switchPort($node['config'], $context->values())
-                    : $this->conditions->filter($node['config'], $context->values());
-                return [$port, []];
-            case NodeKindCatalog::ACTOR:
-                return [null, $this->actors->actor($node['kind'])->run($node['config'], $context)];
-            case NodeKindCatalog::ACTION:
-                if ($node['kind'] === NodeKindCatalog::END) {
-                    return [null, []];
-                }
-                return ['next', $this->actions->action($node['kind'])->run($node['config'], $context)];
-        }
-
-        throw new WorkflowStepException("{$node['category']} step {$node['kind']} cannot run yet.");
-    }
-
-    /**
-     * The node's settings with their expressions resolved, as far as they resolve.
-     *
-     * @param  array      $config
-     * @param  RunContext $context
-     * @return array
-     */
-    private function inputs(array $config, RunContext $context)
-    {
-        $inputs = [];
-        foreach ($config as $name => $setting) {
-            try {
-                $inputs[$name] = $this->expressions->resolve($setting, $context->values());
-            } catch (\Throwable $e) {
-                $inputs[$name] = $setting;
-            }
-        }
-
-        return $inputs;
     }
 
     /**

@@ -7,8 +7,9 @@
 namespace Gaia\Libraries\Runtime;
 
 /**
- * What a running handler may ask of its worker: to keep the job's lease. The lease is renewed on the worker's control
- * connection, outside the handler's transaction, so the renewal is visible at once.
+ * What a running handler may ask of its worker: to keep the job's lease, and to do something once the job's transaction
+ * has committed. The lease is renewed on the worker's control connection, outside the handler's transaction, so the
+ * renewal is visible at once.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -32,6 +33,11 @@ class JobContext
     private $worker;
 
     /**
+     * @var callable[]
+     */
+    private $afterCommit = [];
+
+    /**
      * @param JobQueue $queue The queue on the worker's control connection
      * @param string $jobId
      * @param string $worker The lease owner
@@ -53,5 +59,29 @@ class JobContext
     public function renewLease(): bool
     {
         return $this->queue->renewLease($this->jobId, $this->worker);
+    }
+
+    /**
+     * Do something once the job's writes and its success have committed, such as telling the outside about them
+     * (Runtime D-007). Nothing is done when the job fails, is given back or is lost. The worker calls each callback once,
+     * in the order given, after the commit; a callback that throws is logged and does not touch the job, so it must fail
+     * open.
+     *
+     * @param callable $callback fn(): void
+     * @return void
+     */
+    public function afterCommit(callable $callback): void
+    {
+        $this->afterCommit[] = $callback;
+    }
+
+    /**
+     * The callbacks given to afterCommit, for the worker.
+     *
+     * @return callable[]
+     */
+    public function committedCallbacks(): array
+    {
+        return $this->afterCommit;
     }
 }

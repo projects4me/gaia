@@ -192,6 +192,53 @@ class RunJournal
     }
 
     /**
+     * The step a run took at a sequence, as stored; null when it has not
+     * taken one. The step key is (runId, sequence), unique in workflow_run_steps.
+     *
+     * @param  string $runId
+     * @param  int    $sequence
+     * @return array|null
+     */
+    public function stepAt($runId, $sequence)
+    {
+        $step = Workflowrunstep::findFirst([
+            'conditions' => 'runId = :runId: AND sequence = :sequence:',
+            'bind' => ['runId' => (string) $runId, 'sequence' => (int) $sequence],
+        ]);
+
+        return $step ? $step->toArray() : null;
+    }
+
+    /**
+     * What the run's last answered actor step before a sequence answered: the
+     * `step` values the steps after it read. Null when no actor step was answered.
+     *
+     * @param  string $runId
+     * @param  int    $before
+     * @return array|null
+     */
+    public function lastAnswer($runId, $before)
+    {
+        $step = Workflowrunstep::findFirst([
+            'conditions' => 'runId = :runId: AND sequence < :before: AND category = :category:'
+                . ' AND status = :status: AND deleted = false',
+            'bind' => [
+                'runId' => (string) $runId,
+                'before' => (int) $before,
+                'category' => NodeKindCatalog::ACTOR,
+                'status' => RunStatus::COMPLETED,
+            ],
+            'order' => 'sequence DESC',
+        ]);
+        if (!$step) {
+            return null;
+        }
+        $outputs = json_decode((string) $step->outputs, true);
+
+        return is_array($outputs) ? $outputs : [];
+    }
+
+    /**
      * The highest step sequence a run has used.
      *
      * @param  string $runId

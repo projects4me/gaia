@@ -87,6 +87,20 @@ class WorkflowWalk
     }
 
     /**
+     * One node of a workflow.
+     *
+     * @param  string $workflowId
+     * @param  string $nodeId
+     * @return array|null Null when the node is not in the workflow.
+     */
+    public function node($workflowId, $nodeId)
+    {
+        list($nodes) = $this->graphOf($workflowId);
+
+        return isset($nodes[$nodeId]) ? $nodes[$nodeId] : null;
+    }
+
+    /**
      * The workflow's nodes by id and the node each port leads to.
      *
      * @param  string $workflowId
