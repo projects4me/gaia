@@ -1,0 +1,322 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Phalcon\Db\Adapter\AdapterInterface;
+use Phalcon\Db\Enum;
+
+/**
+ * Takes one step of a durable run, inside the job's transaction (PP-003,
+ * Runtime D-007): the step's change, its journal row and the next step's job
+ * (or where the run ends) are written together, so they commit with the job's
+ * success or roll back with its failure.
+ *
+ * A job is the payload {runId, nodeId, sequence, first}: the node to carry out,
+ * the step's sequence and the sequence its walk started at (1, or after an
+ * actor's answer the step after it), which bounds the walk at
+ * WorkflowWalk::MAX_STEPS across its jobs. The step key is runId:sequence: a
+ * job run again finds its step in the journal and goes on from it without
+ * carrying the node out again. The run's context is rebuilt from its row and
+ * the journal for each job.
+ *
+ * A step that fails is journaled as failed and fails the run; the change it
+ * made before failing is rolled back to a savepoint, so the journal row can
+ * still be written. A failure to write (the journal, the next job) throws, and
+ * the worker rolls the whole step back and retries the job.
+ *
+ * Changes a step makes raise no trigger events here: child runs go through the
+ * outbox (rt-resume).
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class WorkflowStepJob
+{
+    /**
+     * The job kind of a workflow step.
+     */
+    public const KIND = EventRunStarter::STEP_KIND;
+
+    /**
+     * The savepoint a step's change is rolled back to when the step fails.
+     */
+    private const SAVEPOINT = 'workflow_step';
+
+    /**
+     * @var AdapterInterface
+     */
+    private $db;
+
+    /**
+     * @var JobQueue
+     */
+    private $jobs;
+
+    /**
+     * @var WorkflowStep
+     */
+    private $steps;
+
+    /**
+     * @var WorkflowGraphReader
+     */
+    private $graph;
+
+    /**
+     * @var WorkflowWalk
+     */
+    private $walk;
+
+    /**
+     * @var RunJournal
+     */
+    private $journal;
+
+    /**
+     * @var NodeKindCatalog
+     */
+    private $kinds;
+
+    /**
+     * @param AdapterInterface         $db      The connection of the job's transaction (Gaia's shared `db`).
+     * @param JobQueue                 $jobs    Queues on the same connection.
+     * @param WorkflowStep|null        $steps
+     * @param WorkflowGraphReader|null $graph
+     * @param RunJournal|null          $journal
+     */
+    public function __construct(
+        AdapterInterface $db,
+        JobQueue $jobs,
+        ?WorkflowStep $steps = null,
+        ?WorkflowGraphReader $graph = null,
+        ?RunJournal $journal = null
+    ) {
+        $this->db = $db;
+        $this->jobs = $jobs;
+        $this->steps = $steps ?: new WorkflowStep();
+        $this->graph = $graph ?: new WorkflowGraphReader();
+        $this->walk = new WorkflowWalk($this->graph);
+        $this->journal = $journal ?: new RunJournal();
+        $this->kinds = new NodeKindCatalog();
+    }
+
+    /**
+     * Takes the job's step and records where it leaves the run.
+     *
+     * @param  array       $payload     runId, nodeId, sequence, first (1 when missing).
+     * @param  string|null $traceparent Carried to the next step's job.
+     * @return array|null [RunContext, run status] for RunNotices once the job commits; null when the run was not
+     *                    running (it ended, waits or is gone) and nothing was done.
+     * @throws NonRetryableJobError When the payload is out of shape.
+     */
+    public function take(array $payload, $traceparent = null)
+    {
+        list($runId, $nodeId, $sequence, $first) = self::parsed($payload);
+
+        $run = $this->lockedRun($runId);
+        if ($run === null || $run['status'] !== RunStatus::RUNNING) {
+            return null;
+        }
+        $workflow = $this->graph->workflow($run['workflowId']);
+        $context = $this->context($run, $workflow, $sequence);
+
+        $step = $this->journal->stepAt($runId, $sequence);
+        if ($step === null) {
+            $node = $this->walk->node($run['workflowId'], $nodeId);
+            $refusal = $this->refusal($workflow, $node, $nodeId, $sequence, $first);
+            if ($refusal !== null) {
+                return $this->finish($context, RunStatus::FAILED, $refusal);
+            }
+            $step = $this->carryOut($node, $context, $sequence);
+            $this->journal->step($runId, $step);
+        }
+
+        if ($step['status'] === RunStatus::FAILED) {
+            return $this->finish($context, RunStatus::FAILED, $step['error']);
+        }
+        if ($step['status'] === RunStatus::WAITING) {
+            return $this->finish($context, RunStatus::WAITING);
+        }
+        $next = $step['port'] === null || $step['port'] === ''
+            ? null
+            : $this->walk->next($run['workflowId'], $step['nodeId'], $step['port']);
+        if ($next === null) {
+            return $this->finish($context, RunStatus::COMPLETED);
+        }
+        $node = $this->walk->node($run['workflowId'], $next);
+        if ($node === null) {
+            return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
+        }
+        try {
+            $lane = $this->kinds->laneOf((string) $node['kind']);
+        } catch (\InvalidArgumentException $unknown) {
+            return $this->finish($context, RunStatus::FAILED, $unknown->getMessage());
+        }
+        $this->queue($lane, $runId, $next, $sequence + 1, $first, $traceparent);
+
+        return [$context, RunStatus::RUNNING];
+    }
+
+    /**
+     * Why the step is not taken, failing the run; null when it is.
+     *
+     * @param  array|null $workflow
+     * @param  array|null $node
+     * @param  string     $nodeId
+     * @param  int        $sequence
+     * @param  int        $first
+     * @return string|null
+     */
+    private function refusal($workflow, $node, $nodeId, $sequence, $first)
+    {
+        if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
+            return 'The workflow is no longer active.';
+        }
+        if ($sequence >= $first + WorkflowWalk::MAX_STEPS) {
+            return 'The run took more than ' . WorkflowWalk::MAX_STEPS . ' steps.';
+        }
+        if ($node === null) {
+            return "Node {$nodeId} is not in the workflow.";
+        }
+
+        return null;
+    }
+
+    /**
+     * Carries the node out, rolling its change back when the step fails.
+     *
+     * @param  array      $node
+     * @param  RunContext $context
+     * @param  int        $sequence
+     * @return array The step.
+     */
+    private function carryOut(array $node, RunContext $context, $sequence)
+    {
+        $this->db->execute('SAVEPOINT ' . self::SAVEPOINT);
+        $step = $this->steps->take($node, $context, $sequence);
+        if ($step['status'] === RunStatus::FAILED) {
+            $this->db->execute('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
+            // A failed run tells no agent, and its changes raise nothing.
+            $context->takeAgentRequests();
+        }
+        $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
+        $context->takeChanges();
+
+        return $step;
+    }
+
+    /**
+     * Queues the run's next step.
+     *
+     * @param  string      $lane
+     * @param  string      $runId
+     * @param  string      $nodeId
+     * @param  int         $sequence
+     * @param  int         $first
+     * @param  string|null $traceparent
+     * @return void
+     */
+    private function queue($lane, $runId, $nodeId, $sequence, $first, $traceparent)
+    {
+        $this->jobs->enqueue(new NewJob(
+            $lane,
+            self::KIND,
+            ['runId' => $runId, 'nodeId' => $nodeId, 'sequence' => $sequence, 'first' => $first],
+            [
+                'idempotencyKey' => $runId . ':' . $sequence,
+                'runId' => $runId,
+                'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
+            ]
+        ));
+    }
+
+    /**
+     * Records where the run ends, or that it waits.
+     *
+     * @param  RunContext  $context
+     * @param  string      $status
+     * @param  string|null $error
+     * @return array [RunContext, run status]
+     */
+    private function finish(RunContext $context, $status, $error = null)
+    {
+        $this->journal->finish($context->runId, $status, $error);
+
+        return [$context, $status];
+    }
+
+    /**
+     * The run's row, locked for this job's transaction so two jobs of one run
+     * take their steps one after the other.
+     *
+     * @param  string $runId
+     * @return array|null
+     */
+    private function lockedRun($runId)
+    {
+        $row = $this->db->fetchOne(
+            'SELECT id, "workflowId", "workflowVersion", status, inputs FROM workflow_runs'
+            . ' WHERE id = ? AND deleted = false FOR UPDATE',
+            Enum::FETCH_ASSOC,
+            [(string) $runId]
+        );
+
+        return $row ?: null;
+    }
+
+    /**
+     * The run as its steps see it, from its row and the journal: its inputs,
+     * and after an actor's answer what the actor answered (`step`).
+     *
+     * @param  array      $run
+     * @param  array|null $workflow
+     * @param  int        $sequence
+     * @return RunContext
+     */
+    private function context(array $run, $workflow, $sequence)
+    {
+        $payload = json_decode((string) $run['inputs'], true);
+        $payload = is_array($payload) ? $payload : [];
+        $answer = $this->journal->lastAnswer($run['id'], $sequence);
+        if ($answer !== null) {
+            $payload['step'] = $answer;
+        }
+
+        return new RunContext(
+            $run['id'],
+            [
+                'id' => $run['workflowId'],
+                'name' => $workflow === null ? null : $workflow['name'],
+                'version' => (int) $run['workflowVersion'],
+            ],
+            $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
+            $payload
+        );
+    }
+
+    /**
+     * @param  array $payload
+     * @return array [runId, nodeId, sequence, first]
+     * @throws NonRetryableJobError
+     */
+    private static function parsed(array $payload)
+    {
+        $runId = isset($payload['runId']) ? (string) $payload['runId'] : '';
+        $nodeId = isset($payload['nodeId']) ? (string) $payload['nodeId'] : '';
+        $sequence = isset($payload['sequence']) ? (int) $payload['sequence'] : 0;
+        $first = isset($payload['first']) ? (int) $payload['first'] : 1;
+        if ($runId === '' || $nodeId === '' || $sequence < 1 || $first < 1 || $first > $sequence) {
+            throw new NonRetryableJobError('A workflow.step job needs a runId, a nodeId and a sequence from 1.');
+        }
+
+        return [$runId, $nodeId, $sequence, $first];
+    }
+}

@@ -17,7 +17,8 @@ use Phalcon\Logger\LoggerInterface;
  * Each job runs inside a transaction on the work connection: the handler's writes and the job's completion commit
  * together. A failure rolls them back and goes to JobQueue::fail, which retries or makes the job dead by its error
  * class (JobFailurePolicy). A kind without a handler is dead at once. Claims, lease renewals, failures and releases go
- * through the control connection, outside the handler's transaction.
+ * through the control connection, outside the handler's transaction. What the handler asked to do after the commit
+ * (JobContext::afterCommit) runs once the job has committed, failing open.
  *
  * On a clock notification the worker first reaps expired leases (LeaseReaper, Runtime D-006): many workers hear the
  * tick, and the reaper's advisory lock lets one of them reap. A reap that changed something logs one line.
@@ -323,10 +324,12 @@ class Worker
             return;
         }
 
+        $committed = null;
         try {
             $this->workDb->begin();
             $this->signals->startJob($job->kind(), $this->config->timeBudgetSeconds($job->kind()));
-            $handler->handle($job, new JobContext($this->control, $job->id(), $this->name));
+            $context = new JobContext($this->control, $job->id(), $this->name);
+            $handler->handle($job, $context);
             $this->signals->finishJob();
             if (!$this->workDb->isUnderTransaction()) {
                 throw new NonRetryableJobError(
@@ -339,6 +342,7 @@ class Worker
                 return;
             }
             $this->workDb->commit();
+            $committed = $context;
             $this->finished($job, $started, 'succeeded');
         } catch (WorkerStopping $stopping) {
             $this->signals->abandonJob();
@@ -349,6 +353,28 @@ class Worker
             $this->signals->abandonJob();
             $this->rollback();
             $this->failJob($job, $startedAt, $started, $error);
+        }
+        if ($committed !== null) {
+            $this->afterCommit($job, $committed);
+        }
+    }
+
+    /**
+     * Run what the handler asked to do once its job committed. Each callback fails open: an error is logged and the
+     * next one still runs.
+     *
+     * @param Job $job
+     * @param JobContext $context
+     * @return void
+     */
+    private function afterCommit(Job $job, JobContext $context): void
+    {
+        foreach ($context->committedCallbacks() as $callback) {
+            try {
+                $callback();
+            } catch (\Throwable $error) {
+                $this->logger->error('job after-commit failed', $this->logContext($job, ['error' => $error->getMessage()]));
+            }
         }
     }
 

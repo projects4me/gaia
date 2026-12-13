@@ -137,6 +137,11 @@ $models['Workflowrunstep'] = array(
         'id' => 'primary',
         'runId' => 'index',
         'nodeId' => 'index',
+        // A run takes one step per sequence: a step job run twice finds its step instead of repeating it.
+        'runId_sequence' => array(
+            'type' => 'unique',
+            'columns' => array('runId', 'sequence'),
+        ),
     ),
     'foriegnKeys' => array(
 

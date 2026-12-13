@@ -1,0 +1,178 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobTimeBudgetExceeded;
+use Gaia\Libraries\Runtime\WorkerStopping;
+
+use function Gaia\Libraries\Utils\create_guid;
+
+/**
+ * Carries out one node of a run and describes the step for the journal: a
+ * trigger goes on, a condition picks its port, an action makes its change and
+ * an actor starts its wait. A step that fails is described as failed; it never
+ * throws, except when the worker interrupts it (time budget, shutdown), which
+ * the job must see. The inline WorkflowRunner and the durable step job
+ * (WorkflowStepJob) both take their steps here.
+ *
+ * @author  Hammad Hassan <gollomer@gmail.com>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class WorkflowStep
+{
+    /**
+     * @var ActionCatalog
+     */
+    private $actions;
+
+    /**
+     * @var ActorCatalog
+     */
+    private $actors;
+
+    /**
+     * @var ConditionEvaluator
+     */
+    private $conditions;
+
+    /**
+     * @var ExpressionResolver
+     */
+    private $expressions;
+
+    /**
+     * @param ActionCatalog|null $actions
+     * @param ActorCatalog|null  $actors
+     * @param UserSelector|null  $users
+     */
+    public function __construct(?ActionCatalog $actions = null, ?ActorCatalog $actors = null, ?UserSelector $users = null)
+    {
+        $users = $users ?: new UserSelector();
+        $this->expressions = new ExpressionResolver($users->functions());
+        $this->conditions = new ConditionEvaluator($this->expressions);
+        $this->actions = $actions ?: new ActionCatalog(new WorkflowRecords(), $users, $this->expressions);
+        $this->actors = $actors
+            ?: new ActorCatalog(new WorkflowRecords(), $users, $this->expressions, new ActorSteps());
+    }
+
+    /**
+     * Carries out one node and describes the step.
+     *
+     * @param  array      $node
+     * @param  RunContext $context
+     * @param  int        $sequence
+     * @return array id, sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt,
+     *               finishedAt, durationMs
+     * @throws WorkerStopping|JobTimeBudgetExceeded When the worker interrupts the step.
+     */
+    public function take(array $node, RunContext $context, $sequence)
+    {
+        $started = microtime(true);
+        $startedAt = RunJournal::now();
+        $context->step = ['id' => create_guid(), 'nodeId' => (string) $node['id']];
+        $port = null;
+        $outputs = [];
+        $error = null;
+
+        try {
+            list($port, $outputs) = $this->carryOut($node, $context);
+        } catch (WorkerStopping | JobTimeBudgetExceeded $interrupt) {
+            throw $interrupt;
+        } catch (WorkflowStepException $e) {
+            $error = $e->getMessage();
+        } catch (\Throwable $e) {
+            $error = $e->getMessage();
+            $this->log('error', "Workflow {$context->workflow['id']} step {$node['id']} failed: {$error}");
+        }
+
+        if ($error !== null) {
+            $status = RunStatus::FAILED;
+        } else {
+            $status = $node['category'] === NodeKindCatalog::ACTOR ? RunStatus::WAITING : RunStatus::COMPLETED;
+        }
+
+        return [
+            'id' => $context->step['id'],
+            'sequence' => $sequence,
+            'nodeId' => $node['id'],
+            'category' => $node['category'],
+            'kind' => $node['kind'],
+            'status' => $status,
+            'port' => $error === null ? $port : null,
+            'inputs' => $this->inputs($node['config'], $context),
+            'outputs' => $outputs,
+            'error' => $error,
+            'startedAt' => $startedAt,
+            'finishedAt' => RunJournal::now(),
+            'durationMs' => (int) round((microtime(true) - $started) * 1000),
+        ];
+    }
+
+    /**
+     * @param  array      $node
+     * @param  RunContext $context
+     * @return array [port taken (null ends the run, or for an actor waits), outputs]
+     * @throws WorkflowStepException
+     */
+    private function carryOut(array $node, RunContext $context)
+    {
+        switch ($node['category']) {
+            case NodeKindCatalog::TRIGGER:
+                return ['next', []];
+            case NodeKindCatalog::CONDITION:
+                $port = $node['kind'] === 'switch'
+                    ? $this->conditions->switchPort($node['config'], $context->values())
+                    : $this->conditions->filter($node['config'], $context->values());
+                return [$port, []];
+            case NodeKindCatalog::ACTOR:
+                return [null, $this->actors->actor($node['kind'])->run($node['config'], $context)];
+            case NodeKindCatalog::ACTION:
+                if ($node['kind'] === NodeKindCatalog::END) {
+                    return [null, []];
+                }
+                return ['next', $this->actions->action($node['kind'])->run($node['config'], $context)];
+        }
+
+        throw new WorkflowStepException("{$node['category']} step {$node['kind']} cannot run yet.");
+    }
+
+    /**
+     * The node's settings with their expressions resolved, as far as they resolve.
+     *
+     * @param  array      $config
+     * @param  RunContext $context
+     * @return array
+     */
+    private function inputs(array $config, RunContext $context)
+    {
+        $inputs = [];
+        foreach ($config as $name => $setting) {
+            try {
+                $inputs[$name] = $this->expressions->resolve($setting, $context->values());
+            } catch (\Throwable $e) {
+                $inputs[$name] = $setting;
+            }
+        }
+
+        return $inputs;
+    }
+
+    /**
+     * @param  string $level
+     * @param  string $message
+     * @return void
+     */
+    private function log($level, $message)
+    {
+        global $logger;
+
+        if ($logger) {
+            $logger->$level($message);
+        }
+    }
+}
