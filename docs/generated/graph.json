@@ -52880,6 +52880,80 @@
       }
     },
     {
+      "id": "field:Worker.host",
+      "type": "field",
+      "key": "Worker.host",
+      "attributes": {
+        "label": "LBL_WORKER_HOST",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Worker.id",
+      "type": "field",
+      "key": "Worker.id",
+      "attributes": {
+        "label": "LBL_WORKER_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Worker.lanes",
+      "type": "field",
+      "key": "Worker.lanes",
+      "attributes": {
+        "label": "LBL_WORKER_LANES",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Worker.lastSeenAt",
+      "type": "field",
+      "key": "Worker.lastSeenAt",
+      "attributes": {
+        "label": "LBL_WORKER_LAST_SEEN_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Worker.pid",
+      "type": "field",
+      "key": "Worker.pid",
+      "attributes": {
+        "label": "LBL_WORKER_PID",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Worker.startedAt",
+      "type": "field",
+      "key": "Worker.startedAt",
+      "attributes": {
+        "label": "LBL_WORKER_STARTED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Worker.stoppedAt",
+      "type": "field",
+      "key": "Worker.stoppedAt",
+      "attributes": {
+        "label": "LBL_WORKER_STOPPED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflow.createdUser",
       "type": "field",
       "key": "Workflow.createdUser",
@@ -57679,6 +57753,19 @@
             "Project": "projectId"
           }
         }
+      }
+    },
+    {
+      "id": "model:Worker",
+      "type": "model",
+      "key": "Worker",
+      "attributes": {
+        "file": "app/metadata/model/Worker.php",
+        "tableName": "workers",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
       }
     },
     {
@@ -152358,6 +152445,41 @@
       "from": "model:Wiki",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.host"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.id"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.lanes"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.lastSeenAt"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.pid"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.startedAt"
+    },
+    {
+      "from": "model:Worker",
+      "type": "has_field",
+      "to": "field:Worker.stoppedAt"
     },
     {
       "from": "model:Workflow",

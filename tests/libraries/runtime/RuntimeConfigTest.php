@@ -56,6 +56,29 @@ class RuntimeConfigTest extends TestCase
     }
 
     /**
+     * The heartbeat's write interval and deadline default to 30 s and 2 min, and fall back when invalid.
+     *
+     * @return void
+     */
+    public function testHeartbeatSettings()
+    {
+        $config = new RuntimeConfig();
+        $this->assertSame(30, $config->heartbeatIntervalSeconds());
+        $this->assertSame(120, $config->heartbeatDeadlineSeconds());
+
+        $config = new RuntimeConfig(['heartbeatIntervalSeconds' => '10', 'heartbeatDeadlineSeconds' => 300]);
+        $this->assertSame(10, $config->heartbeatIntervalSeconds());
+        $this->assertSame(300, $config->heartbeatDeadlineSeconds());
+
+        $config = new RuntimeConfig(['heartbeatIntervalSeconds' => 0, 'heartbeatDeadlineSeconds' => 'x']);
+        $this->assertSame(30, $config->heartbeatIntervalSeconds());
+        $this->assertSame(120, $config->heartbeatDeadlineSeconds());
+
+        $config = new RuntimeConfig(['heartbeatIntervalSeconds' => 300, 'heartbeatDeadlineSeconds' => 120]);
+        $this->assertSame(600, $config->heartbeatDeadlineSeconds());
+    }
+
+    /**
      * The interactive lane is reserved: nothing is queued on it yet, nor on an unknown lane.
      *
      * @return void

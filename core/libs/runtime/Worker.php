@@ -27,6 +27,10 @@ use Phalcon\Logger\LoggerInterface;
  * Told to stop, the worker claims nothing more, lets the running job finish within the grace period, gives back that
  * job (when the grace ran out) and the claimed jobs it did not start, and returns.
  *
+ * A worker started with a WorkerRegistry registers when `run` starts, reports in after each claim loop (throttled by the
+ * registry) and records a graceful stop (Runtime D-010). It only reports; it never checks itself or the others. `drain`
+ * does not register. A registry call that fails is logged and left: the jobs do not depend on it.
+ *
  * The dispatcher lane has no jobs of its own: woken for it, the worker hands batches of outbox rows to the
  * OutboxDispatcher until none is left (Runtime D-005).
  *
@@ -113,6 +117,11 @@ class Worker
     private $recovery;
 
     /**
+     * @var WorkerRegistry|null
+     */
+    private $registry;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -125,6 +134,7 @@ class Worker
      * @param string $name The lease owner, e.g. host:pid
      * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
      * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
+     * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
      */
     public function __construct(
         JobQueue $control,
@@ -138,7 +148,8 @@ class Worker
         LoggerInterface $logger,
         string $name,
         ?OutboxDispatcher $dispatcher = null,
-        ?ClockRecovery $recovery = null
+        ?ClockRecovery $recovery = null,
+        ?WorkerRegistry $registry = null
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -152,6 +163,7 @@ class Worker
         $this->name = $name;
         $this->dispatcher = $dispatcher;
         $this->recovery = $recovery;
+        $this->registry = $registry;
     }
 
     /**
@@ -166,12 +178,18 @@ class Worker
         $lanes = $this->requireLanes($lanes);
         $this->notifications->listen([PostgresJobQueue::CHANNEL, self::CLOCK_CHANNEL]);
         $this->logger->info('worker started', ['worker' => $this->name, 'lanes' => implode(',', $lanes)]);
+        $this->report('register', function () use ($lanes) {
+            $this->registry->register((string) gethostname(), (int) getmypid(), $lanes);
+        });
 
         $due = $lanes;
         while (!$this->signals->stopRequested()) {
             foreach ($due as $lane) {
                 $this->runLane($lane);
             }
+            $this->report('heartbeat', function () {
+                $this->registry->beat();
+            });
             $due = $this->signals->stopRequested() ? [] : $this->woken($lanes);
             if ($due === null) {
                 $this->reapLeases();
@@ -180,7 +198,29 @@ class Worker
             }
         }
 
+        $this->report('stop', function () {
+            $this->registry->stop();
+        });
         $this->logger->info('worker stopped', ['worker' => $this->name]);
+    }
+
+    /**
+     * Tell the registry something, failing open: a registry that cannot be written is logged and the worker goes on.
+     *
+     * @param string $what register, heartbeat or stop
+     * @param callable $call
+     * @return void
+     */
+    private function report(string $what, callable $call): void
+    {
+        if ($this->registry === null) {
+            return;
+        }
+        try {
+            $call();
+        } catch (\Throwable $error) {
+            $this->logger->warning('worker ' . $what . ' failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+        }
     }
 
     /**

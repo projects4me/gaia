@@ -18,6 +18,7 @@ use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
+use Gaia\Libraries\Runtime\WorkerRegistry;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Runtime\WorkerStopping;
 use Gaia\Libraries\Telemetry\JsonLogFormatter;
@@ -385,6 +386,73 @@ class WorkerTest extends TestCase
     }
 
     /**
+     * run registers the worker, reports in after its claim loops (throttled by the registry) and records the stop when
+     * told to stop; drain does not register.
+     *
+     * @return void
+     */
+    public function testRunRegistersHeartbeatsAndRecordsTheStop()
+    {
+        $registry = new WorkerRegistry($this->control, 30);
+        $drained = new WorkerRegistry($this->control, 30);
+        try {
+            $this->enqueue();
+            RecordingTestHandler::$callback = function () {
+                $this->signals->requestStop();
+            };
+
+            $this->worker([], null, null, null, $drained)->drain([$this->lane]);
+            $this->assertFalse($this->workerRow($drained), 'drain does not register');
+
+            $this->worker([], null, null, null, $registry)->run([$this->lane]);
+
+            $row = $this->workerRow($registry);
+            $this->assertSame($this->lane, $row['lanes']);
+            $this->assertSame(getmypid(), (int) $row['pid']);
+            $this->assertNotNull($row['stoppedAt']);
+        } finally {
+            $this->app->execute('DELETE FROM workers WHERE id IN (?, ?)', [$registry->id(), $drained->id()]);
+        }
+    }
+
+    /**
+     * A registry that cannot write is logged and the worker still runs its job.
+     *
+     * @return void
+     */
+    public function testAFailingRegistryDoesNotStopTheWorker()
+    {
+        $broken = new class ($this->control, 30) extends WorkerRegistry {
+            /**
+             * {@inheritdoc}
+             */
+            public function register(string $host, int $pid, array $lanes): void
+            {
+                throw new \RuntimeException('no table');
+            }
+        };
+        $id = $this->enqueue();
+        RecordingTestHandler::$callback = function () {
+            $this->signals->requestStop();
+        };
+
+        $this->worker([], null, null, null, $broken)->run([$this->lane]);
+
+        $this->assertSame('succeeded', $this->job($id)['status']);
+        $messages = array_column($this->logs(), 'msg');
+        $this->assertContains('worker register failed', $messages);
+    }
+
+    /**
+     * @param WorkerRegistry $registry
+     * @return array|false
+     */
+    private function workerRow(WorkerRegistry $registry)
+    {
+        return $this->app->fetchOne('SELECT * FROM workers WHERE id = ?', Enum::FETCH_ASSOC, [$registry->id()]);
+    }
+
+    /**
      * A worker that died left its job leased: on the next clock tick, after the lease expired, the reaper gives the job
      * back (one log line names it) and the woken worker runs it. Without a tick nothing is reaped.
      *
@@ -578,7 +646,8 @@ class WorkerTest extends TestCase
         array $config = [],
         ?JobNotifications $notifications = null,
         ?OutboxDispatcher $dispatcher = null,
-        ?LeaseReaper $reaper = null
+        ?LeaseReaper $reaper = null,
+        ?WorkerRegistry $registry = null
     ): Worker {
         $config = $this->config($config);
         $logger = new Logger('test', ['local' => $this->logAdapter()]);
@@ -596,7 +665,9 @@ class WorkerTest extends TestCase
             })),
             $logger,
             'test-worker',
-            $dispatcher
+            $dispatcher,
+            null,
+            $registry
         );
     }
 

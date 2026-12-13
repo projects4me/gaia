@@ -12,6 +12,7 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerConnections;
+use Gaia\Libraries\Runtime\WorkerRegistry;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
@@ -52,7 +53,7 @@ class WorkerTask extends Task
     {
         $this->withWorker($params, function (Worker $worker, array $lanes) {
             $worker->run($lanes);
-        });
+        }, true);
     }
 
     /**
@@ -72,9 +73,10 @@ class WorkerTask extends Task
      *
      * @param array $params
      * @param callable $use fn(Worker $worker, string[] $lanes)
+     * @param bool $register Whether the worker keeps a row in `workers`; `drain` does not
      * @return void
      */
-    private function withWorker(array $params, callable $use): void
+    private function withWorker(array $params, callable $use, bool $register = false): void
     {
         $lanes = $this->lanes($params);
         $config = RuntimeConfig::fromSettings();
@@ -118,7 +120,8 @@ class WorkerTask extends Task
                     $logger
                 ),
                 // Stuck runs are taken on with the same models and queue the step jobs use.
-                new StuckRunRecovery($connections->work(), $work)
+                new StuckRunRecovery($connections->work(), $work),
+                $register ? new WorkerRegistry($connections->control(), $config->heartbeatIntervalSeconds()) : null
             );
             $use($worker, $lanes);
         } finally {

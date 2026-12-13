@@ -21,6 +21,9 @@
  *   job back to the queue (Runtime D-004).
  * - workerConnections: how many database connections one worker process may open (at least 2: a control connection
  *   and the handler's). Workers are their own processes, so they never share the web tier's connections.
+ * - heartbeatIntervalSeconds: the most often a worker writes its heartbeat (workers.lastSeenAt), whatever the tick rate
+ *   (Runtime D-010).
+ * - heartbeatDeadlineSeconds: how long a worker may go without a heartbeat before the overdue view counts it as silent.
  */
 $runtimePositiveInt = function ($name, $default) {
     $value = filter_var(getenv($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -45,6 +48,8 @@ $config['runtime'] = array(
     'defaultTimeBudgetSeconds' => $runtimePositiveInt('RUNTIME_DEFAULT_TIME_BUDGET_SECONDS', 60),
     'shutdownGraceSeconds' => $runtimePositiveInt('RUNTIME_SHUTDOWN_GRACE_SECONDS', 25),
     'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
+    'heartbeatIntervalSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_INTERVAL_SECONDS', 30),
+    'heartbeatDeadlineSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_DEADLINE_SECONDS', 120),
     'retry' => array(
         'baseSeconds' => getenv('RUNTIME_RETRY_BASE_SECONDS'),
         'factor' => getenv('RUNTIME_RETRY_FACTOR'),
