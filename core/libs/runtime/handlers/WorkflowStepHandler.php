@@ -13,7 +13,6 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
-use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 
@@ -21,8 +20,7 @@ use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
  * Runs `workflow.step` jobs (PP-003, Runtime D-007): each takes one step of a
  * durable run through WorkflowStepJob inside the job's transaction. Once the
  * job commits it tells the outside where the run stands through RunNotices:
- * the agents' runtimes about a 'Run agent' step the run now waits for, and
- * workflow.run.finished when the run completed or failed, both over Hermes
+ * workflow.run.finished when the run completed or failed, over Hermes
  * with HermesPublisher's timeout and fail-open rule.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -106,7 +104,7 @@ class WorkflowStepHandler implements JobHandler
     private function notices(): RunNotices
     {
         if ($this->notices === null) {
-            $this->notices = new RunNotices(new AgentRunLiveEvents(), new WorkflowRunLiveEvents());
+            $this->notices = new RunNotices(null, new WorkflowRunLiveEvents());
         }
 
         return $this->notices;

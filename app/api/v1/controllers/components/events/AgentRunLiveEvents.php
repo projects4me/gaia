@@ -18,6 +18,8 @@ use Gaia\MVC\REST\Controllers\Components\Events\Support\HermesPublisher;
  * reads the step from GET /api/v1/workflowactorstep/{stepId}.
  * A delegable agent's request also goes to the `runtimes` scope (D-012), so
  * any runtime can take it; the step's claim decides which one does.
+ * A request Hermes did not take throws, so the caller can retry it (the agent.step
+ * job does; RunNotices logs it and carries on).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\MVC\REST\Controllers\Components\Events
@@ -52,20 +54,30 @@ class AgentRunLiveEvents implements AgentRunRequests
             return;
         }
 
-        $this->publish('user:' . (string) $step['actorUserId'], $step);
+        // Both scopes go out before a failure throws, so one failed scope does not skip the other.
+        $failed = array();
+        $scopes = array('user:' . (string) $step['actorUserId']);
         if (!empty($step['delegable'])) {
-            $this->publish(self::RUNTIMES_SCOPE, $step);
+            $scopes[] = self::RUNTIMES_SCOPE;
+        }
+        foreach ($scopes as $scope) {
+            if (!$this->publish($scope, $step)) {
+                $failed[] = $scope;
+            }
+        }
+        if ($failed) {
+            throw new \RuntimeException('Hermes did not take the agent run request for scope ' . implode(', ', $failed) . '.');
         }
     }
 
     /**
      * @param  string $scope
      * @param  array  $step
-     * @return void
+     * @return bool Whether Hermes took the event.
      */
     private function publish($scope, array $step)
     {
-        $this->publisher->publishDomainEvent(
+        $envelope = $this->publisher->publishDomainEvent(
             EventNames::WORKFLOW_AGENT_RUN_REQUESTED,
             $scope,
             'workflowRun',
@@ -78,5 +90,7 @@ class AgentRunLiveEvents implements AgentRunRequests
                 'entityId' => isset($step['entityId']) ? $step['entityId'] : null,
             )
         );
+
+        return $envelope === null || $this->publisher->wasDelivered();
     }
 }
