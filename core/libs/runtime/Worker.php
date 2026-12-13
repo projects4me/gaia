@@ -1,0 +1,406 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Runtime;
+
+use Phalcon\Db\Adapter\AdapterInterface;
+use Phalcon\Logger\LoggerInterface;
+
+/**
+ * Runs the jobs of its lanes (PP-002, PP-005; Runtime D-004). A worker never wakes itself: it claims what is due when
+ * it starts, then sleeps on LISTEN p4m_jobs (a lane has new work) and p4m_clock (time passed) and claims when told.
+ * It waits on the notifications with a short timeout only to see a stop request.
+ *
+ * Each job runs inside a transaction on the work connection: the handler's writes and the job's completion commit
+ * together. A failure rolls them back and goes to JobQueue::fail, which retries or makes the job dead by its error
+ * class (JobFailurePolicy). A kind without a handler is dead at once. Claims, lease renewals, failures and releases go
+ * through the control connection, outside the handler's transaction.
+ *
+ * Told to stop, the worker claims nothing more, lets the running job finish within the grace period, gives back that
+ * job (when the grace ran out) and the claimed jobs it did not start, and returns.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Runtime
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class Worker
+{
+    /**
+     * The channel clock-gaia notifies when time passed (PP-005); any payload.
+     */
+    public const CLOCK_CHANNEL = 'p4m_clock';
+
+    /**
+     * How long one wait for a notification lasts, in milliseconds, before the worker looks for a stop request. It
+     * never claims on a timeout.
+     */
+    public const WAIT_MS = 1000;
+
+    /**
+     * @var JobQueue The queue on the control connection
+     */
+    private $control;
+
+    /**
+     * @var JobQueue The queue on the work connection, where jobs succeed in the handler's transaction
+     */
+    private $work;
+
+    /**
+     * @var AdapterInterface The work connection
+     */
+    private $workDb;
+
+    /**
+     * @var JobNotifications
+     */
+    private $notifications;
+
+    /**
+     * @var JobHandlers
+     */
+    private $handlers;
+
+    /**
+     * @var RuntimeConfig
+     */
+    private $config;
+
+    /**
+     * @var WorkerSignals
+     */
+    private $signals;
+
+    /**
+     * @var LoggerInterface
+     */
+    private $logger;
+
+    /**
+     * @var string
+     */
+    private $name;
+
+    /**
+     * @param JobQueue $control The queue on the control connection
+     * @param JobQueue $work The queue on the work connection
+     * @param AdapterInterface $workDb The work connection
+     * @param JobNotifications $notifications Listening on the control connection
+     * @param JobHandlers $handlers
+     * @param RuntimeConfig $config
+     * @param WorkerSignals $signals
+     * @param LoggerInterface $logger
+     * @param string $name The lease owner, e.g. host:pid
+     */
+    public function __construct(
+        JobQueue $control,
+        JobQueue $work,
+        AdapterInterface $workDb,
+        JobNotifications $notifications,
+        JobHandlers $handlers,
+        RuntimeConfig $config,
+        WorkerSignals $signals,
+        LoggerInterface $logger,
+        string $name
+    ) {
+        $this->control = $control;
+        $this->work = $work;
+        $this->workDb = $workDb;
+        $this->notifications = $notifications;
+        $this->handlers = $handlers;
+        $this->config = $config;
+        $this->signals = $signals;
+        $this->logger = $logger;
+        $this->name = $name;
+    }
+
+    /**
+     * Run until told to stop: claim everything due in the lanes, then claim a lane again each time it is notified, and
+     * every lane on a clock notification.
+     *
+     * @param string[] $lanes
+     * @return void
+     */
+    public function run(array $lanes): void
+    {
+        $lanes = $this->requireLanes($lanes);
+        $this->notifications->listen([PostgresJobQueue::CHANNEL, self::CLOCK_CHANNEL]);
+        $this->logger->info('worker started', ['worker' => $this->name, 'lanes' => implode(',', $lanes)]);
+
+        $due = $lanes;
+        while (!$this->signals->stopRequested()) {
+            foreach ($due as $lane) {
+                $this->runLane($lane);
+            }
+            $due = $this->signals->stopRequested() ? [] : $this->woken($lanes);
+        }
+
+        $this->logger->info('worker stopped', ['worker' => $this->name]);
+    }
+
+    /**
+     * Run every job of the lanes that is due now, then return; for tests and api-tester cases, which need async work
+     * done before they look. A job retried for later is not due now, so this ends.
+     *
+     * @param string[] $lanes
+     * @return int How many jobs were run
+     */
+    public function drain(array $lanes): int
+    {
+        $lanes = $this->requireLanes($lanes);
+        $ran = 0;
+        do {
+            $round = 0;
+            foreach ($lanes as $lane) {
+                if (!$this->signals->stopRequested()) {
+                    $round += $this->runLane($lane);
+                }
+            }
+            $ran += $round;
+        } while ($round > 0 && !$this->signals->stopRequested());
+
+        return $ran;
+    }
+
+    /**
+     * Claim and run batches of the lane until it has nothing due or a stop was asked.
+     *
+     * @param string $lane
+     * @return int How many jobs were run
+     */
+    private function runLane(string $lane): int
+    {
+        $ran = 0;
+        while (!$this->signals->stopRequested()) {
+            $jobs = $this->control->claim($lane, $this->name);
+            if ($jobs === []) {
+                break;
+            }
+            foreach ($jobs as $index => $row) {
+                if ($this->signals->stopRequested()) {
+                    $this->releaseAll(array_slice($jobs, $index));
+                    break;
+                }
+                try {
+                    $this->runJob(new Job($row));
+                } catch (\Throwable $error) {
+                    // The job's outcome could not be recorded: give back the rest of the batch before the worker dies.
+                    $this->releaseQuietly(array_slice($jobs, $index + 1));
+                    throw $error;
+                }
+                $ran++;
+            }
+        }
+
+        return $ran;
+    }
+
+    /**
+     * Wait for notifications and say which lanes to claim: a lane notified on p4m_jobs, or every lane on p4m_clock.
+     *
+     * @param string[] $lanes
+     * @return string[]
+     */
+    private function woken(array $lanes): array
+    {
+        $due = [];
+        foreach ($this->notifications->wait(self::WAIT_MS) as $notification) {
+            if ($notification['channel'] === self::CLOCK_CHANNEL) {
+                return $lanes;
+            }
+            if ($notification['channel'] === PostgresJobQueue::CHANNEL && in_array($notification['payload'], $lanes, true)) {
+                $due[$notification['payload']] = true;
+            }
+        }
+
+        return array_values(array_intersect($lanes, array_keys($due)));
+    }
+
+    /**
+     * Run one claimed job and record how it ended.
+     *
+     * @param Job $job
+     * @return void
+     */
+    private function runJob(Job $job): void
+    {
+        $startedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $started = microtime(true);
+        $this->logger->info('job started', $this->logContext($job, ['attempt' => $job->attempt()]));
+
+        $handler = $this->handlers->forKind($job->kind());
+        if ($handler === null) {
+            $this->failJob($job, $startedAt, $started, new NonRetryableJobError(
+                "No handler runs the job kind '{$job->kind()}': add a {$this->handlerHint($job->kind())} in "
+                . 'core/libs/runtime/handlers/.'
+            ));
+            return;
+        }
+
+        try {
+            $this->workDb->begin();
+            $this->signals->startJob($job->kind(), $this->config->timeBudgetSeconds($job->kind()));
+            $handler->handle($job, new JobContext($this->control, $job->id(), $this->name));
+            $this->signals->finishJob();
+            if (!$this->workDb->isUnderTransaction()) {
+                throw new NonRetryableJobError(
+                    "The handler of '{$job->kind()}' ended the job's transaction: handlers must not commit or roll back."
+                );
+            }
+            if (!$this->work->succeed($job->id(), $this->name, $startedAt)) {
+                $this->rollback();
+                $this->finished($job, $started, 'lost', 'The worker no longer held the job; its writes were rolled back.');
+                return;
+            }
+            $this->workDb->commit();
+            $this->finished($job, $started, 'succeeded');
+        } catch (WorkerStopping $stopping) {
+            $this->signals->abandonJob();
+            $this->rollback();
+            $released = $this->control->release($job->id(), $this->name);
+            $this->finished($job, $started, $released ? 'released' : 'lost', $stopping->getMessage());
+        } catch (\Throwable $error) {
+            $this->signals->abandonJob();
+            $this->rollback();
+            $this->failJob($job, $startedAt, $started, $error);
+        }
+    }
+
+    /**
+     * @param Job $job
+     * @param \DateTimeImmutable $startedAt
+     * @param float $started
+     * @param \Throwable $error
+     * @return void
+     */
+    private function failJob(Job $job, \DateTimeImmutable $startedAt, float $started, \Throwable $error): void
+    {
+        $failure = $this->control->fail($job->id(), $this->name, $startedAt, $error);
+        if ($failure === null) {
+            $this->finished($job, $started, 'lost', $error->getMessage());
+            return;
+        }
+        $this->finished($job, $started, $failure->status(), $failure->error(), [
+            'error_class' => $failure->errorClass(),
+            'retry_at' => $failure->dueAt() === null ? null : $failure->dueAt()->format(\DATE_ATOM),
+        ]);
+    }
+
+    /**
+     * Give back claimed jobs the worker will not run.
+     *
+     * @param array[] $rows
+     * @return void
+     */
+    private function releaseAll(array $rows): void
+    {
+        foreach ($rows as $row) {
+            $job = new Job($row);
+            $this->control->release($job->id(), $this->name);
+            $this->logger->info('job released', $this->logContext($job, ['outcome' => 'released']));
+        }
+    }
+
+    /**
+     * Roll the handler's transaction back, if one is still open.
+     *
+     * @return void
+     */
+    private function rollback(): void
+    {
+        try {
+            if ($this->workDb->isUnderTransaction()) {
+                $this->workDb->rollback();
+            }
+        } catch (\Throwable $error) {
+            // Record the job's outcome on the control connection even when the work connection is broken.
+            $this->logger->warning('job rollback failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+        }
+    }
+
+    /**
+     * Give back claimed jobs on the way out of an error, without hiding that error.
+     *
+     * @param array[] $rows
+     * @return void
+     */
+    private function releaseQuietly(array $rows): void
+    {
+        try {
+            $this->releaseAll($rows);
+        } catch (\Throwable $error) {
+            $this->logger->warning('job release failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+        }
+    }
+
+    /**
+     * @param Job $job
+     * @param float $started
+     * @param string $outcome succeeded, queued (to retry), dead, released or lost
+     * @param string|null $error
+     * @param array $extra
+     * @return void
+     */
+    private function finished(Job $job, float $started, string $outcome, ?string $error = null, array $extra = []): void
+    {
+        $context = $this->logContext($job, [
+            'outcome' => $outcome,
+            'duration_ms' => (int) round((microtime(true) - $started) * 1000),
+        ] + array_filter($extra + ['error' => $error], function ($value) {
+            return $value !== null;
+        }));
+        if ($outcome === 'succeeded' || $outcome === 'released') {
+            $this->logger->info('job finished', $context);
+        } else {
+            $this->logger->warning('job finished', $context);
+        }
+    }
+
+    /**
+     * @param Job $job
+     * @param array $extra
+     * @return array job_id, lane, kind, worker and, when the job has one, trace_id
+     */
+    private function logContext(Job $job, array $extra = []): array
+    {
+        $context = ['job_id' => $job->id(), 'lane' => $job->lane(), 'kind' => $job->kind(), 'worker' => $this->name];
+        $traceId = $job->traceId();
+        if ($traceId !== null) {
+            $context['trace_id'] = $traceId;
+        }
+
+        return $context + $extra;
+    }
+
+    /**
+     * @param string $kind
+     * @return string A handler file name for the kind, e.g. IntegrationPollHandler.php
+     */
+    private function handlerHint(string $kind): string
+    {
+        return str_replace(' ', '', ucwords(preg_replace('/[^a-zA-Z0-9]+/', ' ', $kind))) . 'Handler.php';
+    }
+
+    /**
+     * @param string[] $lanes
+     * @return string[]
+     * @throws \InvalidArgumentException When there is no lane, or one is not open
+     */
+    private function requireLanes(array $lanes): array
+    {
+        $lanes = array_values(array_unique($lanes));
+        if ($lanes === []) {
+            throw new \InvalidArgumentException('A worker needs at least one lane.');
+        }
+        foreach ($lanes as $lane) {
+            if (!$this->config->isOpenLane($lane)) {
+                throw new \InvalidArgumentException("The worker cannot run the lane '{$lane}': it is not open.");
+            }
+        }
+
+        return $lanes;
+    }
+}
