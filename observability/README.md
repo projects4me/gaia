@@ -277,12 +277,18 @@ values (ids, users, requests) out of resource attributes.
 | Metrics store | 250m CPU, 768 Mi | 1 CPU, 1536 Mi |
 | Metrics store config reloader | 10m, 32 Mi | 50m, 64 Mi |
 | Loki | 200m, 512 Mi | 1 CPU, 1 Gi |
+| Loki rules sidecar | 10m, 64 Mi | 50m, 256 Mi |
 | Grafana | 100m, 256 Mi | 500m, 512 Mi |
 | Grafana init (volume chown) | 10m, 16 Mi | 50m, 32 Mi |
 | OpenTelemetry Collector (per node) | 100m, 256 Mi | 500m, 512 Mi |
-| **Total** | **~670m CPU, ~1.8 Gi** | **~3.1 CPU, ~3.6 Gi** |
+| **Total** | **~680m CPU, ~1.9 Gi** | **~3.2 CPU, ~3.9 Gi** |
 
-This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary and gateway are off; the rules sidecar runs with 10m / 32 Mi (limits 50m / 64 Mi).
+This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary and gateway are off.
+
+The rules sidecar shares the `loki-0` pod, so the pod is Ready only while both containers are. If the sidecar
+crash-loops (at a 64 Mi limit k8s-sidecar 2.x is OOM-killed on start), Loki leaves the `loki` Service's endpoints
+and every Loki query from Grafana fails with `plugin.requestFailureError`, even though the `loki` container is
+healthy. Check `kubectl -n observability get pod loki-0` shows `2/2` after changing its resources.
 
 ## Deploy workflow
 

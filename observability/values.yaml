@@ -221,14 +221,17 @@ loki:
   test:
     enabled: false
   # Loads the ConfigMaps labelled loki_rule (templates/loki-rules-configmap.yaml) into the ruler's rule directory.
+  # It runs in the loki-0 pod, so the pod is Ready only while the sidecar is: if it crashes, Loki drops out of the
+  # loki Service and Grafana's Loki queries fail. k8s-sidecar 2.x is OOM-killed on start at 64 Mi; keep the limit
+  # well above its working set.
   sidecar:
     resources:
       requests:
         cpu: 10m
-        memory: 32Mi
+        memory: 64Mi
       limits:
         cpu: 50m
-        memory: 64Mi
+        memory: 256Mi
     rules:
       enabled: true
       label: loki_rule
