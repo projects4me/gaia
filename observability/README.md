@@ -49,7 +49,7 @@ upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets ad
 
 | Signal | Receivers | Processors | Exporter |
 |---|---|---|---|
-| logs | OTLP, pod logs | memory_limiter, k8s_attributes, transform/environment, redaction, batch | Loki, `http://loki:3100/otlp` |
+| logs | OTLP, pod logs | memory_limiter, k8s_attributes, transform/environment, transform/json-logs, groupbyattrs/service, redaction, batch | Loki, `http://loki:3100/otlp` |
 | metrics | OTLP, kubelet | memory_limiter, k8s_attributes, transform/environment, redaction, batch | metrics store, `http://metrics-store/api/v1/otlp/v1/metrics` |
 | traces | OTLP | memory_limiter, k8s_attributes, transform/environment, redaction, batch | debug (sampled to the collector's log) |
 
@@ -57,6 +57,12 @@ upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets ad
   namespace suffix: `gaia-dev` → `dev`, `hermes-qa` → `qa` (also `staging`, `prod`). A value the sender sets wins.
   Namespaces without such a suffix (`observability`, `kube-system`) get none. It is `deployment.environment.name`
   (the current semantic convention), the attribute the metrics store already promotes to a label.
+- **JSON log lines** (Gaia, `core/libs/telemetry/JsonLogFormatter.php`). `transform/json-logs` parses a log body
+  that is a JSON object: `level` becomes the OTLP severity (Loki's `detected_level`), `correlation_id` a log
+  attribute (Loki structured metadata, never a label: one value per request) and `service` (`gaia-web`, `gaia-cli`)
+  the record's `service.name`. `groupbyattrs/service` then moves `service.name` to a resource of its own, so it
+  becomes the stream label `service_name` for the JSON lines only; Apache and PHP lines from the same container
+  keep Loki's default service name. Bodies that are not JSON pass unchanged.
 - **Redaction backstop** (doc section 4.2). The `redaction` processor masks with `****` the value of every log,
   metric, span and resource attribute whose key ends in `key`, `password`, `passwd`, `pwd`, `secret`, `token`,
   `passphrase`, `credential(s)`, `authorization` or `cookie`, in any case and with or without a separator:
@@ -98,6 +104,22 @@ namespace for ConfigMaps this chart builds; everything provisioned this way is r
 
 Add a dashboard by dropping its JSON (with a fixed `uid`) into `dashboards/`; add a rule to `alerting/rules.yaml`.
 
+**Gaia request metrics (Loki recording rules).** Gaia runs under mod_php with no memory shared between requests, so
+it has no metrics endpoint. It writes one JSON line per request instead (`event` `http.request`, with `method`, the
+matched `route` pattern, `status` and `duration_ms`), and Loki's ruler turns those lines into series:
+`rules/gaia-web.yaml`, shipped as a ConfigMap labelled `loki_rule` (`templates/loki-rules-configmap.yaml`), loaded by
+Loki's rules sidecar into `/rules/fake` (the local rule store reads `<directory>/<tenant>/`, and the tenant is `fake`
+while auth is off). The ruler evaluates them every minute and remote-writes the results to the metrics store
+(`loki.loki.rulerConfig.remote_write`; the metrics store runs with `--web.enable-remote-write-receiver`).
+
+| Series (metrics store) | What | Labels |
+|---|---|---|
+| `p4m_http_server_requests:rate1m` | requests per second over 1 minute | `route`, `method`, `status`, `deployment_environment_name` |
+| `p4m_http_server_request_duration_ms:p50_5m`, `:p95_5m`, `:p99_5m` | duration quantiles (ms) over 5 minutes | `route`, `deployment_environment_name` |
+
+Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yaml` (plain LogQL, not rendered with
+`tpl`). Recorded series start when the rule is loaded; there is no backfill.
+
 **Dashboards**
 
 - **Containers**: CPU, memory working set, memory against limit (%), restarts in the last 15 minutes and network in
@@ -105,8 +127,11 @@ Add a dashboard by dropping its JSON (with a fixed `uid`) into `dashboards/`; ad
   `k8s_container_restarts` and `k8s_container_memory_limit_bytes` from the collector's `clusterMetrics` preset.
 - **Logs**: log volume and error-level rate (`detected_level` error, critical or fatal) per service and
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
+- **Platform health**: Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
+  rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable
+  `environment`.
 
-**Alert rules** (group Containers and group Telemetry, evaluated every minute; thresholds under `alerting` in
+**Alert rules** (groups Containers, Telemetry and Gaia web, evaluated every minute; thresholds under `alerting` in
 `values.yaml`). All have No data and Error state set to Alerting.
 
 | Rule | Fires when | Values |
@@ -115,6 +140,7 @@ Add a dashboard by dropping its JSON (with a fixed `uid`) into `dashboards/`; ad
 | Container memory near its limit | working set above 90 % of the limit for 5 minutes | `alerting.memoryNearLimit.percent`, `.for` |
 | Persistent volume nearly full | a PVC more than 80 % full for 5 minutes | `alerting.volumeFull.percent`, `.for` |
 | No data from the collector | no kubelet metric samples for 2 minutes (the query returns nothing, which is Alerting) | `alerting.collectorSilence.window` |
+| Gaia web p95 above target | a route's p95 (`p4m_http_server_request_duration_ms:p95_5m`) above 1 s for 5 minutes; no Gaia requests in 5 minutes is No data, so Alerting | `alerting.gaiaWebP95.seconds`, `.for` |
 
 **Contact point.** One email contact point, `Ops email`, is the default of the notification policy. Set the
 recipients in `alerting.email.addresses` (comma-separated; rendering fails without it). Sending uses the SMTP settings
@@ -125,8 +151,10 @@ routing.
 the prefix. Set `grafana.sidecar.alerts.reloadURL` to `http://localhost:3000/<pathPrefix>/api/admin/provisioning/alerting/reload`
 (e.g. `/grafana/`) when `global.routing.mode` is `path`. Dashboards need no reload: Grafana re-reads them from disk.
 
-**Checking after a deploy.** Dashboards *Containers* and *Logs* appear under Dashboards and show data; Alerting →
-Alert rules lists the four rules as provisioned. To test the silence alert, scale the collector down
+**Checking after a deploy.** Dashboards *Containers*, *Logs* and *Platform health* appear under Dashboards and show
+data; Alerting → Alert rules lists the five rules as provisioned. The Loki ruler lists the Gaia recording rules at
+`kubectl -n observability exec loki-0 -c loki -- wget -qO- localhost:3100/prometheus/api/v1/rules`, and after a
+minute of Gaia traffic `p4m_http_server_requests:rate1m` answers in Explore on the metrics store. To test the silence alert, scale the collector down
 (`kubectl -n observability rollout pause` is not enough; use
 `kubectl -n observability patch daemonset observability-otel-collector -p '{"spec":{"template":{"spec":{"nodeSelector":{"none":"true"}}}}}'`,
 and remove the patch afterwards): the *No data from the collector* alert fires within about 3 minutes.
@@ -254,7 +282,7 @@ values (ids, users, requests) out of resource attributes.
 | OpenTelemetry Collector (per node) | 100m, 256 Mi | 500m, 512 Mi |
 | **Total** | **~670m CPU, ~1.8 Gi** | **~3.1 CPU, ~3.6 Gi** |
 
-This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary, gateway and rules sidecar are off.
+This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary and gateway are off; the rules sidecar runs with 10m / 32 Mi (limits 50m / 64 Mi).
 
 ## Deploy workflow
 

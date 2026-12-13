@@ -1,0 +1,20 @@
+{{- /*
+  Loki recording rules from observability/rules/*.yaml, one ConfigMap for all files. Loki's rules sidecar
+  (values: loki.sidecar.rules) loads every ConfigMap with the label loki_rule into the ruler's rule directory, and
+  the ruler remote-writes the recorded series to the metrics store (values: loki.loki.rulerConfig).
+  Not rendered through tpl: the files are plain LogQL.
+*/ -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-loki-rules
+  namespace: {{ .Release.Namespace }}
+  labels:
+    loki_rule: "1"
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+{{- range $path, $_ := .Files.Glob "rules/*.yaml" }}
+  {{ base $path }}: |-
+{{ $.Files.Get $path | indent 4 }}
+{{- end }}
