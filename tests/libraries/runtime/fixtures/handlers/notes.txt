@@ -1,0 +1,1 @@
+Not a handler: only *Handler.php files are discovered.

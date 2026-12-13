@@ -156,6 +156,10 @@ What was checked, on `dev` at 1a337962:
   Lossy float to int, `++` on non-numeric strings and `null` to non-nullable built-in parameters (W1) are all
   deprecations or warnings on 8.5. They become `TypeError` in 9.0 only where an RFC says so (float to int, inc/dec).
   A search can't find them; only the runtime logs can.
+- **PDO driver methods.** Phalcon connects with `new PDO`, so its handle is a plain `PDO`, and the durable runtime's
+  `core/libs/runtime/JobNotifications.php` calls `PDO::pgsqlGetNotify()` (deprecated since 8.5, muted there) to wait
+  for `NOTIFY`. Once the method is removed, it needs a `Pdo\Pgsql` handle (`PDO::connect`) from Phalcon or a
+  listening connection of its own; it already uses `Pdo\Pgsql::getNotify()` when the handle is one.
 
 ### What the deprecation gate can't see
 

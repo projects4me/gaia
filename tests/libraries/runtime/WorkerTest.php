@@ -1,0 +1,494 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Runtime;
+
+use Gaia\Libraries\Runtime\Job;
+use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobHandlers;
+use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Runtime\Worker;
+use Gaia\Libraries\Runtime\WorkerSignals;
+use Gaia\Libraries\Runtime\WorkerStopping;
+use Gaia\Libraries\Telemetry\JsonLogFormatter;
+use Gaia\Libraries\Telemetry\LogRedactor;
+use Gaia\Libraries\Telemetry\LogScope;
+use Gaia\Libraries\Telemetry\SecureFieldCatalog;
+use Gaia\Tests\Libraries\Runtime\Fixtures\Handlers\RecordingTestHandler;
+use Phalcon\Db\Enum;
+use Phalcon\Logger\Adapter\Stream as StreamAdapter;
+use Phalcon\Logger\Logger;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Integration tests for Worker on the test database, with the fixture handlers (test.record runs the callback each test
+ * sets). Each test uses a lane of its own and deletes its jobs afterwards. The worker gets its own control and work
+ * connections; a third connection plays the rest of Gaia queuing jobs.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class WorkerTest extends TestCase
+{
+    private const TRACEPARENT = '00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01';
+
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $control;
+
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $work;
+
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $app;
+
+    /**
+     * @var string
+     */
+    private $lane;
+
+    /**
+     * @var string
+     */
+    private $logFile;
+
+    /**
+     * @var WorkerSignals
+     */
+    private $signals;
+
+    /**
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        $di = \Phalcon\Di\Di::getDefault();
+        $this->control = $di->get('db');
+        $this->work = $di->get('db');
+        $this->app = $di->get('db');
+        $this->lane = 'tw' . substr(md5(uniqid('', true)), 0, 12);
+        $this->logFile = tempnam(sys_get_temp_dir(), 'worker-log');
+        $this->signals = new WorkerSignals(25);
+        RecordingTestHandler::$callback = null;
+        $this->app->execute('CREATE TABLE IF NOT EXISTS worker_test_writes (lane varchar(20), note varchar(50))');
+    }
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        RecordingTestHandler::$callback = null;
+        foreach ([$this->control, $this->work, $this->app] as $db) {
+            if ($db->isUnderTransaction()) {
+                $db->rollback();
+            }
+        }
+        $this->app->execute(
+            'DELETE FROM job_attempts WHERE "jobId" IN (SELECT id FROM jobs WHERE lane = ?)',
+            [$this->lane]
+        );
+        $this->app->execute('DELETE FROM jobs WHERE lane = ?', [$this->lane]);
+        $this->app->execute('DROP TABLE IF EXISTS worker_test_writes');
+        foreach ([$this->control, $this->work, $this->app] as $db) {
+            $db->close();
+        }
+        @unlink($this->logFile);
+    }
+
+    /**
+     * drain runs a queued job: the handler's write and the job's success commit together, and the start and finish
+     * are logged with the job's id, lane, kind and trace id.
+     *
+     * @return void
+     */
+    public function testDrainRunsAQueuedJob()
+    {
+        RecordingTestHandler::$callback = function (Job $job) {
+            $this->assertSame(['note' => 'hello'], $job->payload());
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'hello']);
+        };
+        $id = $this->enqueue(['payload' => ['note' => 'hello'], 'traceparent' => self::TRACEPARENT]);
+
+        $this->assertSame(1, $this->worker()->drain([$this->lane]));
+
+        $job = $this->job($id);
+        $this->assertSame('succeeded', $job['status']);
+        $this->assertSame(1, $this->writes());
+        $this->assertSame(1, (int) $this->app->fetchColumn(
+            'SELECT COUNT(*) FROM job_attempts WHERE "jobId" = ? AND outcome = \'succeeded\'',
+            [$id]
+        ));
+
+        $logs = $this->logs();
+        $this->assertSame(['job started', 'job finished'], array_column($logs, 'msg'));
+        foreach ($logs as $entry) {
+            $this->assertSame($id, $entry['job_id']);
+            $this->assertSame($this->lane, $entry['lane']);
+            $this->assertSame('test.record', $entry['kind']);
+            $this->assertSame('4bf92f3577b34da6a3ce929d0e0e4736', $entry['trace_id']);
+        }
+        $this->assertSame('succeeded', $logs[1]['outcome']);
+        $this->assertSame(0, $this->worker()->drain([$this->lane]), 'the due queue is empty');
+    }
+
+    /**
+     * drain runs every due job of the lane, past one batch, and leaves jobs due later.
+     *
+     * @return void
+     */
+    public function testDrainEmptiesTheDueQueueOnly()
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->enqueue();
+        }
+        $later = $this->enqueue(['dueAt' => new \DateTimeImmutable('+1 hour')]);
+
+        $this->assertSame(5, $this->worker(['batchSize' => 2])->drain([$this->lane]));
+
+        $this->assertSame(5, (int) $this->app->fetchColumn(
+            'SELECT COUNT(*) FROM jobs WHERE lane = ? AND status = \'succeeded\'',
+            [$this->lane]
+        ));
+        $this->assertSame('queued', $this->job($later)['status']);
+    }
+
+    /**
+     * A kind without a handler is dead at once, with an error that says how to add one.
+     *
+     * @return void
+     */
+    public function testAnUnknownKindIsDead()
+    {
+        $id = $this->enqueue(['kind' => 'integration.poll']);
+
+        $this->worker()->drain([$this->lane]);
+
+        $job = $this->job($id);
+        $this->assertSame('dead', $job['status']);
+        $this->assertSame(
+            "No handler runs the job kind 'integration.poll': add a IntegrationPollHandler.php in "
+            . 'core/libs/runtime/handlers/.',
+            $job['lastError']
+        );
+    }
+
+    /**
+     * A failing handler's writes are rolled back and the failure goes through JobFailurePolicy: retryable is queued
+     * again, not retryable is dead.
+     *
+     * @return void
+     */
+    public function testAFailureRollsBackAndGoesThroughThePolicy()
+    {
+        $retry = $this->enqueue(['payload' => ['fail' => 'retry']]);
+        $dead = $this->enqueue(['payload' => ['fail' => 'dead']]);
+        RecordingTestHandler::$callback = function (Job $job) {
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'x']);
+            if ($job->payload()['fail'] === 'dead') {
+                throw new NonRetryableJobError('Bad mapping');
+            }
+            throw new \RuntimeException('Connection reset');
+        };
+
+        $this->worker(['retry' => ['baseSeconds' => 3600]])->drain([$this->lane]);
+
+        $this->assertSame(0, $this->writes());
+        $this->assertSame('queued', $this->job($retry)['status']);
+        $this->assertStringContainsString('Connection reset', $this->job($retry)['lastError']);
+        $this->assertSame('dead', $this->job($dead)['status']);
+        $this->assertSame('Bad mapping', $this->job($dead)['lastError']);
+    }
+
+    /**
+     * A handler that ends the job's transaction itself makes the job dead instead of letting it succeed.
+     *
+     * @return void
+     */
+    public function testAHandlerThatEndsTheTransactionIsDead()
+    {
+        $id = $this->enqueue();
+        RecordingTestHandler::$callback = function () {
+            $this->work->commit();
+        };
+
+        $this->worker()->drain([$this->lane]);
+
+        $this->assertSame('dead', $this->job($id)['status']);
+        $this->assertStringContainsString('must not commit or roll back', $this->job($id)['lastError']);
+    }
+
+    /**
+     * A job past its kind's time budget is rolled back and retried.
+     *
+     * @return void
+     */
+    public function testAJobPastItsTimeBudgetFails()
+    {
+        $id = $this->enqueue();
+        RecordingTestHandler::$callback = function () {
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'slow']);
+            $until = microtime(true) + 2.5;
+            while (microtime(true) < $until) {
+                usleep(50000);
+            }
+        };
+
+        $this->worker(['timeBudgets' => ['test.record' => 1], 'retry' => ['baseSeconds' => 3600]])
+            ->drain([$this->lane]);
+
+        $job = $this->job($id);
+        $this->assertSame('queued', $job['status']);
+        $this->assertStringContainsString("1 s time budget of the kind 'test.record'", $job['lastError']);
+        $this->assertSame(0, $this->writes());
+    }
+
+    /**
+     * JobContext::renewLease extends the lease at once, outside the handler's transaction.
+     *
+     * @return void
+     */
+    public function testRenewLeaseExtendsTheLease()
+    {
+        $id = $this->enqueue();
+        RecordingTestHandler::$callback = function (Job $job, JobContext $context) {
+            $this->app->execute('UPDATE jobs SET "leaseExpiresAt" = "leaseExpiresAt" - interval \'50 seconds\' WHERE id = ?', [$job->id()]);
+            $this->assertTrue($context->renewLease());
+            $seconds = (float) $this->app->fetchColumn(
+                'SELECT EXTRACT(EPOCH FROM ("leaseExpiresAt" - (now() AT TIME ZONE \'UTC\'))) FROM jobs WHERE id = ?',
+                [$job->id()]
+            );
+            $this->assertGreaterThan(55, $seconds);
+        };
+
+        $this->worker()->drain([$this->lane]);
+
+        $this->assertSame('succeeded', $this->job($id)['status']);
+    }
+
+    /**
+     * Told to stop during a job, the worker lets that job finish and gives back the claimed jobs it did not start.
+     *
+     * @return void
+     */
+    public function testAStopLetsTheJobFinishAndReleasesTheRest()
+    {
+        $first = $this->enqueue(['priority' => 1]);
+        $second = $this->enqueue(['priority' => 2]);
+        RecordingTestHandler::$callback = function () {
+            $this->signals->requestStop();
+        };
+
+        $this->assertSame(1, $this->worker()->drain([$this->lane]));
+
+        $this->assertSame('succeeded', $this->job($first)['status']);
+        $released = $this->job($second);
+        $this->assertSame('queued', $released['status']);
+        $this->assertSame(0, (int) $released['attempts']);
+        $this->assertNull($released['leaseOwner']);
+    }
+
+    /**
+     * A job interrupted when the grace period ran out is rolled back and given back, not failed.
+     *
+     * @return void
+     */
+    public function testAJobPastTheGracePeriodIsReleased()
+    {
+        $id = $this->enqueue();
+        RecordingTestHandler::$callback = function () {
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'cut']);
+            $this->signals->requestStop();
+            throw new WorkerStopping(25);
+        };
+
+        $this->worker()->drain([$this->lane]);
+
+        $job = $this->job($id);
+        $this->assertSame('queued', $job['status']);
+        $this->assertSame(0, (int) $job['attempts']);
+        $this->assertNull($job['lastError']);
+        $this->assertSame(0, $this->writes());
+        $this->assertSame(0, (int) $this->app->fetchColumn('SELECT COUNT(*) FROM job_attempts WHERE "jobId" = ?', [$id]));
+    }
+
+    /**
+     * run claims what is due when it starts, then sleeps on LISTEN until a job is queued and runs it at once; it stops
+     * when asked.
+     *
+     * @return void
+     */
+    public function testRunIsWokenByNotify()
+    {
+        $this->enqueue(['payload' => ['n' => 1]]);
+        $ran = [];
+        RecordingTestHandler::$callback = function (Job $job) use (&$ran) {
+            $ran[] = [$job->payload()['n'], microtime(true)];
+            if (count($ran) === 2) {
+                $this->signals->requestStop();
+            }
+        };
+        $queuedAt = null;
+        $notifications = new class ($this->control, function () use (&$queuedAt) {
+            if ($queuedAt === null) {
+                $this->enqueue(['payload' => ['n' => 2]]);
+                $queuedAt = microtime(true);
+            }
+        }) extends JobNotifications {
+            /**
+             * @var callable
+             */
+            private $beforeWait;
+
+            /**
+             * @param \Phalcon\Db\Adapter\AdapterInterface $db
+             * @param callable $beforeWait
+             */
+            public function __construct($db, callable $beforeWait)
+            {
+                parent::__construct($db);
+                $this->beforeWait = $beforeWait;
+            }
+
+            /**
+             * {@inheritdoc}
+             */
+            public function wait(int $timeoutMs): array
+            {
+                ($this->beforeWait)();
+
+                return parent::wait($timeoutMs);
+            }
+        };
+
+        $this->worker([], $notifications)->run([$this->lane]);
+
+        $this->assertSame([1, 2], array_column($ran, 0));
+        $this->assertLessThan(1.0, $ran[1][1] - $queuedAt, 'the queued job ran within a second');
+    }
+
+    /**
+     * A lane that is not open is refused.
+     *
+     * @return void
+     */
+    public function testRefusesALaneThatIsNotOpen()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        $this->worker()->drain(['interactive']);
+    }
+
+    /**
+     * @param array $config
+     * @param JobNotifications|null $notifications
+     * @return Worker
+     */
+    private function worker(array $config = [], ?JobNotifications $notifications = null): Worker
+    {
+        $config = $this->config($config);
+        $logger = new Logger('test', ['local' => $this->logAdapter()]);
+
+        return new Worker(
+            new PostgresJobQueue($this->control, $config),
+            new PostgresJobQueue($this->work, $config),
+            $this->work,
+            $notifications ?? new JobNotifications($this->control),
+            JobHandlers::fromDirectory(__DIR__ . '/fixtures/handlers', 'Gaia\\Tests\\Libraries\\Runtime\\Fixtures\\Handlers'),
+            $config,
+            $this->signals,
+            $logger,
+            'test-worker'
+        );
+    }
+
+    /**
+     * @param array $config
+     * @return RuntimeConfig
+     */
+    private function config(array $config = []): RuntimeConfig
+    {
+        return new RuntimeConfig($config + ['lanes' => [$this->lane, 'interactive'], 'reservedLanes' => ['interactive']]);
+    }
+
+    /**
+     * @return StreamAdapter
+     */
+    private function logAdapter(): StreamAdapter
+    {
+        $adapter = new StreamAdapter($this->logFile);
+        $adapter->setFormatter(new JsonLogFormatter(
+            'gaia-cli',
+            'application',
+            new LogRedactor(SecureFieldCatalog::fromNames([])),
+            new LogScope()
+        ));
+
+        return $adapter;
+    }
+
+    /**
+     * @return array[] The log entries written so far
+     */
+    private function logs(): array
+    {
+        $lines = array_filter(explode("\n", (string) file_get_contents($this->logFile)));
+
+        return array_values(array_map(function ($line) {
+            return json_decode($line, true);
+        }, $lines));
+    }
+
+    /**
+     * Queue a test.record job on the test's lane, committed on the third connection.
+     *
+     * @param array $values kind, payload (array), and the NewJob options priority, dueAt, traceparent
+     * @return string The job's id
+     */
+    private function enqueue(array $values = []): string
+    {
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $this->app->begin();
+        $options = array_intersect_key($values, array_flip(['priority', 'dueAt', 'traceparent']));
+        $row = $queue->enqueue(new NewJob(
+            $this->lane,
+            $values['kind'] ?? 'test.record',
+            $values['payload'] ?? [],
+            $options
+        ));
+        $this->app->commit();
+
+        return $row['id'];
+    }
+
+    /**
+     * @param string $id
+     * @return array
+     */
+    private function job(string $id): array
+    {
+        return $this->app->fetchOne('SELECT * FROM jobs WHERE id = ?', Enum::FETCH_ASSOC, [$id]);
+    }
+
+    /**
+     * @return int How many rows the handlers wrote and committed on the test's lane
+     */
+    private function writes(): int
+    {
+        return (int) $this->app->fetchColumn('SELECT COUNT(*) FROM worker_test_writes WHERE lane = ?', [$this->lane]);
+    }
+}

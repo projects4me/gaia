@@ -34,6 +34,25 @@ class RuntimeConfigTest extends TestCase
         $this->assertSame(10, $config->batchSize());
         $this->assertSame(1, $config->concurrencyCap('connection:42'));
         $this->assertSame(60, $config->timeBudgetSeconds('workflow.step'));
+        $this->assertSame(25, $config->shutdownGraceSeconds());
+        $this->assertSame(2, $config->workerConnections());
+    }
+
+    /**
+     * The worker's grace period and connection limit are configurable; the limit is never below the two connections
+     * a worker needs.
+     *
+     * @return void
+     */
+    public function testWorkerSettings()
+    {
+        $config = new RuntimeConfig(['shutdownGraceSeconds' => '40', 'workerConnections' => '5']);
+        $this->assertSame(40, $config->shutdownGraceSeconds());
+        $this->assertSame(5, $config->workerConnections());
+
+        $config = new RuntimeConfig(['shutdownGraceSeconds' => 'soon', 'workerConnections' => 1]);
+        $this->assertSame(25, $config->shutdownGraceSeconds());
+        $this->assertSame(2, $config->workerConnections());
     }
 
     /**

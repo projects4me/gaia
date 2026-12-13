@@ -8,9 +8,10 @@ namespace Gaia\Libraries\Runtime;
 
 /**
  * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
- * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind and the retry settings,
- * with overrides by kind (Runtime D-003). Values that are missing or not positive fall back to the defaults, so a bad
- * environment variable never stops the queue.
+ * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind, the retry settings,
+ * with overrides by kind (Runtime D-003), and the worker's shutdown grace and connection limit (Runtime D-004).
+ * Values that are missing or not positive fall back to the defaults, so a bad environment variable never stops the
+ * queue.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -24,6 +25,14 @@ class RuntimeConfig
     public const DEFAULT_BATCH_SIZE = 10;
     public const DEFAULT_CONCURRENCY_CAP = 1;
     public const DEFAULT_TIME_BUDGET_SECONDS = 60;
+    public const DEFAULT_SHUTDOWN_GRACE_SECONDS = 25;
+    public const DEFAULT_WORKER_CONNECTIONS = 2;
+
+    /**
+     * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
+     * handler's transaction), so it never opens fewer than this.
+     */
+    public const MIN_WORKER_CONNECTIONS = 2;
 
     /**
      * @var string[]
@@ -68,6 +77,16 @@ class RuntimeConfig
     private $defaultTimeBudgetSeconds;
 
     /**
+     * @var int
+     */
+    private $shutdownGraceSeconds;
+
+    /**
+     * @var int
+     */
+    private $workerConnections;
+
+    /**
      * The retry settings every kind starts from.
      *
      * @var RetrySettings
@@ -97,6 +116,14 @@ class RuntimeConfig
         $this->defaultTimeBudgetSeconds = self::positive(
             $config['defaultTimeBudgetSeconds'] ?? null,
             self::DEFAULT_TIME_BUDGET_SECONDS
+        );
+        $this->shutdownGraceSeconds = self::positive(
+            $config['shutdownGraceSeconds'] ?? null,
+            self::DEFAULT_SHUTDOWN_GRACE_SECONDS
+        );
+        $this->workerConnections = max(
+            self::MIN_WORKER_CONNECTIONS,
+            self::positive($config['workerConnections'] ?? null, self::DEFAULT_WORKER_CONNECTIONS)
         );
         $this->concurrencyCaps = self::positiveMap($config['concurrencyCaps'] ?? []);
         uksort($this->concurrencyCaps, function ($a, $b) {
@@ -205,6 +232,26 @@ class RuntimeConfig
     public function timeBudgetSeconds(string $kind): int
     {
         return $this->timeBudgets[$kind] ?? $this->defaultTimeBudgetSeconds;
+    }
+
+    /**
+     * How long a worker told to stop lets its current job finish before it gives the job back, in seconds.
+     *
+     * @return int
+     */
+    public function shutdownGraceSeconds(): int
+    {
+        return $this->shutdownGraceSeconds;
+    }
+
+    /**
+     * How many database connections one worker process may open, never fewer than MIN_WORKER_CONNECTIONS.
+     *
+     * @return int
+     */
+    public function workerConnections(): int
+    {
+        return $this->workerConnections;
     }
 
     /**
