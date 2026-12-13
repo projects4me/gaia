@@ -12,8 +12,8 @@ Sizes are in characters, measured in the runner; "about N tokens" is the intent 
 ## 1. Records
 
 Both are ordinary Gaia resources: metadata in app/metadata/model, CRUD through `core/mvc/controllers/RestController.php`,
-GUID ids, soft deletes, camelCase columns, ACL group Project (the project is the agent's workspace project, as for
-`Agent`). No permission seed SQL ships with them (the reviewer grants permissions); api-tester acl cases do.
+GUID ids, soft deletes, camelCase columns, ACL group Project (scoped by the agent's workspace: a person sees the
+rows of agents whose workspace has a project they belong to; agaia-5627, decisions D-010). No permission seed SQL ships with them (the reviewer grants permissions); api-tester acl cases do.
 
 ### 1.1 Agentstate (working state: one agent, one subject)
 
@@ -21,6 +21,7 @@ GUID ids, soft deletes, camelCase columns, ACL group Project (the project is the
 |---|---|---|
 | id | varchar (GUID) | |
 | agentId | varchar | the `Agent`; required |
+| workspaceId | varchar | the agent's workspace, copied from the `Agent` on create by the server; never changes; the ACL scope (agaia-5627, D-010) |
 | subjectType | varchar | `idea` or `issue`; required |
 | subjectId | varchar | the idea's or issue's id; required |
 | body | text | JSON, section 2.1 (the `state` object); at most 8,000 characters (about 2K tokens) |

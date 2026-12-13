@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1912,6 +1912,24 @@ INSERT INTO doclinks (
   ('api-test-doclink-000003', 'api-test-project-002', 'api-test-doc-000002', 'api-test-doc-000005', 'references', 'api-test-project-001', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
+-- Agentstate: seed records (gaia-dev scaffold resource)
+INSERT INTO agentstates (
+  id, "agentId", "workspaceId", "subjectType", "subjectId", "body", "version", "sessionId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-agentstate-000001', 'api-test-agent-000001', 'api-test-workspace-000001', 'issue', 'api-test-issue-000001', '{"status":"seeded"}', 1, 'api-test-session-1', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-agentstate-000002', 'api-test-agent-000003', 'api-test-workspace-000002', 'idea', 'api-test-idea-000001', '{"status":"in another workspace"}', 1, 'api-test-session-2', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-members-agentstate-get', 'api-test-role-acl-mem', 'agentstate.get', 2, NOW(), NOW()),
+  ('atp-acl-members-agentstate-delete', 'api-test-role-acl-mem', 'agentstate.delete', 2, NOW(), NOW()),
+  ('atp-acl-members-agentstate-update', 'api-test-role-acl-mem', 'agentstate.update', 2, NOW(), NOW()),
+  ('atp-acl-agent-agentstate-get', 'api-test-role-acl-agent', 'agentstate.get', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentstate-create', 'api-test-role-acl-agent', 'agentstate.create', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentstate-update', 'api-test-role-acl-agent', 'agentstate.update', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentstate-delete', 'api-test-role-acl-agent', 'agentstate.delete', 1, NOW(), NOW());
+
 -- Keep serial in sync after seeding explicit issueNumber values
 SELECT setval(
   '"issues_issueNumber_seq"',
@@ -2302,6 +2320,8 @@ data = {
     "doclinkId": "api-test-doclink-000001",
     "crossProjectDoclinkId": "api-test-doclink-000002",
     "otherProjectDoclinkId": "api-test-doclink-000003",
+    "agentstateId": "api-test-agentstate-000001",
+    "otherAgentstateId": "api-test-agentstate-000002",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",
     "milestone.id": "api-test-milestone-01",
