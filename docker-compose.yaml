@@ -2,7 +2,7 @@ version: "3.9"
 services:
   gaia:
     container_name: gaia-dev
-    environment:
+    environment: &gaia-env
       FRONTEND_HOST: localhost:4200
       DB_ADAPTER: Postgres
       DB_HOST: postgres
@@ -32,6 +32,36 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    networks:
+      - backend
+
+  # The durable runtime's worker (Runtime D-004): the Gaia image with the worker command, all lanes, Gaia's env.
+  # SIGTERM lets the running job finish within RUNTIME_SHUTDOWN_GRACE_SECONDS (25), so the stop grace period is longer
+  # and `docker compose restart gaia-worker` gives the job back to the queue cleanly. setpriv execs the worker as
+  # www-data (no shell in between), so it receives the signal itself. It waits for gaia-dev to have migrated by
+  # restarting until the job tables exist.
+  gaia-worker:
+    container_name: gaia-worker
+    environment:
+      <<: *gaia-env
+      # Database connections of this process (rt-worker setting, config/runtime.php); the web tier has its own.
+      RUNTIME_WORKER_CONNECTIONS: ${RUNTIME_WORKER_CONNECTIONS:-2}
+    build: .
+    command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "php", "cli.php", "worker", "run", "--lanes=dispatcher,internal,external,agent,bulk"]
+    working_dir: /var/www/html
+    restart: always
+    stop_grace_period: 35s
+    volumes:
+      - ./:/var/www/html
+      - vendor:/var/www/html/vendor
+      - ./docker/php/conf.d/custom.ini:/usr/local/etc/php/conf.d/gaia.ini:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      gaia:
+        condition: service_started
     networks:
       - backend
 

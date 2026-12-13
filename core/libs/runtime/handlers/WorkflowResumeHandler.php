@@ -13,7 +13,6 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\WorkflowResumeJob;
-use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 
 /**
@@ -92,7 +91,7 @@ class WorkflowResumeHandler implements JobHandler
     private function notices(): RunNotices
     {
         if ($this->notices === null) {
-            $this->notices = new RunNotices(new AgentRunLiveEvents(), new WorkflowRunLiveEvents());
+            $this->notices = new RunNotices(null, new WorkflowRunLiveEvents());
         }
 
         return $this->notices;

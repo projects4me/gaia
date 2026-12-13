@@ -31,6 +31,25 @@ design, more so than most of the other frameworks, it was the best choice to bui
 
 See `docs/architecture/search/decisions.md` (D-006, D-009).
 
+## Durable runtime workers
+
+Workers are the Gaia image with a different command: `php cli.php worker run --lanes=a,b` (Runtime D-004, Process
+Platform doc section 5).
+
+- **Local**: the `gaia-worker` compose service runs all lanes, shares `gaia-dev`'s environment, restarts always and has a
+  35 s stop grace period (the worker's own is 25 s), so `docker compose restart gaia-worker` gives a running job back to
+  the queue cleanly.
+- **Helm**: `helm/templates/worker.yaml` renders one Deployment per entry of `workers` in the values file
+  (`name`, `lanes`, `replicas`, optional `connections` and `resources`), with the web Deployment's `env` and a
+  `terminationGracePeriodSeconds` of 35.
+
+**Database connection budget.** Each worker process opens `RUNTIME_WORKER_CONNECTIONS` connections (default 2, the
+minimum: a control connection for claims, leases and NOTIFY, and the handler's). The web tier is separate: each PHP
+request holds one connection, so web connections peak at the number of concurrent Apache workers across web replicas.
+Keep `web replicas x Apache MaxRequestWorkers + sum(worker replicas x RUNTIME_WORKER_CONNECTIONS)` below Postgres
+`max_connections`, minus headroom for migrations and admin sessions. With the dev values (3 workers) that is 6
+connections for the runtime.
+
 ## Cache
 
 Gaia caches through `Gaia\Libraries\Cache\CacheInterface` (the shared `cache` service). With no cache variables
