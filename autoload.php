@@ -99,6 +99,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Tags" => APP_PATH . '/core/libs/tags/',
         "Gaia\\Libraries\\Schedules" => APP_PATH . '/core/libs/schedules/',
         "Gaia\\Libraries\\Runtime" => APP_PATH . '/core/libs/runtime/',
+        "Gaia\\Libraries\\Clock" => APP_PATH . '/core/libs/clock/',
         "Gaia\\Libraries\\Runtime\\Handlers" => APP_PATH . '/core/libs/runtime/handlers/',
         "Gaia\\Libraries\\Docs" => APP_PATH . '/core/libs/docs/',
         "Gaia\\Libraries\\Workspaces" => APP_PATH . '/core/libs/workspaces/',

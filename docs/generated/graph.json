@@ -501,6 +501,18 @@
       "attributes": {}
     },
     {
+      "id": "action:clocktick.options",
+      "type": "action",
+      "key": "clocktick.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:clocktick.post",
+      "type": "action",
+      "key": "clocktick.post",
+      "attributes": {}
+    },
+    {
       "id": "action:comment.delete",
       "type": "action",
       "key": "comment.delete",
@@ -4677,6 +4689,18 @@
       }
     },
     {
+      "id": "behaviour:clocktickBehavior",
+      "type": "behaviour",
+      "key": "clocktickBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\clocktickBehavior",
+        "file": "core/mvc/models/behaviors/clocktickBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:converserBehavior",
       "type": "behaviour",
       "key": "converserBehavior",
@@ -6119,6 +6143,38 @@
         "placeholders": [
           "writeChatroomId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "case",
+      "key": "acl/acl-clocktick-create-denied-agent",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": "acl-clocktick",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-clocktick-create-denied-user",
+      "type": "case",
+      "key": "acl/acl-clocktick-create-denied-user",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": "acl-clocktick",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -11237,6 +11293,22 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-ares-clocktick-create-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
       "type": "case",
       "key": "acl/acl-service-token-ares-doc-ai-disabled-project-denied",
@@ -11409,6 +11481,24 @@
         "source": "acl-service-token",
         "placeholders": [],
         "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
+      "type": "case",
+      "key": "acl/acl-service-token-hermes-clocktick-create-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": [
+          "runtime.clocktickId"
+        ]
       }
     },
     {
@@ -21083,6 +21173,124 @@
         "placeholders": [
           "issueId",
           "tagId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-create-rejects-bad-at",
+      "type": "case",
+      "key": "client/clocktick-create-rejects-bad-at",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "case",
+      "key": "client/clocktick-create-rejects-missing-interval",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "case",
+      "key": "client/clocktick-create-rejects-negative-sequence",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "case",
+      "key": "client/clocktick-create-rejects-unknown-subscriber",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "case",
+      "key": "client/clocktick-first-tick-creates-the-row",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": [
+          "runtime.clockClientTickId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "case",
+      "key": "client/clocktick-lower-sequence-is-accepted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.clockClientTickId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "case",
+      "key": "client/clocktick-repeat-updates-the-one-row",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.clockClientTickId"
         ],
         "stores": []
       }
@@ -38763,6 +38971,17 @@
       }
     },
     {
+      "id": "controller:clocktick",
+      "type": "controller",
+      "key": "clocktick",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\ClocktickController",
+        "file": "app/api/v1/controllers/ClocktickController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:comment",
       "type": "controller",
       "key": "comment",
@@ -40965,6 +41184,83 @@
         "length": "15",
         "null": false,
         "fts": true
+      }
+    },
+    {
+      "id": "field:Clocktick.at",
+      "type": "field",
+      "key": "Clocktick.at",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Clocktick.deleted",
+      "type": "field",
+      "key": "Clocktick.deleted",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Clocktick.id",
+      "type": "field",
+      "key": "Clocktick.id",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Clocktick.intervalSeconds",
+      "type": "field",
+      "key": "Clocktick.intervalSeconds",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_INTERVAL_SECONDS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Clocktick.lastTickAt",
+      "type": "field",
+      "key": "Clocktick.lastTickAt",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_LAST_TICK_AT",
+        "type": "datetime",
+        "null": false,
+        "system": true
+      }
+    },
+    {
+      "id": "field:Clocktick.sequence",
+      "type": "field",
+      "key": "Clocktick.sequence",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_SEQUENCE",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Clocktick.subscriber",
+      "type": "field",
+      "key": "Clocktick.subscriber",
+      "attributes": {
+        "label": "LBL_CLOCKTICK_SUBSCRIBER",
+        "type": "varchar",
+        "length": "50",
+        "null": false
       }
     },
     {
@@ -53624,6 +53920,35 @@
       }
     },
     {
+      "id": "model:Clocktick",
+      "type": "model",
+      "key": "Clocktick",
+      "attributes": {
+        "file": "app/metadata/model/Clocktick.php",
+        "tableName": "clock_state",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "users": false,
+          "service": {
+            "actions": [
+              "create"
+            ],
+            "kinds": [
+              "hermes"
+            ],
+            "fields": [
+              "subscriber",
+              "sequence",
+              "at",
+              "intervalSeconds"
+            ]
+          }
+        }
+      }
+    },
+    {
       "id": "model:Comment",
       "type": "model",
       "key": "Comment",
@@ -55710,6 +56035,15 @@
       "id": "permission:chatroom.update",
       "type": "permission",
       "key": "chatroom.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:clocktick.create",
+      "type": "permission",
+      "key": "clocktick.create",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -65545,6 +65879,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/clocktick",
+      "type": "route",
+      "key": "OPTIONS /api/v1/clocktick",
+      "attributes": {
+        "type": "rest",
+        "name": "clocktick",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/clocktick"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/comment",
       "type": "route",
       "key": "OPTIONS /api/v1/comment",
@@ -67897,6 +68243,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/clocktick",
+      "type": "route",
+      "key": "POST /api/v1/clocktick",
+      "attributes": {
+        "type": "rest",
+        "name": "clocktick",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/clocktick"
+      }
+    },
+    {
       "id": "route:POST /api/v1/comment",
       "type": "route",
       "key": "POST /api/v1/comment",
@@ -70045,6 +70403,11 @@
       "from": "action:chatroom.related",
       "type": "requires",
       "to": "permission:chatroom.get"
+    },
+    {
+      "from": "action:clocktick.post",
+      "type": "requires",
+      "to": "permission:clocktick.create"
     },
     {
       "from": "action:comment.delete",
@@ -73965,6 +74328,66 @@
       "from": "case:acl/acl-chatroom-rename-participant-allowed",
       "type": "uses_fixture",
       "to": "fixture:writeChatroomId"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-agent",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:acl/acl-clocktick-create-denied-user",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:acl/acl-comment-denied-without-conversation-group",
@@ -83977,6 +84400,36 @@
       "to": "fixture:agenttoolId"
     },
     {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-clocktick-create-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
       "from": "case:acl/acl-service-token-ares-doc-ai-disabled-project-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -84313,6 +84766,31 @@
     },
     {
       "from": "case:acl/acl-service-token-hermes-agent-list-denied",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:acl/acl-service-token-hermes-clocktick-create-allowed",
       "type": "runs_as",
       "to": "profile:serviceHermes"
     },
@@ -101955,6 +102433,221 @@
       "from": "case:client/client-tagged-list-rels-tag-single",
       "type": "uses_fixture",
       "to": "fixture:tagId"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-bad-at",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-missing-interval",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-negative-sequence",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-create-rejects-unknown-subscriber",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-first-tick-creates-the-row",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "depends_on",
+      "to": "case:client/clocktick-first-tick-creates-the-row"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-lower-sequence-is-accepted",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "depends_on",
+      "to": "case:client/clocktick-first-tick-creates-the-row"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
     },
     {
       "from": "case:client/conversationroomcount-empty-room-is-zero",
@@ -133597,6 +134290,21 @@
       "to": "component:ThreadParticipants"
     },
     {
+      "from": "controller:clocktick",
+      "type": "has_action",
+      "to": "action:clocktick.options"
+    },
+    {
+      "from": "controller:clocktick",
+      "type": "has_action",
+      "to": "action:clocktick.post"
+    },
+    {
+      "from": "controller:clocktick",
+      "type": "serves",
+      "to": "model:Clocktick"
+    },
+    {
       "from": "controller:comment",
       "type": "has_action",
       "to": "action:comment.delete"
@@ -138925,6 +139633,46 @@
       "from": "model:Chatroom",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.at"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.deleted"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.id"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.intervalSeconds"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.lastTickAt"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.sequence"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "has_field",
+      "to": "field:Clocktick.subscriber"
+    },
+    {
+      "from": "model:Clocktick",
+      "type": "uses_behaviour",
+      "to": "behaviour:clocktickBehavior"
     },
     {
       "from": "model:Comment",
@@ -152552,6 +153300,11 @@
       "to": "action:chatroom.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/clocktick",
+      "type": "handled_by",
+      "to": "action:clocktick.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/comment",
       "type": "handled_by",
       "to": "action:comment.options"
@@ -153530,6 +154283,11 @@
       "from": "route:POST /api/v1/chatroom",
       "type": "handled_by",
       "to": "action:chatroom.post"
+    },
+    {
+      "from": "route:POST /api/v1/clocktick",
+      "type": "handled_by",
+      "to": "action:clocktick.post"
     },
     {
       "from": "route:POST /api/v1/comment",

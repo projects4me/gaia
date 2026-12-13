@@ -642,6 +642,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'clocktick' => array(
+                'path' => '/api/:version/clocktick',
+                'allowedMethods' => array(
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'scheduletick' => array(
                 'path' => '/api/:version/scheduletick',
                 'allowedMethods' => array(

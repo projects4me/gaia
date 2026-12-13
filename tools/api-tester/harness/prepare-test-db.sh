@@ -882,6 +882,9 @@ INSERT INTO scheduleticks (id, name, slot, status, "serviceClientId", deleted, "
   ('api-test-scheduletick-001', 'docs.reconcile', '2026-01-01 00:00:00', 'received', 'service-api-tester-hermes', FALSE, NOW()),
   ('api-test-scheduletick-002', 'docs.reconcile', '2026-01-01 01:00:00', 'received', 'service-api-tester-other', FALSE, NOW());
 
+-- Clock state (Schedules D-002): cleared, so the clocktick cases start with no row for a subscriber.
+DELETE FROM clock_state;
+
 -- Tags (Tags D-001): the same name in each project, so per-project names and the
 -- members scope can be checked; one tagging per project on its seeded issue.
 INSERT INTO tags (
@@ -1308,7 +1311,7 @@ ON CONFLICT (client_id) DO UPDATE SET
 INSERT INTO serviceclients (
   id, name, kind, status, scopes, "clientId", "lastUsedAt", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create","clocktick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","doc.get","docaioptout.get","projectai.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
