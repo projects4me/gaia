@@ -213,7 +213,8 @@ grafana:
   deploymentStrategy:
     type: Recreate
 
-  # Admin login from a secret created on the server (README: Secrets). Never committed.
+  # Admin login from a secret created on the server (README: Secrets). Never committed. deploy.sh checks that this
+  # secret exists (ADMIN_SECRET there): rename both together.
   admin:
     existingSecret: grafana-admin
     userKey: admin-user

@@ -239,17 +239,41 @@ This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary
 
 `.github/workflows/cd-observability.yml` deploys the release to OVH. It runs on a push to `dev` that changes
 `observability/**` (or the workflow itself) and by hand (`workflow_dispatch`). It does not run per environment: the
-release is shared, and a `concurrency` group keeps two deploys from overlapping. It copies the chart to the server
-over SSH, runs `helm dependency build`, then `helm upgrade --install observability . -n observability
---create-namespace -f values-ovh.yaml`. The upstream Helm repositories and the secrets above must already exist on
-the server.
+release is shared, and a `concurrency` group keeps two workflow runs from overlapping (it does not stop a `helm`
+command run by hand on the server at the same time). The workflow checks its secrets, copies the chart to the server
+over SSH and runs the chart's `deploy.sh` there. In order:
+
+1. the workflow fails, naming them, when any required repository secret below is empty;
+2. it copies the chart to the server;
+3. `deploy.sh` fails when the `grafana-admin` secret is missing in the `observability` namespace (Grafana would never
+   start, and helm would only wait out its timeout), printing the commands to create the namespace and the secret;
+4. it fails when the release is stuck (`pending-*` or `uninstalling`) from an interrupted run (see Recover a stuck
+   release). A cluster it cannot reach fails the deploy here too;
+5. it registers the https repositories of the chart's dependencies (`helm dependency list`) that the server does not
+   know yet. A URL already registered, under any name, is left alone (`helm dependency build` finds repositories by
+   URL). A new one is named after the URL's first host label (`grafana`, `open-telemetry`, `prometheus-community`);
+   if that name is already used for another URL, the deploy fails rather than repointing it for everything else on
+   the server. To resolve it, register that URL once by hand under a free name (`helm repo add <name> <url>`);
+6. it runs `helm dependency build` (which refreshes the repository indexes), then `helm upgrade --install observability
+   . -n observability --create-namespace -f values-ovh.yaml --atomic --timeout 10m`.
+
+`deploy.sh` can also be run by hand from the chart directory on the server: `KUBECONFIG=<kubeconfig> sh deploy.sh`.
+
+With `--atomic`, a failed upgrade is rolled back with the same timeout, so helm can take twice `HELM_TIMEOUT` (10m,
+set in the workflow's Deploy step; `deploy.sh` defaults to 10m). The SSH step's `command_timeout` (30m) must stay
+above that: a cut SSH session stops helm before it can finish or roll back, and can leave the release stuck.
+
+Server prerequisites: `helm`, and `kubectl` or `k3s`, on the PATH of the deploy user's non-interactive shell (an
+interactive alias does not count; check with `ssh <user>@<host> 'type -P helm'`); the kubeconfig at `KUBECONFIG_PATH`
+readable by that user; the chart directory; and the secrets in the Secrets section.
 
 Secrets (repository secrets, shared with Gaia's `cd-ovh.yml`):
 
 | Secret | Use | New |
 |---|---|---|
-| `OVH_HOST`, `OVH_PORT`, `OVH_USERNAME`, `OVH_KEY` | SSH access to the server | no |
-| `KUBECONFIG_PATH` | kubeconfig on the server, passed to `helm --kubeconfig` | no |
+| `OVH_HOST`, `OVH_USERNAME`, `OVH_KEY` | SSH access to the server | no |
+| `OVH_PORT` | SSH port; optional, 22 when empty | no |
+| `KUBECONFIG_PATH` | kubeconfig on the server, used by `helm` and `kubectl` | no |
 | `OVH_OBSERVABILITY_HELM_PATH` | directory on the server the chart is copied into, e.g. `/home/<user>/observability` | **yes** |
 
 Use a directory dedicated to this chart: files are copied over it and not deleted, so a file removed from the repo
@@ -264,3 +288,17 @@ helm --kubeconfig <kubeconfig> -n observability rollback observability [REVISION
 
 Without a revision, `helm rollback observability` returns to the previous one. A rollback does not revert the
 repository: revert the commit on `dev` as well, or the next push deploys the change again.
+
+### Recover a stuck release
+
+A deploy interrupted mid-way can leave the release `pending-install`, `pending-upgrade`, `pending-rollback` or
+`uninstalling`, and helm then refuses every later upgrade. The workflow stops with the state; check it and recover by hand:
+
+```sh
+helm --kubeconfig <kubeconfig> -n observability status observability
+helm --kubeconfig <kubeconfig> -n observability uninstall observability    # pending-install or uninstalling
+helm --kubeconfig <kubeconfig> -n observability rollback observability     # pending-upgrade or pending-rollback
+```
+
+After an uninstall, check `kubectl -n observability get all,pvc`. Volume claims made by a StatefulSet (Loki's) are
+not removed with the release and are reused by the next install; delete them by hand only to start from empty data.
