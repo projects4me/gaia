@@ -111,6 +111,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | PP-001 and PP-003, section 6 of the durable runtime doc: a request never executes a workflow, so a slow or failing workflow cannot slow or fail a person's write, and every run goes through the dispatcher's dedupe, chain and depth checks. Writing the row in the save's transaction removes the gap where a write committed but its event was lost (or an event was raised for a write that rolled back). Only controllers with a listener open the transaction, so models with their own save transaction semantics (Project) are unchanged. |
 | Consequences | A workflow's effect (e.g. a set_field) appears shortly after the save, once a worker runs the dispatcher and step lanes (target under 1 s p95), not in the response. Tests run `worker drain` (api-tester case field `drain`) before asserting an effect. A failure to write the outbox now fails the write (fail closed) instead of being logged. Prometheus does not consume `workflow.run.finished` and a workflow's writes raise no live events, so until the Hermes events and UI work land users see a workflow's changes after a reload. Moving the requests' Hermes live events behind the outbox and the interactive lane are later work. |
 
+### D-010 — Each worker keeps a row in `workers` and reports in with a throttled heartbeat; it never checks itself
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5671) |
+| Decision | The internal model `Worker` (table `workers`: `id`, `host`, `pid`, `lanes`, `startedAt`, `lastSeenAt`, `stoppedAt`; no controller, route or ACL) records which workers run. `php cli.php worker run` creates a `WorkerRegistry` on its control connection: it inserts the row when the loop starts (id = a GUID per process), updates `lastSeenAt` after each claim loop with a plain `UPDATE … WHERE id = ?` (no read first) and sets `stoppedAt` on a graceful stop (SIGTERM). Clock notifications wake the loop every tick, so the registry writes at most once per `heartbeatIntervalSeconds` (`RUNTIME_HEARTBEAT_INTERVAL_SECONDS`, default 30), counted in memory on a monotonic clock. `heartbeatDeadlineSeconds` (`RUNTIME_HEARTBEAT_DEADLINE_SECONDS`, default 120) is read only by the overdue view. `worker drain` does not register. A registry call that fails is logged (`worker register failed`, `worker heartbeat failed`, `worker stop failed`) and the worker goes on. A partial index on `lastSeenAt` where `stoppedAt` is null serves the view. |
+| Why | PP-005's `worker.heartbeat` promise needs a record of which workers run and when each last reported (Process Platform — Clock, timers and schedules, section 6.1). The worker only reports; the check is a view over this table (agaia-5673), so a dead worker is noticed by something other than itself. A plain UPDATE keeps the write cheap, and throttling keeps a tick per second from becoming a write per second per worker. |
+| Consequences | A worker that dies keeps `stoppedAt` null and its `lastSeenAt` ages past the deadline, which is how the view finds it. Rows are kept; cleanup is later work. `RuntimeConfig` raises the deadline to at least two intervals. The heartbeat is written between claim loops, not during a job, so the deadline must also exceed the longest job time budget plus the interval, or a busy worker looks silent. A failed registration is retried on the next heartbeat; `stop` does nothing until the row exists. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -121,6 +130,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-13 | D-010: `workers` table and the worker's throttled heartbeat (`Worker` model, `WorkerRegistry`) |
 | 2026-12-13 | D-009: requests write their trigger events to the outbox in the save's transaction (WorkflowTriggersComponent, TransactionalSave, `rest:afterCreateInTransaction` / `rest:afterUpdateInTransaction`); TriggerDispatcher removed; test runs stay synchronous |
 | 2026-12-13 | D-008: admin `job` and `jobattempt` resources (replay, cancel, masked payloads and errors), run cancel through `workflowrun` PATCH, `jobs.cancelRequestedAt` and `JobContext::cancelled()` |
 | 2026-12-13 | D-008: answers resume runs as `workflow.resume` jobs (QueuedStepResumer, WorkflowResumeJob, WorkflowResumeHandler); a run's changes write outbox rows with a run origin (WorkflowChangeOutbox, LoopGuard::origin); stuck runs recovered on clock ticks (StuckRunRecovery); WorkflowRunner no longer resumes |

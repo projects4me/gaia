@@ -85,6 +85,7 @@ $config['models'] = [
     'Userworkmostwith',
     'Vote',
     'Wiki',
+    'Worker',
     'Workflow',
     'Workflowactorstep',
     'Workflowedge',

@@ -27,6 +27,8 @@ class RuntimeConfig
     public const DEFAULT_TIME_BUDGET_SECONDS = 60;
     public const DEFAULT_SHUTDOWN_GRACE_SECONDS = 25;
     public const DEFAULT_WORKER_CONNECTIONS = 2;
+    public const DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
+    public const DEFAULT_HEARTBEAT_DEADLINE_SECONDS = 120;
 
     /**
      * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
@@ -87,6 +89,16 @@ class RuntimeConfig
     private $workerConnections;
 
     /**
+     * @var int
+     */
+    private $heartbeatIntervalSeconds;
+
+    /**
+     * @var int
+     */
+    private $heartbeatDeadlineSeconds;
+
+    /**
      * The retry settings every kind starts from.
      *
      * @var RetrySettings
@@ -124,6 +136,15 @@ class RuntimeConfig
         $this->workerConnections = max(
             self::MIN_WORKER_CONNECTIONS,
             self::positive($config['workerConnections'] ?? null, self::DEFAULT_WORKER_CONNECTIONS)
+        );
+        $this->heartbeatIntervalSeconds = self::positive(
+            $config['heartbeatIntervalSeconds'] ?? null,
+            self::DEFAULT_HEARTBEAT_INTERVAL_SECONDS
+        );
+        // A deadline under two intervals would flag healthy workers between two beats
+        $this->heartbeatDeadlineSeconds = max(
+            2 * $this->heartbeatIntervalSeconds,
+            self::positive($config['heartbeatDeadlineSeconds'] ?? null, self::DEFAULT_HEARTBEAT_DEADLINE_SECONDS)
         );
         $this->concurrencyCaps = self::positiveMap($config['concurrencyCaps'] ?? []);
         uksort($this->concurrencyCaps, function ($a, $b) {
@@ -252,6 +273,27 @@ class RuntimeConfig
     public function workerConnections(): int
     {
         return $this->workerConnections;
+    }
+
+    /**
+     * The most often a worker writes its heartbeat, in seconds (Runtime D-010).
+     *
+     * @return int
+     */
+    public function heartbeatIntervalSeconds(): int
+    {
+        return $this->heartbeatIntervalSeconds;
+    }
+
+    /**
+     * How long a worker may go without a heartbeat before the overdue view counts it as silent, in seconds. Only the
+     * view reads it; the worker never checks itself.
+     *
+     * @return int
+     */
+    public function heartbeatDeadlineSeconds(): int
+    {
+        return $this->heartbeatDeadlineSeconds;
     }
 
     /**
