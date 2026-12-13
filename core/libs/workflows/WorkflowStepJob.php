@@ -30,6 +30,9 @@ use Phalcon\Db\Enum;
  * still be written. A failure to write (the journal, the next job) throws, and
  * the worker rolls the whole step back and retries the job.
  *
+ * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) in the same
+ * transaction; the job publishes the request to the agent's runtime.
+ *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
  * so the runs they trigger start as runs of their own (child runs, LoopGuard).
@@ -59,6 +62,11 @@ class WorkflowStepJob
      * @var WorkflowStepQueue
      */
     private $jobs;
+
+    /**
+     * @var AgentStepQueue
+     */
+    private $agentJobs;
 
     /**
      * @var WorkflowStep
@@ -108,6 +116,7 @@ class WorkflowStepJob
     ) {
         $this->db = $db;
         $this->jobs = new WorkflowStepQueue($jobs);
+        $this->agentJobs = new AgentStepQueue($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($this->graph);
@@ -143,7 +152,7 @@ class WorkflowStepJob
             if ($refusal !== null) {
                 return $this->finish($context, RunStatus::FAILED, $refusal);
             }
-            $step = $this->carryOut($node, $context, $sequence);
+            $step = $this->carryOut($node, $context, $sequence, $traceparent);
             $this->journal->step($runId, $step);
         }
 
@@ -203,9 +212,10 @@ class WorkflowStepJob
      * @param  array      $node
      * @param  RunContext $context
      * @param  int        $sequence
+     * @param  string|null $traceparent Carried to the agent step's job.
      * @return array The step.
      */
-    private function carryOut(array $node, RunContext $context, $sequence)
+    private function carryOut(array $node, RunContext $context, $sequence, $traceparent = null)
     {
         $this->db->execute('SAVEPOINT ' . self::SAVEPOINT);
         $step = $this->steps->take($node, $context, $sequence);
@@ -217,6 +227,13 @@ class WorkflowStepJob
         }
         $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
         $this->writeChanges($context);
+        // A run that waits for an agent has its request queued on the agent lane, in this transaction.
+        $requests = $context->takeAgentRequests();
+        if ($step['status'] === RunStatus::WAITING) {
+            foreach ($requests as $request) {
+                $this->agentJobs->queue($request, $traceparent);
+            }
+        }
 
         return $step;
     }
