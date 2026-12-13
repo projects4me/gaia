@@ -2,8 +2,6 @@
 
 use Phalcon\Di\FactoryDefault\Cli as CliDI;
 use Phalcon\Cli\Console as ConsoleApp;
-use Phalcon\Logger\Logger;
-use Phalcon\Logger\Adapter\Stream as StreamAdapter;
 use Gaia\Libraries\Utils\executiontime;
 
 define('APP_PATH', realpath('.'));
@@ -14,35 +12,34 @@ require APP_PATH . '/autoload.php';
 // A fatal error is not a Throwable: write it to stderr and exit non-zero.
 \Gaia\Exception\CliFatalErrorHandler::register();
 
-global $logger,$timer;
-$loggerAdapter = new StreamAdapter(APP_PATH . '/logs/application.log');
-$logger = new Logger(
-    'applicationlog',
-    [
-    'local' => $loggerAdapter,
-    ]
-);
-$logger->setLogLevel(Logger::DEBUG);
+global $logger,$timer,$loggerFactory;
+
+// Every command starts its own trace; outbound calls (Ares, Hermes) send a child traceparent.
+$traceContext = \Gaia\Libraries\Telemetry\TraceContext::start();
+
+// Logs: JSON lines on stderr, or the old files with LOG_TARGET=file (config/logging.php).
+$loggerFactory = \Gaia\Libraries\Telemetry\LoggerFactory::forApplication(APP_PATH, 'gaia-cli', $traceContext);
+$logger = $loggerFactory->create('application', APP_PATH . '/logs/application.log');
 
 $timer = new executiontime();
 
 // Using the CLI factory default services container
 $di = new CliDI();
 
-// Every command starts its own trace; outbound calls (Ares, Hermes) send a child traceparent.
-$di->setShared(\Gaia\Libraries\Telemetry\CurrentTrace::SERVICE, \Gaia\Libraries\Telemetry\TraceContext::start());
+$di->setShared(\Gaia\Libraries\Telemetry\CurrentTrace::SERVICE, $traceContext);
 
-$di->set('db', function () {
+$di->set('db', function () use ($loggerFactory) {
     $config = $GLOBALS['settings']['database']->toArray();
     $connection = \Gaia\Db\Factory\ConnectionFactory::create($config);
     $eventsManager = new Phalcon\Events\Manager();
-    $dblogger = new Logger('dblog', ['local' => new StreamAdapter(APP_PATH . '/logs/db.log')]);
+    $dblogger = $loggerFactory->create('db', APP_PATH . '/logs/db.log');
+    $logBindValues = $loggerFactory->logsBindValues();
     //Listen all the database events
-    $eventsManager->attach('db', function($event, $connection) use ($dblogger) {
+    $eventsManager->attach('db', function($event, $connection) use ($dblogger, $logBindValues) {
         if ($event->getType() == 'beforeQuery') {
             $GLOBALS['timer']->diff();
             $sqlVariables = $connection->getSQLVariables();
-            if (!empty($sqlVariables)) {
+            if (!empty($sqlVariables) && $logBindValues) {
                 $dblogger->info(print_r($connection->getSQLBindTypes(),1) . ' ' . join(', ', $sqlVariables));
             } else {
                 $dblogger->info(print_r($connection->getSQLBindTypes(),1));

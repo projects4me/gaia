@@ -1,8 +1,6 @@
 <?php
 
 use Phalcon\DI\FactoryDefault;
-use Phalcon\Logger\Logger;
-use Phalcon\Logger\Adapter\Stream as StreamAdapter;
 use Gaia\Libraries\Utils\BindValueFormatter;
 use Gaia\Libraries\Utils\executiontime;
 use Phalcon\Events\Event;
@@ -33,20 +31,15 @@ require APP_PATH . '/autoload.php';
  * @todo Need a more appropriate place for this
  */
 
-global $logger;
-$loggerAdapter = new StreamAdapter(APP_PATH . '/logs/application.log');
-$logger = new Logger(
-    'applicationlog',
-    [
-    'local' => $loggerAdapter,
-    ]
-);
-$logger->setLogLevel(Logger::DEBUG);
-
 // The request's W3C trace context: continue the caller's traceparent or start a new trace.
 // Its trace id is the correlation id, sent on every response (errors and preflights included).
 $traceContext = \Gaia\Libraries\Telemetry\TraceContext::fromTraceparent($_SERVER['HTTP_TRACEPARENT'] ?? null);
 header('X-Correlation-Id: ' . $traceContext->correlationId());
+
+// Logs: JSON lines on the container log, or the old files with LOG_TARGET=file (config/logging.php).
+global $logger, $loggerFactory;
+$loggerFactory = \Gaia\Libraries\Telemetry\LoggerFactory::forApplication(APP_PATH, 'gaia-web', $traceContext);
+$logger = $loggerFactory->create('application', APP_PATH . '/logs/application.log');
 
 // Allow from any origin
 if (isset($_SERVER['HTTP_ORIGIN'])) {
@@ -77,6 +70,13 @@ try {
     global $stime, $di, $apiVersion, $logger, $timer;
     $stime = explode(" ", microtime());
     $stime = $stime[1] + $stime[0];
+
+    // One http.request line per call, written when the response has been sent.
+    $requestLog = new \Gaia\Libraries\Telemetry\RequestLogRecorder($logger, (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? $stime));
+    $requestLog->register((string) $_SERVER['REQUEST_METHOD'], function () use (&$di) {
+        $route = isset($di) && $di->has('router') ? $di->getShared('router')->getMatchedRoute() : null;
+        return $route === null ? null : $route->getPattern();
+    });
 
     $timer = new executiontime();
 
@@ -121,22 +121,23 @@ try {
     );
 
 
-    $createDbConnection = function () {
+    $createDbConnection = function () use ($loggerFactory) {
         $config = $GLOBALS['settings']['database']->toArray();
         $connection = \Gaia\Db\Factory\ConnectionFactory::create($config);
         $eventsManager = new Phalcon\Events\Manager();
-        $dblogger      = (new Logger('dblog', ['local' => new StreamAdapter(APP_PATH . '/logs/db.log')]))->setLogLevel(Logger::DEBUG);
+        $dblogger      = $loggerFactory->create('db', APP_PATH . '/logs/db.log');
+        $logBindValues = $loggerFactory->logsBindValues();
 
         $eventsManager->attach(
             'db',
-            function ($event, $connection) use ($dblogger) {
+            function ($event, $connection) use ($dblogger, $logBindValues) {
                 if ($event->getType() == 'beforeQuery') {
                     $GLOBALS['timer']->diff();
                     if (isset($GLOBALS['serverTiming'])) {
                         $GLOBALS['serverTiming']->beforeQuery();
                     }
                     $sqlVariables = $connection->getSQLVariables();
-                    if (isset($sqlVariables)) {
+                    if (isset($sqlVariables) && $logBindValues) {
                         $dblogger->debug(print_r($connection->getSQLBindTypes(), 1) . ' ' . BindValueFormatter::join($sqlVariables));
                     } else {
                         $dblogger->debug(print_r($connection->getSQLBindTypes(), 1));
