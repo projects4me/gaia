@@ -18,7 +18,7 @@
 - anonymous no login | allow 0, members 0, deny 0 | cases 56
 - default role Admin | allow 264, members 0, deny 0 | cases 1336 | Admin role of the seeded main user
 - serviceAres no login | allow 0, members 0, deny 0 | cases 31
-- serviceHermes no login | allow 0, members 0, deny 0 | cases 25
+- serviceHermes no login | allow 0, members 0, deny 0 | cases 27
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 13
 - serviceRuntime no login | allow 0, members 0, deny 0 | cases 27
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

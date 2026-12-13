@@ -25,4 +25,4 @@
 - controller: Gaia\MVC\REST\Controllers\ClocktickController
 - routes: OPTIONS /api/v1/clocktick, POST /api/v1/clocktick
 - components: -
-- cases: 11 (acl 4, client 7); gaia-dev cases clocktick
+- cases: 13 (acl 4, client 9); gaia-dev cases clocktick
