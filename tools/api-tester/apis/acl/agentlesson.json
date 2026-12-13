@@ -1,0 +1,174 @@
+{
+  "apis": [
+    {
+      "id": "acl-agentlesson-member-allowed-acl-members",
+      "method": "GET",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{agentlessonId}"
+        ],
+        "idsExcludes": [
+          "{otherAgentlessonId}"
+        ]
+      }
+    },
+    {
+      "id": "acl-agentlesson-detail-member-allowed-acl-members",
+      "method": "GET",
+      "path": "/api/v1/agentlesson/{agentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{agentlessonId}"
+        ]
+      }
+    },
+    {
+      "id": "acl-agentlesson-detail-other-workspace-denied",
+      "method": "GET",
+      "path": "/api/v1/agentlesson/{otherAgentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentlesson-create-by-person-denied",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "Run the changed tests first.",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentlesson-create-by-agent-allowed",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "Run the changed tests first.",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "candidate",
+          "weight": 0,
+          "workspaceId": "api-test-workspace-000001"
+        }
+      },
+      "store": {
+        "runtime.aclAgentlessonId": "data.id"
+      }
+    },
+    {
+      "id": "acl-agentlesson-edit-by-person-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "id": "{runtime.aclAgentlessonId}",
+          "attributes": {
+            "text": "An engineer's correction."
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "text": "An engineer's correction."
+        }
+      }
+    },
+    {
+      "id": "acl-agentlesson-activate-by-person-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "id": "{runtime.aclAgentlessonId}",
+          "attributes": {
+            "status": "active"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentlesson-retire-by-person-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "id": "{runtime.aclAgentlessonId}",
+          "attributes": {
+            "status": "retired"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retired"
+        }
+      }
+    },
+    {
+      "id": "acl-agentlesson-delete-by-member-allowed",
+      "method": "DELETE",
+      "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200
+      }
+    }
+  ]
+}

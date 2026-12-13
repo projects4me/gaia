@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1930,6 +1930,24 @@ VALUES
   ('atp-acl-agent-agentstate-update', 'api-test-role-acl-agent', 'agentstate.update', 1, NOW(), NOW()),
   ('atp-acl-agent-agentstate-delete', 'api-test-role-acl-agent', 'agentstate.delete', 1, NOW(), NOW());
 
+-- Agentlesson: seed records (gaia-dev scaffold resource)
+INSERT INTO agentlessons (
+  id, "agentId", "workspaceId", "kind", "text", "evidence", "status", "weight", "mergedInto", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-agentlesson-000001', 'api-test-agent-000001', 'api-test-workspace-000001', 'practice', 'Run the changed tests before shipping.', '[{"type":"issue","id":"api-test-issue-000001"}]', 'active', 1, NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-agentlesson-000002', 'api-test-agent-000003', 'api-test-workspace-000002', 'mistake', 'Do not bundle fixes.', '[{"type":"idea","id":"api-test-idea-000001"}]', 'candidate', 0, NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-members-agentlesson-get', 'api-test-role-acl-mem', 'agentlesson.get', 2, NOW(), NOW()),
+  ('atp-acl-members-agentlesson-update', 'api-test-role-acl-mem', 'agentlesson.update', 2, NOW(), NOW()),
+  ('atp-acl-members-agentlesson-delete', 'api-test-role-acl-mem', 'agentlesson.delete', 2, NOW(), NOW()),
+  ('atp-acl-agent-agentlesson-get', 'api-test-role-acl-agent', 'agentlesson.get', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentlesson-create', 'api-test-role-acl-agent', 'agentlesson.create', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentlesson-update', 'api-test-role-acl-agent', 'agentlesson.update', 1, NOW(), NOW()),
+  ('atp-acl-agent-agentlesson-delete', 'api-test-role-acl-agent', 'agentlesson.delete', 1, NOW(), NOW());
+
 -- Keep serial in sync after seeding explicit issueNumber values
 SELECT setval(
   '"issues_issueNumber_seq"',
@@ -2322,6 +2340,8 @@ data = {
     "otherProjectDoclinkId": "api-test-doclink-000003",
     "agentstateId": "api-test-agentstate-000001",
     "otherAgentstateId": "api-test-agentstate-000002",
+    "agentlessonId": "api-test-agentlesson-000001",
+    "otherAgentlessonId": "api-test-agentlesson-000002",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",
     "milestone.id": "api-test-milestone-01",

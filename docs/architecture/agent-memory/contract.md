@@ -38,7 +38,8 @@ rows of agents whose workspace has a project they belong to; agaia-5627, decisio
 | Field | Type | Notes |
 |---|---|---|
 | id | varchar (GUID) | |
-| agentId | varchar | required |
+| agentId | varchar | the `Agent`; required |
+| workspaceId | varchar | the agent's workspace, copied from the `Agent` on create by the server; never changes; the ACL scope (agaia-5628, D-011) |
 | kind | varchar | `preference` (the engineer's standing wish), `practice` (what works), `mistake` (what not to repeat) |
 | text | text | one lesson, at most 300 characters, phrased as an instruction to the agent |
 | evidence | text | JSON list of subject references, e.g. `[{"type":"idea","id":"…"}]`; at least one |
@@ -49,7 +50,9 @@ rows of agents whose workspace has a project they belong to; agaia-5627, decisio
 
 - Candidates are written by the agent's turns (section 2); only consolidation (section 5) makes a lesson
   active or retired. People with the project permission can read, edit and retire lessons: an engineer's
-  correction wins.
+  correction wins. Gaia enforces it: only the agent's own user creates a lesson (always a candidate, weight 0), and
+  people may edit its kind, text and evidence or set it `retired`, not activate it or change its weight or
+  `mergedInto` (those are the agent's user, i.e. consolidation).
 
 ---
 

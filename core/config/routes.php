@@ -225,6 +225,17 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'agentlesson' => array(
+                'path' => '/api/:version/agentlesson',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PUT',
+                    'DELETE',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'agentstate' => array(
                 'path' => '/api/:version/agentstate',
                 'allowedMethods' => array(

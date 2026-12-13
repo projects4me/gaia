@@ -198,6 +198,17 @@
             ],
             "identifier": "id"
         },
+        "agentlesson": {
+            "path": "/api/:version/agentlesson",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "agentstate": {
             "path": "/api/:version/agentstate",
             "allowedMethods": [

@@ -201,6 +201,72 @@
       "attributes": {}
     },
     {
+      "id": "action:agentlesson.delete",
+      "type": "action",
+      "key": "agentlesson.delete",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.deleteCollection",
+      "type": "action",
+      "key": "agentlesson.deleteCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.get",
+      "type": "action",
+      "key": "agentlesson.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.list",
+      "type": "action",
+      "key": "agentlesson.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.options",
+      "type": "action",
+      "key": "agentlesson.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.patch",
+      "type": "action",
+      "key": "agentlesson.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.patchCollection",
+      "type": "action",
+      "key": "agentlesson.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.post",
+      "type": "action",
+      "key": "agentlesson.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.put",
+      "type": "action",
+      "key": "agentlesson.put",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.putCollection",
+      "type": "action",
+      "key": "agentlesson.putCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentlesson.related",
+      "type": "action",
+      "key": "agentlesson.related",
+      "attributes": {}
+    },
+    {
       "id": "action:agentskill.delete",
       "type": "action",
       "key": "agentskill.delete",
@@ -4767,6 +4833,18 @@
       }
     },
     {
+      "id": "behaviour:agentlessonBehavior",
+      "type": "behaviour",
+      "key": "agentlessonBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\agentlessonBehavior",
+        "file": "core/mvc/models/behaviors/agentlessonBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:agentskillWorkspaceBehavior",
       "type": "behaviour",
       "key": "agentskillWorkspaceBehavior",
@@ -5841,6 +5919,171 @@
         "source": "acl-agent",
         "placeholders": [
           "agentcredentialId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "case",
+      "key": "acl/acl-agentlesson-activate-by-person-rejected",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclAgentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "case",
+      "key": "acl/acl-agentlesson-create-by-agent-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": [
+          "runtime.aclAgentlessonId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "case",
+      "key": "acl/acl-agentlesson-create-by-person-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "case",
+      "key": "acl/acl-agentlesson-delete-by-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "DELETE",
+        "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclAgentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "case",
+      "key": "acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "GET",
+        "path": "/api/v1/agentlesson/{agentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "case",
+      "key": "acl/acl-agentlesson-detail-other-workspace-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "GET",
+        "path": "/api/v1/agentlesson/{otherAgentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "case",
+      "key": "acl/acl-agentlesson-edit-by-person-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclAgentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "case",
+      "key": "acl/acl-agentlesson-member-allowed-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "GET",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentlessonId",
+          "otherAgentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "case",
+      "key": "acl/acl-agentlesson-retire-by-person-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentlesson.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{runtime.aclAgentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclAgentlessonId"
         ],
         "stores": []
       }
@@ -14562,6 +14805,40 @@
       }
     },
     {
+      "id": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "case",
+      "key": "backend/get-agentlesson-api-v1-agentlesson",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "case",
+      "key": "backend/get-agentlesson-api-v1-agentlesson-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/agentlesson/{agentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "agentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-agentskill-api-v1-agentskill",
       "type": "case",
       "key": "backend/get-agentskill-api-v1-agentskill",
@@ -17957,6 +18234,24 @@
       }
     },
     {
+      "id": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "case",
+      "key": "backend/post-agentlesson-api-v1-agentlesson",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/post-agentskill-api-v1-agentskill",
       "type": "case",
       "key": "backend/post-agentskill-api-v1-agentskill",
@@ -20132,6 +20427,134 @@
         "placeholders": [
           "projectId",
           "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-create-by-agent",
+      "type": "case",
+      "key": "client/client-agentlesson-create-by-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": [
+          "runtime.agentlessonId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "case",
+      "key": "client/client-agentlesson-create-rejects-active-status",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "case",
+      "key": "client/client-agentlesson-create-rejects-bad-kind",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "case",
+      "key": "client/client-agentlesson-create-rejects-long-text",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "case",
+      "key": "client/client-agentlesson-create-rejects-missing-evidence",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "POST",
+        "path": "/api/v1/agentlesson",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "case",
+      "key": "client/client-agentlesson-update-by-agent-activates",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{runtime.agentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.agentlessonId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "case",
+      "key": "client/client-agentlesson-update-rejects-moving-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentlesson.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{runtime.agentlessonId}",
+        "resource": "agentlesson",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.agentlessonId"
         ],
         "stores": []
       }
@@ -40058,6 +40481,17 @@
       }
     },
     {
+      "id": "controller:agentlesson",
+      "type": "controller",
+      "key": "agentlesson",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\AgentlessonController",
+        "file": "app/api/v1/controllers/AgentlessonController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:agentskill",
       "type": "controller",
       "key": "agentskill",
@@ -41678,6 +42112,187 @@
         "length": "50",
         "null": false,
         "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Agentlesson.agentId",
+      "type": "field",
+      "key": "Agentlesson.agentId",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_AGENT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentlesson.createdUser",
+      "type": "field",
+      "key": "Agentlesson.createdUser",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.createdUserName",
+      "type": "field",
+      "key": "Agentlesson.createdUserName",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Agentlesson.dateCreated",
+      "type": "field",
+      "key": "Agentlesson.dateCreated",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.dateModified",
+      "type": "field",
+      "key": "Agentlesson.dateModified",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.deleted",
+      "type": "field",
+      "key": "Agentlesson.deleted",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Agentlesson.evidence",
+      "type": "field",
+      "key": "Agentlesson.evidence",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_EVIDENCE",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentlesson.id",
+      "type": "field",
+      "key": "Agentlesson.id",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.kind",
+      "type": "field",
+      "key": "Agentlesson.kind",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_KIND",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentlesson.mergedInto",
+      "type": "field",
+      "key": "Agentlesson.mergedInto",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_MERGED_INTO",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.modifiedUser",
+      "type": "field",
+      "key": "Agentlesson.modifiedUser",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Agentlesson.modifiedUserName",
+      "type": "field",
+      "key": "Agentlesson.modifiedUserName",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Agentlesson.status",
+      "type": "field",
+      "key": "Agentlesson.status",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "candidate"
+      }
+    },
+    {
+      "id": "field:Agentlesson.text",
+      "type": "field",
+      "key": "Agentlesson.text",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_TEXT",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentlesson.weight",
+      "type": "field",
+      "key": "Agentlesson.weight",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_WEIGHT",
+        "type": "int",
+        "length": "11",
+        "null": true,
+        "default": 0
+      }
+    },
+    {
+      "id": "field:Agentlesson.workspaceId",
+      "type": "field",
+      "key": "Agentlesson.workspaceId",
+      "attributes": {
+        "label": "LBL_AGENTLESSONS_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
       }
     },
     {
@@ -53934,6 +54549,14 @@
       }
     },
     {
+      "id": "fixture:agentlessonId",
+      "type": "fixture",
+      "key": "agentlessonId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:agentskillId",
       "type": "fixture",
       "key": "agentskillId",
@@ -54417,6 +55040,14 @@
       "id": "fixture:otherAgentUserId",
       "type": "fixture",
       "key": "otherAgentUserId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherAgentlessonId",
+      "type": "fixture",
+      "key": "otherAgentlessonId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -55255,6 +55886,35 @@
         "registered": true,
         "hasMetadata": true,
         "acl": null
+      }
+    },
+    {
+      "id": "model:Agentlesson",
+      "type": "model",
+      "key": "Agentlesson",
+      "attributes": {
+        "file": "app/metadata/model/Agentlesson.php",
+        "tableName": "agentlessons",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": {
+              "paths": [
+                {
+                  "localKey": "workspaceId",
+                  "relatedModel": "Project",
+                  "relatedKey": "workspaceId",
+                  "projectField": "id"
+                }
+              ]
+            }
+          }
+        }
       }
     },
     {
@@ -57309,6 +57969,42 @@
       "id": "permission:agentcredential.update",
       "type": "permission",
       "key": "agentcredential.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentlesson.create",
+      "type": "permission",
+      "key": "agentlesson.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentlesson.delete",
+      "type": "permission",
+      "key": "agentlesson.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentlesson.get",
+      "type": "permission",
+      "key": "agentlesson.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentlesson.update",
+      "type": "permission",
+      "key": "agentlesson.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -60369,6 +61065,36 @@
       "id": "relationship:Agentcredential.modifiedBy",
       "type": "relationship",
       "key": "Agentcredential.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentlesson.agent",
+      "type": "relationship",
+      "key": "Agentlesson.agent",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "agentId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentlesson.createdBy",
+      "type": "relationship",
+      "key": "Agentlesson.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentlesson.modifiedBy",
+      "type": "relationship",
+      "key": "Agentlesson.modifiedBy",
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "modifiedUser",
@@ -63472,6 +64198,30 @@
       }
     },
     {
+      "id": "route:DELETE /api/v1/agentlesson",
+      "type": "route",
+      "key": "DELETE /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
+      "id": "route:DELETE /api/v1/agentlesson/{id}",
+      "type": "route",
+      "key": "DELETE /api/v1/agentlesson/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/agentlesson/{id}"
+      }
+    },
+    {
       "id": "route:DELETE /api/v1/agentskill",
       "type": "route",
       "key": "DELETE /api/v1/agentskill",
@@ -64729,6 +65479,42 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/agentcredential/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentlesson",
+      "type": "route",
+      "key": "GET /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentlesson/{id}",
+      "type": "route",
+      "key": "GET /api/v1/agentlesson/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentlesson/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentlesson/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/agentlesson/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentlesson/{id}/{relation}"
       }
     },
     {
@@ -67540,6 +68326,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/agentlesson",
+      "type": "route",
+      "key": "OPTIONS /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/agentskill",
       "type": "route",
       "key": "OPTIONS /api/v1/agentskill",
@@ -68617,6 +69415,30 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/agentcredential/{id}"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/agentlesson",
+      "type": "route",
+      "key": "PATCH /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/agentlesson/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/agentlesson/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/agentlesson/{id}"
       }
     },
     {
@@ -70024,6 +70846,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/agentlesson",
+      "type": "route",
+      "key": "POST /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
       "id": "route:POST /api/v1/agentskill",
       "type": "route",
       "key": "POST /api/v1/agentskill",
@@ -70873,6 +71707,30 @@
         "version": "v1",
         "method": "PUT",
         "path": "/api/v1/agentcredential/{id}"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/agentlesson",
+      "type": "route",
+      "key": "PUT /api/v1/agentlesson",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/agentlesson"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/agentlesson/{id}",
+      "type": "route",
+      "key": "PUT /api/v1/agentlesson/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentlesson",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/agentlesson/{id}"
       }
     },
     {
@@ -72100,6 +72958,46 @@
       "from": "action:agentcredential.related",
       "type": "requires",
       "to": "permission:agentcredential.get"
+    },
+    {
+      "from": "action:agentlesson.delete",
+      "type": "requires",
+      "to": "permission:agentlesson.delete"
+    },
+    {
+      "from": "action:agentlesson.get",
+      "type": "requires",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "action:agentlesson.list",
+      "type": "requires",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "action:agentlesson.patch",
+      "type": "requires",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "action:agentlesson.patchCollection",
+      "type": "requires",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "action:agentlesson.post",
+      "type": "requires",
+      "to": "permission:agentlesson.create"
+    },
+    {
+      "from": "action:agentlesson.put",
+      "type": "requires",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "action:agentlesson.related",
+      "type": "requires",
+      "to": "permission:agentlesson.get"
     },
     {
       "from": "action:agentskill.delete",
@@ -75410,6 +76308,306 @@
       "from": "case:acl/acl-agentcredential-revoke-own-denied",
       "type": "uses_fixture",
       "to": "fixture:agentcredentialId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "depends_on",
+      "to": "case:acl/acl-agentlesson-create-by-agent-allowed"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-activate-by-person-rejected",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-agent-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-create-by-person-denied",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-agentlesson-create-by-agent-allowed"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-delete-by-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:agentlessonId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-detail-other-workspace-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentlessonId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-agentlesson-create-by-agent-allowed"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-edit-by-person-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:agentlessonId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentlessonId"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-agentlesson-create-by-agent-allowed"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentlesson-retire-by-person-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
     },
     {
       "from": "case:acl/acl-agentspec-allowed-default",
@@ -92117,6 +93315,66 @@
       "to": "fixture:agentcredentialId"
     },
     {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentlesson"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-agentlesson-api-v1-agentlesson-id",
+      "type": "uses_fixture",
+      "to": "fixture:agentlessonId"
+    },
+    {
       "from": "case:backend/get-agentskill-api-v1-agentskill",
       "type": "asserts",
       "to": "assertion:shape"
@@ -98187,6 +99445,36 @@
       "to": "fixture:agentId"
     },
     {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-agentlesson-api-v1-agentlesson",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
       "from": "case:backend/post-agentskill-api-v1-agentskill",
       "type": "asserts",
       "to": "assertion:shape"
@@ -102080,6 +103368,226 @@
       "from": "case:client/bulk-write-kept-when-later-item-fails",
       "type": "uses_fixture",
       "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-by-agent",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-active-status",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-bad-kind",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-long-text",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-create-rejects-missing-evidence",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "depends_on",
+      "to": "case:client/client-agentlesson-create-by-agent"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-by-agent-activates",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "covers",
+      "to": "controller:agentlesson"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "depends_on",
+      "to": "case:client/client-agentlesson-create-by-agent"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentlesson/{id}"
+    },
+    {
+      "from": "case:client/client-agentlesson-update-rejects-moving-agent",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
     },
     {
       "from": "case:client/client-agentstate-create-by-agent",
@@ -137742,6 +139250,66 @@
       "to": "model:Agentcredential"
     },
     {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.delete"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.deleteCollection"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.get"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.list"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.options"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.patch"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.patchCollection"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.post"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.put"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.putCollection"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "has_action",
+      "to": "action:agentlesson.related"
+    },
+    {
+      "from": "controller:agentlesson",
+      "type": "serves",
+      "to": "model:Agentlesson"
+    },
+    {
       "from": "controller:agentskill",
       "type": "has_action",
       "to": "action:agentskill.delete"
@@ -141832,6 +143400,16 @@
       "to": "field:Agentcredential.modifiedUser"
     },
     {
+      "from": "field:Agentlesson.createdUserName",
+      "type": "linked_to",
+      "to": "field:Agentlesson.createdUser"
+    },
+    {
+      "from": "field:Agentlesson.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Agentlesson.modifiedUser"
+    },
+    {
       "from": "field:Agentskill.createdUserName",
       "type": "linked_to",
       "to": "field:Agentskill.createdUser"
@@ -142943,6 +144521,136 @@
     },
     {
       "from": "model:Agentcredential",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.agentId"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.createdUser"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.createdUserName"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.dateCreated"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.dateModified"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.deleted"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.evidence"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.id"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.kind"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.mergedInto"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.modifiedUser"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.modifiedUserName"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.status"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.text"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.weight"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_field",
+      "to": "field:Agentlesson.workspaceId"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_relationship",
+      "to": "relationship:Agentlesson.agent"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_relationship",
+      "to": "relationship:Agentlesson.createdBy"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "has_relationship",
+      "to": "relationship:Agentlesson.modifiedBy"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:agentlessonBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Agentlesson",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -151904,6 +153612,26 @@
     {
       "from": "profile:aclAgent",
       "type": "grants",
+      "to": "permission:agentlesson.create"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentlesson.delete"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
       "to": "permission:agentspec.get"
     },
     {
@@ -152314,6 +154042,21 @@
     {
       "from": "profile:aclMembers",
       "type": "grants_members",
+      "to": "permission:agentlesson.delete"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
       "to": "permission:agentstate.delete"
     },
     {
@@ -152709,6 +154452,26 @@
     {
       "from": "profile:aclScopedToken",
       "type": "grants",
+      "to": "permission:agentlesson.create"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentlesson.delete"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentlesson.update"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
       "to": "permission:agentspec.get"
     },
     {
@@ -152890,6 +154653,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:agentcredential.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentlesson.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentlesson.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentlesson.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentlesson.update"
     },
     {
       "from": "profile:default",
@@ -154213,6 +155996,21 @@
     },
     {
       "from": "relationship:Agentcredential.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Agentlesson.agent",
+      "type": "targets",
+      "to": "model:Agent"
+    },
+    {
+      "from": "relationship:Agentlesson.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Agentlesson.modifiedBy",
       "type": "targets",
       "to": "model:User"
     },
@@ -155782,6 +157580,16 @@
       "to": "action:agentcredential.delete"
     },
     {
+      "from": "route:DELETE /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.deleteCollection"
+    },
+    {
+      "from": "route:DELETE /api/v1/agentlesson/{id}",
+      "type": "handled_by",
+      "to": "action:agentlesson.delete"
+    },
+    {
       "from": "route:DELETE /api/v1/agentskill",
       "type": "handled_by",
       "to": "action:agentskill.deleteCollection"
@@ -156305,6 +158113,21 @@
       "from": "route:GET /api/v1/agentcredential/{id}/{relation}",
       "type": "handled_by",
       "to": "action:agentcredential.related"
+    },
+    {
+      "from": "route:GET /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.list"
+    },
+    {
+      "from": "route:GET /api/v1/agentlesson/{id}",
+      "type": "handled_by",
+      "to": "action:agentlesson.get"
+    },
+    {
+      "from": "route:GET /api/v1/agentlesson/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:agentlesson.related"
     },
     {
       "from": "route:GET /api/v1/agentskill",
@@ -157477,6 +159300,11 @@
       "to": "action:agentcredential.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/agentskill",
       "type": "handled_by",
       "to": "action:agentskill.options"
@@ -157925,6 +159753,16 @@
       "from": "route:PATCH /api/v1/agentcredential/{id}",
       "type": "handled_by",
       "to": "action:agentcredential.patch"
+    },
+    {
+      "from": "route:PATCH /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/agentlesson/{id}",
+      "type": "handled_by",
+      "to": "action:agentlesson.patch"
     },
     {
       "from": "route:PATCH /api/v1/agentskill",
@@ -158512,6 +160350,11 @@
       "to": "action:agentcredential.post"
     },
     {
+      "from": "route:POST /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.post"
+    },
+    {
       "from": "route:POST /api/v1/agentskill",
       "type": "handled_by",
       "to": "action:agentskill.post"
@@ -158865,6 +160708,16 @@
       "from": "route:PUT /api/v1/agentcredential/{id}",
       "type": "handled_by",
       "to": "action:agentcredential.put"
+    },
+    {
+      "from": "route:PUT /api/v1/agentlesson",
+      "type": "handled_by",
+      "to": "action:agentlesson.putCollection"
+    },
+    {
+      "from": "route:PUT /api/v1/agentlesson/{id}",
+      "type": "handled_by",
+      "to": "action:agentlesson.put"
     },
     {
       "from": "route:PUT /api/v1/agentskill",

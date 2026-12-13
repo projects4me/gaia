@@ -124,3 +124,11 @@ issue index, code), far less than re-caching a long session.
 | Rationale | Planning in one project of a workspace can affect the others, so what an agent believes is visible to the whole workspace team, and an agent belongs to a workspace, not to one project. |
 | Consequence | Contract 1.1 gains the derived `workspaceId` field. No permission seed SQL ships; the reviewer grants `agentstate.*`. A person outside the workspace's projects cannot read the row (404). Uniqueness is checked in the domain, not by an index (soft deletes), so two creates racing for one subject can both pass. |
 
+### D-011 — Lessons follow the working state's scope and writer rules (agaia-5628)
+
+| | |
+|---|---|
+| Status | Accepted |
+| Decision | `Agentlesson` carries `workspaceId` (copied from the agent on create, never changed) as its ACL scope, like `Agentstate` (D-010). Only the agent's own user creates one, always as a `candidate` with weight 0 (403 otherwise, 422 for an active, weighted or merged new lesson). `kind` is preference, practice or mistake; `text` is at most 300 characters; `evidence` is a JSON list of at least one `{type: idea\|issue, id}`. People with the project permission read, edit and retire a lesson; only the agent's user (consolidation) activates it, changes its weight or sets `mergedInto` (a retired lesson merging into another live lesson of the same agent). The rules live in `Gaia\Libraries\AgentMemory\AgentLessonRules`, called from `agentlessonBehavior`. |
+| Rationale | What an agent has learned is visible to the whole workspace team, and an engineer's correction wins without letting a person forge consolidation results. |
+| Consequence | Contract 1.2 gains the derived `workspaceId` field. No permission seed SQL ships; the reviewer grants `agentlesson.*`. |
