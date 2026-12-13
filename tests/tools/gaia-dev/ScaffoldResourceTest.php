@@ -187,7 +187,7 @@ class ScaffoldResourceTest extends TestCase
                 $this->copyTree(self::ROOT . '/' . $directory, $copy . '/' . $directory);
             }
         }
-        $aclBefore = count(json_decode(file_get_contents($copy . '/tools/api-tester/apis/acl.json'), true)['apis']);
+        $aclBefore = file_get_contents($copy . '/tools/api-tester/apis/acl/000-existing.json');
 
         $run = function (array $argv) use ($copy) {
             $out = fopen('php://memory', 'w+');
@@ -210,7 +210,9 @@ class ScaffoldResourceTest extends TestCase
         $this->assertFileExists($copy . '/app/api/v1/controllers/ReportController.php');
         $this->assertStringContainsString('"/api/v1/report"', file_get_contents($copy . '/tools/api-tester/apis/backend.json'));
         $this->assertStringContainsString('"report": {', file_get_contents($copy . '/tools/api-tester/sources/server-routes/routes.v1.json'));
-        $this->assertGreaterThan($aclBefore, count(json_decode(file_get_contents($copy . '/tools/api-tester/apis/acl.json'), true)['apis']));
+        // a new resource's acl cases go in their own file; the existing catalog file is untouched
+        $this->assertSame($aclBefore, file_get_contents($copy . '/tools/api-tester/apis/acl/000-existing.json'));
+        $this->assertNotEmpty(json_decode(file_get_contents($copy . '/tools/api-tester/apis/acl/report.json'), true)['apis']);
         $this->assertStringContainsString('"report"', file_get_contents($copy . '/docs/generated/graph.json'));
 
         $this->assertSame([0, "resource Report: ok

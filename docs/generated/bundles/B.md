@@ -27,7 +27,7 @@ A new model exposed as a standard REST resource.
 8. `T/sources/server-routes/routes.v1.json`.
 9. `T/bin/generate-backend-apis.php`: add the id placeholder (`'<x>' => '{<x>Id}'`), the FK placeholder
    (`'<x>Id' => '{<x>Id}'`) and the required-field flags. Then regenerate `T/apis/backend.json`.
-10. Bundle A: harness table and seed rows, fixture ids, `acl.json` and `client.json` cases.
+10. Bundle A: harness table and seed rows, fixture ids, `acl` and `client` cases.
 11. Optional, only when needed:
     - Bundle D, a behaviour.
     - Bundle E, live events.

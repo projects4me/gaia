@@ -22,7 +22,7 @@ Let uploads attach to a new entity and resolve their project for ACL.
    - an upload seed row per project in `prepare-test-db.sh`;
    - a binary file in `T/fixtures/files/`;
    - `<x>UploadId` and `otherProject<X>UploadId` in `default.json`;
-   - `acl.json` cases for member allowed, non-member denied, and GET by id.
+   - `acl` cases for member allowed, non-member denied, and GET by id.
 
 <a id="golden-references"></a>
 ## Golden references

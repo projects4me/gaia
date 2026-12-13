@@ -100,6 +100,6 @@ $out = [
     'apis' => $apis,
 ];
 
-$path = dirname(__DIR__) . '/apis/client.json';
+$path = dirname(__DIR__) . '/apis/client/000-existing.json';
 file_put_contents($path, json_encode($out, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n");
 echo 'Wrote ' . count($apis) . ' APIs to ' . $path . PHP_EOL;

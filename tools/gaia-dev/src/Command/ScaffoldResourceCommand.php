@@ -7,12 +7,11 @@
 namespace GaiaDev\Command;
 
 use GaiaDev\Check\BackendCatalogDrift;
-use GaiaDev\Extractor\CatalogExtractor;
 use GaiaDev\Query\GraphReader;
 use GaiaDev\Query\QueryException;
 use GaiaDev\Scaffold\CaseBundle;
 use GaiaDev\Scaffold\CaseRequest;
-use GaiaDev\Scaffold\CatalogAppender;
+use GaiaDev\Scaffold\CatalogTarget;
 use GaiaDev\Scaffold\ResourceScaffold;
 use GaiaDev\Scaffold\ResourceSpec;
 use GaiaDev\Scaffold\ScaffoldException;
@@ -149,9 +148,10 @@ class ScaffoldResourceCommand
      */
     private function aclCases(string $root, ResourceSpec $spec): array
     {
-        $path = $root . '/' . CatalogExtractor::SOURCE_DIR . '/acl.json';
         $left = [];
         try {
+            $target = new CatalogTarget($root, 'acl');
+            $relative = $target->file($spec->resource);
             $bundle = new CaseBundle(GraphReader::fromFile($root . '/' . GraphExportCommand::DEFAULT_OUTPUT));
             $cases = [];
             foreach (array_keys($spec->acl) as $profile) {
@@ -159,9 +159,9 @@ class ScaffoldResourceCommand
                     $cases = array_merge($cases, $bundle->build(new CaseRequest('GET', $endpoint, $profile, 'acl')));
                 }
             }
-            $text = (new CatalogAppender())->append('acl', file_get_contents($path), $cases);
-            file_put_contents($path, $text);
-            fwrite($this->stdout, 'appended ' . count($cases) . " acl case(s) to tools/api-tester/apis/acl.json\n");
+            $text = $target->add($relative, $cases);
+            file_put_contents($root . '/' . $relative, $text);
+            fwrite($this->stdout, 'appended ' . count($cases) . " acl case(s) to {$relative}\n");
             foreach ($bundle->notes() as $note) {
                 $left[] = $note;
             }

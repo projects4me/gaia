@@ -6,20 +6,20 @@
 
 namespace GaiaDev\Command;
 
-use GaiaDev\Extractor\CatalogExtractor;
 use GaiaDev\Extractor\FixtureExtractor;
 use GaiaDev\Extractor\ProfileExtractor;
 use GaiaDev\Query\GraphReader;
 use GaiaDev\Query\QueryException;
 use GaiaDev\Scaffold\CaseBundle;
 use GaiaDev\Scaffold\CaseRequest;
-use GaiaDev\Scaffold\CatalogAppender;
+use GaiaDev\Scaffold\CatalogTarget;
 use GaiaDev\Scaffold\ProfileScaffold;
 use GaiaDev\Scaffold\ScaffoldException;
 
 /**
- * `gaia-dev scaffold api-cases ...`: appends the cases for an endpoint (or a JSON list of
- * cases) to an api-tester catalog in that file's own style, or defines a new auth profile
+ * `gaia-dev scaffold api-cases ...`: adds the cases for an endpoint (or a JSON list of
+ * cases) to an api-tester catalog in its own style (in a directory catalog, to the file of
+ * the cases' resource, or the one `--file` names), or defines a new auth profile
  * in the harness and the fixtures together. Everything is computed before anything is
  * written, so a failure leaves the files as they were.
  *
@@ -62,17 +62,14 @@ class ScaffoldCommand
             if (isset($options['new-profile'])) {
                 return $this->newProfile($options, $root);
             }
-            $catalog = isset($options['catalog']) ? $options['catalog'] : 'client';
-            $path = $root . '/' . CatalogExtractor::SOURCE_DIR . '/' . $catalog . '.json';
-            if (!preg_match('/^[a-z]+$/', $catalog) || !is_file($path)) {
-                throw new ScaffoldException("No catalog {$catalog} under tools/api-tester/apis");
-            }
+            $catalog = isset($options['catalog']) ? (string) $options['catalog'] : 'client';
+            $target = new CatalogTarget($root, $catalog);
             $notes = [];
             if (isset($options['cases-file'])) {
                 $cases = $this->casesFromFile($options['cases-file']);
             } else {
                 if (count($arguments) !== 2) {
-                    throw new ScaffoldException('Usage: gaia-dev scaffold api-cases <METHOD> <endpoint> [--profile=] [--assert=] [--catalog=client|acl]');
+                    throw new ScaffoldException('Usage: gaia-dev scaffold api-cases <METHOD> <endpoint> [--profile=] [--assert=] [--catalog=client|acl] [--file=<name>]');
                 }
                 $graph = GraphReader::fromFile($root . '/' . GraphExportCommand::DEFAULT_OUTPUT);
                 $bundle = new CaseBundle($graph);
@@ -81,7 +78,9 @@ class ScaffoldCommand
                 $cases = $bundle->build(new CaseRequest($arguments[0], $arguments[1], $profile, $catalog, $assertions));
                 $notes = $bundle->notes();
             }
-            $text = (new CatalogAppender())->append($catalog, file_get_contents($path), $cases);
+            $relative = isset($options['file']) ? $target->named((string) $options['file']) : $target->fileForCases($cases);
+            $path = $root . '/' . $relative;
+            $text = $target->add($relative, $cases);
         } catch (ScaffoldException $e) {
             fwrite($this->stderr, $e->getMessage() . "\n");
             return 1;
@@ -90,7 +89,6 @@ class ScaffoldCommand
             return 1;
         }
 
-        $relative = CatalogExtractor::SOURCE_DIR . '/' . $catalog . '.json';
         if (empty($options['dry-run'])) {
             if (file_put_contents($path, $text) === false) {
                 fwrite($this->stderr, "Cannot write {$path}

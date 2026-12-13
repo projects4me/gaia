@@ -76,9 +76,9 @@ assertion.
      (`INSERT … ON CONFLICT (id) DO UPDATE SET deleted = FALSE`, near line 779).
 2. `T/fixtures/default.json`: `<x>Id` and `otherProject<X>Id` placeholders pointing at the seed ids
    (`api-test-<x>-NNNNNN`, same width as the sibling ids).
-3. `T/apis/acl.json`: role-scoped cases. Cover member allowed, non-member denied, no permission denied, and the
+3. `T/apis/acl/<x>.json` (a new file per resource; see the catalog layout in `T/README.md`): role-scoped cases. Cover member allowed, non-member denied, no permission denied, and the
    field or scope rule.
-4. `T/apis/client.json`: behaviour cases, positive and negative (malformed body, validation error).
+4. `T/apis/client/<x>.json`: behaviour cases, positive and negative (malformed body, validation error).
 5. `T/src/Asserter.php`: only when a new assertion kind is needed (#182, #190, #198, #199).
 6. `T/README.md`: one line in the catalog when a new case family or assertion is added.
 
@@ -90,10 +90,10 @@ assertion.
 **Golden references:**
 - The idea blocks in `T/harness/prepare-test-db.sh`
 - The idea keys in `T/fixtures/default.json`
-- The `idea*` cases in `T/apis/acl.json` and `T/apis/client.json`
+- The `idea*` cases in `T/apis/acl/000-existing.json` and `T/apis/client/000-existing.json`
 
 **Checks:**
-- Every new permission or scope rule gets an `acl.json` case in the same PR (pattern in #179, #182, #185, #203; the
+- Every new permission or scope rule gets an `acl` case in the same PR (pattern in #179, #182, #185, #203; the
   missing case was a follow-up on 4075). The failed #177 → #178 resubmission and the #170 → #165 follow-up came from
   ACL changes without matching cases.
 - Assert the body as well as the status. Without a shape or id expectation, `Asserter::assert` does no body
@@ -131,7 +131,7 @@ A new model exposed as a standard REST resource.
 8. `T/sources/server-routes/routes.v1.json`.
 9. `T/bin/generate-backend-apis.php`: add the id placeholder (`'<x>' => '{<x>Id}'`), the FK placeholder
    (`'<x>Id' => '{<x>Id}'`) and the required-field flags. Then regenerate `T/apis/backend.json`.
-10. Bundle A: harness table and seed rows, fixture ids, `acl.json` and `client.json` cases.
+10. Bundle A: harness table and seed rows, fixture ids, `acl` and `client` cases.
 11. Optional, only when needed:
     - Bundle D, a behaviour.
     - Bundle E, live events.
@@ -175,7 +175,7 @@ to be the anti-pattern the reviewer rejects (#183). The accepted form reuses the
 2. Optional: a model method in `app/models/<X>.php` (#198), or a library class under `core/libs/…` that holds the
    logic, so the controller stays thin (#190: `TestEmailSender`, `MailerErrorMapper`).
 3. Optional: metadata field changes (#180, #192).
-4. Bundle A: `acl.json` and `client.json` cases, harness seed rows, and an Asserter or README line if needed.
+4. Bundle A: `acl` and `client` cases, harness seed rows, and an Asserter or README line if needed.
 5. A unit test for the library logic.
 
 **Golden references:**
@@ -289,7 +289,7 @@ Let uploads attach to a new entity and resolve their project for ACL.
    - an upload seed row per project in `prepare-test-db.sh`;
    - a binary file in `T/fixtures/files/`;
    - `<x>UploadId` and `otherProject<X>UploadId` in `default.json`;
-   - `acl.json` cases for member allowed, non-member denied, and GET by id.
+   - `acl` cases for member allowed, non-member denied, and GET by id.
 
 **Golden references:**
 - `app/metadata/model/Upload.php`
@@ -313,7 +313,7 @@ Changes to what system notifications carry or who receives them.
 2. The recipient service, when recipients change (#141, #165).
 3. `app/metadata/model/Systemnotification.php`, when a field is added.
 4. The event payload in `NotificationLiveEvents.php` (bundle E, #202).
-5. `T/apis/client.json` cases.
+5. `T/apis/client/<x>.json` cases.
 6. A backfill for existing rows, if the new field must be filled for old rows (#200, still open).
 
 **Golden references:**
@@ -356,13 +356,13 @@ templated. Each change is different, so the bundle is a checklist.
 **Exemplars:**
 - #179 (an ACL rule with `AclSystemRecordTest`)
 - #186 (router with `tests/foundation/mvc/RouterTest.php`)
-- #185 (RestController PATCH collection with an `acl.json` regression)
+- #185 (RestController PATCH collection with an `acl` regression)
 
 **Touchpoints, in order:**
 
 1. The core file.
 2. A unit test under `tests/libraries/security/` or `tests/foundation/`.
-3. Bundle A regression cases (`acl.json` for ACL, `client.json` for REST behaviour).
+3. Bundle A regression cases (the `acl` catalog for ACL, `client` for REST behaviour).
 4. `docs/architecture/rbac/{decisions,implementation-plan}.md` for RBAC decisions.
 5. `.github/workflows/ci.yml` and `docker-compose.yaml`, when a new test directory or environment variable is added
    (#160–#178).
@@ -393,7 +393,7 @@ can't express.
 1. `core/libs/meta/migration.php` or `core/mvc/db/migration/Postgres.php`.
 2. The metadata that uses the new capability.
 3. The harness, when the test DB needs it (`prepare-test-db.sh`).
-4. `client.json` cases.
+4. `client` cases.
 
 **Checks:**
 - Run the migration from this checkout with the documented `p4m db migrate` path or the throwaway-container recipe.
@@ -407,7 +407,7 @@ can't express.
 - **Auth and OAuth** (#146, #149, #176): `TokenController`, `OAuthServer` and `TokenControllerTest`. Three PRs, each
   different. Treat them as G.
 - **Role and permission seeding classes** (#170, #171): a `core/libs/security` class with a large unit test and an
-  `acl.json` case. Treat them as G.
+  `acl` case. Treat them as G.
 - **Metadata-only fixes** (#154–#158): a one-file change with no tests. Add a client case when behaviour is visible.
 
 ## Follow-ups found while building the catalog

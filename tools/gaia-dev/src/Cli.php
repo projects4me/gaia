@@ -31,7 +31,7 @@ class Cli
     private const EXPORT_OPTIONS = ['root' => true, 'output' => true, 'check' => false];
     private const QUERY_OPTIONS = ['root' => true, 'json' => false];
     private const SCAFFOLD_OPTIONS = [
-        'root' => true, 'profile' => true, 'assert' => true, 'catalog' => true, 'cases-file' => true,
+        'root' => true, 'profile' => true, 'assert' => true, 'catalog' => true, 'cases-file' => true, 'file' => true,
         'new-profile' => true, 'role' => true, 'permissions' => true, 'dry-run' => false,
     ];
     private const RESOURCE_OPTIONS = [
@@ -265,9 +265,10 @@ Commands:
   profiles [name]         Auth profiles: role, grants, case counts
   fixtures [name]         Placeholder names and where they come from
   scaffold api-cases <METHOD> <endpoint>
-                          Append the cases for a REST endpoint to a catalog in its own style
-                          (--profile=, --assert=name=value,..., --catalog=client|acl, --dry-run)
-  scaffold api-cases --cases-file=<json> --catalog=<name>
+                          Append the cases for a REST endpoint to a catalog in its own style; in a
+                          directory catalog to the resource's file, e.g. apis/client/<resource>.json
+                          (--profile=, --assert=name=value,..., --catalog=client|acl, --file=<name>, --dry-run)
+  scaffold api-cases --cases-file=<json> --catalog=<name> [--file=<name>]
                           Append the cases in a JSON file, matching the catalog's style
   scaffold api-cases --new-profile=<name> --role=<role> --permissions=<resource.action=0|1|2,...>
                           Define an auth profile in the harness seed and the fixtures together

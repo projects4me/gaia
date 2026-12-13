@@ -6,4 +6,4 @@ Client/frontend-derived inputs for the optional `generate-client-apis.php` basel
 |---|---|
 | `test-candidates.json` | Prioritized endpoint backlog used by `generate-client-apis.php` |
 
-Note: `apis/client.json` is the hand-tuned client catalog source of truth. Re-running `generate-client-apis.php` overwrites it with a naive baseline (mutations disabled). Prefer editing `client.json` directly.
+Note: the `apis/client/` catalog is hand-tuned and is the source of truth. Re-running `generate-client-apis.php` overwrites `apis/client/000-existing.json` with a naive baseline (mutations disabled). Prefer editing the catalog files directly.

@@ -22,7 +22,7 @@ to be the anti-pattern the reviewer rejects ([#183](https://github.com/projects4
 2. Optional: a model method in `app/models/<X>.php` ([#198](https://github.com/projects4me/gaia/pull/198)), or a library class under `core/libs/…` that holds the
    logic, so the controller stays thin ([#190](https://github.com/projects4me/gaia/pull/190): `TestEmailSender`, `MailerErrorMapper`).
 3. Optional: metadata field changes ([#180](https://github.com/projects4me/gaia/pull/180), [#192](https://github.com/projects4me/gaia/pull/192)).
-4. Bundle A: `acl.json` and `client.json` cases, harness seed rows, and an Asserter or README line if needed.
+4. Bundle A: `acl` and `client` cases, harness seed rows, and an Asserter or README line if needed.
 5. A unit test for the library logic.
 
 <a id="golden-references"></a>

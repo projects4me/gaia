@@ -22,7 +22,7 @@ can't express.
 1. [`core/libs/meta/migration.php`](../../../core/libs/meta/migration.php) or [`core/mvc/db/migration/Postgres.php`](../../../core/mvc/db/migration/Postgres.php).
 2. The metadata that uses the new capability.
 3. The harness, when the test DB needs it (`prepare-test-db.sh`).
-4. `client.json` cases.
+4. `client` cases.
 
 <a id="checks"></a>
 ## Checks

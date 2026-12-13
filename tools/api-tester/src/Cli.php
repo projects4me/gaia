@@ -24,7 +24,7 @@ class Cli
         $baseUri = isset($options['base-uri']) ? rtrim($options['base-uri'], '/') : null;
         $apisPath = isset($options['apis'])
             ? $options['apis']
-            : ($toolRoot . '/apis/client.json');
+            : ($toolRoot . '/apis/client');
         $fixturesPath = isset($options['fixtures'])
             ? $options['fixtures']
             : ($toolRoot . '/fixtures/default.json');
@@ -41,8 +41,8 @@ class Cli
             return 1;
         }
 
-        if (!is_file($apisPath)) {
-            fwrite(STDERR, "APIs file not found: {$apisPath}\n");
+        if (!(new Catalog($apisPath))->exists()) {
+            fwrite(STDERR, "APIs file or directory not found: {$apisPath}\n");
             return 1;
         }
 
@@ -102,7 +102,8 @@ Required:
   --base-uri <url>         Running API host (e.g. http://localhost:8080)
 
 Options:
-  --apis <file>            APIs list JSON
+  --apis <file|dir>        APIs list JSON, or a directory of them run in file-name order
+                           (default: apis/client)
   --fixtures <file>        Fixtures/auth map JSON
   --report <file>          Report output path (default: ./api-tester-report.json)
   --filter <substring>     Only run API ids/paths containing this substring

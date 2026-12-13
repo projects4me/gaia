@@ -103,7 +103,7 @@ class ScaffoldActionTest extends TestCase
         $this->assertNotEmpty(token_get_all($controller, TOKEN_PARSE));
         $this->assertArrayNotHasKey('core/config/routes.php', $changes);
         foreach (array_keys($changes) as $path) {
-            $this->assertMatchesRegularExpression('#^(app/api/v1/controllers/|tools/api-tester/apis/)#', $path);
+            $this->assertMatchesRegularExpression('#^(app/api/v1/controllers/|tools/api-tester/apis/(acl|client)/issuetype\.json$)#', $path);
         }
     }
 

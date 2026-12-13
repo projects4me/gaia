@@ -54,7 +54,7 @@ class CatalogMapper
         foreach ($catalog['cases'] as $case) {
             $caseId = $graph->addNode(Schema::TEST_CASE, $catalog['catalog'] . '/' . $case['id'], [
                 'catalog' => $catalog['catalog'],
-                'file' => $catalog['file'],
+                'file' => $case['file'],
                 'method' => $case['method'],
                 'path' => $case['path'],
                 'resource' => $case['resource'],

@@ -85,13 +85,13 @@ resolve_mode_paths() {
   local mode="$1"
   case "$mode" in
     client|frontend)
-      echo "$ROOT_DIR/tools/api-tester/apis/client.json|$ROOT_DIR/output/api-tester-client-report.json"
+      echo "$ROOT_DIR/tools/api-tester/apis/client|$ROOT_DIR/output/api-tester-client-report.json"
       ;;
     backend)
       echo "$ROOT_DIR/tools/api-tester/apis/backend.json|$ROOT_DIR/output/api-tester-backend-report.json"
       ;;
     acl)
-      echo "$ROOT_DIR/tools/api-tester/apis/acl.json|$ROOT_DIR/output/api-tester-acl-report.json"
+      echo "$ROOT_DIR/tools/api-tester/apis/acl|$ROOT_DIR/output/api-tester-acl-report.json"
       ;;
     live)
       echo "$ROOT_DIR/tools/api-tester/apis/live.json|$ROOT_DIR/output/api-tester-live-report.json"
@@ -201,8 +201,8 @@ for mode in "${MODES[@]}"; do
   DEFAULT_REPORT="${paths#*|}"
   MODE_REPORT="${REPORT:-$DEFAULT_REPORT}"
 
-  if [[ ! -f "$APIS" ]]; then
-    echo "APIs file not found for mode '$mode': $APIS" >&2
+  if [[ ! -f "$APIS" && ! -d "$APIS" ]]; then
+    echo "APIs file or directory not found for mode '$mode': $APIS" >&2
     exit 1
   fi
 

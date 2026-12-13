@@ -14,14 +14,14 @@ templated. Each change is different, so the bundle is a checklist.
 
 - [#179](https://github.com/projects4me/gaia/pull/179) (an ACL rule with `AclSystemRecordTest`)
 - [#186](https://github.com/projects4me/gaia/pull/186) (router with [`tests/foundation/mvc/RouterTest.php`](../../../tests/foundation/mvc/RouterTest.php))
-- [#185](https://github.com/projects4me/gaia/pull/185) (RestController PATCH collection with an `acl.json` regression)
+- [#185](https://github.com/projects4me/gaia/pull/185) (RestController PATCH collection with an `acl` regression)
 
 <a id="touchpoints-in-order"></a>
 ## Touchpoints, in order
 
 1. The core file.
 2. A unit test under `tests/libraries/security/` or `tests/foundation/`.
-3. Bundle A regression cases (`acl.json` for ACL, `client.json` for REST behaviour).
+3. Bundle A regression cases (the `acl` catalog for ACL, `client` for REST behaviour).
 4. `docs/architecture/rbac/{decisions,implementation-plan}.md` for RBAC decisions.
 5. [`.github/workflows/ci.yml`](../../../.github/workflows/ci.yml) and [`docker-compose.yaml`](../../../docker-compose.yaml), when a new test directory or environment variable is added
    ([#160](https://github.com/projects4me/gaia/pull/160)–[#178](https://github.com/projects4me/gaia/pull/178)).

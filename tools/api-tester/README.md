@@ -49,9 +49,9 @@ A case can still pass while its response has changed (for example `POST /bulk` r
 The report also records the run's `runId` (the `{runId}` fixture value).
 
 ```bash
-php tools/api-tester/bin/api-tester run --base-uri http://old-stack --apis tools/api-tester/apis/client.json \
+php tools/api-tester/bin/api-tester run --base-uri http://old-stack --apis tools/api-tester/apis/client \
   --record-bodies --report output/old.json
-php tools/api-tester/bin/api-tester run --base-uri http://new-stack --apis tools/api-tester/apis/client.json \
+php tools/api-tester/bin/api-tester run --base-uri http://new-stack --apis tools/api-tester/apis/client \
   --record-bodies --report output/new.json
 php tools/api-tester/bin/compare-reports.php output/old.json output/new.json [--details]
 ```
@@ -121,7 +121,21 @@ TEST_SERVICE=gaia-test-ares ./tools/api-tester/harness/use-test-db.sh
 
 ## API catalogs
 
-- `tools/api-tester/apis/client.json`
+A catalog is one JSON file (`backend.json`, `live.json`, ...) or a directory of them (`client/`, `acl/`).
+`--apis` takes either. A directory's `*.json` files run as one catalog, in file-name order (byte order):
+
+- `000-existing.json` holds the cases written before the split (agaia-5604), in their original order, and runs first.
+- New cases go in a file of their own, named after the resource: `client/<resource>.json`, `acl/<resource>.json`,
+  or `<resource>-<topic>.json` when a resource already has a file another open branch may be adding to. Two branches
+  that add cases for different resources then add different files and merge without conflicts.
+  `gaia-dev scaffold api-cases` (and `scaffold resource` / `scaffold action`) write there for you; `--file=<name>`
+  picks another name.
+- Runtime values (`store`) are shared across the files of one run, so a file can read what an earlier file (by name)
+  stored; prefer files that set up what they need themselves, since a later file's name decides when it runs.
+- Case ids stay unique across the whole catalog; the runner refuses a repeated id.
+- Edit an existing case where it is (usually `000-existing.json`).
+
+- `tools/api-tester/apis/client/`
   - tuned **client/frontend** contract (hand-maintained; optional baseline from `generate-client-apis.php`)
 - `tools/api-tester/apis/backend.json`
   - **backend-only** catalog (no frontend overlay):
@@ -130,7 +144,7 @@ TEST_SERVICE=gaia-test-ares ./tools/api-tester/harness/use-test-db.sh
     3. emit create → get → patch → delete lifecycles with `store` for runtime IDs
     4. skip custom/auth/file/Socket.IO/ACL endpoints that are not metadata CRUD
     5. omit PUT (not implemented in `RestController`)
-- `tools/api-tester/apis/acl.json`
+- `tools/api-tester/apis/acl/`
   - **group-based ACL** and **field ACL** scenarios (hand-maintained)
   - uses fixture `authProfiles`:
     - `aclNoProject` — child modules allowed, `project.get` denied
@@ -157,7 +171,7 @@ TEST_SERVICE=gaia-test-ares ./tools/api-tester/harness/use-test-db.sh
   - runs on its own fixture: `harness/seed-search.sh` loads `harness/seed-search.sql` (two projects, `SRA` and `SRB`, issues numbered 912, 8917 and 9101-9172 with made-up words) into the test database. Load it after the other modes have run: its issues would show up in their lists
   - the test API has no Ares, so meaning search is `unavailable`; meaning cases are in `search-semantic.json`
   - cases that wait for a ranking rule are `"enabled": false` with the issue that brings the rule in `skipReason`; that issue turns them on
-  - permission cases for search (other project, unreadable fields) are in `acl.json`
+  - permission cases for search (other project, unreadable fields) are in the `acl` catalog
 
 - `tools/api-tester/apis/search-semantic.json`
   - **meaning search** (opt-in, local only; not in CI or `ai test`): the catalog's meaning cases D1 (a symptom instead of the title), D2 (synonyms), D3 (a full sentence) and D5 (a question), with loose checks: the expected issue within the top 3
@@ -166,7 +180,7 @@ TEST_SERVICE=gaia-test-ares ./tools/api-tester/harness/use-test-db.sh
 Generate catalogs:
 
 ```bash
-# optional naive client baseline (overwrites hand-tuned client.json)
+# optional naive client baseline (overwrites the hand-tuned apis/client/000-existing.json)
 php tools/api-tester/bin/generate-client-apis.php
 
 # backend truth (routes.php + app/metadata/model → routes.v1.json + backend.json)
@@ -361,7 +375,7 @@ ACL mode uses:
 - `aclProjectOnly` — `project.get` allowed, `issue.get` denied
 - `aclMembers` — `project.get=2` (members); member of `api-test-project-001` only
 - `aclNoConversation` — `project.get`/`comment.get` allowed, `conversationroom.get` denied
-- `aclFields` — field ACL matrix on Issue (see `apis/acl.json` description above)
+- `aclFields` — field ACL matrix on Issue (see the `apis/acl/` description above)
 - `aclNoSetting` — `issuestatus.*`/`issuetype.*`/`project.get` allowed, `setting.get`/`setting.update` denied (system status/type writes and status issue counts are refused)
 
 ## Runtime capture (mutation lifecycle)

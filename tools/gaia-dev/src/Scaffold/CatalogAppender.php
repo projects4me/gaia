@@ -7,9 +7,9 @@
 namespace GaiaDev\Scaffold;
 
 /**
- * Appends cases to the text of an api-tester catalog without re-serialising it, so the
- * diff holds only the new cases. `acl.json` keeps `query`, `expects` and `store` on one
- * line; every other catalog is plain two-space JSON.
+ * Appends cases to the text of an api-tester catalog file without re-serialising it, so the
+ * diff holds only the new cases, or writes a new catalog file. The acl catalog keeps `query`,
+ * `expects` and `store` on one line; every other catalog is plain two-space JSON.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package GaiaDev\Scaffold
@@ -57,6 +57,27 @@ class CatalogAppender
         }
 
         return $result;
+    }
+
+    /**
+     * A new catalog file holding only the given cases, in the catalog's style.
+     *
+     * @param string $catalog catalog name, e.g. client or acl
+     * @param array[] $cases
+     * @return string the file text
+     * @throws ScaffoldException on no cases or the generated backend catalog
+     */
+    public function create(string $catalog, array $cases): string
+    {
+        if ($catalog === 'backend') {
+            throw new ScaffoldException('backend.json is generated (tools/api-tester/bin/generate-backend-apis.php); add cases to client or acl');
+        }
+        if ($cases === []) {
+            throw new ScaffoldException('No cases to append');
+        }
+        $render = $catalog === 'acl' ? 'renderInline' : 'renderIndented';
+
+        return "{\n  \"apis\": [\n" . implode(",\n", array_map([$this, $render], $cases)) . "\n  ]\n}\n";
     }
 
     /**
