@@ -8,7 +8,7 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 |-------|-------|
 | Status | Accepted |
 | Scope | The `jobs` and `job_attempts` tables, the queue boundary, retries and error classes, and the worker process; the reaper and the admin API come later |
-| Primary code | `core/libs/runtime/JobQueue.php`, `core/libs/runtime/PostgresJobQueue.php`, `core/libs/runtime/RuntimeConfig.php`, `core/libs/runtime/RetrySettings.php`, `core/libs/runtime/JobFailurePolicy.php`, `core/libs/runtime/JobError.php`, `core/libs/runtime/Worker.php`, `core/libs/runtime/JobHandlers.php`, `core/libs/runtime/WorkerSignals.php`, `core/tasks/WorkerTask.php`, `config/runtime.php`, `app/metadata/model/Job.php`, `app/metadata/model/Jobattempt.php` |
+| Primary code | `core/libs/runtime/JobQueue.php`, `core/libs/runtime/PostgresJobQueue.php`, `core/libs/runtime/RuntimeConfig.php`, `core/libs/runtime/RetrySettings.php`, `core/libs/runtime/JobFailurePolicy.php`, `core/libs/runtime/JobError.php`, `core/libs/runtime/Worker.php`, `core/libs/runtime/JobHandlers.php`, `core/libs/runtime/WorkerSignals.php`, `core/libs/runtime/OutboxDispatcher.php`, `core/libs/workflows/EventRunStarter.php`, `core/libs/workflows/EventRuns.php`, `core/libs/workflows/TriggerMatcher.php`, `core/libs/workflows/OriginRunChain.php`, `core/tasks/WorkerTask.php`, `config/runtime.php`, `app/metadata/model/Job.php`, `app/metadata/model/Jobattempt.php` |
 
 ---
 
@@ -57,6 +57,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | PP-002 runs workers as long-lived PHP processes in the Gaia image. Waking only on NOTIFY keeps idle workers off the database (PP-005). Discovering handlers by file lets later issues add kinds without touching a shared list. Joining the models' connection makes a handler's writes and the job's completion atomic; renewing the lease on another connection makes the renewal visible while that transaction is open. Releasing on SIGTERM hands the job straight to another worker instead of waiting for its lease to expire. |
 | Consequences | The gaia-env image needs the pcntl extension for SIGTERM handling and interrupting budgets (requested on agaia-5639); without it the worker logs a warning and SIGTERM ends it at once, leaving the job to its lease and the reaper (rt-reaper). A handler must be safe to repeat (at-least-once) and should call `renewLease` when it runs longer than the lease; renewing does not extend its budget. Phalcon's PDO handle is a plain `PDO`, so `JobNotifications` calls the deprecated `pgsqlGetNotify` with the notice muted (see `docs/upgrade/php9.md`). Deployment (rt-deploy), the reaper, the interactive lane and queue metrics are later work. |
 
+### D-005 — The dispatcher lane turns each outbox row into unique runs and first-step jobs in one transaction
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5643) |
+| Decision | A worker running the `dispatcher` lane (woken by p4m_jobs 'dispatcher', which `OutboxWriter` sends, and by p4m_clock) hands batches of `batchSize` to `OutboxDispatcher` instead of claiming jobs, until a batch dispatches nothing. Each row is its own transaction on the work connection: the oldest undispatched row (`"createdAt"`, `id`; partial index `outbox_undispatched`) is locked with `FOR UPDATE SKIP LOCKED`, `EventRunStarter` starts its runs, `dispatchedAt` is set, and all of it commits together. `EventRunStarter` takes the matching trigger nodes from `TriggerMatcher` (split out of `TriggerDispatcher`: Active workflows with a trigger node of the event's kind whose scope covers its project, from `ActiveTriggerNodes`), builds the run's inputs (the row's payload with its `eventName`, `eventId`, `projectId` and, from its `origin`, the LoopGuard entry: the causing run, the workflows of the runs in the chain read from `workflow_runs`, and the depth, through `OriginRunChain`), refuses what `LoopGuard` refuses (logged at info as `Workflow <id> not started: <reason>.`, as the inline path does), records the run through `EventRuns` (`INSERT … ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING`, status running) and, only for a new run, queues its first step, the trigger node at sequence 1, as a `workflow.step` job on the lane of the node kind's side-effect class (`NodeKindCatalog::laneOf`), with payload `{runId, nodeId, sequence}`, idempotency key `<runId>:1`, `runId` and the row's `traceparent`. A row that fails is rolled back, logged (`outbox row not dispatched`), passed over for the rest of the batch and tried again on the next wake-up. |
+| Why | Section 3.1 and 4.6 of the design: setting `dispatchedAt` in the transaction that writes the runs and jobs dispatches an event once even when a worker dies midway, and the unique run key makes a row dispatched again (or the same event delivered twice) start no second run. One transaction per row keeps one bad row from holding back or rolling back the others. `SKIP LOCKED` lets a second dispatcher take the next row instead of waiting. |
+| Consequences | `workflow_runs` gets the unique index `workflowId_eventId_triggerNodeId`; runs without an `eventId` (schedules, older rows) stay apart because Postgres treats nulls as distinct. Nothing writes outbox rows yet and no handler runs `workflow.step`, so the inline `TriggerDispatcher` stays the live path until rt-steps and rt-cutover; a `workflow.step` job queued before then is dead with "no handler". A row that keeps failing is retried on every wake-up without limit (no dead-letter for outbox rows yet). |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -67,6 +76,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-13 | D-005: the dispatcher lane (OutboxDispatcher, EventRunStarter), TriggerMatcher split out of TriggerDispatcher, runs unique per workflow, event and trigger node |
 | 2026-12-13 | D-004: the worker CLI (run, drain), handlers by convention, time budgets, graceful shutdown and the worker's connections |
 | 2026-12-13 | D-003: error classes, JobFailurePolicy and JobQueue::fail; retry settings by kind; maxAttempts from the kind's configuration |
 | 2026-12-13 | D-001: jobs and attempts tables, the JobQueue boundary and its configuration; partial indexes built with their predicate on new tables. D-002: claim with SKIP LOCKED and per-key advisory locks for concurrency caps |

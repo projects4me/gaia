@@ -155,6 +155,11 @@ $models['Workflowrun'] = array(
         'entityId' => 'index',
         'parentRunId' => 'index',
         'status' => 'index',
+        // An event starts a workflow at a trigger node once (Runtime D-005); runs without an eventId stay apart.
+        'workflowId_eventId_triggerNodeId' => array(
+            'type' => 'unique',
+            'columns' => array('workflowId', 'eventId', 'triggerNodeId'),
+        ),
     ),
     'foriegnKeys' => array(
 
