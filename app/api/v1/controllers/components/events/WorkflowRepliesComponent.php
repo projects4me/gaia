@@ -7,6 +7,7 @@
 namespace Gaia\MVC\REST\Controllers\Components\Events;
 
 use Gaia\Libraries\Workflows\ActorSteps;
+use Gaia\Libraries\Workflows\QueuedStepResumer;
 use Gaia\Libraries\Workflows\UserReplies;
 use Phalcon\Events\Event;
 
@@ -89,7 +90,7 @@ class WorkflowRepliesComponent
     protected function replies()
     {
         if ($this->replies === null) {
-            $this->replies = new UserReplies(new ActorSteps(), (new WorkflowTriggersComponent())->runner());
+            $this->replies = new UserReplies(new ActorSteps(), new QueuedStepResumer());
         }
 
         return $this->replies;

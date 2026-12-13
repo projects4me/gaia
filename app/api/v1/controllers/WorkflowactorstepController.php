@@ -10,7 +10,7 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Workflows\ActorStepRefusal;
 use Gaia\Libraries\Workflows\ActorStepReports;
 use Gaia\Libraries\Workflows\ActorSteps;
-use Gaia\MVC\REST\Controllers\Components\Events\WorkflowTriggersComponent;
+use Gaia\Libraries\Workflows\QueuedStepResumer;
 
 /**
  * Workflowactorstep Controller
@@ -62,7 +62,7 @@ class WorkflowactorstepController extends RestController
      */
     protected function reports()
     {
-        return new ActorStepReports(new ActorSteps(), (new WorkflowTriggersComponent())->runner());
+        return new ActorStepReports(new ActorSteps(), new QueuedStepResumer());
     }
 
     /**

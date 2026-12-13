@@ -1,0 +1,644 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Runtime;
+
+use Gaia\Libraries\Runtime\Handlers\WorkflowResumeHandler;
+use Gaia\Libraries\Runtime\Handlers\WorkflowStepHandler;
+use Gaia\Libraries\Runtime\JobFailurePolicy;
+use Gaia\Libraries\Runtime\JobHandlers;
+use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\LeaseReaper;
+use Gaia\Libraries\Runtime\OutboxDispatcher;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Runtime\Worker;
+use Gaia\Libraries\Runtime\WorkerSignals;
+use Gaia\Libraries\Workflows\ActionCatalog;
+use Gaia\Libraries\Workflows\ActorSteps;
+use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\LoopGuard;
+use Gaia\Libraries\Workflows\QueuedStepResumer;
+use Gaia\Libraries\Workflows\RunContext;
+use Gaia\Libraries\Workflows\RunNotices;
+use Gaia\Libraries\Workflows\StuckRunRecovery;
+use Gaia\Libraries\Workflows\TriggerMatcher;
+use Gaia\Libraries\Workflows\UserReplies;
+use Gaia\Libraries\Workflows\WorkflowAction;
+use Gaia\Libraries\Workflows\WorkflowGraphReader;
+use Gaia\Libraries\Workflows\WorkflowResumeJob;
+use Gaia\Libraries\Workflows\WorkflowStatus;
+use Gaia\Libraries\Workflows\WorkflowStep;
+use Gaia\Libraries\Workflows\WorkflowStepJob;
+use Gaia\MVC\Models\Issue;
+use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
+use Phalcon\Db\Enum;
+use Phalcon\Logger\Adapter\Stream as StreamAdapter;
+use Phalcon\Logger\Logger;
+use PHPUnit\Framework\TestCase;
+
+use function Gaia\Libraries\Utils\create_guid;
+
+/**
+ * Integration tests for the durable runtime's resume, child-run and recovery paths (Runtime D-008) on the test
+ * database: an answer queues a workflow.resume job instead of running the workflow in the caller, a run's change
+ * starts the runs it triggers as runs of their own through the outbox, and a run whose job was lost is taken on again
+ * on the next clock tick. The graph reader, the trigger matcher and the actions are stubs that answer only for this
+ * test's workflows. The test deletes its own rows afterwards.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class DurableRunPathsTest extends TestCase
+{
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface The shared `db`: the work connection, which Gaia's models use
+     */
+    private $db;
+
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $control;
+
+    /**
+     * @var string
+     */
+    private $project;
+
+    /**
+     * @var array[] workflowId => {status, nodes, edges}
+     */
+    private $workflows = [];
+
+    /**
+     * @var array eventName => [workflowId, trigger node id]
+     */
+    private $triggers = [];
+
+    /**
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        $di = \Phalcon\Di\Di::getDefault();
+        $this->db = $di->getShared('db');
+        $this->control = $di->get('db');
+        $this->project = 'drp-project-' . substr(md5(uniqid('', true)), 0, 12);
+        $this->workflows = [];
+        $this->triggers = [];
+    }
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        foreach ([$this->db, $this->control] as $db) {
+            if ($db->isUnderTransaction()) {
+                $db->rollback();
+            }
+        }
+        foreach (array_keys($this->workflows) as $workflowId) {
+            $runs = 'SELECT id FROM workflow_runs WHERE "workflowId" = ?';
+            $this->db->execute(
+                'DELETE FROM jobs WHERE "runId" IN (' . $runs . ') OR "stepId" IN'
+                . ' (SELECT id FROM workflow_run_steps WHERE "runId" IN (' . $runs . '))',
+                [$workflowId, $workflowId]
+            );
+            $this->db->execute('DELETE FROM workflow_actor_steps WHERE "workflowId" = ?', [$workflowId]);
+            $this->db->execute('DELETE FROM workflow_run_steps WHERE "runId" IN (' . $runs . ')', [$workflowId]);
+            $this->db->execute('DELETE FROM workflow_runs WHERE "workflowId" = ?', [$workflowId]);
+        }
+        $this->db->execute('DELETE FROM outbox WHERE "projectId" = ?', [$this->project]);
+        $this->control->close();
+    }
+
+    /**
+     * Acceptance: the asked user's reply answers the actor step and queues a workflow.resume job keyed by the step id
+     * in the reply's transaction; the run is not taken on in the caller. A worker then answers the journal step and
+     * takes the run on from the answered port through step jobs.
+     *
+     * @return void
+     */
+    public function testAReplyResumesTheRunThroughAJob()
+    {
+        list($runId, $stepId) = $this->waitingRun($this->askThenEnd('wf-a'));
+
+        $answered = (new UserReplies(new ActorSteps(), new QueuedStepResumer()))
+            ->commented('issue', $runId, 'user-ada', 'comment-1', 'Yes, ship it');
+
+        $this->assertSame(1, $answered);
+        $this->assertSame('waiting', $this->runRow($runId)['status'], 'the reply does not run the workflow');
+        $job = $this->db->fetchOne('SELECT * FROM jobs WHERE "idempotencyKey" = ?', Enum::FETCH_ASSOC, [$stepId]);
+        $this->assertSame(
+            [WorkflowResumeJob::KIND, 'internal', 'queued', $stepId],
+            [$job['kind'], $job['lane'], $job['status'], $job['stepId']]
+        );
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $steps = $this->steps($runId);
+        $this->assertSame(['trigger', 'ask', 'done'], array_column($steps, 'nodeId'));
+        $this->assertSame(['completed', 'replied'], [$steps[1]['status'], $steps[1]['port']]);
+        $this->assertSame('Yes, ship it', json_decode($steps[1]['outputs'], true)['reply']);
+        $this->assertSame('succeeded', $this->db->fetchColumn('SELECT status FROM jobs WHERE id = ?', [$job['id']]));
+    }
+
+    /**
+     * A resume job for a step that no longer waits does nothing, and an answer to an inactive workflow fails the run.
+     *
+     * @return void
+     */
+    public function testAResumeOfAnAnsweredStepDoesNothingAndAnInactiveWorkflowFails()
+    {
+        $workflowId = $this->askThenEnd('wf-a');
+        list($runId, $stepId) = $this->waitingRun($workflowId);
+        $this->workflows[$workflowId]['status'] = 'Disabled';
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'first']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame(['failed', 'The workflow is no longer active.'], [
+            $this->runRow($runId)['status'], $this->runRow($runId)['error'],
+        ]);
+
+        (new QueuedStepResumer())->resume($stepId, 'reassigned', ['assigneeId' => 'user-bob']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('replied', $this->steps($runId)[1]['port']);
+        $this->assertCount(2, $this->steps($runId));
+    }
+
+    /**
+     * Acceptance: a run that changes an issue writes the change's event to the outbox with the run as its origin, and
+     * the dispatcher starts the child run as a run of its own, with the run's chain and depth. The parent's own
+     * workflow is not started again by its change.
+     *
+     * @return void
+     */
+    public function testARunThatChangesAnIssueStartsTheChildRunAsItsOwnRun()
+    {
+        $parentId = $this->changesIssue('wf-parent', 'issue.created');
+        $this->endsAt('wf-child', 'issue.status.changed');
+        $this->triggers['issue.status.changed'][] = [$parentId, 'trigger'];
+
+        $this->appendEvent('issue.created', ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher', 'internal']);
+
+        $parent = $this->runsOf('wf-parent');
+        $this->assertCount(1, $parent, 'the parent is not started again by its own change');
+        $this->assertSame('completed', $parent[0]['status']);
+        $row = $this->db->fetchOne(
+            'SELECT * FROM outbox WHERE "projectId" = ? AND "eventName" = ?',
+            Enum::FETCH_ASSOC,
+            [$this->project, 'issue.status.changed']
+        );
+        $this->assertSame(
+            ['type' => 'run', 'id' => $parent[0]['id'], 'chain' => [], 'depth' => 1],
+            json_decode($row['origin'], true)
+        );
+        $this->assertNotNull($row['dispatchedAt']);
+
+        $child = $this->runsOf('wf-child');
+        $this->assertCount(1, $child);
+        $this->assertSame([$parent[0]['id'], 1, 'completed'], [$child[0]['parentRunId'], (int) $child[0]['depth'], $child[0]['status']]);
+        $this->assertSame(
+            ['id' => $parent[0]['id'], 'chain' => [$parent[0]['id']], 'workflowIds' => [$parentId], 'depth' => 1],
+            json_decode($child[0]['inputs'], true)[LoopGuard::KEY]
+        );
+    }
+
+    /**
+     * Acceptance: runs nest at most LoopGuard::MAX_DEPTH (3) deep: an event whose origin is at depth 4 starts nothing,
+     * one at depth 3 still starts its run.
+     *
+     * @return void
+     */
+    public function testAChildRunDeeperThanTheLimitIsRefused()
+    {
+        $this->endsAt('wf-child', 'issue.status.changed');
+        $runId = $this->runRowFor($this->endsAt('wf-other', 'issue.unused'), 'completed');
+
+        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => LoopGuard::MAX_DEPTH + 1]);
+        $this->worker()->drain(['dispatcher', 'internal']);
+        $this->assertCount(0, $this->runsOf('wf-child'), 'depth 4 is refused');
+
+        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => LoopGuard::MAX_DEPTH]);
+        $this->worker()->drain(['dispatcher', 'internal']);
+        $deep = array_values(array_filter($this->runsOf('wf-child'), function (array $run) {
+            return (int) $run['depth'] === LoopGuard::MAX_DEPTH;
+        }));
+        $this->assertCount(1, $deep, 'depth 3 still starts');
+    }
+
+    /**
+     * Acceptance: a run whose step job was lost is taken on again on the next tick: its last journaled step is queued
+     * again with the same key and the run completes without that step being carried out twice. A run still inside its
+     * quiet period, or with a live job, is left alone; a run whose job is dead fails.
+     *
+     * @return void
+     */
+    public function testARunWhoseJobWasLostIsRecoveredOnTheNextTick()
+    {
+        $this->endsAt('wf-lost', 'issue.status.changed');
+        $this->appendEvent('issue.status.changed', ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+        $runId = $this->runsOf('wf-lost')[0]['id'];
+        $recovery = new StuckRunRecovery($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->graph());
+
+        $later = new \DateTimeImmutable('+' . (StuckRunRecovery::QUIET_SECONDS + 60) . ' seconds');
+        $this->assertSame([], $this->recovered($recovery->recover($later), $runId), 'a run with a live job is not stuck');
+
+        $this->db->execute('DELETE FROM jobs WHERE "runId" = ?', [$runId]);
+        $this->assertSame([], $this->recovered($recovery->recover(), $runId), 'a quiet period first');
+        $this->assertSame(
+            [['id' => $runId, 'status' => StuckRunRecovery::QUEUED]],
+            $this->recovered($recovery->recover($later), $runId)
+        );
+        $this->assertSame([$runId . ':1'], array_column($this->jobsOf($runId), 'idempotencyKey'));
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $this->assertSame(['trigger', 'done'], array_column($this->steps($runId), 'nodeId'));
+
+        // The job of step 2 died before step 2 was journaled: the last journaled step is 1, whose job succeeded.
+        $this->db->execute('UPDATE workflow_runs SET status = ? WHERE id = ?', ['running', $runId]);
+        $this->db->execute('DELETE FROM workflow_run_steps WHERE "runId" = ? AND sequence = 2', [$runId]);
+        $this->db->execute('UPDATE jobs SET status = ?, "lastError" = ? WHERE "runId" = ? AND "idempotencyKey" = ?', [
+            'dead', 'boom', $runId, $runId . ':2',
+        ]);
+        $this->assertSame(
+            [['id' => $runId, 'status' => StuckRunRecovery::FAILED]],
+            $this->recovered($recovery->recover($later), $runId)
+        );
+        $this->assertSame('The job of step 2 is dead: boom', $this->runRow($runId)['error']);
+    }
+
+    /**
+     * A waiting run: trigger and ask journaled, the ask step waiting for user-ada on an issue.
+     *
+     * @param string $workflowId
+     * @return string[] [runId, the ask step's id]
+     */
+    private function waitingRun(string $workflowId): array
+    {
+        $runId = $this->runRowFor($workflowId, 'waiting');
+        $stepId = create_guid();
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'INSERT INTO workflow_run_steps (id, "runId", sequence, "nodeId", category, kind, status, port, inputs, outputs,'
+            . ' "startedAt", "dateCreated", "dateModified", deleted) VALUES'
+            . ' (?, ?, 1, \'trigger\', \'trigger\', \'issue.status.changed\', \'completed\', \'next\', \'{}\', \'{}\', ?, ?, ?, false),'
+            . ' (?, ?, 2, \'ask\', \'actor\', \'ask_user\', \'waiting\', NULL, \'{}\', \'{}\', ?, ?, ?, false)',
+            [create_guid(), $runId, $now, $now, $now, $stepId, $runId, $now, $now, $now]
+        );
+        $this->db->execute(
+            'INSERT INTO workflow_actor_steps (id, "runId", "workflowId", "nodeId", kind, "actorUserId", "projectId",'
+            . ' "entityType", "entityId", status, "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, ?, \'ask\', \'ask_user\', \'user-ada\', ?, \'issue\', ?, \'pending\', ?, ?, false)',
+            [$stepId, $runId, $workflowId, $this->project, $runId, $now, $now]
+        );
+
+        return [$runId, $stepId];
+    }
+
+    /**
+     * @param string $workflowId
+     * @param string $status
+     * @return string The run's id
+     */
+    private function runRowFor(string $workflowId, string $status): string
+    {
+        $runId = create_guid();
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "triggerNodeId", "projectId", depth, status,'
+            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted) VALUES (?, ?, 1, \'trigger\', ?, 0, ?, ?, ?, ?, ?, false)',
+            [$runId, $workflowId, $this->project, $status, json_encode(['projectId' => $this->project]), $now, $now, $now]
+        );
+
+        return $runId;
+    }
+
+    /**
+     * A workflow: trigger, ask the user, end on `replied`.
+     *
+     * @param string $name
+     * @return string The workflow's id
+     */
+    private function askThenEnd(string $name): string
+    {
+        return $this->workflow($name, [
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'done']]);
+    }
+
+    /**
+     * A workflow started by the event that sets an issue's status (changing it) and ends.
+     *
+     * @param string $name
+     * @param string $eventName
+     * @return string
+     */
+    private function changesIssue(string $name, string $eventName): string
+    {
+        $id = $this->workflow($name, [
+            $this->node('trigger', 'trigger', $eventName),
+            $this->node('set', 'action', 'set_status'),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'set'], ['set', 'next', 'done']]);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+
+        return $id;
+    }
+
+    /**
+     * A workflow started by the event that ends at once.
+     *
+     * @param string $name
+     * @param string $eventName
+     * @return string
+     */
+    private function endsAt(string $name, string $eventName): string
+    {
+        $id = $this->workflow($name, [
+            $this->node('trigger', 'trigger', $eventName),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'done']]);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+
+        return $id;
+    }
+
+    /**
+     * @param string  $name
+     * @param array[] $nodes
+     * @param array[] $edges [from, port, to]
+     * @return string The workflow's id: the name with this test's suffix
+     */
+    private function workflow(string $name, array $nodes, array $edges): string
+    {
+        $id = $name . $this->suffix();
+        $this->workflows[$id] = [
+            'status' => WorkflowStatus::ACTIVE,
+            'nodes' => $nodes,
+            'edges' => array_map(function (array $edge, $i) {
+                return ['id' => 'e' . $i, 'fromNodeId' => $edge[0], 'fromPort' => $edge[1], 'toNodeId' => $edge[2]];
+            }, $edges, array_keys($edges)),
+        ];
+
+        return $id;
+    }
+
+    /**
+     * @return string
+     */
+    private function suffix(): string
+    {
+        return '-' . substr($this->project, -12);
+    }
+
+    /**
+     * @param string $id
+     * @param string $category
+     * @param string $kind
+     * @return array
+     */
+    private function node(string $id, string $category, string $kind): array
+    {
+        return ['id' => $id, 'name' => $id, 'category' => $category, 'kind' => $kind, 'config' => []];
+    }
+
+    /**
+     * Append an event about a new issue of this test's project to the outbox.
+     *
+     * @param string $eventName
+     * @param array  $origin
+     * @return void
+     */
+    private function appendEvent(string $eventName, array $origin): void
+    {
+        $resourceId = create_guid();
+        $this->db->execute(
+            'INSERT INTO outbox (id, "eventId", "eventName", "workspaceId", "projectId", "resourceType", "resourceId",'
+            . ' payload, origin, traceparent, "createdAt", "dispatchedAt")'
+            . ' VALUES (?, ?, ?, NULL, ?, \'Issue\', ?, ?, ?, NULL, ?, NULL)',
+            [
+                create_guid(),
+                create_guid(),
+                $eventName,
+                $this->project,
+                $resourceId,
+                json_encode(['projectId' => $this->project, 'resource' => ['type' => 'Issue', 'id' => $resourceId]]),
+                json_encode($origin),
+                gmdate('Y-m-d H:i:s'),
+            ]
+        );
+    }
+
+    /**
+     * @return Worker
+     */
+    private function worker(): Worker
+    {
+        $config = new RuntimeConfig();
+        $logger = new Logger('test', ['local' => new StreamAdapter('php://memory')]);
+        $work = new PostgresJobQueue($this->db, $config);
+        $steps = new WorkflowStepJob(
+            $this->db,
+            $work,
+            new WorkflowStep($this->actions()),
+            $this->graph(),
+            null,
+            new WorkflowChangeOutbox()
+        );
+
+        return new Worker(
+            new PostgresJobQueue($this->control, $config),
+            $work,
+            $this->db,
+            new JobNotifications($this->control),
+            new JobHandlers([
+                new WorkflowStepHandler($steps, new RunNotices()),
+                new WorkflowResumeHandler(new WorkflowResumeJob($this->db, $work, $this->graph()), new RunNotices()),
+            ]),
+            $config,
+            new WorkerSignals(25),
+            new LeaseReaper($this->control, $config, new JobFailurePolicy($config)),
+            $logger,
+            'test-worker',
+            new OutboxDispatcher($this->db, new EventRunStarter($this->db, $work, $logger, $this->matcher(), $this->graph()), $logger)
+        );
+    }
+
+    /**
+     * @return WorkflowGraphReader
+     */
+    private function graph(): WorkflowGraphReader
+    {
+        $workflows = &$this->workflows;
+
+        return new class ($workflows) extends WorkflowGraphReader {
+            private $workflows;
+
+            public function __construct(array &$workflows)
+            {
+                $this->workflows = &$workflows;
+            }
+
+            public function workflow($workflowId)
+            {
+                return isset($this->workflows[$workflowId]) ? [
+                    'id' => $workflowId, 'name' => $workflowId, 'status' => $this->workflows[$workflowId]['status'],
+                    'version' => 1, 'ownerId' => null, 'createdUser' => '1', 'scope' => [],
+                ] : null;
+            }
+
+            public function nodes($workflowId)
+            {
+                return isset($this->workflows[$workflowId]) ? $this->workflows[$workflowId]['nodes'] : [];
+            }
+
+            public function edges($workflowId)
+            {
+                return isset($this->workflows[$workflowId]) ? $this->workflows[$workflowId]['edges'] : [];
+            }
+        };
+    }
+
+    /**
+     * @return TriggerMatcher
+     */
+    private function matcher(): TriggerMatcher
+    {
+        $triggers = &$this->triggers;
+        $project = $this->project;
+
+        return new class ($triggers, $project) extends TriggerMatcher {
+            private $triggers;
+            private $project;
+
+            public function __construct(array &$triggers, $project)
+            {
+                $this->triggers = &$triggers;
+                $this->project = $project;
+            }
+
+            public function matches($eventName, $projectId)
+            {
+                if ($projectId !== $this->project || !isset($this->triggers[$eventName])) {
+                    return [];
+                }
+
+                return array_map(function (array $trigger) {
+                    return ['workflowId' => $trigger[0], 'nodeId' => $trigger[1], 'config' => [], 'scope' => []];
+                }, $this->triggers[$eventName]);
+            }
+        };
+    }
+
+    /**
+     * Actions whose `set_status` moves an issue of the run's project from New to Done, as a step's change.
+     *
+     * @return ActionCatalog
+     */
+    private function actions(): ActionCatalog
+    {
+        return new class extends ActionCatalog {
+            public function __construct()
+            {
+            }
+
+            public function action($kind)
+            {
+                return new class extends WorkflowAction {
+                    public function __construct()
+                    {
+                    }
+
+                    public function run(array $config, RunContext $context)
+                    {
+                        $issue = new Issue();
+                        $issue->id = create_guid();
+                        $issue->projectId = $context->payload['projectId'];
+                        $issue->status = 'Done';
+                        $issue->audit = ['status' => ['old' => 'New', 'new' => 'Done']];
+                        $context->changed($issue, 'update');
+
+                        return [];
+                    }
+                };
+            }
+        };
+    }
+
+    /**
+     * @param array[] $recovered
+     * @param string  $runId
+     * @return array[] Only this test's run
+     */
+    private function recovered(array $recovered, string $runId): array
+    {
+        return array_values(array_filter($recovered, function (array $run) use ($runId) {
+            return $run['id'] === $runId;
+        }));
+    }
+
+    /**
+     * @param string $workflowId
+     * @return array[]
+     */
+    private function runsOf(string $workflowId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM workflow_runs WHERE "workflowId" = ? ORDER BY "dateCreated", depth',
+            Enum::FETCH_ASSOC,
+            [$workflowId . (isset($this->workflows[$workflowId]) ? '' : $this->suffix())]
+        );
+    }
+
+    /**
+     * @param string $runId
+     * @return array
+     */
+    private function runRow(string $runId): array
+    {
+        return $this->db->fetchOne('SELECT * FROM workflow_runs WHERE id = ?', Enum::FETCH_ASSOC, [$runId]);
+    }
+
+    /**
+     * @param string $runId
+     * @return array[]
+     */
+    private function steps(string $runId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM workflow_run_steps WHERE "runId" = ? ORDER BY sequence',
+            Enum::FETCH_ASSOC,
+            [$runId]
+        );
+    }
+
+    /**
+     * @param string $runId
+     * @return array[]
+     */
+    private function jobsOf(string $runId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM jobs WHERE "runId" = ? AND status IN (\'queued\', \'leased\')',
+            Enum::FETCH_ASSOC,
+            [$runId]
+        );
+    }
+}

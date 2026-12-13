@@ -14,6 +14,7 @@ use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerConnections;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Phalcon\Cli\Task;
 
 /**
@@ -115,7 +116,9 @@ class WorkerTask extends Task
                     $connections->work(),
                     new EventRunStarter($connections->work(), $work, $logger),
                     $logger
-                )
+                ),
+                // Stuck runs are taken on with the same models and queue the step jobs use.
+                new StuckRunRecovery($connections->work(), $work)
             );
             $use($worker, $lanes);
         } finally {
