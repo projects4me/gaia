@@ -16,6 +16,8 @@ use Gaia\Libraries\Runtime\RuntimeConfig;
 use Phalcon\Db\Enum;
 use PHPUnit\Framework\TestCase;
 
+use function Gaia\Libraries\Utils\create_guid;
+
 /**
  * Integration tests for PostgresJobQueue on the test database. Each test queues on lanes of its own, so it sees only
  * its own jobs, and deletes them afterwards. A second connection plays a second worker.
@@ -469,6 +471,120 @@ class PostgresJobQueueTest extends TestCase
         $this->db->begin();
         $this->expectException(\LogicException::class);
         $this->queue()->fail('job', 'w1', new \DateTimeImmutable(), new RetryableJobError('x'));
+    }
+
+    /**
+     * A replay queues a dead job again under its idempotency key, due now with no attempts, and keeps its history; it
+     * refuses a job that is not dead and a key a live job holds.
+     *
+     * @return void
+     */
+    public function testReplayQueuesADeadJobAgain()
+    {
+        $queue = $this->queue();
+        $job = $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':replay', 'maxAttempts' => 1]);
+        $this->assertFalse($queue->replay($job['id']), 'a queued job is not replayed');
+        $queue->claim($this->lane, 'w1');
+        $this->assertTrue($queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new \RuntimeException('down'))->isDead());
+
+        $live = $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':replay']);
+        $this->assertFalse($queue->replay($job['id']), 'a live job holds the key');
+        $this->assertTrue($queue->cancel($live['id']));
+
+        $this->assertTrue($queue->replay($job['id']));
+        $row = $this->job($job['id']);
+        $this->assertSame('queued', $row['status']);
+        $this->assertSame(0, (int) $row['attempts']);
+        $this->assertSame($this->lane . ':replay', $row['idempotencyKey']);
+        $this->assertNull($row['finishedAt']);
+        $this->assertNull($row['leaseOwner']);
+        $this->assertSame('RuntimeException: down', $row['lastError']);
+        $this->assertCount(1, $this->attempts($job['id']), 'the attempt history stays');
+        $this->assertSame($job['id'], $queue->claim($this->lane, 'w2')[0]['id'], 'the replay is due now');
+    }
+
+    /**
+     * A replayed job gets a fresh retry window: a failure after the replay retries even when its first life started
+     * longer ago than the window.
+     *
+     * @return void
+     */
+    public function testReplayStartsAFreshRetryWindow()
+    {
+        $queue = $this->queue(['retry' => ['windowSeconds' => 60]], function (int $max) {
+            return 0;
+        });
+        $job = $this->enqueue($queue, ['maxAttempts' => 1]);
+        $queue->claim($this->lane, 'w1');
+        $old = new \DateTimeImmutable('-1 hour');
+        $this->assertTrue($queue->fail($job['id'], 'w1', $old, new RetryableJobError('down'))->isDead());
+
+        $this->db->execute('UPDATE jobs SET "maxAttempts" = 3 WHERE id = ?', [$job['id']]);
+        $this->assertTrue($queue->replay($job['id']));
+        $queue->claim($this->lane, 'w1');
+        $first = $queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new RetryableJobError('again'));
+        $this->assertSame('queued', $first->status(), 'the replay retries');
+
+        $queue->claim($this->lane, 'w1');
+        $second = $queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new RetryableJobError('again'));
+        $this->assertSame('queued', $second->status(), 'the window runs from the replay, not the first life');
+    }
+
+    /**
+     * Two dead jobs of one idempotency key: replaying one refuses the other while the first is live.
+     *
+     * @return void
+     */
+    public function testReplayRefusesAKeyAReplayHolds()
+    {
+        $queue = $this->queue();
+        $key = $this->lane . ':twice';
+        $ids = [];
+        foreach ([1, 2] as $n) {
+            $job = $this->enqueue($queue, ['idempotencyKey' => $key, 'maxAttempts' => 1]);
+            $queue->claim($this->lane, 'w1');
+            $queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new \RuntimeException('down'));
+            $ids[] = $job['id'];
+        }
+
+        $this->assertTrue($queue->replay($ids[0]));
+        $this->assertFalse($queue->replay($ids[1]), 'the replayed job holds the key');
+        $this->assertSame('dead', $this->job($ids[1])['status']);
+    }
+
+    /**
+     * Cancelling a run's jobs cancels its queued jobs and flags its leased ones, inside the caller's transaction;
+     * other runs' jobs are left alone.
+     *
+     * @return void
+     */
+    public function testCancelRunJobsCancelsQueuedAndFlagsLeased()
+    {
+        $queue = $this->queue();
+        $runId = create_guid();
+        $leased = $this->enqueue($queue, ['runId' => $runId]);
+        $queue->claim($this->lane, 'w1');
+        $queued = $this->enqueue($queue, ['runId' => $runId]);
+        $other = $this->enqueue($queue, ['runId' => create_guid()]);
+
+        try {
+            $queue->cancelRunJobs($runId);
+            $this->fail('cancelRunJobs needs a transaction');
+        } catch (\LogicException $expected) {
+            $this->assertFalse($queue->cancelRequested($leased['id']));
+        }
+        $this->db->begin();
+        $queue->cancelRunJobs($runId);
+        $this->db->commit();
+
+        $this->assertSame('cancelled', $this->job($queued['id'])['status']);
+        $this->assertTrue($queue->cancelRequested($queued['id']));
+        $this->assertSame('leased', $this->job($leased['id'])['status'], 'a leased job finishes');
+        $this->assertNotNull($this->job($leased['id'])['cancelRequestedAt']);
+        $this->assertTrue($queue->cancelRequested($leased['id']));
+        $this->assertTrue($queue->renewLease($leased['id'], 'w1'), 'the worker still holds a flagged job');
+        $this->assertSame('queued', $this->job($other['id'])['status']);
+        $this->assertFalse($queue->cancelRequested($other['id']));
     }
 
     /**

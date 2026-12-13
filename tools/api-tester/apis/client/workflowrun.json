@@ -1,0 +1,86 @@
+{
+  "apis": [
+    {
+      "id": "workflowrun-patch-bad-status-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workflowrun/{cancelRunId}",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowrun",
+          "id": "{cancelRunId}",
+          "attributes": {
+            "status": "completed"
+          }
+        }
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error",
+        "errorEqual": "A run's status can only be set to 'cancelled'."
+      }
+    },
+    {
+      "id": "workflowrun-cancel-ended-refused",
+      "method": "PATCH",
+      "path": "/api/v1/workflowrun/{endedRunId}",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowrun",
+          "id": "{endedRunId}",
+          "attributes": {
+            "status": "cancelled"
+          }
+        }
+      },
+      "expects": {
+        "status": 409,
+        "shape": "error",
+        "jsonEqual": {
+          "error": "conflict",
+          "error_description": "Only a running or waiting run can be cancelled."
+        }
+      }
+    },
+    {
+      "id": "workflowrun-cancel-running",
+      "method": "PATCH",
+      "path": "/api/v1/workflowrun/{cancelRunId}",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowrun",
+          "id": "{cancelRunId}",
+          "attributes": {
+            "status": "cancelled"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "cancelled"
+        }
+      }
+    },
+    {
+      "id": "workflowrun-cancel-cancels-its-jobs",
+      "method": "GET",
+      "path": "/api/v1/job/{runJobId}",
+      "resource": "job",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "cancelled"
+        }
+      }
+    }
+  ]
+}

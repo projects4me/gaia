@@ -7,9 +7,14 @@
 namespace Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Workflows\RunCancellation;
+use Gaia\Libraries\Workflows\RunStatus;
 use Gaia\Libraries\Workflows\TestRunPayload;
 use Gaia\Libraries\Workflows\TestRunRefusal;
 use Gaia\Libraries\Workflows\WorkflowTestRun;
+use Gaia\MVC\REST\Controllers\Common\StatusOnlyPatch;
 use Gaia\MVC\REST\Controllers\Components\Events\Support\LiveRecordEventEnvelopes;
 
 use function Gaia\Libraries\Utils\create_guid;
@@ -19,7 +24,10 @@ use function Gaia\Libraries\Utils\create_guid;
  *
  * The run history is read with the standard GET (list, filter by `workflowId`
  * or `entityType` and `entityId`, include `steps`); the engine writes it, so
- * there is no PUT, PATCH or DELETE. A POST with `test: true` is a test run:
+ * there is no PUT or DELETE. A PATCH only cancels one run: `status:
+ * cancelled` on a running or waiting run (RunCancellation, Runtime D-008)
+ * also cancels its waiting steps and its jobs; any other change is a 400 and
+ * a run that already ended a 409. A POST with `test: true` is a test run:
  * the workflow runs against the chosen `entityId` with its actions simulated
  * (nothing is written, no agent runs) and the response is the run, with the
  * path taken and each step's resolved inputs, without saving it. A POST
@@ -41,6 +49,38 @@ use function Gaia\Libraries\Utils\create_guid;
  */
 class WorkflowrunController extends RestController
 {
+    use StatusOnlyPatch;
+
+    /**
+     * Cancel the run, then answer with it.
+     *
+     * @return \Phalcon\Http\Response
+     * @throws \Gaia\Exception\BadRequest
+     * @throws \Gaia\Exception\Conflict
+     * @throws \Gaia\Exception\ResourceNotFound
+     */
+    public function patchAction()
+    {
+        $attributes = $this->authorizeRecordUpdate($this->statusPatch());
+        if ($attributes['status'] !== RunStatus::CANCELLED) {
+            throw new \Gaia\Exception\BadRequest("A run's status can only be set to '" . RunStatus::CANCELLED . "'.");
+        }
+        if (!\Gaia\MVC\Models\Workflowrun::findFirst([
+            'conditions' => 'id = :id: AND deleted = false',
+            'bind' => ['id' => $this->id],
+        ])) {
+            throw new \Gaia\Exception\ResourceNotFound('The run was not found.');
+        }
+
+        $db = $this->getDI()->getShared('db');
+        $cancellation = new RunCancellation($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
+        if (!$cancellation->cancel($this->id)) {
+            throw new \Gaia\Exception\Conflict('Only a running or waiting run can be cancelled.');
+        }
+
+        return $this->getAction();
+    }
+
     /**
      * Simulates a run of the workflow and returns it.
      *

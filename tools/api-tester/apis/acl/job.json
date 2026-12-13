@@ -1,0 +1,71 @@
+{
+  "apis": [
+    {
+      "id": "acl-job-denied-acl-no-setting",
+      "method": "GET",
+      "path": "/api/v1/job",
+      "resource": "job",
+      "auth": "aclNoSetting",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-job-detail-denied-acl-no-setting",
+      "method": "GET",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": "aclNoSetting",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-job-patch-denied-acl-no-setting",
+      "method": "PATCH",
+      "path": "/api/v1/job/{succeededJobId}",
+      "resource": "job",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "job",
+          "id": "{succeededJobId}",
+          "attributes": {
+            "status": "cancelled"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-job-detail-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/job/{jobId}",
+      "resource": "job",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{jobId}"
+        ]
+      },
+      "source": "acl-group"
+    }
+  ]
+}

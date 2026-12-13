@@ -7,10 +7,11 @@
 /**
  * One unit of background work in the durable runtime's Postgres queue (PP-002; Runtime D-001). Written and claimed
  * only through Gaia\Libraries\Runtime\JobQueue (raw SQL with bound parameters, inside the caller's transaction), so it
- * has no route and no behaviours yet; the admin resource comes later (rt-jobs-api). `acl.users` false keeps it closed
- * to user and agent tokens until then.
+ * has no behaviours. The API reads it and moves its status (replay, cancel) for system administrators (Runtime D-008):
+ * it is in no project, so only the job.* permissions, granted by hand, open it.
  *
- * Status: queued, leased, succeeded, failed (will retry), dead (no attempts left), cancelled. Times are UTC.
+ * Status: queued, leased, succeeded, failed (will retry), dead (no attempts left), cancelled. `cancelRequestedAt` flags
+ * a leased job whose run was cancelled; its handler stops at its next safe point. Times are UTC.
  * Indexes: `claim` serves the claim query (lane, priority, dueAt among queued jobs); `live_idempotencyKey` makes
  * the idempotency key unique among live (queued or leased) jobs; `leased_concurrencyKey` counts the leased jobs of a
  * concurrency key at claim time.
@@ -153,6 +154,12 @@ $models['Job'] = array(
             'type' => 'datetime',
             'null' => true,
         ),
+        'cancelRequestedAt' => array(
+            'name' => 'cancelRequestedAt',
+            'label' => 'LBL_JOB_CANCEL_REQUESTED_AT',
+            'type' => 'datetime',
+            'null' => true,
+        ),
     ),
     'indexes' => array(
         'id' => 'primary',
@@ -190,9 +197,8 @@ $models['Job'] = array(
         ),
     ),
     'behaviors' => array(),
-    'acl' => [
-        'users' => false,
-    ],
+    // System work: no project scope, open to the roles granted job.get / job.update (D-008).
+    'acl' => [],
 );
 
 return $models;

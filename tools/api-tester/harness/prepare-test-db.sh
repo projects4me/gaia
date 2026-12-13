@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1096,6 +1096,10 @@ VALUES
   -- service clients are administered by admins only
   ('atp-acl-ns-serviceclient-get', 'api-test-role-acl-ns', 'serviceclient.get', 0, NOW(), NOW()),
   ('atp-acl-ns-serviceclient-update', 'api-test-role-acl-ns', 'serviceclient.update', 0, NOW(), NOW()),
+  -- jobs and their attempts are system work, for admins only (Runtime D-008)
+  ('atp-acl-ns-job-get', 'api-test-role-acl-ns', 'job.get', 0, NOW(), NOW()),
+  ('atp-acl-ns-job-update', 'api-test-role-acl-ns', 'job.update', 0, NOW(), NOW()),
+  ('atp-acl-ns-jobattempt-get', 'api-test-role-acl-ns', 'jobattempt.get', 0, NOW(), NOW()),
   -- service enrollment requests are listed and decided by admins only (D-066)
   ('atp-acl-ns-serviceenrollment-get', 'api-test-role-acl-ns', 'serviceenrollment.get', 0, NOW(), NOW()),
   ('atp-acl-ns-serviceenrollment-update', 'api-test-role-acl-ns', 'serviceenrollment.update', 0, NOW(), NOW()),
@@ -1543,6 +1547,44 @@ INSERT INTO workflow_run_steps (
   ('api-test-workflowrunstep-000002', 'api-test-workflowrun-000002', 1, 'api-test-workflownode-000001', 'trigger',
    'issue.created', 'completed', 'next', '{}', '{}', NOW(), NOW(), 0, FALSE, NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+-- Jobs (Runtime D-008) on the bulk lane, which no test worker drains: a dead job to replay (its payload and error
+-- carry secrets to mask), a queued and a succeeded one, and a run outside any project (so no project or workspace
+-- counts it) that is running with a queued step job, to cancel. Each seed puts them back as they were.
+INSERT INTO workflow_runs (
+  id, "workflowId", "workflowVersion", "triggerNodeId", "eventName", "eventId", "entityType", "entityId",
+  "projectId", depth, status, inputs, "startedAt", "finishedAt", deleted, "dateCreated", "dateModified"
+) VALUES
+  ('api-test-workflowrun-000004', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-000004', 'issue', 'api-test-issue-cancel-000001', NULL, 0, 'running', '{}',
+   NOW(), NULL, FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = EXCLUDED.status, "finishedAt" = NULL;
+
+INSERT INTO jobs (
+  id, lane, kind, priority, status, "dueAt", attempts, "maxAttempts", "idempotencyKey", "runId", payload,
+  "lastError", "createdAt", "finishedAt", "leaseOwner", "leaseExpiresAt", "cancelRequestedAt"
+) VALUES
+  ('api-test-job-000001', 'bulk', 'api.test', 100, 'dead', NOW(), 2, 2, 'api-test-job:dead', NULL,
+   '{"issueId":"api-test-issue-000001","apiKey":"sk-api-test-secret","auth":{"token":"tok-api-test"}}',
+   'RuntimeException: call failed with token=tok-api-test', NOW(), NOW(), 'api-test-worker', NULL, NULL),
+  ('api-test-job-000002', 'bulk', 'api.test', 100, 'queued', NOW() + INTERVAL '1 day', 0, 8, 'api-test-job:queued',
+   NULL, '{}', NULL, NOW(), NULL, NULL, NULL, NULL),
+  ('api-test-job-000003', 'bulk', 'api.test', 100, 'succeeded', NOW(), 1, 8, 'api-test-job:succeeded', NULL, '{}',
+   NULL, NOW(), NOW(), 'api-test-worker', NULL, NULL),
+  ('api-test-job-000004', 'bulk', 'workflow.step', 100, 'queued', NOW() + INTERVAL '1 day', 0, 8,
+   'api-test-workflowrun-000004:2', 'api-test-workflowrun-000004',
+   '{"runId":"api-test-workflowrun-000004","nodeId":"api-test-workflownode-000001","sequence":2}', NULL, NOW(),
+   NULL, NULL, NULL, NULL)
+ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, "dueAt" = EXCLUDED."dueAt", attempts = EXCLUDED.attempts,
+  "finishedAt" = EXCLUDED."finishedAt", "leaseOwner" = EXCLUDED."leaseOwner", "leaseExpiresAt" = NULL,
+  "cancelRequestedAt" = NULL;
+
+INSERT INTO job_attempts (id, "jobId", attempt, outcome, "errorClass", error, "durationMs", "startedAt") VALUES
+  ('api-test-jobattempt-000001', 'api-test-job-000001', 1, 'failed', 'retryable',
+   'RuntimeException: call failed with token=tok-api-test', 12, NOW()),
+  ('api-test-jobattempt-000002', 'api-test-job-000001', 2, 'failed', 'retryable',
+   'RuntimeException: call failed with token=tok-api-test', 15, NOW())
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
 VALUES
@@ -2194,6 +2236,13 @@ data = {
     "agentPermissionId": "atp-acl-acl-agent-agent-get",
     "agentcredentialId": "api-test-agentcredential-000001",
     "serviceclientId": "api-test-serviceclient-000001",
+    "jobId": "api-test-job-000001",
+    "jobattemptId": "api-test-jobattempt-000001",
+    "queuedJobId": "api-test-job-000002",
+    "succeededJobId": "api-test-job-000003",
+    "runJobId": "api-test-job-000004",
+    "cancelRunId": "api-test-workflowrun-000004",
+    "endedRunId": "api-test-workflowrun-000001",
     "otherServiceclientId": "api-test-serviceclient-000002",
     "serviceenrollmentId": "api-test-serviceenrollment-000001",
     "serviceenrollmentPollToken": "api-tester-expired-poll-token",

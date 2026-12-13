@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 283,
-        "enabled": 253,
-        "disabled": 30,
-        "routeResources": 84,
-        "withMetadata": 60,
+        "total": 288,
+        "enabled": 257,
+        "disabled": 31,
+        "routeResources": 86,
+        "withMetadata": 62,
         "skippedResources": 22
     },
     "apis": [
@@ -1843,7 +1843,83 @@
                 "shape": "jsonapi.resource"
             },
             "enabled": false,
-            "skipReason": "A POST is a test run (test: true), not a create; client cases cover it",
+            "skipReason": "A POST is a test run (test: true), not a create, and a PATCH only cancels a run (Runtime D-008); client cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-job-api-v1-job",
+            "method": "GET",
+            "path": "/api/v1/job",
+            "resource": "job",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-job-api-v1-job-id",
+            "method": "GET",
+            "path": "/api/v1/job/{jobId}",
+            "resource": "job",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{jobId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "patch-job-api-v1-job-id",
+            "method": "PATCH",
+            "path": "/api/v1/job/{jobId}",
+            "resource": "job",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "No POST lifecycle to create disposable runtime id",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-jobattempt-api-v1-jobattempt",
+            "method": "GET",
+            "path": "/api/v1/jobattempt",
+            "resource": "jobattempt",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-jobattempt-api-v1-jobattempt-id",
+            "method": "GET",
+            "path": "/api/v1/jobattempt/{jobattemptId}",
+            "resource": "jobattempt",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{jobattemptId}"
+                ]
+            },
             "source": "backend-metadata"
         },
         {

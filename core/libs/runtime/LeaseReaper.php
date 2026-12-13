@@ -164,12 +164,13 @@ class LeaseReaper
         return $this->db->fetchAll(
             'SELECT id, lane, kind, attempts, "maxAttempts", "leaseOwner", "leaseExpiresAt", ' . self::NOW . ' AS now,'
             . ' "leaseExpiresAt" - make_interval(secs => CAST(? AS int)) AS "startedAt",'
-            . ' LEAST("leaseExpiresAt" - make_interval(secs => CAST(? AS int)),'
-            . ' (SELECT MIN(a."startedAt") FROM job_attempts a WHERE a."jobId" = jobs.id)) AS "firstAttemptAt"'
+            . ' CASE WHEN attempts <= 1 THEN "leaseExpiresAt" - make_interval(secs => CAST(? AS int))'
+            . ' ELSE LEAST("leaseExpiresAt" - make_interval(secs => CAST(? AS int)), (SELECT MAX(a."startedAt")'
+            . ' FROM job_attempts a WHERE a."jobId" = jobs.id AND a.attempt = 1)) END AS "firstAttemptAt"'
             . ' FROM jobs WHERE status = \'leased\' AND "leaseExpiresAt" < ' . self::NOW
             . ' ORDER BY "leaseExpiresAt" FOR UPDATE SKIP LOCKED LIMIT CAST(? AS int)',
             Enum::FETCH_ASSOC,
-            [$this->config->leaseSeconds(), $this->config->leaseSeconds(), $this->batchSize]
+            [$this->config->leaseSeconds(), $this->config->leaseSeconds(), $this->config->leaseSeconds(), $this->batchSize]
         );
     }
 

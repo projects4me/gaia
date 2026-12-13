@@ -19,6 +19,7 @@ use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\ActionCatalog;
 use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\RunCancellation;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\RunNotices;
@@ -286,6 +287,94 @@ class WorkflowStepHandlerTest extends TestCase
     }
 
     /**
+     * Cancelling a running run (Runtime D-008) cancels its queued step job, so the run takes no more steps; a run that
+     * is no longer running or waiting is not cancelled.
+     *
+     * @return void
+     */
+    public function testACancelledRunTakesNoMoreSteps()
+    {
+        $runId = $this->dispatchAndDrain(['dispatcher']);
+        $this->assertSame('queued', $this->jobAt($runId, 1)['status']);
+
+        $this->assertTrue($this->cancellation()->cancel($runId));
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('cancelled', $this->runStatus($runId));
+        $this->assertSame('cancelled', $this->jobAt($runId, 1)['status']);
+        $this->assertSame([], $this->writes($runId));
+        $this->assertSame([], $this->steps($runId));
+        $this->assertFalse($this->cancellation()->cancel($runId), 'a cancelled run is not cancelled again');
+        $this->assertSame([], $this->finished);
+    }
+
+    /**
+     * A step job flagged because its run was cancelled while a worker held it stops at its safe point: it takes no
+     * step and ends.
+     *
+     * @return void
+     */
+    public function testAFlaggedStepJobTakesNoStep()
+    {
+        $runId = $this->dispatchAndDrain(['dispatcher']);
+        $this->db->execute(
+            'UPDATE jobs SET "cancelRequestedAt" = (now() AT TIME ZONE \'UTC\') WHERE "runId" = ?',
+            [$runId]
+        );
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('succeeded', $this->jobAt($runId, 1)['status']);
+        $this->assertSame([], $this->steps($runId));
+        $this->assertSame([], $this->writes($runId));
+    }
+
+    /**
+     * Cancelling a run that waits for an actor cancels its waiting step, so an answer can no longer carry it on.
+     *
+     * @return void
+     */
+    public function testCancellingAWaitingRunCancelsItsWaitingStep()
+    {
+        $runId = $this->dispatchAndDrain(['dispatcher']);
+        $now = RunJournal::now();
+        $this->db->execute('UPDATE workflow_runs SET status = \'waiting\' WHERE id = ?', [$runId]);
+        $this->db->execute(
+            'INSERT INTO workflow_run_steps (id, "runId", sequence, "nodeId", category, kind, status, inputs, outputs,'
+            . ' "startedAt", deleted, "dateCreated", "dateModified")'
+            . ' VALUES (?, ?, 1, \'set\', \'actor\', \'run_agent\', \'waiting\', \'{}\', \'{}\', ?, false, ?, ?)',
+            [create_guid(), $runId, $now, $now, $now]
+        );
+
+        $this->assertTrue($this->cancellation()->cancel($runId));
+
+        $step = $this->steps($runId)[0];
+        $this->assertSame('cancelled', $step['status']);
+        $this->assertNotNull($step['finishedAt']);
+        $this->assertSame('cancelled', $this->runStatus($runId));
+        $this->assertSame('cancelled', $this->jobAt($runId, 1)['status']);
+        $this->assertFalse((new RunJournal())->answer($step['id'], 'next', []), 'the step no longer waits');
+        $this->assertSame('cancelled', $this->runStatus($runId));
+    }
+
+    /**
+     * @return RunCancellation
+     */
+    private function cancellation(): RunCancellation
+    {
+        return new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()));
+    }
+
+    /**
+     * @param string $runId
+     * @return string
+     */
+    private function runStatus(string $runId): string
+    {
+        return (string) $this->db->fetchColumn('SELECT status FROM workflow_runs WHERE id = ?', [$runId]);
+    }
+
+    /**
      * The graph: a trigger, set_field and add_comment.
      *
      * @return void
@@ -306,11 +395,12 @@ class WorkflowStepHandlerTest extends TestCase
     }
 
     /**
-     * Append an issue.status.changed row for this test's project and drain the dispatcher and internal lanes.
+     * Append an issue.status.changed row for this test's project and drain the lanes (dispatcher and internal).
      *
+     * @param string[] $lanes
      * @return string The run's id
      */
-    private function dispatchAndDrain(): string
+    private function dispatchAndDrain(array $lanes = ['dispatcher', 'internal']): string
     {
         $eventId = create_guid();
         $resourceId = create_guid();
@@ -331,7 +421,7 @@ class WorkflowStepHandlerTest extends TestCase
             ]
         );
 
-        $this->worker()->drain(['dispatcher', 'internal']);
+        $this->worker()->drain($lanes);
 
         $runId = $this->db->fetchColumn(
             'SELECT id FROM workflow_runs WHERE "workflowId" = ? AND "eventId" = ?',

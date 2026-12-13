@@ -99,4 +99,32 @@ interface JobQueue
      * @return bool False when the job is not queued or leased
      */
     public function cancel(string $jobId): bool;
+
+    /**
+     * Queue a dead job again (an operator's replay): due now, its attempts reset, its lease and finish cleared, with
+     * the same idempotency key, and wake the lane's workers. Its attempt history and last error stay.
+     *
+     * @param string $jobId
+     * @return bool False when the job is not dead, or a live job already has its idempotency key
+     */
+    public function replay(string $jobId): bool;
+
+    /**
+     * Cancel the queued jobs of a run and flag its leased ones, inside the caller's transaction, so the jobs change
+     * with the run. A worker holding a flagged job finishes it; its handler sees the flag through
+     * JobContext::cancelled() at its next safe point.
+     *
+     * @param string $runId
+     * @return void
+     * @throws \LogicException When no transaction is open
+     */
+    public function cancelRunJobs(string $runId): void;
+
+    /**
+     * Whether the job was cancelled, or flagged when its run was.
+     *
+     * @param string $jobId
+     * @return bool
+     */
+    public function cancelRequested(string $jobId): bool;
 }

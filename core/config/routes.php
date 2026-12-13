@@ -310,6 +310,22 @@ $config['routes'] = array(
                 'allowedMethods' => array(
                     'GET',
                     'POST',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
+            'job' => array(
+                'path' => '/api/:version/job',
+                'allowedMethods' => array(
+                    'GET',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
+            'jobattempt' => array(
+                'path' => '/api/:version/jobattempt',
+                'allowedMethods' => array(
+                    'GET',
                 ),
                 'identifier' => 'id',
             ),

@@ -23,4 +23,8 @@
 ## Summary
 
 - behaviours: -
-- acl: users=false
+- acl: -
+- controller: Gaia\MVC\REST\Controllers\JobattemptController
+- routes: GET /api/v1/jobattempt, GET /api/v1/jobattempt/{id}, GET /api/v1/jobattempt/{id}/{relation}, OPTIONS /api/v1/jobattempt
+- components: -
+- cases: 4 (acl 1, backend 2, client 1); gaia-dev cases jobattempt
