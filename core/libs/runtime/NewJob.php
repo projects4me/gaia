@@ -10,8 +10,9 @@ namespace Gaia\Libraries\Runtime;
  * A job to enqueue (Runtime D-001): its lane and kind, its payload and the options that shape how it is claimed. It
  * checks its own values so a bad job is refused before it reaches the caller's transaction.
  *
- * Options: priority (lower first, default 100), dueAt (not before, default now), maxAttempts (default 8),
- * idempotencyKey (unique among live jobs), concurrencyKey (capped leases per key), runId, stepId, traceparent.
+ * Options: priority (lower first, default 100), dueAt (not before, default now), maxAttempts (default: the kind's
+ * maxAttempts in config/runtime.php), idempotencyKey (unique among live jobs), concurrencyKey (capped leases per
+ * key), runId, stepId, traceparent.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -20,7 +21,6 @@ namespace Gaia\Libraries\Runtime;
 class NewJob
 {
     public const DEFAULT_PRIORITY = 100;
-    public const DEFAULT_MAX_ATTEMPTS = 8;
 
     /**
      * The longest value each text option may have (the column lengths of Job).
@@ -61,9 +61,9 @@ class NewJob
     private $dueAt;
 
     /**
-     * @var int
+     * @var int|null Null for the kind's configured maxAttempts
      */
-    private $maxAttempts = self::DEFAULT_MAX_ATTEMPTS;
+    private $maxAttempts;
 
     /**
      * @var string|null
@@ -153,9 +153,9 @@ class NewJob
     }
 
     /**
-     * @return int
+     * @return int|null Null when the queue takes the kind's configured maxAttempts
      */
-    public function maxAttempts(): int
+    public function maxAttempts(): ?int
     {
         return $this->maxAttempts;
     }
@@ -213,7 +213,7 @@ class NewJob
                 $this->priority = self::integer($name, $value, 0);
                 return;
             case 'maxAttempts':
-                $this->maxAttempts = self::integer($name, $value, 1);
+                $this->maxAttempts = $value === null ? null : self::integer($name, $value, 1);
                 return;
             case 'dueAt':
                 if ($value !== null && !$value instanceof \DateTimeInterface) {

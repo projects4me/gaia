@@ -8,8 +8,9 @@ namespace Gaia\Libraries\Runtime;
 
 /**
  * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
- * on, the lease, the claim batch, the concurrency caps by key prefix and the time budgets by kind. Values that are
- * missing or not positive fall back to the defaults, so a bad environment variable never stops the queue.
+ * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind and the retry settings,
+ * with overrides by kind (Runtime D-003). Values that are missing or not positive fall back to the defaults, so a bad
+ * environment variable never stops the queue.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -67,6 +68,20 @@ class RuntimeConfig
     private $defaultTimeBudgetSeconds;
 
     /**
+     * The retry settings every kind starts from.
+     *
+     * @var RetrySettings
+     */
+    private $retry;
+
+    /**
+     * The retry settings each kind overrides, by kind.
+     *
+     * @var array[]
+     */
+    private $retryByKind;
+
+    /**
      * @param array $config The `runtime` entry of the settings (see config/runtime.php)
      */
     public function __construct(array $config = [])
@@ -88,6 +103,10 @@ class RuntimeConfig
             return strlen((string) $b) - strlen((string) $a);
         });
         $this->timeBudgets = self::positiveMap($config['timeBudgets'] ?? []);
+        $retry = is_array($config['retry'] ?? null) ? $config['retry'] : [];
+        $this->retryByKind = array_filter(is_array($retry['byKind'] ?? null) ? $retry['byKind'] : [], 'is_array');
+        unset($retry['byKind']);
+        $this->retry = new RetrySettings($retry);
     }
 
     /**
@@ -186,6 +205,18 @@ class RuntimeConfig
     public function timeBudgetSeconds(string $kind): int
     {
         return $this->timeBudgets[$kind] ?? $this->defaultTimeBudgetSeconds;
+    }
+
+    /**
+     * How jobs of this kind are retried: the configured retry settings with the kind's overrides applied; an invalid
+     * override falls back to the configured value.
+     *
+     * @param string $kind
+     * @return RetrySettings
+     */
+    public function retry(string $kind): RetrySettings
+    {
+        return new RetrySettings($this->retryByKind[$kind] ?? [], $this->retry);
     }
 
     /**
