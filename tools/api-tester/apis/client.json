@@ -1618,6 +1618,20 @@
       }
     },
     {
+      "id": "systemsetting-exposes-acl-resolution-mode",
+      "method": "GET",
+      "path": "/api/v1/systemsetting",
+      "resource": "systemsetting",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json",
+        "jsonEqual": {
+          "data.0.attributes.aclSettings.resolutionMode": "\"permissive\""
+        }
+      }
+    },
+    {
       "id": "get-timelog-api-v1-timelog",
       "method": "GET",
       "path": "/api/v1/timelog",

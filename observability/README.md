@@ -17,7 +17,7 @@ alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes
 
 Grafana gets two provisioned datasources, **Metrics store** (default) and **Loki**, and anonymous access is off.
 
-Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting). Not in this chart yet: Tempo and the deploy workflow.
+Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting). Not in this chart yet: Tempo.
 
 ## OpenTelemetry Collector
 
@@ -234,3 +234,33 @@ values (ids, users, requests) out of resource attributes.
 | **Total** | **~670m CPU, ~1.8 Gi** | **~3.1 CPU, ~3.6 Gi** |
 
 This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary, gateway and rules sidecar are off.
+
+## Deploy workflow
+
+`.github/workflows/cd-observability.yml` deploys the release to OVH. It runs on a push to `dev` that changes
+`observability/**` (or the workflow itself) and by hand (`workflow_dispatch`). It does not run per environment: the
+release is shared, and a `concurrency` group keeps two deploys from overlapping. It copies the chart to the server
+over SSH, runs `helm dependency build`, then `helm upgrade --install observability . -n observability
+--create-namespace -f values-ovh.yaml`. The upstream Helm repositories and the secrets above must already exist on
+the server.
+
+Secrets (repository secrets, shared with Gaia's `cd-ovh.yml`):
+
+| Secret | Use | New |
+|---|---|---|
+| `OVH_HOST`, `OVH_PORT`, `OVH_USERNAME`, `OVH_KEY` | SSH access to the server | no |
+| `KUBECONFIG_PATH` | kubeconfig on the server, passed to `helm --kubeconfig` | no |
+| `OVH_OBSERVABILITY_HELM_PATH` | directory on the server the chart is copied into, e.g. `/home/<user>/observability` | **yes** |
+
+Use a directory dedicated to this chart: files are copied over it and not deleted, so a file removed from the repo
+stays on the server until removed by hand.
+
+### Roll back
+
+```sh
+helm --kubeconfig <kubeconfig> -n observability history observability     # find the last good revision
+helm --kubeconfig <kubeconfig> -n observability rollback observability [REVISION]
+```
+
+Without a revision, `helm rollback observability` returns to the previous one. A rollback does not revert the
+repository: revert the commit on `dev` as well, or the next push deploys the change again.

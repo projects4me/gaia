@@ -7,6 +7,7 @@
 namespace  Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Security\Acl;
 
 /**
  * System Settings/Configurations Controller
@@ -66,6 +67,11 @@ class SystemsettingController extends RestController
                 $dataArray["data"][0]["attributes"][$settingsModule][$type] = json_encode($systemConfigurations->path($path));
             }
         }
+
+        // The Acl resolver owns the default and the validation of the mode.
+        $dataArray["data"][0]["attributes"]["aclSettings"]["resolutionMode"] = json_encode(
+            Acl::resolveConfiguredResolutionMode()
+        );
 
         $this->finalData = $this->buildHAL($dataArray);
         return $this->returnResponse($this->finalData);

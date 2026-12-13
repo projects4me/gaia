@@ -100,7 +100,7 @@ Agreed authorization decisions for Gaia. This file is the living source of truth
 | Permissive | Any applicable role with `1` allows access. Missing rows allow. Access is denied only when permission rows exist and none allow it. |
 | Restrictive | Any applicable role with `0` denies access. Missing rows deny. Access is allowed only when permission rows exist, at least one allows it, and none deny it. |
 | Default | `permissive`, preserved as `system.acl.resolutionMode`. |
-| Configuration | Read from `system.acl.resolutionMode` (server-side config only; not required on the Systemsetting API for clients). Selectable at runtime via the `Acl` constructor or `setPermissionResolutionMode()`. Flipping the mode does **not** rewrite stored permission rows. |
+| Configuration | Read from `system.acl.resolutionMode` (also exposed read-only as `aclSettings.resolutionMode` on `GET /api/v1/systemsetting`, JSON-encoded like the other ACL settings and resolved through `Acl::resolveConfiguredResolutionMode()`, so a missing value reads as permissive, the role permissions editor can show what a missing row resolves to). Selectable at runtime via the `Acl` constructor or `setPermissionResolutionMode()`. Flipping the mode does **not** rewrite stored permission rows. |
 | Developer API | `Acl::RESOLUTION_PERMISSIVE` / `Acl::RESOLUTION_RESTRICTIVE`; `Acl::resolveConfiguredResolutionMode()` reads config; `setPermissionResolutionMode()` overrides in-process. |
 | Project scope | `Permission` must return permission rows for every role the user holds in the selected project; `Acl` owns their aggregation. |
 
