@@ -42,6 +42,7 @@ $config['models'] = [
     'Oauthjwt',
     'Oauthrefreshtoken',
     'Oauthscope',
+    'Outbox',
     'Permission',
     'Project',
     'Projectai',

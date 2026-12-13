@@ -45202,6 +45202,134 @@
       }
     },
     {
+      "id": "field:Outbox.createdAt",
+      "type": "field",
+      "key": "Outbox.createdAt",
+      "attributes": {
+        "label": "LBL_OUTBOX_CREATED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.dispatchedAt",
+      "type": "field",
+      "key": "Outbox.dispatchedAt",
+      "attributes": {
+        "label": "LBL_OUTBOX_DISPATCHED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Outbox.eventId",
+      "type": "field",
+      "key": "Outbox.eventId",
+      "attributes": {
+        "label": "LBL_OUTBOX_EVENT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.eventName",
+      "type": "field",
+      "key": "Outbox.eventName",
+      "attributes": {
+        "label": "LBL_OUTBOX_EVENT_NAME",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.id",
+      "type": "field",
+      "key": "Outbox.id",
+      "attributes": {
+        "label": "LBL_OUTBOX_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.origin",
+      "type": "field",
+      "key": "Outbox.origin",
+      "attributes": {
+        "label": "LBL_OUTBOX_ORIGIN",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.payload",
+      "type": "field",
+      "key": "Outbox.payload",
+      "attributes": {
+        "label": "LBL_OUTBOX_PAYLOAD",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Outbox.projectId",
+      "type": "field",
+      "key": "Outbox.projectId",
+      "attributes": {
+        "label": "LBL_OUTBOX_PROJECT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Outbox.resourceId",
+      "type": "field",
+      "key": "Outbox.resourceId",
+      "attributes": {
+        "label": "LBL_OUTBOX_RESOURCE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Outbox.resourceType",
+      "type": "field",
+      "key": "Outbox.resourceType",
+      "attributes": {
+        "label": "LBL_OUTBOX_RESOURCE_TYPE",
+        "type": "varchar",
+        "length": "50",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Outbox.traceparent",
+      "type": "field",
+      "key": "Outbox.traceparent",
+      "attributes": {
+        "label": "LBL_OUTBOX_TRACEPARENT",
+        "type": "varchar",
+        "length": "55",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Outbox.workspaceId",
+      "type": "field",
+      "key": "Outbox.workspaceId",
+      "attributes": {
+        "label": "LBL_OUTBOX_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Permission.allowed",
       "type": "field",
       "key": "Permission.allowed",
@@ -54004,6 +54132,19 @@
       "attributes": {
         "file": "app/metadata/model/Oauthscope.php",
         "tableName": "oauth_scopes",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
+      "id": "model:Outbox",
+      "type": "model",
+      "key": "Outbox",
+      "attributes": {
+        "file": "app/metadata/model/Outbox.php",
+        "tableName": "outbox",
         "isView": false,
         "registered": true,
         "hasMetadata": true,
@@ -141553,6 +141694,66 @@
       "from": "model:Oauthscope",
       "type": "has_field",
       "to": "field:Oauthscope.scope"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.createdAt"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.dispatchedAt"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.eventId"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.eventName"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.id"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.origin"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.payload"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.projectId"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.resourceId"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.resourceType"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.traceparent"
+    },
+    {
+      "from": "model:Outbox",
+      "type": "has_field",
+      "to": "field:Outbox.workspaceId"
     },
     {
       "from": "model:Permission",
