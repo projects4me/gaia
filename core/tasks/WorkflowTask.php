@@ -6,6 +6,7 @@
 
 use Gaia\Libraries\Workflows\ActorSteps;
 use Gaia\Libraries\Workflows\ActorStepTimeouts;
+use Gaia\Libraries\Workflows\QueuedStepResumer;
 use Gaia\Libraries\Workflows\ScheduleTriggerRunner;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowTriggersComponent;
 use Phalcon\Cli\Task;
@@ -54,7 +55,7 @@ class WorkflowTask extends Task
     public function timeoutsAction()
     {
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $timeouts = new ActorStepTimeouts(new ActorSteps(), (new WorkflowTriggersComponent())->runner());
+        $timeouts = new ActorStepTimeouts(new ActorSteps(), new QueuedStepResumer());
         echo 'Agent steps timed out: ' . $timeouts->run($now) . PHP_EOL;
         echo 'Lost answers retried: ' . $timeouts->retry($now) . PHP_EOL;
     }

@@ -7,7 +7,6 @@
 namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Runtime\JobQueue;
-use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
@@ -31,8 +30,9 @@ use Phalcon\Db\Enum;
  * still be written. A failure to write (the journal, the next job) throws, and
  * the worker rolls the whole step back and retries the job.
  *
- * Changes a step makes raise no trigger events here: child runs go through the
- * outbox (rt-resume).
+ * The records a step creates or changes are written to the outbox through
+ * WorkflowChangeEvents in the same transaction, with the run as their origin,
+ * so the runs they trigger start as runs of their own (child runs, LoopGuard).
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -56,7 +56,7 @@ class WorkflowStepJob
     private $db;
 
     /**
-     * @var JobQueue
+     * @var WorkflowStepQueue
      */
     private $jobs;
 
@@ -81,31 +81,39 @@ class WorkflowStepJob
     private $journal;
 
     /**
-     * @var NodeKindCatalog
+     * @var WorkflowChangeEvents|null
      */
-    private $kinds;
+    private $events;
 
     /**
-     * @param AdapterInterface         $db      The connection of the job's transaction (Gaia's shared `db`).
-     * @param JobQueue                 $jobs    Queues on the same connection.
-     * @param WorkflowStep|null        $steps
-     * @param WorkflowGraphReader|null $graph
-     * @param RunJournal|null          $journal
+     * @var LoopGuard
+     */
+    private $guard;
+
+    /**
+     * @param AdapterInterface          $db      The connection of the job's transaction (Gaia's shared `db`).
+     * @param JobQueue                  $jobs    Queues on the same connection.
+     * @param WorkflowStep|null         $steps
+     * @param WorkflowGraphReader|null  $graph
+     * @param RunJournal|null           $journal
+     * @param WorkflowChangeEvents|null $events  Writes the events of a step's changes; none when null.
      */
     public function __construct(
         AdapterInterface $db,
         JobQueue $jobs,
         ?WorkflowStep $steps = null,
         ?WorkflowGraphReader $graph = null,
-        ?RunJournal $journal = null
+        ?RunJournal $journal = null,
+        ?WorkflowChangeEvents $events = null
     ) {
         $this->db = $db;
-        $this->jobs = $jobs;
+        $this->jobs = new WorkflowStepQueue($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($this->graph);
         $this->journal = $journal ?: new RunJournal();
-        $this->kinds = new NodeKindCatalog();
+        $this->events = $events;
+        $this->guard = new LoopGuard();
     }
 
     /**
@@ -156,11 +164,10 @@ class WorkflowStepJob
             return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
         }
         try {
-            $lane = $this->kinds->laneOf((string) $node['kind']);
+            $this->jobs->queue($node['kind'], $runId, $next, $sequence + 1, $first, $traceparent);
         } catch (\InvalidArgumentException $unknown) {
             return $this->finish($context, RunStatus::FAILED, $unknown->getMessage());
         }
-        $this->queue($lane, $runId, $next, $sequence + 1, $first, $traceparent);
 
         return [$context, RunStatus::RUNNING];
     }
@@ -204,38 +211,30 @@ class WorkflowStepJob
         $step = $this->steps->take($node, $context, $sequence);
         if ($step['status'] === RunStatus::FAILED) {
             $this->db->execute('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
-            // A failed run tells no agent, and its changes raise nothing.
+            // A failed run tells no agent, and its rolled-back changes raise nothing.
             $context->takeAgentRequests();
+            $context->takeChanges();
         }
         $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
-        $context->takeChanges();
+        $this->writeChanges($context);
 
         return $step;
     }
 
     /**
-     * Queues the run's next step.
+     * Writes the events of the records the step changed to the outbox, with the
+     * run as their origin. A failure throws, so the job rolls the step back.
      *
-     * @param  string      $lane
-     * @param  string      $runId
-     * @param  string      $nodeId
-     * @param  int         $sequence
-     * @param  int         $first
-     * @param  string|null $traceparent
+     * @param  RunContext $context
      * @return void
      */
-    private function queue($lane, $runId, $nodeId, $sequence, $first, $traceparent)
+    private function writeChanges(RunContext $context)
     {
-        $this->jobs->enqueue(new NewJob(
-            $lane,
-            self::KIND,
-            ['runId' => $runId, 'nodeId' => $nodeId, 'sequence' => $sequence, 'first' => $first],
-            [
-                'idempotencyKey' => $runId . ':' . $sequence,
-                'runId' => $runId,
-                'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
-            ]
-        ));
+        foreach ($context->takeChanges() as list($record, $on)) {
+            if ($this->events !== null) {
+                $this->events->changed($record, $on, $this->guard->origin($context));
+            }
+        }
     }
 
     /**
@@ -290,16 +289,7 @@ class WorkflowStepJob
             $payload['step'] = $answer;
         }
 
-        return new RunContext(
-            $run['id'],
-            [
-                'id' => $run['workflowId'],
-                'name' => $workflow === null ? null : $workflow['name'],
-                'version' => (int) $run['workflowVersion'],
-            ],
-            $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
-            $payload
-        );
+        return RunContext::forRun($run, $workflow, $payload);
     }
 
     /**

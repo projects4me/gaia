@@ -12,7 +12,10 @@ namespace Gaia\Libraries\Workflows;
  * to the run history. The run ends at an `end` node or at a port with no
  * edge (completed), or at the first step that fails (failed). At an actor
  * step it waits: the actor's answer (an agent's report, a user's reply, a
- * timeout) resumes it on the port the answer names.
+ * timeout) resumes it as a workflow.resume job (QueuedStepResumer), and the
+ * run goes on through workflow.step jobs. The records its steps change go to
+ * the outbox (WorkflowChangeEvents), so the runs they trigger are runs of
+ * their own.
  *
  * Actions are not checked against anyone's ACL: whoever may create a
  * workflow decides what it does. Changes to existing records are made as
@@ -23,7 +26,7 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
+class WorkflowRunner implements WorkflowEngine
 {
     /**
      * The most steps one run takes, so a cycle in the graph ends.
@@ -144,67 +147,6 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
     }
 
     /**
-     * {@inheritdoc}
-     */
-    public function resume($stepId, $port, array $outputs)
-    {
-        try {
-            $waiting = $this->journal->waitingStep($stepId);
-        } catch (\Throwable $exception) {
-            // The answer is saved with the actor step already; the caller's write must not fail.
-            $this->log('error', "Workflow step {$stepId} could not be resumed: {$exception->getMessage()}");
-            return;
-        }
-        if ($waiting === null) {
-            $this->log('info', "Workflow step {$stepId} is not waiting; its answer is ignored.");
-            return;
-        }
-        $run = $waiting['run'];
-        $step = $waiting['step'];
-
-        $payload = json_decode((string) $run['inputs'], true);
-        $payload = is_array($payload) ? $payload : [];
-        $payload['step'] = $outputs;
-        $workflow = $this->graph->workflow($run['workflowId']);
-        $context = new RunContext(
-            $run['id'],
-            [
-                'id' => $run['workflowId'],
-                'name' => $workflow === null ? null : $workflow['name'],
-                'version' => (int) $run['workflowVersion'],
-            ],
-            $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
-            $payload
-        );
-
-        try {
-            $answered = $this->journal->answer($step['id'], $port, $outputs);
-        } catch (\Throwable $exception) {
-            $this->log('error', "Workflow step {$stepId} could not be answered: {$exception->getMessage()}");
-            return;
-        }
-        if (!$answered) {
-            // Another answer took the step first.
-            return;
-        }
-        $this->carryOn($context, function () use ($workflow, $step, $port, $context) {
-            if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
-                return [RunStatus::FAILED, 'The workflow is no longer active.'];
-            }
-            $nodeId = $this->walk->next($context->workflow['id'], $step['nodeId'], $port);
-            if ($nodeId === null) {
-                return [RunStatus::COMPLETED, null];
-            }
-
-            return $this->walk(
-                $nodeId,
-                $context,
-                $this->journal->lastSequence($context->runId) + 1
-            );
-        });
-    }
-
-    /**
      * Takes the run's next steps and records where they leave it.
      *
      * @param  RunContext $context
@@ -256,8 +198,8 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
     }
 
     /**
-     * Raises the events of the records the last step changed. A failure
-     * here does not fail the run.
+     * Writes the events of the records the last step changed to the outbox.
+     * A failure here does not fail the run.
      *
      * @param  RunContext $context
      * @return void
@@ -269,7 +211,7 @@ class WorkflowRunner implements WorkflowEngine, WaitingStepResumer
                 continue;
             }
             try {
-                $this->events->changed($record, $on, $this->guard->carried($context));
+                $this->events->changed($record, $on, $this->guard->origin($context));
             } catch (\Throwable $e) {
                 $this->log('error', 'Workflow change events failed: ' . $e->getMessage());
             }

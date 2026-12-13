@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Libraries\Workflows;
 
+use Gaia\Libraries\Runtime\EventOrigin;
 use Gaia\Libraries\Workflows\ActionCatalog;
 use Gaia\Libraries\Workflows\ActorCatalog;
 use Gaia\Libraries\Workflows\AgentRunRequests;
@@ -34,7 +35,7 @@ class WorkflowRunnerTest extends TestCase
      * @var array The run history written: runs, steps, finished; and the
      *            journal calls that fail (start, step:<nodeId>, finish).
      */
-    private $journal = ['runs' => [], 'steps' => [], 'finished' => [], 'answered' => [], 'fail' => []];
+    private $journal = ['runs' => [], 'steps' => [], 'finished' => [], 'fail' => []];
 
     /**
      * @var array[] The actions carried out: [kind, config, acting user].
@@ -42,7 +43,7 @@ class WorkflowRunnerTest extends TestCase
     private $carriedOut = [];
 
     /**
-     * @var array[] The change events raised: [record, on, run].
+     * @var array[] The change events raised: [record, on, origin].
      */
     private $raised = [];
 
@@ -109,7 +110,7 @@ class WorkflowRunnerTest extends TestCase
         $this->assertSame([['add_comment', ['body' => 'Started: {issue.subject}'], 'user-owner']], $this->carriedOut);
         $this->assertCount(1, $this->raised);
         $this->assertSame('create', $this->raised[0][1]);
-        $this->assertSame(['id' => 'run-1', 'workflowIds' => ['wf-1'], 'depth' => 1], $this->raised[0][2]);
+        $this->assertSame(['type' => 'run', 'id' => 'run-1', 'chain' => [], 'depth' => 1], $this->raised[0][2]);
     }
 
     public function testAPortWithNoEdgeCompletesTheRun()
@@ -170,11 +171,8 @@ class WorkflowRunnerTest extends TestCase
     public function testAWaitingRunIsNotAnnouncedUntilItEnds()
     {
         $this->runner($this->agentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
+
         $this->assertSame([], $this->ended);
-
-        $this->runner($this->agentGraph())->resume($this->journal['steps'][1]['id'], 'done', ['outcome' => 'done']);
-
-        $this->assertSame(['completed'], array_column($this->ended, 'status'));
     }
 
     public function testARunStillEndsWhenItsAnnouncementFails()
@@ -210,54 +208,6 @@ class WorkflowRunnerTest extends TestCase
 
         $this->assertSame([['run-1', 'failed', 'journal down']], $this->journal['finished']);
         $this->assertSame([], $this->requested);
-    }
-
-    public function testAnAnswerTakesTheRunOnByItsPort()
-    {
-        $this->runner($this->agentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
-        $stepId = $this->journal['steps'][1]['id'];
-
-        $this->runner($this->agentGraph())->resume($stepId, 'done', ['outcome' => 'done', 'comment' => 'Shipped']);
-
-        $this->assertSame([[$stepId, 'done', ['outcome' => 'done', 'comment' => 'Shipped']]], $this->journal['answered']);
-        $this->assertSame(['trigger', 'agent', 'comment', 'end'], array_column($this->journal['steps'], 'nodeId'));
-        $this->assertSame([1, 2, 3, 4], array_column($this->journal['steps'], 'sequence'));
-        $this->assertSame(['body' => 'Agent said: Shipped'], $this->journal['steps'][2]['inputs']);
-        $this->assertSame('user-owner', $this->carriedOut[0][2]);
-        $this->assertSame([['run-1', 'waiting', null], ['run-1', 'completed', null]], $this->journal['finished']);
-    }
-
-    public function testAnAnswerOnAPortWithNoEdgeCompletesTheRun()
-    {
-        $this->runner($this->agentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
-
-        $this->runner($this->agentGraph())->resume($this->journal['steps'][1]['id'], 'blocked', ['outcome' => 'blocked']);
-
-        $this->assertCount(2, $this->journal['steps']);
-        $this->assertSame(['run-1', 'completed', null], $this->journal['finished'][1]);
-    }
-
-    public function testAnAnswerToAStepThatIsNotWaitingIsIgnored()
-    {
-        $this->runner($this->agentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
-        $stepId = $this->journal['steps'][1]['id'];
-        $this->runner($this->agentGraph())->resume($stepId, 'blocked', []);
-
-        $this->runner($this->agentGraph())->resume($stepId, 'done', []);
-        $this->runner($this->agentGraph())->resume('step-unknown', 'done', []);
-
-        $this->assertCount(1, $this->journal['answered']);
-        $this->assertCount(2, $this->journal['finished']);
-    }
-
-    public function testAnAnswerFailsTheRunWhenTheWorkflowIsNoLongerActive()
-    {
-        $this->runner($this->agentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
-
-        $this->runner($this->agentGraph('Disabled'))->resume($this->journal['steps'][1]['id'], 'done', []);
-
-        $this->assertSame(['run-1', 'failed', 'The workflow is no longer active.'], $this->journal['finished'][1]);
-        $this->assertSame([], $this->carriedOut);
     }
 
     public function testACycleEndsAfterTheStepLimit()
@@ -347,8 +297,8 @@ class WorkflowRunnerTest extends TestCase
 
         $context = new RunContext('run-1', ['id' => 'wf-1'], 'user-owner', $deep);
         $this->assertSame(
-            ['id' => 'run-1', 'workflowIds' => ['wf-0', 'wf-1'], 'depth' => LoopGuard::MAX_DEPTH + 2],
-            $guard->carried($context)
+            ['type' => 'run', 'id' => 'run-1', 'chain' => ['run-0'], 'depth' => LoopGuard::MAX_DEPTH + 2],
+            $guard->origin($context)->toArray()
         );
     }
 
@@ -383,37 +333,6 @@ class WorkflowRunnerTest extends TestCase
             {
                 $this->failIf('finish');
                 $this->written['finished'][] = [$runId, $status, $error];
-            }
-
-            public function waitingStep($stepId)
-            {
-                foreach ($this->written['steps'] as $step) {
-                    $answered = in_array($stepId, array_column($this->written['answered'], 0), true);
-                    if ($step['id'] === $stepId && $step['status'] === 'waiting' && !$answered) {
-                        $run = $this->written['runs'][0];
-                        return [
-                            'step' => $step,
-                            'run' => [
-                                'id' => 'run-1',
-                                'workflowId' => $run['workflowId'],
-                                'workflowVersion' => $run['workflowVersion'],
-                                'inputs' => json_encode($run['inputs']),
-                            ],
-                        ];
-                    }
-                }
-                return null;
-            }
-
-            public function answer($stepId, $port, array $outputs)
-            {
-                $this->written['answered'][] = [$stepId, $port, $outputs];
-                return true;
-            }
-
-            public function lastSequence($runId)
-            {
-                return max(array_column($this->written['steps'], 'sequence'));
             }
 
             private function failIf($call)
@@ -466,9 +385,9 @@ class WorkflowRunnerTest extends TestCase
                 $this->raised = &$raised;
             }
 
-            public function changed($record, $on, array $run)
+            public function changed($record, $on, EventOrigin $origin)
             {
-                $this->raised[] = [$record, $on, $run];
+                $this->raised[] = [$record, $on, $origin->toArray()];
             }
         };
 

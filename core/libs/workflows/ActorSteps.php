@@ -96,6 +96,44 @@ class ActorSteps
     }
 
     /**
+     * Moves the step on, as transition() does, and when this call moved it
+     * runs `$then` (the resume) in the same transaction, so the step's answer
+     * and what it starts commit together or not at all. A caller already in a
+     * transaction keeps it.
+     *
+     * @param  string   $id
+     * @param  string[] $from
+     * @param  array    $values
+     * @param  callable $then   Run only when this call moved the step.
+     * @return bool False when the step was not in one of $from.
+     * @throws \Throwable What `$then` throws, after rolling the transition back.
+     */
+    public function settle($id, array $from, array $values, callable $then)
+    {
+        $db = \Phalcon\Di\Di::getDefault()->getShared('db');
+        $own = !$db->isUnderTransaction();
+        if ($own) {
+            $db->begin();
+        }
+        try {
+            $moved = $this->transition($id, $from, $values);
+            if ($moved) {
+                $then();
+            }
+            if ($own) {
+                $db->commit();
+            }
+        } catch (\Throwable $e) {
+            if ($own) {
+                $db->rollback();
+            }
+            throw $e;
+        }
+
+        return $moved;
+    }
+
+    /**
      * The 'Run agent' steps past their deadline: not claimed by claimBy or
      * not finished by finishBy.
      *

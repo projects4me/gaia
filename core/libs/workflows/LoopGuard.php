@@ -6,12 +6,16 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Runtime\EventOrigin;
+
 /**
  * Keeps workflows from triggering themselves. The events of the records a
- * run changes carry the run (`workflowRun` in the payload: its id, the
- * workflows of the run and of the runs that led to it, and the depth). A
- * workflow already in that chain does not start again, and no run starts
- * deeper than MAX_DEPTH.
+ * run changes have the run as their origin (its id, the chain of runs that
+ * led to it and the depth; see origin()); the dispatcher hands a run they
+ * start `workflowRun` in its payload: the causing run, the runs of the chain,
+ * the workflows of all of them and the depth (OriginRunChain). A workflow
+ * already in that chain does not start again, and no run starts deeper than
+ * MAX_DEPTH.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -50,21 +54,41 @@ class LoopGuard
     }
 
     /**
-     * What the events of a run's changes carry.
+     * The origin of the events of a run's changes: the run, the runs that led
+     * to it (oldest first) and the depth a run they start would have. The
+     * dispatcher turns it back into the KEY entry (OriginRunChain).
      *
      * @param  RunContext $context
-     * @return array
+     * @return EventOrigin
      */
-    public function carried(RunContext $context)
+    public function origin(RunContext $context)
     {
-        return [
-            'id' => $context->runId,
-            'workflowIds' => array_values(array_unique(array_merge(
-                self::workflowIds($context->payload),
-                [(string) $context->workflow['id']]
-            ))),
-            'depth' => self::depth($context->payload) + 1,
-        ];
+        return new EventOrigin(
+            EventOrigin::TYPE_RUN,
+            $context->runId,
+            self::chain($context->payload),
+            self::depth($context->payload) + 1
+        );
+    }
+
+    /**
+     * The runs that led to the run of the payload, oldest first, ending with
+     * the run whose change caused its event.
+     *
+     * @param  array $payload
+     * @return string[]
+     */
+    public static function chain(array $payload)
+    {
+        $chain = isset($payload[self::KEY]['chain']) && is_array($payload[self::KEY]['chain'])
+            ? array_map('strval', $payload[self::KEY]['chain'])
+            : [];
+        $parent = self::parentRunId($payload);
+        if ($parent !== null && $parent !== '' && !in_array($parent, $chain, true)) {
+            $chain[] = $parent;
+        }
+
+        return array_values(array_filter($chain, 'strlen'));
     }
 
     /**

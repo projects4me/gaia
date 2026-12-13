@@ -91,17 +91,15 @@ class UserReplies
      */
     private function answer(array $step, $port, array $outputs)
     {
-        $won = $this->steps->transition($step['id'], [ActorStepStatus::PENDING], [
+        $won = $this->steps->settle($step['id'], [ActorStepStatus::PENDING], [
             'status' => ActorStepStatus::FINISHED,
             'outcome' => $port,
             'comment' => isset($outputs['reply']) ? $outputs['reply'] : null,
             'finishedAt' => RunJournal::now(),
-        ]);
-        if (!$won) {
-            return 0;
-        }
-        $this->resumer->resume($step['id'], $port, $outputs);
+        ], function () use ($step, $port, $outputs) {
+            $this->resumer->resume($step['id'], $port, $outputs);
+        });
 
-        return 1;
+        return $won ? 1 : 0;
     }
 }
