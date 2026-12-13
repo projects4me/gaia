@@ -133,24 +133,45 @@ and remove the patch afterwards): the *No data from the collector* alert fires w
 
 ## Secrets
 
-Create these in the release namespace on the server before installing. They are never committed.
+These live in the release namespace on the server and are never committed.
 
 | Secret | Keys | Required |
 |---|---|---|
-| `grafana-admin` | `admin-user`, `admin-password` | yes: Grafana does not start without it |
+| `grafana-admin` | `admin-user`, `admin-password` | yes: Grafana does not start without it. The deploy workflow creates it from the `GRAFANA_ADMIN_PASSWORD` repository secret |
 | `grafana-smtp` | `GF_SMTP_ENABLED` (`true`), `GF_SMTP_HOST` (`host:port`), `GF_SMTP_USER`, `GF_SMTP_PASSWORD`, `GF_SMTP_FROM_ADDRESS`, optionally `GF_SMTP_FROM_NAME` | no: without it email is off |
 
+**Admin password.** The repository secret `GRAFANA_ADMIN_PASSWORD` is the source of truth: one line, at least 12
+characters (Grafana refuses short passwords). Every deploy sends it to the server on standard input, never on a
+command line:
+
+- before the helm upgrade, `sync-admin-secret.sh` creates the namespace if needed and creates or updates
+  `grafana-admin` (`admin-user` is always `admin`);
+- after it, `reset-admin-password.sh` waits for Grafana and sets the live password with
+  `grafana cli admin reset-admin-password`. Grafana reads the secret only when it first creates its database, so
+  without this a changed password would never reach the login. The reset targets Grafana's first user (id 1), the
+  one created from `admin-user`.
+
+A password changed in Grafana's UI is therefore reset on the next deploy; change the repository secret instead. If
+the reset fails (Grafana not ready, password refused), the deploy fails and says so: the secret then holds the new
+password and the login the old one until a deploy succeeds. To run either script by hand on the server, from the
+chart directory (type the password and Enter):
+
 ```sh
-kubectl create namespace observability
-kubectl -n observability create secret generic grafana-admin \
-  --from-literal=admin-user=admin --from-literal=admin-password='<password>'
+KUBECONFIG=<kubeconfig> sh sync-admin-secret.sh
+KUBECONFIG=<kubeconfig> sh reset-admin-password.sh
+```
+
+**SMTP**, created by hand:
+
+```sh
+kubectl create namespace observability     # if it does not exist yet
 kubectl -n observability create secret generic grafana-smtp \
   --from-literal=GF_SMTP_ENABLED=true --from-literal=GF_SMTP_HOST='<host>:587' \
   --from-literal=GF_SMTP_USER='<user>' --from-literal=GF_SMTP_PASSWORD='<password>' \
   --from-literal=GF_SMTP_FROM_ADDRESS='grafana@projects4.me'
 ```
 
-After changing a secret, restart Grafana: `kubectl -n observability rollout restart deployment/grafana`.
+After changing the SMTP secret, restart Grafana: `kubectl -n observability rollout restart deployment/grafana`.
 
 ## Install and upgrade
 
@@ -241,26 +262,31 @@ This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary
 `observability/**` (or the workflow itself) and by hand (`workflow_dispatch`). It does not run per environment: the
 release is shared, and a `concurrency` group keeps two workflow runs from overlapping (it does not stop a `helm`
 command run by hand on the server at the same time). The workflow checks its secrets, copies the chart to the server
-over SSH and runs the chart's `deploy.sh` there. In order:
+over SSH, syncs Grafana's admin secret, runs the chart's `deploy.sh` there and sets Grafana's admin password. In
+order:
 
 1. the workflow fails, naming them, when any required repository secret below is empty;
 2. it copies the chart to the server;
-3. `deploy.sh` fails when the `grafana-admin` secret is missing in the `observability` namespace (Grafana would never
-   start, and helm would only wait out its timeout), printing the commands to create the namespace and the secret;
-4. it fails when the release is stuck (`pending-*` or `uninstalling`) from an interrupted run (see Recover a stuck
+3. it sends `GRAFANA_ADMIN_PASSWORD` on standard input to `sync-admin-secret.sh` (Secrets above), which creates the
+   namespace if needed and creates or updates `grafana-admin`;
+4. `deploy.sh` fails when the `grafana-admin` secret is missing in the `observability` namespace (Grafana would never
+   start, and helm would only wait out its timeout): a safety net behind step 3, and the stop for a hand run that
+   skipped it;
+5. it fails when the release is stuck (`pending-*` or `uninstalling`) from an interrupted run (see Recover a stuck
    release). A cluster it cannot reach fails the deploy here too;
-5. it registers the https repositories of the chart's dependencies (`helm dependency list`) that the server does not
+6. it registers the https repositories of the chart's dependencies (`helm dependency list`) that the server does not
    know yet. A URL already registered, under any name, is left alone (`helm dependency build` finds repositories by
    URL). A new one is named after the URL's first host label (`grafana`, `open-telemetry`, `prometheus-community`);
    if that name is already used for another URL, the deploy fails rather than repointing it for everything else on
    the server. To resolve it, register that URL once by hand under a free name (`helm repo add <name> <url>`);
-6. it runs `helm dependency build` (which refreshes the repository indexes), then `helm upgrade --install observability
-   . -n observability --create-namespace -f values-ovh.yaml --atomic --timeout 10m`.
+7. it runs `helm dependency build` (which refreshes the repository indexes), then `helm upgrade --install observability
+   . -n observability -f values-ovh.yaml --atomic --timeout 10m`;
+8. it sends the password again, to `reset-admin-password.sh`, which waits for Grafana and sets the live login.
 
 `deploy.sh` can also be run by hand from the chart directory on the server: `KUBECONFIG=<kubeconfig> sh deploy.sh`.
 
 With `--atomic`, a failed upgrade is rolled back with the same timeout, so helm can take twice `HELM_TIMEOUT` (10m,
-set in the workflow's Deploy step; `deploy.sh` defaults to 10m). The SSH step's `command_timeout` (30m) must stay
+set in the workflow's Deploy step; `deploy.sh` defaults to 10m). The Deploy step's `command_timeout` (30m) must stay
 above that: a cut SSH session stops helm before it can finish or roll back, and can leave the release stuck.
 
 Server prerequisites: `helm`, and `kubectl` or `k3s`, on the PATH of the deploy user's non-interactive shell (an
@@ -275,6 +301,14 @@ Secrets (repository secrets, shared with Gaia's `cd-ovh.yml`):
 | `OVH_PORT` | SSH port; optional, 22 when empty | no |
 | `KUBECONFIG_PATH` | kubeconfig on the server, used by `helm` and `kubectl` | no |
 | `OVH_OBSERVABILITY_HELM_PATH` | directory on the server the chart is copied into, e.g. `/home/<user>/observability` | **yes** |
+| `GRAFANA_ADMIN_PASSWORD` | Grafana's admin password (Secrets above) | **yes** |
+| `OVH_KNOWN_HOSTS` | the server's SSH host key, in `known_hosts` format | **yes** |
+
+Steps 3 and 8 use plain `ssh` (`.github/scripts/observability-ssh.sh`), not ssh-action, so that the password travels
+on standard input, and they pin the host key from `OVH_KNOWN_HOSTS`: the password is never sent to a server that only
+claims to be ours. To fill it, on a machine you trust run `ssh-keyscan -p <port> <OVH_HOST>` (with the same host
+value as the secret; with port 22 drop `-p`), check that its fingerprints (`ssh-keygen -lf -` on that output) match
+`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` run on the server, and paste the lines as the secret.
 
 Use a directory dedicated to this chart: files are copied over it and not deleted, so a file removed from the repo
 stays on the server until removed by hand.

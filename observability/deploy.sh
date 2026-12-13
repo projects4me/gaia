@@ -9,30 +9,12 @@
 
 set -eu
 : "${KUBECONFIG:?set KUBECONFIG to the path of the cluster kubeconfig}"
+. "$(dirname "$0")/lib.sh"
 
 RELEASE=observability
-NAMESPACE=observability
-# Must match grafana.admin.existingSecret in values.yaml.
-ADMIN_SECRET=grafana-admin
 # How long helm waits. --atomic's rollback after a failure waits as long again, so whatever runs this script must
 # allow more than twice this. The workflow sets it next to its command_timeout.
 HELM_TIMEOUT=${HELM_TIMEOUT:-10m}
-
-fail() {
-  for line in "$@"; do echo "$line" >&2; done
-  exit 1
-}
-
-# kubectl may exist only as an interactive alias; k3s ships its own.
-pick_kubectl() {
-  if command -v kubectl >/dev/null 2>&1; then
-    KUBECTL=kubectl
-  elif command -v k3s >/dev/null 2>&1; then
-    KUBECTL="k3s kubectl"
-  else
-    fail "Neither kubectl nor k3s is on the PATH of this non-interactive shell."
-  fi
-}
 
 # Grafana does not start without its admin secret; helm would only wait out its timeout.
 check_admin_secret() {
@@ -42,9 +24,8 @@ check_admin_secret() {
   fi
   if [ -z "$out" ]; then
     fail "The $ADMIN_SECRET secret is missing in the $NAMESPACE namespace." \
-      "Create it (README: Secrets), then deploy again:" \
-      "  $KUBECTL create namespace $NAMESPACE" \
-      "  $KUBECTL -n $NAMESPACE create secret generic $ADMIN_SECRET --from-literal=admin-user=admin --from-literal=admin-password='<password>'"
+      "The workflow creates it from the GRAFANA_ADMIN_PASSWORD repository secret; by hand: sh sync-admin-secret.sh" \
+      "(README: Secrets), then deploy again."
   fi
 }
 
@@ -91,4 +72,5 @@ check_admin_secret
 check_release_not_stuck
 register_repositories
 helm dependency build .
-helm upgrade --install "$RELEASE" . -n "$NAMESPACE" --create-namespace -f values-ovh.yaml --atomic --timeout "$HELM_TIMEOUT"
+# No --create-namespace: sync-admin-secret.sh creates the namespace with the secret, and check_admin_secret needs both.
+helm upgrade --install "$RELEASE" . -n "$NAMESPACE" -f values-ovh.yaml --atomic --timeout "$HELM_TIMEOUT"
