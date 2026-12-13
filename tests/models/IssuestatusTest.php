@@ -22,6 +22,11 @@ use Phalcon\Di\FactoryDefault;
 class IssuestatusTest extends TestCase
 {
     /**
+     * @var \Phalcon\Di\DiInterface|null The default container before setUp replaced it, put back in tearDown
+     */
+    private $previousDi;
+
+    /**
      * Phalcon 5 models need a DI container with the models manager, and the model
      * reads its table name from the metadata manager when it is built.
      *
@@ -30,6 +35,7 @@ class IssuestatusTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->previousDi = FactoryDefault::getDefault();
         $di = new FactoryDefault();
         $di->setShared('metaManager', new class {
             public function getModelMeta($model)
@@ -38,6 +44,22 @@ class IssuestatusTest extends TestCase
             }
         });
         FactoryDefault::setDefault($di);
+    }
+
+    /**
+     * Put the suite's default container back: this one has no db and a stub
+     * metaManager, so tests that run after it would fail.
+     *
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        if ($this->previousDi !== null) {
+            FactoryDefault::setDefault($this->previousDi);
+        } else {
+            FactoryDefault::reset();
+        }
+        parent::tearDown();
     }
 
     /**
