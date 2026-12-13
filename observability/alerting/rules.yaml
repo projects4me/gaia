@@ -141,3 +141,42 @@ groups:
               expression: B
               conditions:
                 - evaluator: { type: lt, params: [1] }
+
+  - orgId: 1
+    name: Gaia web
+    folder: Observability
+    interval: 1m
+    rules:
+      # From the Loki recording rule p4m_http_server_request_duration_ms:p95_5m (rules/gaia-web.yaml), one instance
+      # per route and environment. No requests in 5 minutes means no samples, which is No data and so Alerting.
+      - uid: p4m-gaia-web-p95
+        title: Gaia web p95 above target
+        condition: C
+        for: {{ .Values.alerting.gaiaWebP95.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: Gaia web's p95 request duration has been above {{ .Values.alerting.gaiaWebP95.seconds }} s for {{ .Values.alerting.gaiaWebP95.for }}.
+          description: The route and deployment_environment_name labels of the alert name the route. Open the Platform health dashboard, then the slow requests' correlation ids in its log panel.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: max by (route, deployment_environment_name) (p4m_http_server_request_duration_ms:p95_5m) / 1000
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [{{ .Values.alerting.gaiaWebP95.seconds }}] }

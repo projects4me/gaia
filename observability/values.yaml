@@ -48,6 +48,11 @@ alerting:
   # No kubelet metrics from the collector for `window`.
   collectorSilence:
     window: 2m
+  # Gaia web p95 (from the Loki recording rule p4m_http_server_request_duration_ms:p95_5m) above `seconds` for `for`,
+  # on any route.
+  gaiaWebP95:
+    seconds: 1
+    for: 5m
 
 # ---------------------------------------------------------------------------------------------------
 # Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
@@ -81,6 +86,8 @@ metrics-store:
       - web.enable-lifecycle
       # Lets the OpenTelemetry Collector push metrics to /api/v1/otlp/v1/metrics.
       - web.enable-otlp-receiver
+      # Lets Loki's ruler remote-write the recorded Gaia request series (rules/*.yaml) to /api/v1/write.
+      - web.enable-remote-write-receiver
     # How long samples are kept. Change it here or per environment.
     retention: 30d
     # Optional cap on disk use (e.g. 18GB); the oldest blocks go first. Empty means no cap.
@@ -165,6 +172,22 @@ loki:
     compactor:
       retention_enabled: true
       delete_request_store: filesystem
+    # The ruler (part of the single binary) evaluates the recording rules in rules/*.yaml and remote-writes the
+    # results to the metrics store. The rules sidecar below writes them to /rules/fake: the local rule store reads
+    # <directory>/<tenant>/, and the tenant is "fake" while auth_enabled is false.
+    rulerConfig:
+      storage:
+        type: local
+        local:
+          directory: /rules
+      rule_path: /var/loki/ruler-scratch
+      wal:
+        dir: /var/loki/ruler-wal
+      remote_write:
+        enabled: true
+        clients:
+          metrics-store:
+            url: http://metrics-store/api/v1/write
 
   singleBinary:
     replicas: 1
@@ -197,9 +220,21 @@ loki:
     enabled: false
   test:
     enabled: false
+  # Loads the ConfigMaps labelled loki_rule (templates/loki-rules-configmap.yaml) into the ruler's rule directory.
   sidecar:
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        cpu: 50m
+        memory: 64Mi
     rules:
-      enabled: false
+      enabled: true
+      label: loki_rule
+      labelValue: "1"
+      folder: /rules/fake
+      resource: configmap
   minio:
     enabled: false
 
@@ -431,6 +466,36 @@ otel-collector:
           - (?i)(key|password|passwd|pwd|secret|token|passphrase|credentials?|authorization|cookie)$
         summary: silent
 
+      # Gaia's JSON log lines (core/libs/telemetry/JsonLogFormatter.php): level becomes the OTLP severity text and
+      # number (Loki's detected_level), correlation_id a log attribute (Loki structured metadata, never a label), and
+      # service (gaia-web, gaia-cli) the record's service.name, which groupbyattrs/service turns into the stream label
+      # service_name. Lines that are not a JSON object (Apache, PHP fatals) pass unchanged.
+      transform/json-logs:
+        error_mode: ignore
+        log_statements:
+          - context: log
+            conditions:
+              - IsString(body) and IsMatch(body, "^\\s*\\{")
+            statements:
+              - merge_maps(cache, ParseJSON(body), "upsert")
+              - set(severity_text, cache["level"]) where IsString(cache["level"])
+              - set(severity_number, SEVERITY_NUMBER_DEBUG) where cache["level"] == "debug"
+              - set(severity_number, SEVERITY_NUMBER_INFO) where cache["level"] == "info"
+              - set(severity_number, SEVERITY_NUMBER_INFO2) where cache["level"] == "notice"
+              - set(severity_number, SEVERITY_NUMBER_WARN) where cache["level"] == "warning"
+              - set(severity_number, SEVERITY_NUMBER_ERROR) where cache["level"] == "error"
+              - set(severity_number, SEVERITY_NUMBER_FATAL) where cache["level"] == "critical"
+              - set(severity_number, SEVERITY_NUMBER_FATAL2) where cache["level"] == "alert"
+              - set(severity_number, SEVERITY_NUMBER_FATAL3) where cache["level"] == "emergency"
+              - set(attributes["correlation_id"], cache["correlation_id"]) where IsString(cache["correlation_id"])
+              - set(attributes["service.name"], cache["service"]) where IsString(cache["service"])
+
+      # Moves the service.name set above from the log record to its resource, in a resource of its own, so only the
+      # JSON lines carry it. Loki labels streams from resource attributes only.
+      groupbyattrs/service:
+        keys:
+          - service.name
+
       batch:
         send_batch_size: 1024
         send_batch_max_size: 2048
@@ -458,7 +523,7 @@ otel-collector:
       pipelines:
         logs:
           receivers: [otlp]
-          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
+          processors: [memory_limiter, k8s_attributes, transform/environment, transform/json-logs, groupbyattrs/service, redaction, batch]
           exporters: [otlphttp/loki]
         metrics:
           receivers: [otlp]

@@ -1,0 +1,33 @@
+# Loki recording rules for Gaia web requests (doc Process Platform — Observability, section 4.1 "Gaia web").
+# Gaia runs under mod_php without shared memory, so it has no metrics endpoint: request rate, errors and latency come
+# from the one http.request JSON line Gaia writes per request (core/libs/telemetry/RequestLogRecorder.php). Loki's
+# ruler evaluates these every minute and remote-writes the results to the metrics store, where the Platform health
+# dashboard and the Gaia web p95 alert read them.
+# Loaded by Loki's rules sidecar from the ConfigMap in templates/loki-rules-configmap.yaml. Not rendered with tpl.
+groups:
+  - name: gaia-web-requests
+    interval: 1m
+    rules:
+      # Requests per second over the last minute, by route pattern (never the raw URI), method, status and environment.
+      - record: p4m_http_server_requests:rate1m
+        expr: |
+          sum by (route, method, status, deployment_environment_name) (
+            rate({service_name="gaia-web"} | json event, route, method, status | event="http.request" [1m])
+          )
+      # Request duration quantiles in milliseconds over the last 5 minutes, by route and environment. A route with no
+      # request in the window has no sample.
+      - record: p4m_http_server_request_duration_ms:p50_5m
+        expr: |
+          quantile_over_time(0.50,
+            {service_name="gaia-web"} | json event, route, duration_ms | event="http.request" | unwrap duration_ms | __error__="" [5m]
+          ) by (route, deployment_environment_name)
+      - record: p4m_http_server_request_duration_ms:p95_5m
+        expr: |
+          quantile_over_time(0.95,
+            {service_name="gaia-web"} | json event, route, duration_ms | event="http.request" | unwrap duration_ms | __error__="" [5m]
+          ) by (route, deployment_environment_name)
+      - record: p4m_http_server_request_duration_ms:p99_5m
+        expr: |
+          quantile_over_time(0.99,
+            {service_name="gaia-web"} | json event, route, duration_ms | event="http.request" | unwrap duration_ms | __error__="" [5m]
+          ) by (route, deployment_environment_name)
