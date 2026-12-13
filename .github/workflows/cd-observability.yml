@@ -19,6 +19,25 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # An empty secret otherwise surfaces as an unrelated scp or ssh error (README: Deploy workflow). OVH_PORT is
+      # optional: both actions default to 22.
+      - name: Check the deploy secrets
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_USERNAME: ${{ secrets.OVH_USERNAME }}
+          OVH_KEY: ${{ secrets.OVH_KEY }}
+          OVH_OBSERVABILITY_HELM_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
+          KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
+        run: |
+          missing=""
+          for name in OVH_HOST OVH_USERNAME OVH_KEY OVH_OBSERVABILITY_HELM_PATH KUBECONFIG_PATH; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Repository secrets not set:$missing (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+
       - name: Checkout to Repository
         uses: actions/checkout@v5
 
@@ -34,6 +53,9 @@ jobs:
           strip_components: 1
           overwrite: true
 
+      # The chart's deploy.sh holds the checks and the helm calls. command_timeout must stay above twice HELM_TIMEOUT
+      # (an --atomic rollback waits as long as the upgrade): a cut SSH session stops helm before it can finish or roll
+      # back, and can leave the release stuck.
       - name: Deploy
         uses: appleboy/ssh-action@v1.0.3
         with:
@@ -41,14 +63,14 @@ jobs:
           username: ${{ secrets.OVH_USERNAME }}
           key: ${{ secrets.OVH_KEY }}
           port: ${{ secrets.OVH_PORT }}
-          envs: CHART_PATH,KUBECONFIG_PATH
+          command_timeout: 30m
+          envs: CHART_PATH,KUBECONFIG_PATH,HELM_TIMEOUT
           script: |
-            set -e
-            : "${CHART_PATH:?OVH_OBSERVABILITY_HELM_PATH secret is empty}"
-            : "${KUBECONFIG_PATH:?KUBECONFIG_PATH secret is empty}"
+            set -eu
+            export KUBECONFIG="$KUBECONFIG_PATH"
             cd "$CHART_PATH"
-            helm --kubeconfig "$KUBECONFIG_PATH" dependency build .
-            helm --kubeconfig "$KUBECONFIG_PATH" upgrade --install observability . -n observability --create-namespace -f values-ovh.yaml --atomic --timeout 10m
+            sh ./deploy.sh
         env:
           CHART_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
           KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
+          HELM_TIMEOUT: 10m
