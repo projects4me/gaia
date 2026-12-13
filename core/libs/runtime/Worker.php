@@ -19,6 +19,9 @@ use Phalcon\Logger\LoggerInterface;
  * class (JobFailurePolicy). A kind without a handler is dead at once. Claims, lease renewals, failures and releases go
  * through the control connection, outside the handler's transaction.
  *
+ * On a clock notification the worker first reaps expired leases (LeaseReaper, Runtime D-006): many workers hear the
+ * tick, and the reaper's advisory lock lets one of them reap. A reap that changed something logs one line.
+ *
  * Told to stop, the worker claims nothing more, lets the running job finish within the grace period, gives back that
  * job (when the grace ran out) and the claimed jobs it did not start, and returns.
  *
@@ -41,6 +44,11 @@ class Worker
      * never claims on a timeout.
      */
     public const WAIT_MS = 1000;
+
+    /**
+     * How many reaped job ids the reap log line lists at most.
+     */
+    public const REAP_LOG_IDS = 20;
 
     /**
      * @var JobQueue The queue on the control connection
@@ -78,6 +86,11 @@ class Worker
     private $signals;
 
     /**
+     * @var LeaseReaper
+     */
+    private $reaper;
+
+    /**
      * @var LoggerInterface
      */
     private $logger;
@@ -100,6 +113,7 @@ class Worker
      * @param JobHandlers $handlers
      * @param RuntimeConfig $config
      * @param WorkerSignals $signals
+     * @param LeaseReaper $reaper On the control connection
      * @param LoggerInterface $logger
      * @param string $name The lease owner, e.g. host:pid
      * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
@@ -112,6 +126,7 @@ class Worker
         JobHandlers $handlers,
         RuntimeConfig $config,
         WorkerSignals $signals,
+        LeaseReaper $reaper,
         LoggerInterface $logger,
         string $name,
         ?OutboxDispatcher $dispatcher = null
@@ -123,6 +138,7 @@ class Worker
         $this->handlers = $handlers;
         $this->config = $config;
         $this->signals = $signals;
+        $this->reaper = $reaper;
         $this->logger = $logger;
         $this->name = $name;
         $this->dispatcher = $dispatcher;
@@ -130,7 +146,7 @@ class Worker
 
     /**
      * Run until told to stop: claim everything due in the lanes, then claim a lane again each time it is notified, and
-     * every lane on a clock notification.
+     * reap expired leases then claim every lane on a clock notification.
      *
      * @param string[] $lanes
      * @return void
@@ -147,6 +163,10 @@ class Worker
                 $this->runLane($lane);
             }
             $due = $this->signals->stopRequested() ? [] : $this->woken($lanes);
+            if ($due === null) {
+                $this->reapLeases();
+                $due = $lanes;
+            }
         }
 
         $this->logger->info('worker stopped', ['worker' => $this->name]);
@@ -232,17 +252,18 @@ class Worker
     }
 
     /**
-     * Wait for notifications and say which lanes to claim: a lane notified on p4m_jobs, or every lane on p4m_clock.
+     * Wait for notifications and say which lanes to claim: the lanes notified on p4m_jobs, or null for a tick on
+     * p4m_clock, after which the worker reaps expired leases and claims every lane.
      *
      * @param string[] $lanes
-     * @return string[]
+     * @return string[]|null
      */
-    private function woken(array $lanes): array
+    private function woken(array $lanes): ?array
     {
         $due = [];
         foreach ($this->notifications->wait(self::WAIT_MS) as $notification) {
             if ($notification['channel'] === self::CLOCK_CHANNEL) {
-                return $lanes;
+                return null;
             }
             if ($notification['channel'] === PostgresJobQueue::CHANNEL && in_array($notification['payload'], $lanes, true)) {
                 $due[$notification['payload']] = true;
@@ -250,6 +271,35 @@ class Worker
         }
 
         return array_values(array_intersect($lanes, array_keys($due)));
+    }
+
+    /**
+     * Reap expired leases, logging one line when that changed something. A reap that fails is logged and left to the
+     * next tick: the worker's own jobs do not depend on it.
+     *
+     * @return void
+     */
+    private function reapLeases(): void
+    {
+        try {
+            $reaped = $this->reaper->reap();
+        } catch (\Throwable $error) {
+            $this->logger->warning('lease reap failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+            return;
+        }
+        if ($reaped === []) {
+            return;
+        }
+        $statuses = array_count_values(array_column($reaped, 'status'));
+        $ids = array_column($reaped, 'id');
+        $this->logger->warning('leases reaped', [
+            'worker' => $this->name,
+            'count' => count($reaped),
+            'queued' => $statuses[JobFailure::QUEUED] ?? 0,
+            'dead' => $statuses[JobFailure::DEAD] ?? 0,
+            'job_ids' => implode(',', array_slice($ids, 0, self::REAP_LOG_IDS))
+                . (count($ids) > self::REAP_LOG_IDS ? ',+' . (count($ids) - self::REAP_LOG_IDS) . ' more' : ''),
+        ]);
     }
 
     /**

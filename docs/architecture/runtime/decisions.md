@@ -7,8 +7,8 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Field | Value |
 |-------|-------|
 | Status | Accepted |
-| Scope | The `jobs` and `job_attempts` tables, the queue boundary, retries and error classes, and the worker process; the reaper and the admin API come later |
-| Primary code | `core/libs/runtime/JobQueue.php`, `core/libs/runtime/PostgresJobQueue.php`, `core/libs/runtime/RuntimeConfig.php`, `core/libs/runtime/RetrySettings.php`, `core/libs/runtime/JobFailurePolicy.php`, `core/libs/runtime/JobError.php`, `core/libs/runtime/Worker.php`, `core/libs/runtime/JobHandlers.php`, `core/libs/runtime/WorkerSignals.php`, `core/libs/runtime/OutboxDispatcher.php`, `core/libs/workflows/EventRunStarter.php`, `core/libs/workflows/EventRuns.php`, `core/libs/workflows/TriggerMatcher.php`, `core/libs/workflows/OriginRunChain.php`, `core/tasks/WorkerTask.php`, `config/runtime.php`, `app/metadata/model/Job.php`, `app/metadata/model/Jobattempt.php` |
+| Scope | The `jobs` and `job_attempts` tables, the queue boundary, retries and error classes, the worker process and the lease reaper; the admin API comes later |
+| Primary code | `core/libs/runtime/JobQueue.php`, `core/libs/runtime/PostgresJobQueue.php`, `core/libs/runtime/RuntimeConfig.php`, `core/libs/runtime/RetrySettings.php`, `core/libs/runtime/JobFailurePolicy.php`, `core/libs/runtime/JobError.php`, `core/libs/runtime/Worker.php`, `core/libs/runtime/JobHandlers.php`, `core/libs/runtime/WorkerSignals.php`, `core/libs/runtime/OutboxDispatcher.php`, `core/libs/runtime/LeaseReaper.php`, `core/libs/workflows/EventRunStarter.php`, `core/libs/workflows/EventRuns.php`, `core/libs/workflows/TriggerMatcher.php`, `core/libs/workflows/OriginRunChain.php`, `core/tasks/WorkerTask.php`, `config/runtime.php`, `app/metadata/model/Job.php`, `app/metadata/model/Jobattempt.php` |
 
 ---
 
@@ -66,6 +66,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | Section 3.1 and 4.6 of the design: setting `dispatchedAt` in the transaction that writes the runs and jobs dispatches an event once even when a worker dies midway, and the unique run key makes a row dispatched again (or the same event delivered twice) start no second run. One transaction per row keeps one bad row from holding back or rolling back the others. `SKIP LOCKED` lets a second dispatcher take the next row instead of waiting. |
 | Consequences | `workflow_runs` gets the unique index `workflowId_eventId_triggerNodeId`; runs without an `eventId` (schedules, older rows) stay apart because Postgres treats nulls as distinct. Nothing writes outbox rows yet and no handler runs `workflow.step`, so the inline `TriggerDispatcher` stays the live path until rt-steps and rt-cutover; a `workflow.step` job queued before then is dead with "no handler". A row that keeps failing is retried on every wake-up without limit (no dead-letter for outbox rows yet). |
 
+### D-006 — Expired leases are reaped on clock ticks by one worker at a time, as a lease_expired attempt through the failure policy
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5642) |
+| Decision | When a worker hears p4m_clock it first calls `LeaseReaper::reap` on its control connection, then claims every lane. A reap runs in batches of at most 50 jobs and at most 20 batches a pass (what is left waits for the next tick); each batch is its own transaction that takes the transaction-scoped advisory try-lock on the name p4m_jobs.reaper and stops the pass when another reaper holds it, so of many workers woken by one tick one reaps. Leased jobs whose `leaseExpiresAt` is past are locked oldest lease first, `FOR UPDATE SKIP LOCKED`, so a job a worker is finishing right now (its succeed or fail holds the row) is left to that worker. Each is a failed attempt: `JobFailurePolicy` decides as for a `RetryableJobError` (D-003), so the job is queued again after the backoff, or dead once its `maxAttempts` are used or the retry falls past the window. The lease is cleared (a queued job also loses its `leaseOwner`; a dead one keeps it and gets `finishedAt`), `lastError` names the worker and when its lease expired, and a `Jobattempt` row records outcome lease_expired, error class retryable, no `durationMs`, and a `startedAt` of the lease's last start or renewal (expiry less the lease length). The claim already counted the attempt, so `attempts` is unchanged. A lane gets p4m_jobs when a reaped job is due at once. A reap that changed something logs one warning line `leases reaped` with `count`, `queued`, `dead` and the first 20 `job_ids`; a reap that fails is logged and left to the next tick. `worker drain` does not reap. |
+| Why | Section 4.5 of the durable runtime doc: a worker that dies or hangs must not hold its jobs forever. Reaping on the clock, not on a worker's own timer, keeps PP-005 (idle workers stay off the database). The advisory lock keeps many workers from scanning at once; the row locks and the `status = 'leased'` re-check keep two reapers, or a reaper and a late worker, from counting one expiry twice. Going through the policy gives a crashing job the same backoff and the same end as one that throws. |
+| Consequences | The worker that lost its lease finds out when it next touches the job: `renewLease` returns false and `succeed` returns false, so its writes are rolled back (outcome lost). A job is retried only after its lease ran out and a tick arrived, so recovery takes up to the lease (60 s) plus the tick interval. The jobs table does not record when a lease was taken, so an attempt that renewed its lease several times before it hung gets a `startedAt` later than its real start, and a first attempt also dates the policy's retry window from there (`firstAttemptAt`): such a job can be retried a little past the window. Runs stuck in running (rt-resume), lease expectations and the watchdog are later work. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -77,6 +86,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-13 | D-005: the dispatcher lane (OutboxDispatcher, EventRunStarter), TriggerMatcher split out of TriggerDispatcher, runs unique per workflow, event and trigger node |
+| 2026-12-13 | D-006: expired leases reaped on clock ticks (`LeaseReaper`) |
 | 2026-12-13 | D-004: the worker CLI (run, drain), handlers by convention, time budgets, graceful shutdown and the worker's connections |
 | 2026-12-13 | D-003: error classes, JobFailurePolicy and JobQueue::fail; retry settings by kind; maxAttempts from the kind's configuration |
 | 2026-12-13 | D-001: jobs and attempts tables, the JobQueue boundary and its configuration; partial indexes built with their predicate on new tables. D-002: claim with SKIP LOCKED and per-key advisory locks for concurrency caps |
