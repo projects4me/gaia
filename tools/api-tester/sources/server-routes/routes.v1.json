@@ -615,6 +615,13 @@
             ],
             "identifier": "id"
         },
+        "clocktick": {
+            "path": "/api/:version/clocktick",
+            "allowedMethods": [
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "scheduletick": {
             "path": "/api/:version/scheduletick",
             "allowedMethods": [

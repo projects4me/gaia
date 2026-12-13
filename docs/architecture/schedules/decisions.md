@@ -6,8 +6,8 @@ recorded and what a handler may assume.
 | Field | Value |
 |-------|-------|
 | Status | Accepted |
-| Scope | Named schedules ticked by Hermes |
-| Primary code | `app/metadata/schedules.php`, `core/libs/schedules/ScheduleRegistry.php`, `core/mvc/models/behaviors/scheduletickBehavior.php`, `app/models/Scheduletick.php` |
+| Scope | Named schedules ticked by Hermes; the Hermes clock heartbeat |
+| Primary code | `app/metadata/schedules.php`, `core/libs/schedules/ScheduleRegistry.php`, `core/mvc/models/behaviors/scheduletickBehavior.php`, `app/models/Scheduletick.php`, `core/libs/clock/ClockState.php`, `core/mvc/models/behaviors/clocktickBehavior.php`, `app/models/Clocktick.php` |
 
 ---
 
@@ -29,6 +29,15 @@ recorded and what a handler may assume.
 | Why | Periodic work (thinning doc versions now, workflow schedules and timeouts later) needs a clock, and a cron inside Gaia's containers would be one more process to deploy and watch. Hermes already runs all the time. Letting the database decide on (`name`, `slot`) makes the tick idempotent: two Hermes replicas, or a retry, posting the same slot record it once, with no race between a read and a write. |
 | Consequences | Missed ticks are not replayed: while Hermes or Gaia is down no tick is recorded, and the next tick is for the current slot only. So a handler must be safe to repeat and must catch up on whatever is due when it runs, rather than doing only one slot's worth of work. Hermes logs a 409 and moves on. Hermes' schedule allowlist must match the registry (names and intervals); `docs/generated/schedules.json` lets its CI check that. A kind's default scopes include `scheduletick.get` and `scheduletick.create` for new hermes enrollments; an existing hermes client needs them added by hand. Running the handlers is a later issue (agaia-5293); purging old ticks is not decided. |
 
+### D-002 — Gaia keeps the last clock tick per subscriber and notifies the workers
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5641) |
+| Decision | Hermes posts its heartbeat (Process Platform PP-004) as `POST /api/v1/clocktick` with its service token and the body `{"subscriber": "gaia", "sequence": 81234, "at": "2026-12-14T18:00:00.000Z", "intervalSeconds": 1}`. Gaia keeps one `clock_state` row per subscriber (`Clocktick`: `subscriber` unique, `sequence`, `at`, `intervalSeconds`, `lastTickAt`), never a row per tick. `clocktickBehavior` refuses a subscriber that is not in `clock.subscribers` (`config/clock.php`, `ClockSubscribers`), a sequence that is not a whole number from 0, an interval that is not a whole number of seconds from 1 and an `at` that is not an ISO 8601 date and time (422); `at` is stored in UTC. `Clocktick::save()` then hands the tick to `ClockState`, which in one transaction runs a single `INSERT ... ON CONFLICT (subscriber) DO UPDATE` (with `lastTickAt` the database's `now()` in UTC) and a NOTIFY on the `p4m_clock` channel with the subscriber as its payload. The row keeps the id of its first tick, which every later create answers with (201). A sequence lower than the stored one is recorded all the same and logged as a Hermes restart; since the sequence climbs again from there, each restart is logged once. The resource is service only: `acl.service` opens only `create` to the `hermes` kind, which writes `subscriber`, `sequence`, `at` and `intervalSeconds`; `acl.users` false closes it to user and agent tokens (Rbac D-077). The endpoint does nothing else. |
+| Why | At one tick a second, a row per tick would be 86,400 rows a day for no use: what workers and the watchdog need is the last tick. Due work is always computed from the database clock (`dueAt <= now()`), so a late or missing tick only delays work; the tick wakes the workers, it does not decide what is due. Notifying in the tick's transaction means a woken worker always sees the tick. `lastTickAt` comes from the database, not from Hermes, so Hermes' drift does not move it; `at` is kept, to the second, for coarse drift checks only; it also orders ticks, so a tick older than the stored one (a retry or slow request finishing late) changes nothing and notifies no one. |
+| Consequences | Workers `LISTEN p4m_clock` (the payload is the subscriber) and claim due work on each notification (agaia-5642 and later). The column names follow the request (`subscriber`, `sequence`, `at`) rather than the design doc's `name`, `lastSequence`, `senderAt`, so the resource reads and writes the same names. Hermes' clock registry and `clock.subscribers` must name the same subscribers; a kind's default scopes include `clocktick.create` for new hermes enrollments, and an existing hermes client needs it added by hand. Hermes gets no `get`: the 201 carries the row's id but no attributes. Schedules as data, misfire policies, expectations, the watchdog and the reaper are later issues. Shipped together with the Hermes clock heartbeat (contract change). |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -40,3 +49,4 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-03 | D-001: Hermes posts named schedule ticks; Gaia records one per (`name`, `slot`) (409 on a repeat), refuses unknown names and slots off the interval, and leaves catching up to the handlers |
+| 2026-12-13 | D-002: Hermes posts its clock heartbeat; Gaia upserts one `clock_state` row per subscriber and runs NOTIFY p4m_clock in the same transaction; unknown subscribers and malformed ticks get 422 |

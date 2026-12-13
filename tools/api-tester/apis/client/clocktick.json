@@ -1,0 +1,146 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "clocktick-first-tick-creates-the-row",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 100,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.clockClientTickId": "data.id"
+      }
+    },
+    {
+      "id": "clocktick-repeat-updates-the-one-row",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 101,
+        "at": "2026-12-14T18:00:01.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.clockClientTickId}"
+        ]
+      }
+    },
+    {
+      "id": "clocktick-lower-sequence-is-accepted",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 0,
+        "at": "2026-12-14T18:00:02.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.clockClientTickId}"
+        ]
+      }
+    },
+    {
+      "id": "clocktick-create-rejects-unknown-subscriber",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "nobody",
+        "sequence": 1,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "subscriber must be one of: gaia"
+        }
+      }
+    },
+    {
+      "id": "clocktick-create-rejects-negative-sequence",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": -1,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "sequence must be a whole number from 0"
+        }
+      }
+    },
+    {
+      "id": "clocktick-create-rejects-bad-at",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 1,
+        "at": "yesterday",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "at must be an ISO 8601 date and time, e.g. 2026-12-14T18:00:00.000Z"
+        }
+      }
+    },
+    {
+      "id": "clocktick-create-rejects-missing-interval",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 1,
+        "at": "2026-12-14T18:00:00.000Z"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "intervalSeconds must be a whole number of seconds from 1"
+        }
+      }
+    }
+  ]
+}

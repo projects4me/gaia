@@ -139,6 +139,14 @@
 | PUT | /api/v1/chatroom | rest | chatroom.putCollection |
 | PUT | /api/v1/chatroom/{id} | rest | chatroom.put |
 
+<a id="clocktick"></a>
+## clocktick
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| OPTIONS | /api/v1/clocktick | rest | clocktick.options |
+| POST | /api/v1/clocktick | rest | clocktick.post |
+
 <a id="comment"></a>
 ## comment
 

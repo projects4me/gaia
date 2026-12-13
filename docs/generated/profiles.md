@@ -7,7 +7,7 @@
 <a id="profiles"></a>
 ## Profiles
 
-- aclAgent role ACL Agent | allow 27, members 0, deny 1 | cases 25 | ACL Agent
+- aclAgent role ACL Agent | allow 27, members 0, deny 1 | cases 26 | ACL Agent
 - aclFields role ACL Field Restricted | allow 8, members 0, deny 7 | cases 29 | issue field ACL matrix for api-tester
 - aclMembers role ACL Project Members | allow 30, members 2, deny 12 | cases 159 | project.get=2 members scope
 - aclNoConversation role ACL No Conversation | allow 3, members 0, deny 1 | cases 4 | project+comment allowed, conversationroom.get denied
@@ -16,9 +16,9 @@
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 26 | project allowed, issue.get denied
 - aclScopedToken role ACL Agent | allow 27, members 0, deny 1 | cases 10 | ACL Agent
 - anonymous no login | allow 0, members 0, deny 0 | cases 56
-- default role Admin | allow 248, members 0, deny 0 | cases 1297 | Admin role of the seeded main user
-- serviceAres no login | allow 0, members 0, deny 0 | cases 30
-- serviceHermes no login | allow 0, members 0, deny 0 | cases 17
+- default role Admin | allow 248, members 0, deny 0 | cases 1298 | Admin role of the seeded main user
+- serviceAres no login | allow 0, members 0, deny 0 | cases 31
+- serviceHermes no login | allow 0, members 0, deny 0 | cases 25
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 13
 - serviceRuntime no login | allow 0, members 0, deny 0 | cases 27
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

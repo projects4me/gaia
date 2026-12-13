@@ -10,6 +10,7 @@ $config['models'] = [
     'Badge',
     'Badgelevel',
     'Chatroom',
+    'Clocktick',
     'Comment',
     'Conversationroom',
     'Conversationroomcount',

@@ -1,0 +1,86 @@
+{
+  "name": "gaia-acl-apis",
+  "version": 2,
+  "basePath": "/api/v1",
+  "description": "Clock ticks (Schedules D-002): service only, Hermes may post; user, agent and other service tokens are refused.",
+  "apis": [
+    {
+      "id": "acl-clocktick-create-denied-user",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": true,
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 1,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-clocktick"
+    },
+    {
+      "id": "acl-clocktick-create-denied-agent",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "aclAgent",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 1,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-clocktick"
+    },
+    {
+      "id": "acl-service-token-ares-clocktick-create-denied",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceAres",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 1,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-clocktick-create-allowed",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 41,
+        "at": "2026-12-14T18:00:00.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.clocktickId": "data.id"
+      },
+      "source": "acl-service-token"
+    }
+  ]
+}
