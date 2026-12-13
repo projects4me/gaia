@@ -270,6 +270,20 @@ class PostgresJobQueue implements JobQueue
     /**
      * {@inheritdoc}
      */
+    public function cancelLive(string $idempotencyKey): bool
+    {
+        $this->db->execute(
+            'UPDATE jobs SET status = \'cancelled\', "finishedAt" = ' . self::NOW . ', "leaseExpiresAt" = NULL'
+            . ' WHERE "idempotencyKey" = ? AND status IN (\'queued\', \'leased\')',
+            [$idempotencyKey]
+        );
+
+        return $this->db->affectedRows() > 0;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function replay(string $jobId): bool
     {
         try {

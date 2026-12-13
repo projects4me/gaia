@@ -6,10 +6,13 @@
 
 namespace Gaia\Libraries\Runtime;
 
+use Gaia\Libraries\Clock\MisfirePolicy;
+
 /**
  * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
  * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind, the retry settings,
- * with overrides by kind (Runtime D-003), and the worker's shutdown grace and connection limit (Runtime D-004).
+ * with overrides by kind (Runtime D-003), the worker's shutdown grace and connection limit (Runtime D-004), and the
+ * schedules' default misfire policy and fire_all cap (Clock D-002).
  * Values that are missing or not positive fall back to the defaults, so a bad environment variable never stops the
  * queue.
  *
@@ -99,6 +102,16 @@ class RuntimeConfig
     private $heartbeatDeadlineSeconds;
 
     /**
+     * @var string
+     */
+    private $misfirePolicy;
+
+    /**
+     * @var int
+     */
+    private $misfireFireAllMax;
+
+    /**
      * The retry settings every kind starts from.
      *
      * @var RetrySettings
@@ -146,6 +159,10 @@ class RuntimeConfig
             2 * $this->heartbeatIntervalSeconds,
             self::positive($config['heartbeatDeadlineSeconds'] ?? null, self::DEFAULT_HEARTBEAT_DEADLINE_SECONDS)
         );
+        $schedules = is_array($config['schedules'] ?? null) ? $config['schedules'] : [];
+        $policy = $schedules['misfirePolicy'] ?? null;
+        $this->misfirePolicy = in_array($policy, MisfirePolicy::POLICIES, true) ? $policy : MisfirePolicy::FIRE_ONCE;
+        $this->misfireFireAllMax = self::positive($schedules['fireAllMax'] ?? null, MisfirePolicy::DEFAULT_MAX);
         $this->concurrencyCaps = self::positiveMap($config['concurrencyCaps'] ?? []);
         uksort($this->concurrencyCaps, function ($a, $b) {
             return strlen((string) $b) - strlen((string) $a);
@@ -294,6 +311,26 @@ class RuntimeConfig
     public function heartbeatDeadlineSeconds(): int
     {
         return $this->heartbeatDeadlineSeconds;
+    }
+
+    /**
+     * The misfire policy of a schedule defined without one (Clock D-002); fire_once when the configured one is unknown.
+     *
+     * @return string
+     */
+    public function misfirePolicy(): string
+    {
+        return $this->misfirePolicy;
+    }
+
+    /**
+     * The most missed slots one fire of a fire_all schedule runs; the rest stay due (Clock D-002).
+     *
+     * @return int
+     */
+    public function misfireFireAllMax(): int
+    {
+        return $this->misfireFireAllMax;
     }
 
     /**
