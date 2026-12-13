@@ -85,6 +85,7 @@ $models['Scheduletick'] = array(
     'behaviors' => array(
         'scheduletickBehavior',
         'dateCreatedBehavior',
+        'scheduletickJobBehavior',
     ),
     'acl' => [
         'users' => false,

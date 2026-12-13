@@ -5112,6 +5112,18 @@
       }
     },
     {
+      "id": "behaviour:scheduletickJobBehavior",
+      "type": "behaviour",
+      "key": "scheduletickJobBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\scheduletickJobBehavior",
+        "file": "core/mvc/models/behaviors/scheduletickJobBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:searchIndexBehavior",
       "type": "behaviour",
       "key": "searchIndexBehavior",
@@ -39327,21 +39339,6 @@
         "kind": "component",
         "class": "Gaia\\MVC\\REST\\Controllers\\Components\\RoleComponent",
         "file": "app/api/v1/controllers/components/RoleComponent.php",
-        "extends": null,
-        "implements": [],
-        "hooks": [
-          "afterCreate"
-        ]
-      }
-    },
-    {
-      "id": "component:Schedules\\ScheduleDispatch",
-      "type": "component",
-      "key": "Schedules\\ScheduleDispatch",
-      "attributes": {
-        "kind": "component",
-        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Schedules\\ScheduleDispatchComponent",
-        "file": "app/api/v1/controllers/components/schedules/ScheduleDispatchComponent.php",
         "extends": null,
         "implements": [],
         "hooks": [
@@ -138011,11 +138008,6 @@
       "to": "model:Scheduletick"
     },
     {
-      "from": "controller:scheduletick",
-      "type": "uses_component",
-      "to": "component:Schedules\\ScheduleDispatch"
-    },
-    {
       "from": "controller:scoreboard",
       "type": "has_action",
       "to": "action:scoreboard.delete"
@@ -145524,6 +145516,11 @@
       "from": "model:Scheduletick",
       "type": "uses_behaviour",
       "to": "behaviour:scheduletickBehavior"
+    },
+    {
+      "from": "model:Scheduletick",
+      "type": "uses_behaviour",
+      "to": "behaviour:scheduletickJobBehavior"
     },
     {
       "from": "model:Scoreboard",

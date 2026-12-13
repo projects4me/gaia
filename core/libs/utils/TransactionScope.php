@@ -58,6 +58,30 @@ class TransactionScope
     }
 
     /**
+     * Run the work in the caller's open transaction, or in one of its own when
+     * none is open. A write and the outbox rows or jobs it raises (PP-001) save
+     * through this, so they commit or roll back together whoever opened the
+     * transaction. Inside a caller's transaction the caller decides: a throw
+     * propagates and an unsuccessful result is returned without rolling back,
+     * so $succeeded is not consulted. A database error thrown there (a unique
+     * violation, say) leaves Postgres' transaction aborted: the caller must roll
+     * it back rather than catch the error and carry on.
+     *
+     * @param  callable $work      Does the work and returns its result.
+     * @param  callable $succeeded Given the result, tells whether to commit a transaction this scope opened.
+     * @return mixed The result of $work.
+     * @throws \Throwable What $work threw, after rolling back an own transaction.
+     */
+    public function join(callable $work, callable $succeeded)
+    {
+        if ($this->connection->isUnderTransaction()) {
+            return $work();
+        }
+
+        return $this->run($work, $succeeded);
+    }
+
+    /**
      * @return void
      */
     private function rollback()

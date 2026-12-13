@@ -26,12 +26,4 @@ class ScheduletickController extends RestController
      * @var bool
      */
     protected $aclAllowed = false;
-
-    /**
-     * Components that this controller uses: the registered handler runs once a
-     * tick is persisted.
-     *
-     * @var array
-     */
-    public $uses = array('Schedules\\ScheduleDispatch');
 }
