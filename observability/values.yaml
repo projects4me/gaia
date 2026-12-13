@@ -23,6 +23,33 @@ global:
       issuer: letsencrypt
 
 # ---------------------------------------------------------------------------------------------------
+# Alert rules and contact point (alerting/*.yaml, rendered by templates/alerting-configmap.yaml and loaded
+# by Grafana's alerts sidecar). Thresholds live here; the rules treat No data and Error as Alerting.
+# ---------------------------------------------------------------------------------------------------
+alerting:
+  email:
+    # Comma-separated recipients of every alert. Required: set it in values-<env>.yaml or with --set.
+    # SMTP itself comes from the grafana-smtp secret (README: Secrets).
+    addresses: ""
+  # How often an unresolved alert is sent again.
+  repeatInterval: 4h
+  # A container restarts more than `count` times within `window`.
+  podRestarts:
+    count: 3
+    window: 15m
+  # Container memory above `percent` of its limit for `for`.
+  memoryNearLimit:
+    percent: 90
+    for: 5m
+  # A persistent volume more than `percent` full for `for`.
+  volumeFull:
+    percent: 80
+    for: 5m
+  # No kubelet metrics from the collector for `window`.
+  collectorSilence:
+    window: 2m
+
+# ---------------------------------------------------------------------------------------------------
 # Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
 # It receives metrics pushed by the OpenTelemetry Collector over OTLP and is not exposed outside the
 # cluster: Grafana queries it at http://metrics-store.
@@ -202,6 +229,26 @@ grafana:
     type: ClusterIP
     port: 80
 
+  # Dashboards (observability/dashboards/*.json) and alerting (observability/alerting/*.yaml) come from
+  # ConfigMaps built by this chart (templates/dashboards-configmap.yaml, alerting-configmap.yaml) and
+  # picked up by the sidecars from the release namespace. Provisioned, so not editable in the UI.
+  sidecar:
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      labelValue: "1"
+      folderAnnotation: grafana_folder
+      provider:
+        foldersFromFilesStructure: false
+        allowUiUpdates: false
+    alerts:
+      enabled: true
+      label: grafana_alert
+      labelValue: "1"
+      resource: configmap
+      # In path routing Grafana serves from the sub path, so the reload call needs the prefix, e.g.
+      # reloadURL: http://localhost:3000/grafana/api/admin/provisioning/alerting/reload (README: Routing).
+
   # The chart's own ingress stays off; templates/ingress.yaml routes to Grafana in either mode.
   ingress:
     enabled: false
@@ -294,6 +341,10 @@ otel-collector:
     kubernetesAttributes:
       enabled: true
     kubeletMetrics:
+      enabled: true
+    # Container restarts and memory limits (k8s_container_restarts, k8s_container_memory_limit_bytes) for the
+    # Containers dashboard and the alert rules. Leader election keeps it to one reporter.
+    clusterMetrics:
       enabled: true
 
   # Only OTLP. No host ports: senders use the ClusterIP service.

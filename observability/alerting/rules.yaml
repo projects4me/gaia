@@ -1,0 +1,143 @@
+# Grafana-managed alert rules, provisioned from a ConfigMap (templates/alerting-configmap.yaml).
+# This file is rendered with Helm's tpl, so thresholds come from `alerting.*` in values.yaml.
+# Every rule treats No data and Error as Alerting: a silent system is an alarm (doc section 6).
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: Containers
+    folder: Observability
+    interval: 1m
+    rules:
+      - uid: p4m-pod-restarts
+        title: Pod restarting
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: A container restarted more than {{ .Values.alerting.podRestarts.count }} times in {{ .Values.alerting.podRestarts.window }}.
+          description: Open the Containers dashboard and look at the restarts panel and the pod's logs.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 900, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: max by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (increase(k8s_container_restarts[{{ .Values.alerting.podRestarts.window }}]))
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [{{ .Values.alerting.podRestarts.count }}] }
+
+      - uid: p4m-memory-near-limit
+        title: Container memory near its limit
+        condition: C
+        for: {{ .Values.alerting.memoryNearLimit.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: A container's memory has been above {{ .Values.alerting.memoryNearLimit.percent }}% of its limit for {{ .Values.alerting.memoryNearLimit.for }}.
+          description: Open the Containers dashboard, memory against limit.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: 100 * max by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (container_memory_working_set_bytes) / on (k8s_namespace_name, k8s_pod_name, k8s_container_name) max by (k8s_namespace_name, k8s_pod_name, k8s_container_name) (k8s_container_memory_limit_bytes > 0)
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [{{ .Values.alerting.memoryNearLimit.percent }}] }
+
+      - uid: p4m-volume-nearly-full
+        title: Persistent volume nearly full
+        condition: C
+        for: {{ .Values.alerting.volumeFull.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: A persistent volume is more than {{ .Values.alerting.volumeFull.percent }}% full.
+          description: The k8s_persistentvolumeclaim_name label of the alert names the volume.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: 100 * (1 - max by (k8s_namespace_name, k8s_persistentvolumeclaim_name) (k8s_volume_available_bytes{k8s_volume_type="persistentVolumeClaim"}) / max by (k8s_namespace_name, k8s_persistentvolumeclaim_name) (k8s_volume_capacity_bytes{k8s_volume_type="persistentVolumeClaim"}))
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [{{ .Values.alerting.volumeFull.percent }}] }
+
+  - orgId: 1
+    name: Telemetry
+    folder: Observability
+    interval: 1m
+    rules:
+      # Present data gives a count of at least 1 (Normal); no samples at all gives No data, which is Alerting.
+      - uid: p4m-collector-silent
+        title: No data from the collector
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: critical
+        annotations:
+          summary: The kubelet metrics have not arrived for {{ .Values.alerting.collectorSilence.window }}; the OpenTelemetry Collector or the metrics store is down.
+          description: Check the observability-otel-collector pod and the metrics store in the observability namespace.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: count(count_over_time(k8s_node_cpu_time_seconds_total[{{ .Values.alerting.collectorSilence.window }}]))
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: lt, params: [1] }
