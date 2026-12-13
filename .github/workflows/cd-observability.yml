@@ -7,6 +7,7 @@ on:
     paths:
       - 'observability/**'
       - '.github/workflows/cd-observability.yml'
+      - '.github/scripts/observability-ssh.sh'
   workflow_dispatch:
 
 # One shared release for all environments: never deploy twice at once, and never cancel a running upgrade.
@@ -28,9 +29,11 @@ jobs:
           OVH_KEY: ${{ secrets.OVH_KEY }}
           OVH_OBSERVABILITY_HELM_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
           KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+          OVH_KNOWN_HOSTS: ${{ secrets.OVH_KNOWN_HOSTS }}
         run: |
           missing=""
-          for name in OVH_HOST OVH_USERNAME OVH_KEY OVH_OBSERVABILITY_HELM_PATH KUBECONFIG_PATH; do
+          for name in OVH_HOST OVH_USERNAME OVH_KEY OVH_OBSERVABILITY_HELM_PATH KUBECONFIG_PATH GRAFANA_ADMIN_PASSWORD OVH_KNOWN_HOSTS; do
             if [ -z "${!name}" ]; then missing="$missing $name"; fi
           done
           if [ -n "$missing" ]; then
@@ -53,6 +56,20 @@ jobs:
           strip_components: 1
           overwrite: true
 
+      # The admin password travels on standard input with a pinned host key (.github/scripts/observability-ssh.sh).
+      - name: Sync the Grafana admin secret
+        timeout-minutes: 5
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_USERNAME: ${{ secrets.OVH_USERNAME }}
+          OVH_KEY: ${{ secrets.OVH_KEY }}
+          OVH_PORT: ${{ secrets.OVH_PORT }}
+          OVH_KNOWN_HOSTS: ${{ secrets.OVH_KNOWN_HOSTS }}
+          CHART_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
+          KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: .github/scripts/observability-ssh.sh sync-admin-secret.sh
+
       # The chart's deploy.sh holds the checks and the helm calls. command_timeout must stay above twice HELM_TIMEOUT
       # (an --atomic rollback waits as long as the upgrade): a cut SSH session stops helm before it can finish or roll
       # back, and can leave the release stuck.
@@ -74,3 +91,17 @@ jobs:
           CHART_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
           KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
           HELM_TIMEOUT: 10m
+
+      # Grafana reads the secret only when it first creates its database: set the live password once it is ready.
+      - name: Set the Grafana admin password
+        timeout-minutes: 10
+        env:
+          OVH_HOST: ${{ secrets.OVH_HOST }}
+          OVH_USERNAME: ${{ secrets.OVH_USERNAME }}
+          OVH_KEY: ${{ secrets.OVH_KEY }}
+          OVH_PORT: ${{ secrets.OVH_PORT }}
+          OVH_KNOWN_HOSTS: ${{ secrets.OVH_KNOWN_HOSTS }}
+          CHART_PATH: ${{ secrets.OVH_OBSERVABILITY_HELM_PATH }}
+          KUBECONFIG_PATH: ${{ secrets.KUBECONFIG_PATH }}
+          GRAFANA_ADMIN_PASSWORD: ${{ secrets.GRAFANA_ADMIN_PASSWORD }}
+        run: .github/scripts/observability-ssh.sh reset-admin-password.sh
