@@ -61,13 +61,19 @@ class ActorStepTimeouts
     {
         $before = gmdate('Y-m-d H:i:s', $at->getTimestamp() - self::RETRY_AFTER);
         $retried = 0;
+        $failed = [];
         foreach ($this->steps->answered($this->journal->waitingActorStepIds(), $before) as $step) {
             $outputs = $step['kind'] === RunAgentActor::KIND
                 ? ['outcome' => $step['outcome'], 'comment' => $step['comment']]
                 : ['reply' => $step['comment']];
-            $this->resumer->resume($step['id'], (string) $step['outcome'], $outputs);
-            $retried++;
+            try {
+                $this->resumer->resume($step['id'], (string) $step['outcome'], $outputs);
+                $retried++;
+            } catch (\Throwable $error) {
+                $failed[] = $error;
+            }
         }
+        $this->throwFailed($failed, 'resumed again');
 
         return $retried;
     }
@@ -80,32 +86,74 @@ class ActorStepTimeouts
     {
         $now = gmdate('Y-m-d H:i:s', $at->getTimestamp());
         $timedOut = 0;
+        $failed = [];
         foreach ($this->steps->overdue($now) as $step) {
             $comment = $step['status'] === ActorStepStatus::PENDING
                 ? "The agent's runtime did not claim the step by {$step['claimBy']} UTC."
                 : "The agent did not report by {$step['finishBy']} UTC.";
-            $won = $this->steps->transition(
-                $step['id'],
-                [ActorStepStatus::PENDING, ActorStepStatus::CLAIMED],
-                [
-                    'status' => ActorStepStatus::TIMED_OUT,
-                    'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
-                    'comment' => $comment,
-                    'finishedAt' => $now,
-                ]
-            );
-            if (!$won) {
-                // Reported or timed out by someone else in the meantime.
+            try {
+                $won = $this->settleTimedOut($step, $comment, $now);
+            } catch (\Throwable $error) {
+                // Nothing of this step committed; the next sweep tries it again, the others go on.
+                $failed[] = $error;
                 continue;
             }
-            $this->resumer->resume($step['id'], RunAgentActor::TIMEOUT_OUTCOME, [
-                'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
-                'comment' => $comment,
-                'timedOut' => true,
-            ]);
-            $timedOut++;
+            if ($won) {
+                // Not reported or timed out by someone else in the meantime.
+                $timedOut++;
+            }
         }
+        $this->throwFailed($failed, 'timed out');
 
         return $timedOut;
+    }
+
+    /**
+     * Times the step out and queues its resume, in one transaction.
+     *
+     * @param  array  $step
+     * @param  string $comment
+     * @param  string $now
+     * @return bool Whether this call timed it out.
+     */
+    private function settleTimedOut(array $step, $comment, $now)
+    {
+        return $this->steps->settle(
+            $step['id'],
+            [ActorStepStatus::PENDING, ActorStepStatus::CLAIMED],
+            [
+                'status' => ActorStepStatus::TIMED_OUT,
+                'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
+                'comment' => $comment,
+                'finishedAt' => $now,
+            ],
+            function () use ($step, $comment) {
+                $this->resumer->resume($step['id'], RunAgentActor::TIMEOUT_OUTCOME, [
+                    'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
+                    'comment' => $comment,
+                    'timedOut' => true,
+                ]);
+            }
+        );
+    }
+
+    /**
+     * Throws once the sweep is over when some steps failed, so one bad step
+     * neither stops the others nor goes unseen.
+     *
+     * @param  \Throwable[] $failed
+     * @param  string       $what
+     * @return void
+     * @throws \RuntimeException With the first failure as previous.
+     */
+    private function throwFailed(array $failed, $what)
+    {
+        if ($failed !== []) {
+            throw new \RuntimeException(
+                count($failed) . " step(s) could not be {$what}: " . $failed[0]->getMessage(),
+                0,
+                $failed[0]
+            );
+        }
     }
 }

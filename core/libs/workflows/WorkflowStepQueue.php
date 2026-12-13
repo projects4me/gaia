@@ -1,0 +1,68 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+
+/**
+ * Queues one step of a durable run as a workflow.step job (Runtime D-007):
+ * on the lane of the node kind's side-effect class, keyed runId:sequence so a
+ * step is queued once while its job is live. Used by the step that came before,
+ * by a resumed run and by the recovery of a stuck run.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class WorkflowStepQueue
+{
+    /**
+     * @var JobQueue
+     */
+    private $jobs;
+
+    /**
+     * @var NodeKindCatalog
+     */
+    private $kinds;
+
+    /**
+     * @param JobQueue $jobs Queues on the connection of the caller's transaction.
+     */
+    public function __construct(JobQueue $jobs)
+    {
+        $this->jobs = $jobs;
+        $this->kinds = new NodeKindCatalog();
+    }
+
+    /**
+     * Queues the step.
+     *
+     * @param  string      $kind        The node's kind, which picks the lane.
+     * @param  string      $runId
+     * @param  string      $nodeId
+     * @param  int         $sequence
+     * @param  int         $first       The sequence the walk started at (see WorkflowStepJob).
+     * @param  string|null $traceparent
+     * @return void
+     * @throws \InvalidArgumentException When the kind is unknown.
+     */
+    public function queue($kind, $runId, $nodeId, $sequence, $first, $traceparent = null)
+    {
+        $this->jobs->enqueue(new NewJob(
+            $this->kinds->laneOf((string) $kind),
+            WorkflowStepJob::KIND,
+            ['runId' => (string) $runId, 'nodeId' => (string) $nodeId, 'sequence' => (int) $sequence, 'first' => (int) $first],
+            [
+                'idempotencyKey' => $runId . ':' . $sequence,
+                'runId' => (string) $runId,
+                'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
+            ]
+        ));
+    }
+}

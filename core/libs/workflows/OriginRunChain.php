@@ -37,7 +37,7 @@ class OriginRunChain
      * The LoopGuard::KEY entry for an event of the origin.
      *
      * @param  array $origin The stored origin: type, id, chain, depth.
-     * @return array id, workflowIds and depth; empty when no run led to the event.
+     * @return array id, chain (the run ids, oldest first), workflowIds and depth; empty when no run led to the event.
      */
     public function carried(array $origin)
     {
@@ -54,6 +54,7 @@ class OriginRunChain
 
         return [
             'id' => $byRun ? (string) $origin['id'] : ($runIds === [] ? null : end($runIds)),
+            'chain' => $runIds,
             'workflowIds' => $this->workflowIds($runIds),
             'depth' => $depth,
         ];

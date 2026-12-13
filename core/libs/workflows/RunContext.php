@@ -97,6 +97,29 @@ class RunContext
     }
 
     /**
+     * The context of a stored run: its id and version from the run row, its
+     * name and acting user from the workflow (none when the workflow is gone).
+     *
+     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion.
+     * @param  array|null $workflow The workflow as WorkflowGraphReader::workflow returns it.
+     * @param  array      $payload  What the run's steps read.
+     * @return self
+     */
+    public static function forRun(array $run, $workflow, array $payload)
+    {
+        return new self(
+            $run['id'],
+            [
+                'id' => $run['workflowId'],
+                'name' => $workflow === null ? null : $workflow['name'],
+                'version' => (int) $run['workflowVersion'],
+            ],
+            $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
+            $payload
+        );
+    }
+
+    /**
      * The values expressions read: the payload plus `workflow` and `run`.
      * After an actor step the payload also holds `step`: what its actor
      * answered (see WaitingStepResumer).

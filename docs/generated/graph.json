@@ -38395,6 +38395,23 @@
       }
     },
     {
+      "id": "component:Events\\WorkflowChangeOutbox",
+      "type": "component",
+      "key": "Events\\WorkflowChangeOutbox",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\WorkflowChangeOutbox",
+        "file": "app/api/v1/controllers/components/events/WorkflowChangeOutbox.php",
+        "extends": null,
+        "implements": [
+          "WorkflowChangeEvents"
+        ],
+        "hooks": [
+          "changed"
+        ]
+      }
+    },
+    {
       "id": "component:Events\\WorkflowReplies",
       "type": "component",
       "key": "Events\\WorkflowReplies",
@@ -38428,6 +38445,21 @@
       }
     },
     {
+      "id": "component:Events\\WorkflowTriggerPayloads",
+      "type": "component",
+      "key": "Events\\WorkflowTriggerPayloads",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\WorkflowTriggerPayloads",
+        "file": "app/api/v1/controllers/components/events/WorkflowTriggerPayloads.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "of"
+        ]
+      }
+    },
+    {
       "id": "component:Events\\WorkflowTriggers",
       "type": "component",
       "key": "Events\\WorkflowTriggers",
@@ -38436,13 +38468,10 @@
         "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\WorkflowTriggersComponent",
         "file": "app/api/v1/controllers/components/events/WorkflowTriggersComponent.php",
         "extends": null,
-        "implements": [
-          "WorkflowChangeEvents"
-        ],
+        "implements": [],
         "hooks": [
           "afterCreate",
           "afterUpdate",
-          "changed",
           "runner"
         ]
       }

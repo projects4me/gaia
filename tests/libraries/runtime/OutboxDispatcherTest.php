@@ -258,7 +258,7 @@ class OutboxDispatcherTest extends TestCase
         $this->assertSame($workflowB, $children[0]['workflowId']);
         $this->assertSame(1, (int) $children[0]['depth']);
         $this->assertSame(
-            ['id' => $parentRunId, 'workflowIds' => [$workflowA], 'depth' => 1],
+            ['id' => $parentRunId, 'chain' => [$parentRunId], 'workflowIds' => [$workflowA], 'depth' => 1],
             json_decode($children[0]['inputs'], true)[LoopGuard::KEY]
         );
         $this->assertStringContainsString(

@@ -21,7 +21,8 @@ use Phalcon\Logger\LoggerInterface;
  * (JobContext::afterCommit) runs once the job has committed, failing open.
  *
  * On a clock notification the worker first reaps expired leases (LeaseReaper, Runtime D-006): many workers hear the
- * tick, and the reaper's advisory lock lets one of them reap. A reap that changed something logs one line.
+ * tick, and the reaper's advisory lock lets one of them reap. A reap that changed something logs one line. Then it takes
+ * the stuck work on again (a ClockRecovery, e.g. the workflow runs stuck in running, Runtime D-008).
  *
  * Told to stop, the worker claims nothing more, lets the running job finish within the grace period, gives back that
  * job (when the grace ran out) and the claimed jobs it did not start, and returns.
@@ -107,6 +108,11 @@ class Worker
     private $dispatcher;
 
     /**
+     * @var ClockRecovery|null
+     */
+    private $recovery;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -118,6 +124,7 @@ class Worker
      * @param LoggerInterface $logger
      * @param string $name The lease owner, e.g. host:pid
      * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
+     * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
      */
     public function __construct(
         JobQueue $control,
@@ -130,7 +137,8 @@ class Worker
         LeaseReaper $reaper,
         LoggerInterface $logger,
         string $name,
-        ?OutboxDispatcher $dispatcher = null
+        ?OutboxDispatcher $dispatcher = null,
+        ?ClockRecovery $recovery = null
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -143,6 +151,7 @@ class Worker
         $this->logger = $logger;
         $this->name = $name;
         $this->dispatcher = $dispatcher;
+        $this->recovery = $recovery;
     }
 
     /**
@@ -166,6 +175,7 @@ class Worker
             $due = $this->signals->stopRequested() ? [] : $this->woken($lanes);
             if ($due === null) {
                 $this->reapLeases();
+                $this->recoverRuns();
                 $due = $lanes;
             }
         }
@@ -300,6 +310,34 @@ class Worker
             'dead' => $statuses[JobFailure::DEAD] ?? 0,
             'job_ids' => implode(',', array_slice($ids, 0, self::REAP_LOG_IDS))
                 . (count($ids) > self::REAP_LOG_IDS ? ',+' . (count($ids) - self::REAP_LOG_IDS) . ' more' : ''),
+        ]);
+    }
+
+    /**
+     * Take the stuck work on again, logging one line when there was any. A recovery that fails is logged and left to
+     * the next tick.
+     *
+     * @return void
+     */
+    private function recoverRuns(): void
+    {
+        if ($this->recovery === null) {
+            return;
+        }
+        try {
+            $recovered = $this->recovery->recover();
+        } catch (\Throwable $error) {
+            $this->logger->warning('run recovery failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+            return;
+        }
+        if ($recovered === []) {
+            return;
+        }
+        $this->logger->warning('stuck runs recovered', [
+            'worker' => $this->name,
+            'count' => count($recovered),
+            'statuses' => json_encode(array_count_values(array_column($recovered, 'status'))),
+            'run_ids' => implode(',', array_slice(array_column($recovered, 'id'), 0, self::REAP_LOG_IDS)),
         ]);
     }
 

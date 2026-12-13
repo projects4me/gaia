@@ -121,16 +121,16 @@ class ActorStepReports
         }
         $comment = isset($update['comment']) && is_scalar($update['comment']) ? (string) $update['comment'] : null;
 
-        $reported = $this->steps->transition($step['id'], [ActorStepStatus::CLAIMED], [
+        $reported = $this->steps->settle($step['id'], [ActorStepStatus::CLAIMED], [
             'status' => ActorStepStatus::FINISHED,
             'outcome' => $outcome,
             'comment' => $comment,
             'finishedAt' => RunJournal::now(),
-        ]);
+        ], function () use ($step, $outcome, $comment) {
+            $this->resumer->resume($step['id'], $outcome, ['outcome' => $outcome, 'comment' => $comment]);
+        });
         if (!$reported) {
             throw new ActorStepRefusal("Actor step {$step['id']} is not claimed, so it cannot be reported.", 409);
         }
-
-        $this->resumer->resume($step['id'], $outcome, ['outcome' => $outcome, 'comment' => $comment]);
     }
 }

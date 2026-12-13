@@ -14,6 +14,7 @@ use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
 use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
+use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 
 /**
@@ -81,7 +82,14 @@ class WorkflowStepHandler implements JobHandler
     {
         if ($this->steps === null) {
             $db = \Phalcon\Di\Di::getDefault()->getShared('db');
-            $this->steps = new WorkflowStepJob($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
+            $this->steps = new WorkflowStepJob(
+                $db,
+                new PostgresJobQueue($db, RuntimeConfig::fromSettings()),
+                null,
+                null,
+                null,
+                new WorkflowChangeOutbox()
+            );
         }
 
         return $this->steps;

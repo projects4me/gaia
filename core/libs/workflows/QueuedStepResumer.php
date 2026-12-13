@@ -1,0 +1,108 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Telemetry\CurrentTrace;
+
+/**
+ * Resumes a waiting run by queueing a workflow.resume job (Runtime D-008) in
+ * the caller's transaction, so the answer and the job commit together; the
+ * run goes on in a worker (WorkflowResumeJob), never in the caller's request.
+ * The job is keyed by the step id: a second answer while the first is queued
+ * queues nothing, and one queued later finds the step answered and does
+ * nothing.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class QueuedStepResumer implements WaitingStepResumer
+{
+    /**
+     * The lane resumes run on: they write only Gaia's own rows.
+     */
+    public const LANE = SideEffectClass::LANE_INTERNAL;
+
+    /**
+     * @var JobQueue|null Built on first use, on Gaia's shared `db`.
+     */
+    private $jobs;
+
+    /**
+     * @param JobQueue|null $jobs Queues on Gaia's shared `db`, the connection of the caller's transaction.
+     */
+    public function __construct(?JobQueue $jobs = null)
+    {
+        $this->jobs = $jobs;
+    }
+
+    /**
+     * {@inheritdoc}
+     *
+     * Queues in the caller's open transaction (see ActorSteps::settle), or in
+     * one of its own when none is open.
+     */
+    public function resume($stepId, $port, array $outputs)
+    {
+        $job = new NewJob(
+            self::LANE,
+            WorkflowResumeJob::KIND,
+            ['stepId' => (string) $stepId, 'port' => (string) $port, 'outputs' => $outputs],
+            [
+                'idempotencyKey' => (string) $stepId,
+                'stepId' => (string) $stepId,
+                'traceparent' => self::traceparent(),
+            ]
+        );
+        $db = \Phalcon\Di\Di::getDefault()->getShared('db');
+        if ($db->isUnderTransaction()) {
+            $this->jobs()->enqueue($job);
+            return;
+        }
+        $db->begin();
+        try {
+            $this->jobs()->enqueue($job);
+            $db->commit();
+        } catch (\Throwable $e) {
+            $db->rollback();
+            throw $e;
+        }
+    }
+
+    /**
+     * @return JobQueue
+     */
+    private function jobs()
+    {
+        if ($this->jobs === null) {
+            $this->jobs = new PostgresJobQueue(\Phalcon\Di\Di::getDefault()->getShared('db'), RuntimeConfig::fromSettings());
+        }
+
+        return $this->jobs;
+    }
+
+    /**
+     * The request's traceparent, or null; tracing never fails the answer.
+     *
+     * @return string|null
+     */
+    private static function traceparent()
+    {
+        try {
+            $context = CurrentTrace::get();
+            $traceparent = $context === null ? null : $context->traceparent();
+        } catch (\Throwable $e) {
+            return null;
+        }
+
+        return is_string($traceparent) && $traceparent !== '' && strlen($traceparent) <= 55 ? $traceparent : null;
+    }
+}
