@@ -6,5 +6,4 @@ config/database.php
 output/
 .cursor/
 filesystem/
-output/api-tester-*-report.json``
 /cache/
