@@ -32,6 +32,11 @@ class CronExpression
         ['day of week', 0, 7],
     ];
 
+    /**
+     * How many years ahead nextAfter() looks (a 29 February needs up to eight).
+     */
+    private const SEARCH_YEARS = 8;
+
     private const DAY_OF_MONTH = 2;
     private const DAY_OF_WEEK = 4;
 
@@ -102,6 +107,125 @@ class CronExpression
 
         return isset($this->values[0][$minute], $this->values[1][$hour], $this->values[3][$month])
             && $this->matchesDay((int) $at->format('j'), (int) $at->format('w'));
+    }
+
+    /**
+     * The first matching minute strictly after $after, as a UTC time. The five
+     * fields are read as wall-clock time in $tz. A local time that does not
+     * exist (the clocks jump forward) fires at the next valid minute, the
+     * moment the clocks change; a local time that happens twice (the clocks
+     * go back) fires once, at its first occurrence.
+     *
+     * @param  \DateTimeImmutable $after
+     * @param  \DateTimeZone      $tz
+     * @return \DateTimeImmutable|null Null when nothing matches within eight years
+     */
+    public function nextAfter(\DateTimeImmutable $after, \DateTimeZone $tz)
+    {
+        $utc = new \DateTimeZone('UTC');
+        $cursor = $after->setTimezone($tz)->format('Y-m-d H:i');
+        $limit = (int) substr($cursor, 0, 4) + self::SEARCH_YEARS;
+
+        while (($naive = $this->nextWallClock($cursor, $limit)) !== null) {
+            $instant = $this->resolve($naive, $tz)->setTimezone($utc);
+            if ($instant > $after) {
+                return $instant;
+            }
+            // the repeated hour: this wall-clock time already fired earlier
+            $cursor = $naive;
+        }
+
+        return null;
+    }
+
+    /**
+     * The first wall-clock minute after $cursor ('Y-m-d H:i') that matches,
+     * ignoring time zones.
+     *
+     * @param  string $cursor
+     * @param  int    $limitYear
+     * @return string|null
+     */
+    private function nextWallClock($cursor, $limitYear)
+    {
+        $utc = new \DateTimeZone('UTC');
+        $day = new \DateTimeImmutable(substr($cursor, 0, 10) . ' 00:00', $utc);
+        $time = substr($cursor, 11);
+        $times = $this->timesOfDay();
+
+        while ((int) $day->format('Y') <= $limitYear) {
+            if (
+                isset($this->values[3][(int) $day->format('n')])
+                && $this->matchesDay((int) $day->format('j'), (int) $day->format('w'))
+            ) {
+                foreach ($times as $candidate) {
+                    if ($candidate > $time) {
+                        return $day->format('Y-m-d') . ' ' . $candidate;
+                    }
+                }
+            }
+            $day = $day->modify('+1 day');
+            $time = '';
+        }
+
+        return null;
+    }
+
+    /**
+     * Every 'H:i' of a day the minute and hour fields allow, ascending.
+     *
+     * @return string[]
+     */
+    private function timesOfDay()
+    {
+        $times = [];
+        foreach (array_keys($this->values[1]) as $hour) {
+            foreach (array_keys($this->values[0]) as $minute) {
+                $times[] = sprintf('%02d:%02d', $hour, $minute);
+            }
+        }
+        sort($times);
+
+        return $times;
+    }
+
+    /**
+     * The instant of a wall-clock minute in $tz. A time that does not exist is
+     * moved to the moment the clocks change; one that happens twice takes its
+     * first occurrence.
+     *
+     * @param  string        $naive 'Y-m-d H:i'
+     * @param  \DateTimeZone $tz
+     * @return \DateTimeImmutable
+     */
+    private function resolve($naive, \DateTimeZone $tz)
+    {
+        $local = new \DateTimeImmutable($naive, $tz);
+        $wall = (new \DateTimeImmutable($naive, new \DateTimeZone('UTC')))->getTimestamp();
+        $stamp = $local->getTimestamp();
+
+        // every offset in force around the time; the earliest valid instant is the first occurrence
+        $first = null;
+        foreach ([$stamp - 86400, $stamp, $stamp + 86400] as $probe) {
+            $candidate = $wall - $tz->getOffset(new \DateTimeImmutable('@' . $probe));
+            $back = (new \DateTimeImmutable('@' . $candidate))->setTimezone($tz);
+            if ($back->format('Y-m-d H:i') === $naive && ($first === null || $candidate < $first)) {
+                $first = $candidate;
+            }
+        }
+        if ($first !== null) {
+            return (new \DateTimeImmutable('@' . $first))->setTimezone($tz);
+        }
+
+        // the time does not exist: use the moment the clocks change
+        $change = $stamp;
+        foreach ($tz->getTransitions($stamp - 86400, $stamp) as $transition) {
+            if ($transition['ts'] > $stamp - 86400) {
+                $change = $transition['ts'];
+            }
+        }
+
+        return (new \DateTimeImmutable('@' . $change))->setTimezone($tz);
     }
 
     /**
