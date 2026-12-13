@@ -64,6 +64,40 @@
       }
     },
     {
+      "id": "clocktick-same-slot-from-another-replica-is-accepted",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 9000,
+        "at": "2026-12-14T18:00:02.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "clocktick-late-tick-for-an-older-slot-is-accepted",
+      "method": "POST",
+      "path": "/api/v1/clocktick",
+      "resource": "clocktick",
+      "auth": "serviceHermes",
+      "body": {
+        "subscriber": "gaia",
+        "sequence": 5,
+        "at": "2026-12-14T18:00:01.000Z",
+        "intervalSeconds": 1
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
       "id": "clocktick-create-rejects-unknown-subscriber",
       "method": "POST",
       "path": "/api/v1/clocktick",

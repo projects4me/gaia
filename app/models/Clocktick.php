@@ -38,8 +38,7 @@ class Clocktick extends Model
             throw new \LogicException('A clock tick needs an id for its first row.');
         }
 
-        global $logger;
-        $state = new ClockState($this->getDI()->get('db'), $logger ?? null);
+        $state = new ClockState($this->getDI()->get('db'));
         $id = $state->record(
             $newId,
             (string) $this->subscriber,

@@ -22332,6 +22332,22 @@
       }
     },
     {
+      "id": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "case",
+      "key": "client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/clocktick-lower-sequence-is-accepted",
       "type": "case",
       "key": "client/clocktick-lower-sequence-is-accepted",
@@ -22364,6 +22380,22 @@
         "placeholders": [
           "runtime.clockClientTickId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
+      "type": "case",
+      "key": "client/clocktick-same-slot-from-another-replica-is-accepted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/clocktick.json",
+        "method": "POST",
+        "path": "/api/v1/clocktick",
+        "resource": "clocktick",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -106910,6 +106942,31 @@
       "to": "profile:serviceHermes"
     },
     {
+      "from": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-late-tick-for-an-older-slot-is-accepted",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
       "from": "case:client/clocktick-lower-sequence-is-accepted",
       "type": "asserts",
       "to": "assertion:idsIncludes"
@@ -106976,6 +107033,31 @@
     },
     {
       "from": "case:client/clocktick-repeat-updates-the-one-row",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
+      "type": "covers",
+      "to": "controller:clocktick"
+    },
+    {
+      "from": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
+      "type": "exercises",
+      "to": "route:POST /api/v1/clocktick"
+    },
+    {
+      "from": "case:client/clocktick-same-slot-from-another-replica-is-accepted",
       "type": "runs_as",
       "to": "profile:serviceHermes"
     },

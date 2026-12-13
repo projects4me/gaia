@@ -12,8 +12,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tests for ClockState against the test database (Schedules D-002): repeated
  * ticks keep one row per subscriber with the latest sequence, a LISTEN
- * p4m_clock session is notified of each tick, and a lower sequence is
- * recorded and logged as a restart.
+ * p4m_clock session is notified once per slot, and a tick for a slot already
+ * recorded or an older one changes nothing.
  *
  * @author   Agent Odysseus <agent.odysseus@projects4.me>
  * @package  Gaia\Tests
@@ -92,81 +92,83 @@ class ClockStateTest extends TestCase
     /**
      * @return void
      */
-    public function testALowerSequenceIsRecordedAndLoggedAsARestart()
+    public function testTwoSendersTickingTheSameSlotsChangeTheRowAndNotifyOncePerSlot()
     {
-        $logger = new class {
-            public $warnings = [];
-
-            public function warning($message)
-            {
-                $this->warnings[] = $message;
-            }
-        };
-        $state = new ClockState($this->db, $logger);
-
-        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 500, '2026-12-14 18:00:00', 1);
-        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 501, '2026-12-14 18:00:01', 1);
-        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 0, '2026-12-14 18:00:02', 1);
-        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 1, '2026-12-14 18:00:03', 1);
-
-        $this->assertCount(1, $logger->warnings);
-        $this->assertStringContainsString('from 501 to 0', $logger->warnings[0]);
-        $stored = $this->db->fetchOne(
-            'SELECT "sequence" FROM clock_state WHERE subscriber = ?',
-            \Phalcon\Db\Enum::FETCH_ASSOC,
-            [self::SUBSCRIBER]
-        );
-        $this->assertSame(1, (int) $stored['sequence']);
-    }
-
-    /**
-     * @return void
-     */
-    public function testAnOlderTickFinishingLateChangesNothing()
-    {
-        $logger = new class {
-            public $warnings = [];
-
-            public function warning($message)
-            {
-                $this->warnings[] = $message;
-            }
-        };
         $listener = $this->listener();
         $listener->exec('LISTEN ' . ClockState::CHANNEL);
-        $state = new ClockState($this->db, $logger);
+        $state = new ClockState($this->db);
 
-        $first = $state->record('clockstate-test-id-1', self::SUBSCRIBER, 11, '2026-12-14 18:00:01', 1);
-        $stale = $state->record('clockstate-test-id-2', self::SUBSCRIBER, 10, '2026-12-14 18:00:00', 1);
-        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 12, '2026-12-14 18:00:02', 1);
-
-        $this->assertSame($first, $stale);
-        $this->assertCount(0, $logger->warnings);
-        $stored = $this->db->fetchOne(
-            'SELECT "sequence" FROM clock_state WHERE subscriber = ?',
-            \Phalcon\Db\Enum::FETCH_ASSOC,
-            [self::SUBSCRIBER]
-        );
-        $this->assertSame(12, (int) $stored['sequence']);
-        $notices = [];
-        while (($notice = $listener->getNotify(\PDO::FETCH_ASSOC, 500)) !== false) {
-            $notices[] = $notice;
+        foreach (['2026-12-14 18:00:00', '2026-12-14 18:00:01'] as $i => $slot) {
+            $this->assertSame('clockstate-test-id-1', $state->record('clockstate-test-id-1', self::SUBSCRIBER, 100 + $i, $slot, 1));
+            $this->assertSame('clockstate-test-id-1', $state->record('clockstate-test-id-2', self::SUBSCRIBER, 5000 + $i, $slot, 1));
         }
-        $mine = array_filter($notices, function ($notice) {
-            return $notice['message'] === ClockState::CHANNEL && ($notice['payload'] ?? null) === self::SUBSCRIBER;
-        });
-        $this->assertCount(2, $mine);
+
+        $this->assertCount(2, $this->notices($listener));
+        $stored = $this->stored();
+        $this->assertSame('clockstate-test-id-1', $stored['id']);
+        $this->assertSame(101, (int) $stored['sequence']);
     }
 
     /**
      * @return void
      */
-    public function testIsResetComparesWithTheStoredSequence()
+    public function testALateTickForAnOlderSlotChangesNothing()
     {
-        $this->assertFalse(ClockState::isReset(null, 0));
-        $this->assertFalse(ClockState::isReset('4', 5));
-        $this->assertFalse(ClockState::isReset(5, 5));
-        $this->assertTrue(ClockState::isReset('5', 4));
+        $listener = $this->listener();
+        $listener->exec('LISTEN ' . ClockState::CHANNEL);
+        $state = new ClockState($this->db);
+
+        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 11, '2026-12-14 18:00:01', 1);
+        $before = $this->stored();
+        $returned = $state->record('clockstate-test-id-2', self::SUBSCRIBER, 10, '2026-12-14 18:00:00', 1);
+
+        $this->assertSame('clockstate-test-id-1', $returned);
+        $this->assertEquals($before, $this->stored());
+        $this->assertSame('2026-12-14 18:00:01', substr($this->stored()['at'], 0, 19));
+        $this->assertCount(1, $this->notices($listener));
+    }
+
+    /**
+     * @return void
+     */
+    public function testALowerSequenceInALaterSlotIsRecorded()
+    {
+        $state = new ClockState($this->db);
+
+        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 501, '2026-12-14 18:00:01', 1);
+        $state->record('clockstate-test-id-1', self::SUBSCRIBER, 0, '2026-12-14 18:00:02', 1);
+
+        $this->assertSame(0, (int) $this->stored()['sequence']);
+    }
+
+    /**
+     * @return array
+     */
+    private function stored()
+    {
+        return $this->db->fetchOne(
+            'SELECT id, "sequence", "at", "lastTickAt" FROM clock_state WHERE subscriber = ?',
+            \Phalcon\Db\Enum::FETCH_ASSOC,
+            [self::SUBSCRIBER]
+        );
+    }
+
+    /**
+     * The p4m_clock notifications of this test's subscriber the session has received.
+     *
+     * @param  \Pdo\Pgsql $listener
+     * @return array
+     */
+    private function notices($listener)
+    {
+        $notices = [];
+        while (($notice = $listener->getNotify(\PDO::FETCH_ASSOC, 500)) !== false) {
+            if ($notice['message'] === ClockState::CHANNEL && ($notice['payload'] ?? null) === self::SUBSCRIBER) {
+                $notices[] = $notice;
+            }
+        }
+
+        return $notices;
     }
 
     /**
