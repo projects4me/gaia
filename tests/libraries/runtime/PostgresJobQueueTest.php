@@ -6,7 +6,11 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\RateLimitedJobError;
+use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Phalcon\Db\Enum;
@@ -349,6 +353,125 @@ class PostgresJobQueueTest extends TestCase
     }
 
     /**
+     * A job queued without its own maxAttempts takes its kind's from the configuration.
+     *
+     * @return void
+     */
+    public function testMaxAttemptsDefaultsToTheKindsConfiguration()
+    {
+        $queue = $this->queue(['retry' => ['maxAttempts' => 6, 'byKind' => ['test.job' => ['maxAttempts' => 4]]]]);
+
+        $this->assertSame(4, (int) $this->enqueue($queue)['maxAttempts']);
+        $this->assertSame(2, (int) $this->enqueue($queue, ['maxAttempts' => 2])['maxAttempts']);
+    }
+
+    /**
+     * A retryable failure records the attempt and queues the job again at its backoff; when the attempts run out the
+     * job is dead, keeping its last error and every attempt row.
+     *
+     * @return void
+     */
+    public function testRetryThenDeadKeepsLastErrorAndEveryAttempt()
+    {
+        $queue = $this->queue([], function (int $max) {
+            return 0;
+        });
+        $job = $this->enqueue($queue, ['maxAttempts' => 2]);
+
+        $queue->claim($this->lane, 'w1');
+        $this->assertNull($queue->fail($job['id'], 'w2', new \DateTimeImmutable(), new RetryableJobError('x')));
+        $first = $queue->fail($job['id'], 'w1', new \DateTimeImmutable('-1 second'), new RetryableJobError('timeout'));
+        $this->assertSame('queued', $first->status());
+        $row = $this->job($job['id']);
+        $this->assertSame('queued', $row['status']);
+        $this->assertSame(1, (int) $row['attempts']);
+        $this->assertSame('timeout', $row['lastError']);
+        $this->assertNull($row['leaseOwner']);
+        $this->assertNull($row['finishedAt']);
+
+        $this->assertCount(1, $queue->claim($this->lane, 'w1'), 'a zero backoff is due at once');
+        $last = $queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new \RuntimeException('connection reset'));
+        $this->assertTrue($last->isDead());
+        $row = $this->job($job['id']);
+        $this->assertSame('dead', $row['status']);
+        $this->assertSame('RuntimeException: connection reset', $row['lastError']);
+        $this->assertNotNull($row['finishedAt']);
+        $this->assertNull($row['leaseExpiresAt']);
+        $this->assertFalse($queue->renewLease($job['id'], 'w1'));
+
+        $attempts = $this->attempts($job['id']);
+        $this->assertSame([1, 2], array_map('intval', array_column($attempts, 'attempt')));
+        $this->assertSame(['failed', 'failed'], array_column($attempts, 'outcome'));
+        $this->assertSame(['retryable', 'retryable'], array_column($attempts, 'errorClass'));
+        $this->assertSame(['timeout', 'RuntimeException: connection reset'], array_column($attempts, 'error'));
+        $this->assertGreaterThanOrEqual(1000, (int) $attempts[0]['durationMs']);
+    }
+
+    /**
+     * A retry with a backoff is not claimed before it is due; a non-retryable failure is dead at once.
+     *
+     * @return void
+     */
+    public function testBackoffDelaysTheRetryAndNonRetryableIsDead()
+    {
+        $queue = $this->queue([], function (int $max) {
+            return $max;
+        });
+        $retried = $this->enqueue($queue);
+        $mapping = $this->enqueue($queue);
+        $queue->claim($this->lane, 'w1');
+
+        $queue->fail($retried['id'], 'w1', new \DateTimeImmutable(), new RetryableJobError('503'));
+        $queue->fail($mapping['id'], 'w1', new \DateTimeImmutable(), new NonRetryableJobError('no such field'));
+
+        $this->assertSame([], $queue->claim($this->lane, 'w1'), 'the retry is due in 2 s and the other is dead');
+        $this->assertSame(1, $this->jobCount(
+            'id = ? AND status = \'queued\' AND "dueAt" > (now() AT TIME ZONE \'UTC\') + interval \'1 second\'',
+            [$retried['id']]
+        ));
+        $dead = $this->job($mapping['id']);
+        $this->assertSame('dead', $dead['status']);
+        $this->assertSame('no such field', $dead['lastError']);
+        $this->assertSame('non_retryable', $this->attempts($mapping['id'])[0]['errorClass']);
+    }
+
+    /**
+     * A rate-limited attempt queues the job when Retry-After says and gives the attempt back, so it does not count
+     * towards maxAttempts.
+     *
+     * @return void
+     */
+    public function testRateLimitedGivesTheAttemptBack()
+    {
+        $queue = $this->queue();
+        $job = $this->enqueue($queue, ['maxAttempts' => 1]);
+        $queue->claim($this->lane, 'w1');
+
+        $failure = $queue->fail($job['id'], 'w1', new \DateTimeImmutable(), new RateLimitedJobError('429', '0'));
+
+        $this->assertSame('queued', $failure->status());
+        $this->assertSame(0, (int) $this->job($job['id'])['attempts']);
+        $this->assertSame('rate_limited', $this->attempts($job['id'])[0]['outcome']);
+        $this->assertCount(0, $queue->claim($this->lane, 'w1'), 'Retry-After: 0 still waits the backoff base');
+
+        // Once the wait is over, the job runs again: its only attempt is unused.
+        $this->db->execute('UPDATE jobs SET "dueAt" = "dueAt" - interval \'1 minute\' WHERE id = ?', [$job['id']]);
+        $this->assertCount(1, $queue->claim($this->lane, 'w1'), 'the job runs again; its only attempt is unused');
+    }
+
+    /**
+     * Recording a failure commits its own transaction, so it refuses to run inside one.
+     *
+     * @return void
+     */
+    public function testFailRefusesAnOpenTransaction()
+    {
+        $this->db->begin();
+        $this->expectException(\LogicException::class);
+        $this->queue()->fail('job', 'w1', new \DateTimeImmutable(), new RetryableJobError('x'));
+    }
+
+    /**
      * A claim commits its own transaction, so it refuses to run inside one.
      *
      * @return void
@@ -362,14 +485,39 @@ class PostgresJobQueueTest extends TestCase
 
     /**
      * @param array $config Overrides of the test configuration
+     * @param callable|null $random The failure policy's jitter; random by default
      * @return PostgresJobQueue
      */
-    private function queue(array $config = []): PostgresJobQueue
+    private function queue(array $config = [], ?callable $random = null): PostgresJobQueue
     {
-        return new PostgresJobQueue($this->db, new RuntimeConfig($config + [
+        $config = new RuntimeConfig($config + [
             'lanes' => [$this->lane, $this->otherLane, 'interactive'],
             'reservedLanes' => ['interactive'],
-        ]));
+        ]);
+
+        return new PostgresJobQueue($this->db, $config, new JobFailurePolicy($config, $random));
+    }
+
+    /**
+     * @param string $id
+     * @return array The job's row
+     */
+    private function job(string $id): array
+    {
+        return $this->db->fetchOne('SELECT * FROM jobs WHERE id = ?', Enum::FETCH_ASSOC, [$id]);
+    }
+
+    /**
+     * @param string $id
+     * @return array[] The job's attempt rows, in attempt order
+     */
+    private function attempts(string $id): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM job_attempts WHERE "jobId" = ? ORDER BY attempt, "startedAt"',
+            Enum::FETCH_ASSOC,
+            [$id]
+        );
     }
 
     /**

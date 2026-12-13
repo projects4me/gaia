@@ -8,8 +8,8 @@ namespace Gaia\Libraries\Runtime;
 
 /**
  * The durable runtime's job queue (PP-002; Runtime D-001): the boundary that keeps the queue's backend replaceable.
- * A job is queued, claimed by a worker under a lease, and ends succeeded or cancelled here; retries and dead jobs come
- * with the retry policy (rt-retry), expired leases with the reaper (rt-reaper).
+ * A job is queued, claimed by a worker under a lease, and ends succeeded, cancelled or, after failed attempts that
+ * JobFailurePolicy no longer retries, dead; expired leases come with the reaper (rt-reaper).
  *
  * A job is returned as its row: column name => value, as stored (payload as JSON, times in UTC).
  *
@@ -65,6 +65,22 @@ interface JobQueue
      * @throws \LogicException When no transaction is open
      */
     public function succeed(string $jobId, string $worker, \DateTimeInterface $startedAt): bool;
+
+    /**
+     * Record a failed attempt of a job the worker holds and move the job on as JobFailurePolicy decides: queued again
+     * at its retry time (the lane's workers woken when that is now) or dead with finishedAt set. The job keeps the
+     * error as lastError and the attempt row keeps its outcome, error class, error and duration. A rate-limited
+     * attempt is given back, so it does not count towards maxAttempts. Runs in its own transaction, after the
+     * handler's transaction was rolled back.
+     *
+     * @param string $jobId
+     * @param string $worker
+     * @param \DateTimeInterface $startedAt When the handler started, for the attempt's duration
+     * @param \Throwable $error What the handler threw
+     * @return JobFailure|null What happened to the job; null when the worker no longer holds it
+     * @throws \LogicException When a transaction is open
+     */
+    public function fail(string $jobId, string $worker, \DateTimeInterface $startedAt, \Throwable $error): ?JobFailure;
 
     /**
      * Give a job the worker holds back to the queue without counting the attempt (a worker shutting down), and wake
