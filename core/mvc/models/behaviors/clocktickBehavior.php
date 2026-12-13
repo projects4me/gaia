@@ -70,21 +70,21 @@ class clocktickBehavior extends Behavior implements BehaviorInterface
     protected function beforeValidationOnCreate($model)
     {
         $subscribers = $this->subscribers ?? new ClockSubscribers();
-        if (!$subscribers->has($model->subscriber)) {
+        if (!$subscribers->has($model->readAttribute('subscriber'))) {
             return $this->reject($model, 'subscriber', 'subscriber must be one of: ' . implode(', ', $subscribers->names()));
         }
 
-        $sequence = self::wholeNumber($model->sequence, 0);
+        $sequence = self::wholeNumber($model->readAttribute('sequence'), 0);
         if ($sequence === null) {
             return $this->reject($model, 'sequence', 'sequence must be a whole number from 0');
         }
 
-        $interval = self::wholeNumber($model->intervalSeconds, 1);
+        $interval = self::wholeNumber($model->readAttribute('intervalSeconds'), 1);
         if ($interval === null) {
             return $this->reject($model, 'intervalSeconds', 'intervalSeconds must be a whole number of seconds from 1');
         }
 
-        $at = ScheduleSlot::parse($model->at);
+        $at = ScheduleSlot::parse($model->readAttribute('at'));
         if ($at === null) {
             return $this->reject($model, 'at', 'at must be an ISO 8601 date and time, e.g. 2026-12-14T18:00:00.000Z');
         }

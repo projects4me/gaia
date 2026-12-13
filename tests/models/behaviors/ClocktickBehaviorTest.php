@@ -83,6 +83,32 @@ class ClocktickBehaviorTest extends TestCase
     }
 
     /**
+     * A field left out of the request is never set on the model; reading it must not raise
+     * "Access to undefined property" (the CI diagnostics gate fails on that notice, PR #477).
+     *
+     * @return void
+     */
+    public function testAFieldMissingFromTheRequestIsRejectedWithoutANotice()
+    {
+        foreach (['subscriber', 'sequence', 'intervalSeconds', 'at'] as $field) {
+            $model = $this->model([], $field);
+            unset($model->$field);
+
+            $notices = [];
+            set_error_handler(function ($errno, $errstr) use (&$notices) {
+                $notices[] = $errstr;
+                return true;
+            });
+            try {
+                $this->assertFalse($this->create($model), $field);
+            } finally {
+                restore_error_handler();
+            }
+            $this->assertSame([], $notices, $field);
+        }
+    }
+
+    /**
      * @param  ModelInterface $model
      * @return bool
      */
@@ -100,7 +126,12 @@ class ClocktickBehaviorTest extends TestCase
      */
     private function model(array $attributes, $expect = null)
     {
-        $model = $this->getMockBuilder(DynamicModelStub::class)->getMockForAbstractClass();
+        $model = $this->getMockBuilder(DynamicModelStub::class)
+            ->addMethods(['readAttribute'])
+            ->getMockForAbstractClass();
+        $model->method('readAttribute')->willReturnCallback(function ($field) use ($model) {
+            return isset($model->{$field}) ? $model->{$field} : null;
+        });
         if ($expect !== null) {
             $model->expects($this->once())->method('appendMessage')->with(
                 $this->callback(function ($message) use ($expect) {
