@@ -109,6 +109,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Utils" => APP_PATH . '/core/libs/utils/',
         "Gaia\\Libraries\\Search" => APP_PATH . '/core/libs/search/',
         "Gaia\\Libraries\\Cache" => APP_PATH . '/core/libs/cache/',
+        "Gaia\\Libraries\\Telemetry" => APP_PATH . '/core/libs/telemetry/',
         "Gaia\\Services" => APP_PATH . '/core/services/',
     ]
 );

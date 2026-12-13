@@ -7,6 +7,7 @@
 namespace Gaia\MVC\REST\Controllers\Components\Events\Support;
 
 use Gaia\Libraries\Events\EventRegistry;
+use Gaia\Libraries\Telemetry\CurrentTrace;
 
 /**
  * This class posts a domain-event envelope to Hermes. Failures are logged
@@ -120,7 +121,8 @@ class HermesPublisher
     }
 
     /**
-     * POSTs the envelope to Hermes /publish. Catch and log any throwable.
+     * POSTs the envelope to Hermes /publish, with a child traceparent so the
+     * publish joins the current trace. Catch and log any throwable.
      *
      * @param  array $envelope The envelope built by LiveEventEnvelope.
      * @method postEnvelope
@@ -144,7 +146,7 @@ class HermesPublisher
                 'headers' => array(
                     'Content-Type' => 'application/json',
                     'X-Hermes-Secret' => $this->secret(),
-                ),
+                ) + CurrentTrace::outboundHeaders(),
                 'json' => $envelope,
             ));
             return true;

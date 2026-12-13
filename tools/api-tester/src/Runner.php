@@ -195,6 +195,20 @@ class Runner
             $options['headers'] = ['Authorization' => 'Bearer ' . $token];
         }
 
+        // Extra request headers (e.g. traceparent, Origin); Authorization stays the profile's.
+        if (!empty($api['headers']) && is_array($api['headers'])) {
+            $existing = isset($options['headers']) ? $options['headers'] : [];
+            $extra = $this->fixtures->resolve($api['headers']);
+            if (isset($existing['Authorization'])) {
+                foreach (array_keys($extra) as $name) {
+                    if (strcasecmp((string) $name, 'Authorization') === 0) {
+                        unset($extra[$name]);
+                    }
+                }
+            }
+            $options['headers'] = $extra + $existing;
+        }
+
         // Token endpoint special form body for oauth
         if (isset($api['resource']) && $api['resource'] === 'token' && $method === 'POST' && !isset($api['form'])) {
             $auth = $this->fixtures->authConfig();

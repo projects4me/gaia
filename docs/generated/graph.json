@@ -4184,7 +4184,7 @@
       "key": "attributesAbsent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 181,
+        "line": 206,
         "messages": [
           "attributesAbsent: unexpectedly found attributes.…"
         ],
@@ -4198,7 +4198,7 @@
       "key": "attributesEqual",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 310,
+        "line": 335,
         "messages": [
           "attributesEqual: missing attributes.…",
           "attributesEqual: attributes.… expected '…', got '"
@@ -4213,7 +4213,7 @@
       "key": "attributesPresent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 170,
+        "line": 195,
         "messages": [
           "attributesPresent: missing attributes.…"
         ],
@@ -4236,12 +4236,41 @@
       }
     },
     {
+      "id": "assertion:headersEqual",
+      "type": "assertion",
+      "key": "headersEqual",
+      "attributes": {
+        "source": "tools/api-tester/src/Asserter.php",
+        "line": 114,
+        "messages": [
+          "headersEqual: … expected '…', got "
+        ],
+        "values": [],
+        "example": "client/telemetry-traceparent-sets-correlation-id"
+      }
+    },
+    {
+      "id": "assertion:headersMatch",
+      "type": "assertion",
+      "key": "headersMatch",
+      "attributes": {
+        "source": "tools/api-tester/src/Asserter.php",
+        "line": 124,
+        "messages": [
+          "headersMatch: … has an invalid pattern …",
+          "headersMatch: … does not match …, got "
+        ],
+        "values": [],
+        "example": "client/telemetry-no-traceparent-gets-new-correlation-id"
+      }
+    },
+    {
       "id": "assertion:hermes.absent",
       "type": "assertion",
       "key": "hermes.absent",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 223,
+        "line": 237,
         "messages": [],
         "values": [],
         "example": "live/live-agent-run-non-delegable-agent-request-skips-runtimes"
@@ -4253,7 +4282,7 @@
       "key": "hermes.expect",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 220,
+        "line": 234,
         "messages": [],
         "values": [],
         "example": "live/live-issue-create-publishes-issue-created"
@@ -4265,7 +4294,7 @@
       "key": "idsBefore",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 244,
+        "line": 269,
         "messages": [
           "idsBefore: missing id …",
           "idsBefore: … ranks above …"
@@ -4280,7 +4309,7 @@
       "key": "idsEqual",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 220,
+        "line": 245,
         "messages": [
           "idsEqual: expected ["
         ],
@@ -4294,7 +4323,7 @@
       "key": "idsExcludes",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 193,
+        "line": 218,
         "messages": [
           "idsExcludes: unexpectedly found id …"
         ],
@@ -4308,7 +4337,7 @@
       "key": "idsIncludes",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 192,
+        "line": 217,
         "messages": [
           "idsIncludes: missing id …"
         ],
@@ -4322,7 +4351,7 @@
       "key": "idsSameAs",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 262,
+        "line": 287,
         "messages": [
           "idsSameAs: case … has no results to compare with (not run, skipped, failed or empty)",
           "idsSameAs: expected the results of … ["
@@ -4337,7 +4366,7 @@
       "key": "idsWithin",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 229,
+        "line": 254,
         "messages": [
           "idsWithin: needs a rank of 1 or more and at least one id",
           "idsWithin: … is not in the top …"
@@ -4352,7 +4381,7 @@
       "key": "includedTypesAbsent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 120,
+        "line": 145,
         "messages": [
           "includedTypesAbsent: unexpectedly found type …"
         ],
@@ -4366,7 +4395,7 @@
       "key": "includedTypesPresent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 136,
+        "line": 161,
         "messages": [
           "includedTypesPresent: missing type …"
         ],
@@ -4394,7 +4423,7 @@
       "key": "jsonPathAbsent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 112,
+        "line": 137,
         "messages": [
           "jsonPathAbsent: unexpectedly found …"
         ],
@@ -4408,7 +4437,7 @@
       "key": "mail.bodyContains",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 350,
+        "line": 364,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4420,7 +4449,7 @@
       "key": "mail.fromEmail",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 338,
+        "line": 352,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4432,7 +4461,7 @@
       "key": "mail.fromName",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 338,
+        "line": 352,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4444,7 +4473,7 @@
       "key": "mail.subject",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 325,
+        "line": 339,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4456,7 +4485,7 @@
       "key": "mail.to",
       "attributes": {
         "source": "tools/api-tester/src/Runner.php",
-        "line": 325,
+        "line": 339,
         "messages": [],
         "values": [],
         "example": "mail/mail-welcome-password-email-is-delivered"
@@ -4468,7 +4497,7 @@
       "key": "resourceNamesAbsent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 152,
+        "line": 177,
         "messages": [
           "resourceNamesAbsent: unexpectedly found resourceName …"
         ],
@@ -4482,7 +4511,7 @@
       "key": "resourceNamesPresent",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 161,
+        "line": 186,
         "messages": [
           "resourceNamesPresent: missing resourceName …"
         ],
@@ -4496,7 +4525,7 @@
       "key": "scoresFalling",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 296,
+        "line": 321,
         "messages": [
           "scoresFalling: … has no numeric score",
           "scoresFalling: … scores …, above the result before it (…)"
@@ -4511,7 +4540,7 @@
       "key": "scoresWithin",
       "attributes": {
         "source": "tools/api-tester/src/Asserter.php",
-        "line": 286,
+        "line": 311,
         "messages": [
           "scoresWithin: … scores "
         ],
@@ -31378,6 +31407,118 @@
           "issueId",
           "projectId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-cors-exposes-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-no-traceparent-gets-new-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-not-found-error-carries-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue/5606dead-0000-4000-8000-000000005606",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "case",
+      "key": "client/telemetry-preflight-allows-traceparent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "OPTIONS",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-traceparent-sets-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "case",
+      "key": "client/telemetry-unauthorized-error-carries-correlation-id",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/telemetry.json",
+        "method": "GET",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -120807,6 +120948,221 @@
       "from": "case:client/tag-filter-issue-with-status",
       "type": "uses_fixture",
       "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersMatch"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-cors-exposes-correlation-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersMatch"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-invalid-traceparent-gets-new-correlation-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersMatch"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-no-traceparent-gets-new-correlation-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersEqual"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/telemetry-not-found-error-carries-correlation-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "asserts",
+      "to": "assertion:headersMatch"
+    },
+    {
+      "from": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "exercises",
+      "to": "route:OPTIONS /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-preflight-allows-traceparent",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersEqual"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-traceparent-sets-correlation-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:headersEqual"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue"
+    },
+    {
+      "from": "case:client/telemetry-unauthorized-error-carries-correlation-id",
+      "type": "runs_as",
+      "to": "profile:anonymous"
     },
     {
       "from": "case:client/thread-direct-create",
