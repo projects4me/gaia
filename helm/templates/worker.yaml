@@ -1,0 +1,42 @@
+{{- range .Values.workers }}
+{{- $name := required "workers[].name is required" .name }}
+{{- $lanes := required (printf "workers[%s].lanes is required" $name) .lanes }}
+---
+# One worker Deployment per lane group (Runtime D-004): the Gaia image with the worker command.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $.Release.Name }}-worker-{{ $name }}
+  labels:
+    app: {{ $.Release.Name }}-worker-{{ $name }}
+spec:
+  replicas: {{ .replicas | default 1 }}
+  selector:
+    matchLabels:
+      app: {{ $.Release.Name }}-worker-{{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $.Release.Name }}-worker-{{ $name }}
+    spec:
+      # Above the worker's shutdown grace period (RUNTIME_SHUTDOWN_GRACE_SECONDS, 25 s), so a stopping worker
+      # gives its job back to the queue before the kubelet kills it.
+      terminationGracePeriodSeconds: {{ $.Values.workerTerminationGracePeriodSeconds | default 35 }}
+      containers:
+      - name: worker
+        image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+        imagePullPolicy: {{ $.Values.image.pullPolicy }}
+        command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "php", "cli.php", "worker", "run", "--lanes={{ $lanes }}"]
+        workingDir: /var/www/html
+        env:
+          {{- range $.Values.env }}
+          - name: {{ .name }}
+            value: {{ .value | quote }}
+          {{- end }}
+          - name: RUNTIME_WORKER_CONNECTIONS
+            value: {{ .connections | default $.Values.workerConnections | default 2 | quote }}
+        {{- with .resources | default $.Values.workerResources }}
+        resources:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+{{- end }}

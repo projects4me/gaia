@@ -22,3 +22,19 @@ ingress:
     enabled: false
 
 resources: {}
+
+# Durable runtime workers (Runtime D-004): one Deployment per lane group, the Gaia image with the worker command.
+# connections is RUNTIME_WORKER_CONNECTIONS (database connections per worker process; see the README's budget).
+workerTerminationGracePeriodSeconds: 35
+workerConnections: 2
+workerResources: {}
+workers:
+  - name: dispatch
+    lanes: dispatcher
+    replicas: 1
+  - name: internal
+    lanes: internal,agent,bulk
+    replicas: 1
+  - name: external
+    lanes: external
+    replicas: 1
