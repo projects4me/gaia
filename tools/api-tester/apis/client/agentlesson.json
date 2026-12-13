@@ -1,0 +1,168 @@
+{
+  "apis": [
+    {
+      "id": "client-agentlesson-create-by-agent",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "Run the changed tests first.",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "candidate",
+          "weight": 0,
+          "workspaceId": "api-test-workspace-000001"
+        }
+      },
+      "store": {
+        "runtime.agentlessonId": "data.id"
+      }
+    },
+    {
+      "id": "client-agentlesson-create-rejects-bad-kind",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "idea",
+            "text": "Run the changed tests first.",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-agentlesson-create-rejects-long-text",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-agentlesson-create-rejects-missing-evidence",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "Run the changed tests first.",
+            "evidence": "[]"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-agentlesson-create-rejects-active-status",
+      "method": "POST",
+      "path": "/api/v1/agentlesson",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "attributes": {
+            "agentId": "{agentId}",
+            "kind": "practice",
+            "text": "Run the changed tests first.",
+            "evidence": "[{\"type\":\"issue\",\"id\":\"api-test-issue-000001\"}]",
+            "status": "active"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "client-agentlesson-update-by-agent-activates",
+      "method": "PATCH",
+      "path": "/api/v1/agentlesson/{runtime.agentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "id": "{runtime.agentlessonId}",
+          "attributes": {
+            "status": "active",
+            "weight": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "active",
+          "weight": 1
+        }
+      }
+    },
+    {
+      "id": "client-agentlesson-update-rejects-moving-agent",
+      "method": "PATCH",
+      "path": "/api/v1/agentlesson/{runtime.agentlessonId}",
+      "resource": "agentlesson",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentlesson",
+          "id": "{runtime.agentlessonId}",
+          "attributes": {
+            "agentId": "api-test-agent-000002"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    }
+  ]
+}

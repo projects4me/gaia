@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 291,
-        "enabled": 259,
-        "disabled": 32,
-        "routeResources": 87,
-        "withMetadata": 63,
+        "total": 294,
+        "enabled": 261,
+        "disabled": 33,
+        "routeResources": 88,
+        "withMetadata": 64,
         "skippedResources": 22
     },
     "apis": [
@@ -1300,6 +1300,62 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentlesson-api-v1-agentlesson",
+            "method": "GET",
+            "path": "/api/v1/agentlesson",
+            "resource": "agentlesson",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentlesson-api-v1-agentlesson-id",
+            "method": "GET",
+            "path": "/api/v1/agentlesson/{agentlessonId}",
+            "resource": "agentlesson",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{agentlessonId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-agentlesson-api-v1-agentlesson",
+            "method": "POST",
+            "path": "/api/v1/agentlesson",
+            "resource": "agentlesson",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "agentlesson",
+                    "attributes": {
+                        "agentId": "{agentId}",
+                        "kind": "api-agentlesson-kind",
+                        "text": "API Tester agentlesson text",
+                        "evidence": "API Tester agentlesson evidence"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "Only the agent's own user proposes a lesson and people may only edit or retire it (Agent memory 1.2); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

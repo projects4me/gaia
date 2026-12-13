@@ -5,6 +5,7 @@ $config['models'] = [
     'Activity',
     'Agent',
     'Agentcredential',
+    'Agentlesson',
     'Agentskill',
     'Agentstate',
     'Agenttool',

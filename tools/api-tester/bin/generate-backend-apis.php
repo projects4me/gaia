@@ -80,6 +80,7 @@ $skipMutations = [
     'issuelink' => 'A link joins two issues of one workspace once and a PATCH may not change its type or issues; client and acl cases cover it',
     'doclink' => 'A link joins two existing docs once and a PATCH may not change its type or docs (Docs D-018); client and acl cases cover it',
     'agentstate' => 'Only the agent\'s own user writes it, one live row per subject, and a write names the stored version (Agent memory 1.1); client and acl cases cover it',
+    'agentlesson' => 'Only the agent\'s own user proposes a lesson and people may only edit or retire it (Agent memory 1.2); client and acl cases cover it',
 ];
 
 /** Seeded fixture placeholders for get-by-id when available. */
@@ -87,6 +88,7 @@ $fixtureIds = [
     'activity' => '{activityId}',
     'agent' => '{agentId}',
     'agentcredential' => '{agentcredentialId}',
+    'agentlesson' => '{agentlessonId}',
     'agentstate' => '{agentstateId}',
     'chatroom' => '{chatroomId}',
     'converser' => '{converserId}',
@@ -423,6 +425,7 @@ function sampleValue($resource, $name, array $fieldMeta, array $relatedDefaults)
         'chatRoomId' => '{chatroomId}',
         'doclinkId' => '{doclinkId}',
         'agentstateId' => '{agentstateId}',
+        'agentlessonId' => '{agentlessonId}',
     ];
     if (isset($fk[$name])) {
         return $fk[$name];
@@ -581,6 +584,7 @@ function patchChange(array $attrs, array $meta = [])
         'chatRoomId' => true,
         'doclinkId' => true,
         'agentstateId' => true,
+        'agentlessonId' => true,
     ];
     $fields = isset($meta['fields']) && is_array($meta['fields']) ? $meta['fields'] : [];
     $prefer = ['name', 'subject', 'description', 'title', 'tag', 'comment', 'institution'];

@@ -53,6 +53,23 @@
 | PUT | /api/v1/agentcredential | rest | agentcredential.putCollection |
 | PUT | /api/v1/agentcredential/{id} | rest | agentcredential.put |
 
+<a id="agentlesson"></a>
+## agentlesson
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/agentlesson | rest | agentlesson.deleteCollection |
+| DELETE | /api/v1/agentlesson/{id} | rest | agentlesson.delete |
+| GET | /api/v1/agentlesson | rest | agentlesson.list |
+| GET | /api/v1/agentlesson/{id} | rest | agentlesson.get |
+| GET | /api/v1/agentlesson/{id}/{relation} | rest | agentlesson.related |
+| OPTIONS | /api/v1/agentlesson | rest | agentlesson.options |
+| PATCH | /api/v1/agentlesson | rest | agentlesson.patchCollection |
+| PATCH | /api/v1/agentlesson/{id} | rest | agentlesson.patch |
+| POST | /api/v1/agentlesson | rest | agentlesson.post |
+| PUT | /api/v1/agentlesson | rest | agentlesson.putCollection |
+| PUT | /api/v1/agentlesson/{id} | rest | agentlesson.put |
+
 <a id="agentskill"></a>
 ## agentskill
 
