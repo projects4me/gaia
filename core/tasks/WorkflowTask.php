@@ -8,7 +8,10 @@ use Gaia\Libraries\Workflows\ActorSteps;
 use Gaia\Libraries\Workflows\ActorStepTimeouts;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
 use Gaia\Libraries\Workflows\ScheduleTriggerRunner;
-use Gaia\MVC\REST\Controllers\Components\Events\WorkflowTriggersComponent;
+use Gaia\Libraries\Workflows\WorkflowRunner;
+use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
+use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
+use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 use Phalcon\Cli\Task;
 
 /**
@@ -44,7 +47,7 @@ class WorkflowTask extends Task
     public function scheduleAction()
     {
         $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
-        $started = (new ScheduleTriggerRunner(null, (new WorkflowTriggersComponent())->runner()))->run($now);
+        $started = (new ScheduleTriggerRunner(null, $this->runner()))->run($now);
         echo "Scheduled workflow runs started: {$started}" . PHP_EOL;
     }
 
@@ -58,5 +61,16 @@ class WorkflowTask extends Task
         $timeouts = new ActorStepTimeouts(new ActorSteps(), new QueuedStepResumer());
         echo 'Agent steps timed out: ' . $timeouts->run($now) . PHP_EOL;
         echo 'Lost answers retried: ' . $timeouts->retry($now) . PHP_EOL;
+    }
+
+    /**
+     * A workflow runner whose changes go to the outbox and whose 'Run agent'
+     * steps reach the agents' runtimes.
+     *
+     * @return WorkflowRunner
+     */
+    private function runner()
+    {
+        return new WorkflowRunner(new WorkflowChangeOutbox(), null, null, null, null, null, new AgentRunLiveEvents(), new WorkflowRunLiveEvents());
     }
 }

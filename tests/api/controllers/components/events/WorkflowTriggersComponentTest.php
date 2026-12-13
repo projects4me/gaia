@@ -6,13 +6,15 @@
 
 namespace Gaia\Tests\Controller\Components\Events\WorkflowTriggers;
 
-use Gaia\Libraries\Workflows\TriggerDispatcher;
+use Gaia\Libraries\Runtime\EventOrigin;
+use Gaia\Libraries\Workflows\TriggerEventCatalog;
+use Gaia\Libraries\Workflows\WorkflowChangeEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowTriggersComponent;
 use Phalcon\Events\Event;
 use PHPUnit\Framework\TestCase;
 
 /**
- * A record named like the Issue model, which is what the component reads.
+ * A record named like the Issue model.
  */
 #[\AllowDynamicProperties]
 class Issue
@@ -20,16 +22,11 @@ class Issue
 }
 
 /**
- * A milestone record: only its update to completed raises a trigger event.
- */
-#[\AllowDynamicProperties]
-class Milestone
-{
-}
-
-/**
- * Tests that creates and updates raise their workflow trigger events with
- * the right payload, and that a failing dispatch never fails the write.
+ * Tests that a person's create or update hands the record to the outbox
+ * inside the save's transaction, with the person as the origin, and that a
+ * failure to write the outbox fails the write instead of being swallowed.
+ * Which events a record raises is WorkflowTriggerPayloads' part
+ * (WorkflowChangeOutboxTest).
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Gaia\Tests
@@ -39,9 +36,9 @@ class Milestone
 class WorkflowTriggersComponentTest extends TestCase
 {
     /**
-     * @var array[] Payloads handed to the dispatcher.
+     * @var array[] What the component handed over: [record, on, origin].
      */
-    private $dispatched = [];
+    private $changed = [];
 
     protected function setUp(): void
     {
@@ -53,139 +50,94 @@ class WorkflowTriggersComponentTest extends TestCase
         unset($GLOBALS['currentUser']);
     }
 
-    public function testACreateRaisesTheCreateEvent()
+    public function testACreateHandsTheRecordOverAsACreateByThePerson()
     {
-        $this->fire('afterCreate', $this->issue(['id' => 'issue-1', 'subject' => 'New']));
+        $issue = $this->issue();
 
-        $this->assertSame(['issue.created'], array_column($this->dispatched, 'eventName'));
-        $payload = $this->dispatched[0];
-        $this->assertSame('project-1', $payload['projectId']);
-        $this->assertSame(['type' => 'issue', 'id' => 'issue-1'], $payload['resource']);
-        $this->assertSame(['id' => 'user-1', 'name' => 'Ada'], $payload['actor']);
-        $this->assertSame('New', $payload['issue']['subject']);
-        $this->assertArrayNotHasKey('audit', $payload['issue']);
-        $this->assertSame([], $payload['changes']);
+        $this->component()->afterCreateInTransaction(new Event('rest:afterCreateInTransaction', $this), null, $issue);
+
+        $this->assertCount(1, $this->changed);
+        [$record, $on, $origin] = $this->changed[0];
+        $this->assertSame($issue, $record);
+        $this->assertSame(TriggerEventCatalog::ON_CREATE, $on);
+        $this->assertSame(['type' => 'person', 'id' => 'user-1', 'chain' => [], 'depth' => 0], $origin->toArray());
     }
 
-    public function testAnUpdateRaisesEachEventWatchingAChangedField()
+    public function testAnUpdateHandsTheRecordOverAsAnUpdateByThePerson()
     {
-        $this->fire('afterUpdate', $this->issue([
-            'id' => 'issue-1',
-            'status' => 'Done',
-            'audit' => [
-                'status' => ['old' => 'New', 'new' => 'Done'],
-                'dateModified' => ['old' => 'a', 'new' => 'b'],
-            ],
-        ]));
+        $issue = $this->issue();
+        $issue->audit = ['status' => ['old' => 'New', 'new' => 'Done']];
 
-        $this->assertSame(['issue.modified', 'issue.status.changed'], array_column($this->dispatched, 'eventName'));
-        $this->assertSame(['status' => ['before' => 'New', 'after' => 'Done']], $this->dispatched[1]['changes']);
+        $this->component()->afterUpdateInTransaction(new Event('rest:afterUpdateInTransaction', $this), null, $issue);
+
+        $this->assertCount(1, $this->changed);
+        $this->assertSame(TriggerEventCatalog::ON_UPDATE, $this->changed[0][1]);
+        $this->assertSame(EventOrigin::TYPE_PERSON, $this->changed[0][2]->type());
     }
 
-    public function testCompletingAMilestoneRaisesMilestoneCompleted()
+    public function testTheRequestNoLongerRunsWorkflowsAfterTheCommit()
     {
-        $this->fire('afterUpdate', $this->milestone(['old' => 'in_progress', 'new' => 'completed']));
+        $component = $this->component();
 
-        $this->assertSame(['milestone.completed'], array_column($this->dispatched, 'eventName'));
-        $payload = $this->dispatched[0];
-        $this->assertSame('project-1', $payload['projectId']);
-        $this->assertSame(['type' => 'milestone', 'id' => 'milestone-1'], $payload['resource']);
-        $this->assertSame('Release 1', $payload['milestone']['name']);
-        $this->assertSame(['status' => ['before' => 'in_progress', 'after' => 'completed']], $payload['changes']);
+        $this->assertFalse(method_exists($component, 'afterCreate'));
+        $this->assertFalse(method_exists($component, 'afterUpdate'));
     }
 
-    public function testOtherMilestoneUpdatesRaiseNothing()
+    public function testAFailingOutboxFailsTheWrite()
     {
-        $this->fire('afterUpdate', $this->milestone(['old' => 'completed', 'new' => 'completed']));
-        $this->fire('afterUpdate', $this->milestone(['old' => 'new', 'new' => 'in_progress']));
-
-        $this->assertSame([], $this->dispatched);
-    }
-
-    public function testAnUpdateWithoutChangesOrOfAnotherModelRaisesNothing()
-    {
-        $this->fire('afterUpdate', $this->issue(['id' => 'issue-1', 'audit' => []]));
-        $milestone = new Milestone();
-        $milestone->id = 'milestone-1';
-        $milestone->projectId = 'project-1';
-        $this->fire('afterCreate', $milestone);
-
-        $this->assertSame([], $this->dispatched);
-    }
-
-    public function testAFailingDispatchDoesNotFailTheWrite()
-    {
-        $component = new WorkflowTriggersComponent(null, null, new class extends TriggerDispatcher {
-            public function __construct()
+        $component = new WorkflowTriggersComponent(new class implements WorkflowChangeEvents {
+            public function changed($record, $on, EventOrigin $origin)
             {
-            }
-
-            public function dispatch(array $payload)
-            {
-                throw new \RuntimeException('engine down');
+                throw new \RuntimeException('outbox down');
             }
         });
 
-        $component->afterCreate(new Event('rest:afterCreate', $this), null, $this->issue(['id' => 'issue-1']));
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('outbox down');
 
-        $this->addToAssertionCount(1);
+        $component->afterCreateInTransaction(new Event('rest:afterCreateInTransaction', $this), null, $this->issue());
     }
 
-    /**
-     * @param  array $status The status change: ['old' => ..., 'new' => ...].
-     * @return Milestone
-     */
-    private function milestone(array $status)
+    public function testAWriteWithoutAUserIsRefused()
     {
-        $milestone = new Milestone();
-        $milestone->id = 'milestone-1';
-        $milestone->projectId = 'project-1';
-        $milestone->name = 'Release 1';
-        $milestone->status = $status['new'];
-        $milestone->audit = ['status' => $status];
+        unset($GLOBALS['currentUser']);
 
-        return $milestone;
+        $this->expectException(\LogicException::class);
+
+        $this->component()->afterCreateInTransaction(new Event('rest:afterCreateInTransaction', $this), null, $this->issue());
     }
 
     /**
-     * @param  array $values
+     * @return WorkflowTriggersComponent
+     */
+    private function component()
+    {
+        $changed = &$this->changed;
+
+        return new WorkflowTriggersComponent(new class($changed) implements WorkflowChangeEvents {
+            private $changed;
+
+            public function __construct(array &$changed)
+            {
+                $this->changed = &$changed;
+            }
+
+            public function changed($record, $on, EventOrigin $origin)
+            {
+                $this->changed[] = [$record, $on, $origin];
+            }
+        });
+    }
+
+    /**
      * @return Issue
      */
-    private function issue(array $values)
+    private function issue()
     {
         $issue = new Issue();
+        $issue->id = 'issue-1';
         $issue->projectId = 'project-1';
-        foreach ($values as $name => $value) {
-            $issue->$name = $value;
-        }
 
         return $issue;
-    }
-
-    /**
-     * @param  string $hook
-     * @param  object $model
-     * @return void
-     */
-    private function fire($hook, $model)
-    {
-        $dispatched = &$this->dispatched;
-        $dispatcher = new class($dispatched) extends TriggerDispatcher {
-            private $dispatched;
-
-            public function __construct(array &$dispatched)
-            {
-                $this->dispatched = &$dispatched;
-            }
-
-            public function dispatch(array $payload)
-            {
-                $this->dispatched[] = $payload;
-
-                return 0;
-            }
-        };
-
-        (new WorkflowTriggersComponent(null, null, $dispatcher))->$hook(new Event('rest:' . $hook, $this), null, $model);
     }
 }

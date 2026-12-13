@@ -20,6 +20,7 @@ class Runner
     private $hermesHealthyChecked = false;
     private $recordBodies;
     private $runId;
+    private $drain;
 
     public function __construct($baseUri, $apisPath, $fixturesPath, $reportPath, $filter = null, $hermesUrl = null, $mailUrl = null, $recordBodies = false)
     {
@@ -33,6 +34,7 @@ class Runner
         $this->client = new HttpClient($baseUri);
         $this->fixtures = new Fixtures($fixturesPath);
         $this->asserter = new Asserter();
+        $this->drain = new WorkerDrain();
         if ($this->hermesUrl) {
             $this->hermesObserver = new HermesObserver($this->hermesUrl);
         }
@@ -275,6 +277,10 @@ class Runner
             $expects = isset($api['expects']) ? $api['expects'] : ['status' => 200, 'shape' => 'json'];
             $expects = $this->fixtures->resolve($expects);
             $failures = $this->asserter->assert($expects, $response);
+            // drain: lanes the runtime's worker runs after the request, before the effects are checked (Runtime D-009).
+            if (empty($failures) && isset($api['drain'])) {
+                $failures = $this->drain->run($api['drain']);
+            }
             if (empty($failures)) {
                 $this->asserter->rememberCase($id, $response);
             }

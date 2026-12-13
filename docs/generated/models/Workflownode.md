@@ -30,4 +30,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflownodeController
 - routes: DELETE /api/v1/workflownode, DELETE /api/v1/workflownode/{id}, GET /api/v1/workflownode, GET /api/v1/workflownode/{id}, GET /api/v1/workflownode/{id}/{relation}, OPTIONS /api/v1/workflownode, PATCH /api/v1/workflownode, PATCH /api/v1/workflownode/{id}, POST /api/v1/workflownode, PUT /api/v1/workflownode, PUT /api/v1/workflownode/{id}
 - components: -
-- cases: 21 (acl 2, backend 6, client 9, live 4); gaia-dev cases workflownode
+- cases: 24 (acl 2, backend 6, client 12, live 4); gaia-dev cases workflownode

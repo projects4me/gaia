@@ -11,6 +11,7 @@ use Phalcon\Mvc\Model\Resultset;
 use Phalcon\Mvc\Model\Transaction\Manager as TransactionManager;
 use Phalcon\Events\Manager as EventsManager;
 use Gaia\Libraries\Utils\Util;
+use Gaia\Libraries\Utils\TransactionalSave;
 use Phalcon\Events\ManagerInterface as EventsManagerInterface;
 use Gaia\Libraries\Utils\Csv;
 use Gaia\Libraries\Utils\Zip;
@@ -978,7 +979,7 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
 
                 //print_r($value);
                 $model->assign($value);
-                if ($model->save($value)) {
+                if ($this->saveInTransaction($model, $value, 'afterUpdate')) {
                     $this->eventsManager->fire('rest:afterUpdate', $this, $model);
                     $dataResponse = get_object_vars($model);
                     //update
@@ -1053,7 +1054,14 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
             }
             $updatedData = $model->cloneResult($model, $temp);
             $updatedData->setTransaction($transaction);
-            if ($updatedData->save()) {
+            try {
+                $saved = $this->saveInTransaction($updatedData, null, 'afterUpdate');
+            } catch (\Throwable $e) {
+                // A listener that throws inside the batch must not leave it open.
+                $transaction->rollback();
+                throw $e;
+            }
+            if ($saved) {
                 $this->eventsManager->fire('rest:afterUpdate', $this, $updatedData);
             } else {
                 $data = array('error' => array('code' => 400, 'description' => 'Unable to save ' . $temp['id'] . ', all changes reverted'));
@@ -1145,9 +1153,11 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
 
             $this->eventsManager->fire('rest:beforeCreate', $this, $model);
 
-            if ($model->save($value)) {
-                $logger->debug('Firing afterCreate Event');
+            $saved = $this->saveInTransaction($model, $value, 'afterCreate', function ($model) {
                 $model->id = $model->newId;
+            });
+            if ($saved) {
+                $logger->debug('Firing afterCreate Event');
                 $this->eventsManager->fire('rest:afterCreate', $this, $model);
                 $dataResponse = get_object_vars($model);
                 //update
@@ -1184,6 +1194,56 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
         $logger->debug('-Gaia.core.controllers.rest->postAction');
 
         return $this->response;
+    }
+
+    /**
+     * Saves the model; when a component of this controller listens to
+     * 'rest:<event>InTransaction' (the workflow trigger events' outbox rows,
+     * PP-001), the save and what the listeners do share one transaction, so
+     * that work commits if and only if the save does and a listener that
+     * throws rolls the save back (TransactionalSave). The 'rest:<event>' side
+     * effects (live events, notifications) still fire after the commit.
+     *
+     * @param  \Phalcon\Mvc\ModelInterface $model
+     * @param  array|null                  $value     What to save; null saves the assigned values.
+     * @param  string                      $event     'afterCreate' or 'afterUpdate'.
+     * @param  callable|null               $afterSave Given the saved model before the event fires.
+     * @return bool Whether the model saved.
+     * @throws \Throwable What the save or a listener threw, after rolling back.
+     */
+    protected function saveInTransaction($model, $value, string $event, ?callable $afterSave = null): bool
+    {
+        $listener = $event . 'InTransaction';
+        if (!$this->componentsListenTo($listener)) {
+            $saved = (bool) ($value === null ? $model->save() : $model->save($value));
+            if ($saved && $afterSave !== null) {
+                $afterSave($model);
+            }
+
+            return $saved;
+        }
+
+        return (new TransactionalSave())->save($model, $value, function ($model) use ($listener, $afterSave) {
+            if ($afterSave !== null) {
+                $afterSave($model);
+            }
+            $this->eventsManager->fire('rest:' . $listener, $this, $model);
+        });
+    }
+
+    /**
+     * @param  string $event The component method of a 'rest:' event.
+     * @return bool Whether a component of this controller handles it.
+     */
+    private function componentsListenTo(string $event): bool
+    {
+        foreach ((array) $this->components as $component) {
+            if (method_exists($component, $event)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
