@@ -50,11 +50,12 @@ class NodeKindCatalog
      */
     private const KINDS = [
         self::CONDITION => [
-            'filter' => ['config' => ['conditions' => ['conditions', true]], 'ports' => ['pass', 'fail']],
-            'switch' => ['config' => ['cases' => ['cases', true]], 'ports' => [self::DEFAULT_PORT]],
+            'filter' => ['effect' => SideEffectClass::PURE, 'config' => ['conditions' => ['conditions', true]], 'ports' => ['pass', 'fail']],
+            'switch' => ['effect' => SideEffectClass::PURE, 'config' => ['cases' => ['cases', true]], 'ports' => [self::DEFAULT_PORT]],
         ],
         self::ACTOR => [
             RunAgentActor::KIND => [
+                'effect' => SideEffectClass::AGENT,
                 'config' => [
                     'agentId' => ['ref:Agent', true],
                     'prompt' => ['string', false],
@@ -67,19 +68,22 @@ class NodeKindCatalog
                 'ports' => RunAgentActor::OUTCOMES,
             ],
             AskUserActor::KIND => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
                 'config' => ['userId' => ['ref:User', true], 'question' => ['string', true]],
                 'ports' => [AskUserActor::REPLIED, AskUserActor::REASSIGNED],
             ],
         ],
         self::ACTION => [
-            'assign' => ['config' => ['assigneeId' => ['ref:User', true]], 'ports' => ['next']],
-            'set_field' => ['config' => ['field' => ['string', true], 'value' => ['string', true]], 'ports' => ['next']],
-            'set_status' => ['config' => ['status' => ['string', true]], 'ports' => ['next']],
+            'assign' => ['effect' => SideEffectClass::INTERNAL_WRITE, 'config' => ['assigneeId' => ['ref:User', true]], 'ports' => ['next']],
+            'set_field' => ['effect' => SideEffectClass::INTERNAL_WRITE, 'config' => ['field' => ['string', true], 'value' => ['string', true]], 'ports' => ['next']],
+            'set_status' => ['effect' => SideEffectClass::INTERNAL_WRITE, 'config' => ['status' => ['string', true]], 'ports' => ['next']],
             'add_comment' => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
                 'config' => ['body' => ['string', true], 'ownerId' => ['ref:User', false]],
                 'ports' => ['next'],
             ],
             'create_issue' => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
                 'config' => [
                     'subject' => ['string', true],
                     'description' => ['string', false],
@@ -91,15 +95,17 @@ class NodeKindCatalog
                 'ports' => ['next'],
             ],
             'create_wiki' => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
                 'config' => ['title' => ['string', true], 'body' => ['string', false], 'ownerId' => ['ref:User', false]],
                 'ports' => ['next'],
             ],
             'notify' => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
                 'config' => ['userId' => ['ref:User', true], 'message' => ['string', true]],
                 'ports' => ['next'],
             ],
-            'call_tool' => ['config' => ['toolId' => ['string', true]], 'ports' => ['next']],
-            self::END => ['config' => [], 'ports' => []],
+            'call_tool' => ['effect' => SideEffectClass::EXTERNAL_WRITE, 'config' => ['toolId' => ['string', true]], 'ports' => ['next']],
+            self::END => ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => []],
         ],
     ];
 
@@ -121,6 +127,37 @@ class NodeKindCatalog
     public function has($category, $kind)
     {
         return isset(self::kinds()[$category][$kind]);
+    }
+
+    /**
+     * The side-effect class a kind declares (see SideEffectClass).
+     *
+     * @param  string $kind
+     * @return string
+     * @throws \InvalidArgumentException When no category has the kind.
+     */
+    public function sideEffectOf($kind)
+    {
+        foreach (self::kinds() as $kinds) {
+            if (isset($kinds[$kind])) {
+                if (!isset($kinds[$kind]['effect'])) {
+                    throw new \InvalidArgumentException("Workflow node kind {$kind} declares no side-effect class.");
+                }
+                return $kinds[$kind]['effect'];
+            }
+        }
+        throw new \InvalidArgumentException("Unknown workflow node kind {$kind}.");
+    }
+
+    /**
+     * The lane a step of the kind runs on: internal, external or agent.
+     *
+     * @param  string $kind
+     * @return string
+     */
+    public function laneOf($kind)
+    {
+        return SideEffectClass::lane($this->sideEffectOf($kind));
     }
 
     /**
@@ -238,9 +275,9 @@ class NodeKindCatalog
         if ($kinds === null) {
             $triggers = [];
             foreach ((new TriggerEventCatalog())->names() as $name) {
-                $triggers[$name] = ['config' => [], 'ports' => ['next']];
+                $triggers[$name] = ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => ['next']];
             }
-            $triggers[TriggerEventCatalog::SCHEDULE] = ['config' => ['cron' => ['cron', true]], 'ports' => ['next']];
+            $triggers[TriggerEventCatalog::SCHEDULE] = ['effect' => SideEffectClass::PURE, 'config' => ['cron' => ['cron', true]], 'ports' => ['next']];
             $kinds = [self::TRIGGER => $triggers] + self::KINDS;
         }
 

@@ -8,8 +8,10 @@ namespace Gaia\Libraries\Runtime;
 
 /**
  * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
- * on, the lease, the claim batch, the concurrency caps by key prefix and the time budgets by kind. Values that are
- * missing or not positive fall back to the defaults, so a bad environment variable never stops the queue.
+ * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind, the retry settings,
+ * with overrides by kind (Runtime D-003), and the worker's shutdown grace and connection limit (Runtime D-004).
+ * Values that are missing or not positive fall back to the defaults, so a bad environment variable never stops the
+ * queue.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -23,6 +25,14 @@ class RuntimeConfig
     public const DEFAULT_BATCH_SIZE = 10;
     public const DEFAULT_CONCURRENCY_CAP = 1;
     public const DEFAULT_TIME_BUDGET_SECONDS = 60;
+    public const DEFAULT_SHUTDOWN_GRACE_SECONDS = 25;
+    public const DEFAULT_WORKER_CONNECTIONS = 2;
+
+    /**
+     * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
+     * handler's transaction), so it never opens fewer than this.
+     */
+    public const MIN_WORKER_CONNECTIONS = 2;
 
     /**
      * @var string[]
@@ -67,6 +77,30 @@ class RuntimeConfig
     private $defaultTimeBudgetSeconds;
 
     /**
+     * @var int
+     */
+    private $shutdownGraceSeconds;
+
+    /**
+     * @var int
+     */
+    private $workerConnections;
+
+    /**
+     * The retry settings every kind starts from.
+     *
+     * @var RetrySettings
+     */
+    private $retry;
+
+    /**
+     * The retry settings each kind overrides, by kind.
+     *
+     * @var array[]
+     */
+    private $retryByKind;
+
+    /**
      * @param array $config The `runtime` entry of the settings (see config/runtime.php)
      */
     public function __construct(array $config = [])
@@ -83,11 +117,23 @@ class RuntimeConfig
             $config['defaultTimeBudgetSeconds'] ?? null,
             self::DEFAULT_TIME_BUDGET_SECONDS
         );
+        $this->shutdownGraceSeconds = self::positive(
+            $config['shutdownGraceSeconds'] ?? null,
+            self::DEFAULT_SHUTDOWN_GRACE_SECONDS
+        );
+        $this->workerConnections = max(
+            self::MIN_WORKER_CONNECTIONS,
+            self::positive($config['workerConnections'] ?? null, self::DEFAULT_WORKER_CONNECTIONS)
+        );
         $this->concurrencyCaps = self::positiveMap($config['concurrencyCaps'] ?? []);
         uksort($this->concurrencyCaps, function ($a, $b) {
             return strlen((string) $b) - strlen((string) $a);
         });
         $this->timeBudgets = self::positiveMap($config['timeBudgets'] ?? []);
+        $retry = is_array($config['retry'] ?? null) ? $config['retry'] : [];
+        $this->retryByKind = array_filter(is_array($retry['byKind'] ?? null) ? $retry['byKind'] : [], 'is_array');
+        unset($retry['byKind']);
+        $this->retry = new RetrySettings($retry);
     }
 
     /**
@@ -186,6 +232,38 @@ class RuntimeConfig
     public function timeBudgetSeconds(string $kind): int
     {
         return $this->timeBudgets[$kind] ?? $this->defaultTimeBudgetSeconds;
+    }
+
+    /**
+     * How long a worker told to stop lets its current job finish before it gives the job back, in seconds.
+     *
+     * @return int
+     */
+    public function shutdownGraceSeconds(): int
+    {
+        return $this->shutdownGraceSeconds;
+    }
+
+    /**
+     * How many database connections one worker process may open, never fewer than MIN_WORKER_CONNECTIONS.
+     *
+     * @return int
+     */
+    public function workerConnections(): int
+    {
+        return $this->workerConnections;
+    }
+
+    /**
+     * How jobs of this kind are retried: the configured retry settings with the kind's overrides applied; an invalid
+     * override falls back to the configured value.
+     *
+     * @param string $kind
+     * @return RetrySettings
+     */
+    public function retry(string $kind): RetrySettings
+    {
+        return new RetrySettings($this->retryByKind[$kind] ?? [], $this->retry);
     }
 
     /**

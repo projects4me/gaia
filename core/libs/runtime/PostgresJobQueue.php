@@ -70,13 +70,21 @@ class PostgresJobQueue implements JobQueue
     private $config;
 
     /**
+     * @var JobFailurePolicy
+     */
+    private $failurePolicy;
+
+    /**
      * @param AdapterInterface $db The connection the caller's transaction runs on
      * @param RuntimeConfig $config
+     * @param JobFailurePolicy|null $failurePolicy What happens to a job after a failed attempt; the configured policy
+     *                                            by default
      */
-    public function __construct(AdapterInterface $db, RuntimeConfig $config)
+    public function __construct(AdapterInterface $db, RuntimeConfig $config, ?JobFailurePolicy $failurePolicy = null)
     {
         $this->db = $db;
         $this->config = $config;
+        $this->failurePolicy = $failurePolicy ?? new JobFailurePolicy($config);
     }
 
     /**
@@ -195,6 +203,28 @@ class PostgresJobQueue implements JobQueue
     /**
      * {@inheritdoc}
      */
+    public function fail(string $jobId, string $worker, \DateTimeInterface $startedAt, \Throwable $error): ?JobFailure
+    {
+        if ($this->db->isUnderTransaction()) {
+            throw new \LogicException('A failed attempt is recorded in its own transaction; call fail outside one.');
+        }
+        $started = gmdate('Y-m-d H:i:s', $startedAt->getTimestamp());
+
+        $this->db->begin();
+        try {
+            $failure = $this->recordFailure($jobId, $worker, $started, $error);
+            $this->db->commit();
+        } catch (\Throwable $e) {
+            $this->db->rollback();
+            throw $e;
+        }
+
+        return $failure;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function release(string $jobId, string $worker): bool
     {
         $released = $this->db->fetchAll(
@@ -225,6 +255,78 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
+     * Lock the held job, let the policy decide, then move the job and write the attempt.
+     *
+     * @param string $jobId
+     * @param string $worker
+     * @param string $started When the handler started, in UTC
+     * @param \Throwable $error
+     * @return JobFailure|null Null when the worker no longer holds the job
+     */
+    private function recordFailure(string $jobId, string $worker, string $started, \Throwable $error): ?JobFailure
+    {
+        $job = $this->db->fetchOne(
+            'SELECT lane, kind, attempts, "maxAttempts", ' . self::NOW . ' AS now,'
+            . ' LEAST(CAST(? AS timestamp), (SELECT MIN(a."startedAt") FROM job_attempts a WHERE a."jobId" = jobs.id))'
+            . ' AS "firstAttemptAt"'
+            . ' FROM jobs WHERE id = ? AND status = \'leased\' AND "leaseOwner" = ? FOR UPDATE',
+            Enum::FETCH_ASSOC,
+            [$started, $jobId, $worker]
+        );
+        if (!$job) {
+            return null;
+        }
+        $utc = new \DateTimeZone('UTC');
+        $now = new \DateTimeImmutable($job['now'], $utc);
+        $failure = $this->failurePolicy->decide(
+            $job['kind'],
+            (int) $job['attempts'],
+            (int) $job['maxAttempts'],
+            new \DateTimeImmutable($job['firstAttemptAt'], $utc),
+            $now,
+            $error
+        );
+        $dueAt = $failure->dueAt() === null ? null : $failure->dueAt()->setTimezone($utc)->format('Y-m-d H:i:s.u');
+
+        $this->db->execute(
+            'UPDATE jobs SET status = ?, "dueAt" = COALESCE(CAST(? AS timestamp), "dueAt"), "lastError" = ?,'
+            . ' attempts = attempts - CAST(? AS int), "leaseExpiresAt" = NULL,'
+            . ' "leaseOwner" = CASE WHEN CAST(? AS boolean) THEN "leaseOwner" ELSE NULL END,'
+            . ' "finishedAt" = CASE WHEN CAST(? AS boolean) THEN ' . self::NOW . ' ELSE NULL END'
+            . ' WHERE id = ?',
+            [
+                $failure->status(),
+                $dueAt,
+                $failure->error(),
+                $failure->counted() ? 0 : 1,
+                $failure->isDead() ? 'true' : 'false',
+                $failure->isDead() ? 'true' : 'false',
+                $jobId,
+            ]
+        );
+        $this->db->execute(
+            'INSERT INTO job_attempts (id, "jobId", attempt, outcome, "errorClass", error, "durationMs", "startedAt")'
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, GREATEST(0, CAST(EXTRACT(EPOCH FROM ('
+            . self::NOW . ' - CAST(? AS timestamp))) * 1000 AS int)), CAST(? AS timestamp))',
+            [
+                create_guid(),
+                $jobId,
+                (int) $job['attempts'],
+                $failure->outcome(),
+                $failure->errorClass(),
+                $failure->error(),
+                $started,
+                $started,
+            ]
+        );
+        if (!$failure->isDead() && $failure->dueAt() <= $now) {
+            $this->notify($job['lane']);
+        }
+
+        return $failure;
+    }
+
+    /**
      * Insert the job unless a live job has its idempotency key.
      *
      * @param NewJob $job
@@ -246,7 +348,7 @@ class PostgresJobQueue implements JobQueue
                 $job->kind(),
                 $job->priority(),
                 $job->dueAt(),
-                $job->maxAttempts(),
+                $job->maxAttempts() ?? $this->config->retry($job->kind())->maxAttempts(),
                 $job->idempotencyKey(),
                 $job->concurrencyKey(),
                 $job->runId(),

@@ -34,6 +34,25 @@ class RuntimeConfigTest extends TestCase
         $this->assertSame(10, $config->batchSize());
         $this->assertSame(1, $config->concurrencyCap('connection:42'));
         $this->assertSame(60, $config->timeBudgetSeconds('workflow.step'));
+        $this->assertSame(25, $config->shutdownGraceSeconds());
+        $this->assertSame(2, $config->workerConnections());
+    }
+
+    /**
+     * The worker's grace period and connection limit are configurable; the limit is never below the two connections
+     * a worker needs.
+     *
+     * @return void
+     */
+    public function testWorkerSettings()
+    {
+        $config = new RuntimeConfig(['shutdownGraceSeconds' => '40', 'workerConnections' => '5']);
+        $this->assertSame(40, $config->shutdownGraceSeconds());
+        $this->assertSame(5, $config->workerConnections());
+
+        $config = new RuntimeConfig(['shutdownGraceSeconds' => 'soon', 'workerConnections' => 1]);
+        $this->assertSame(25, $config->shutdownGraceSeconds());
+        $this->assertSame(2, $config->workerConnections());
     }
 
     /**
@@ -90,6 +109,56 @@ class RuntimeConfigTest extends TestCase
     }
 
     /**
+     * The retry settings default to the design's numbers; a kind's overrides apply over the configured values, and
+     * bad values fall back to the defaults.
+     *
+     * @return void
+     */
+    public function testRetrySettingsByKind()
+    {
+        $defaults = (new RuntimeConfig())->retry('workflow.step');
+        $this->assertSame(2, $defaults->baseSeconds());
+        $this->assertSame(2.0, $defaults->factor());
+        $this->assertSame(900, $defaults->maxBackoffSeconds());
+        $this->assertSame(8, $defaults->maxAttempts());
+        $this->assertSame(86400, $defaults->windowSeconds());
+
+        $config = new RuntimeConfig(['retry' => [
+            'maxAttempts' => 5,
+            'windowSeconds' => 3600,
+            'factor' => 0.5,
+            'byKind' => [
+                'integration.poll' => ['maxAttempts' => 3, 'factor' => '1.5'],
+                'agent.step' => 'not a map',
+                'agent.run' => ['maxAttempts' => 0, 'windowSeconds' => 'abc'],
+            ],
+        ]]);
+        $this->assertSame(5, $config->retry('workflow.step')->maxAttempts());
+        $this->assertSame(2.0, $config->retry('workflow.step')->factor(), 'a factor below 1 falls back');
+        $this->assertSame(3, $config->retry('integration.poll')->maxAttempts());
+        $this->assertSame(1.5, $config->retry('integration.poll')->factor());
+        $this->assertSame(3600, $config->retry('integration.poll')->windowSeconds());
+        $this->assertSame(5, $config->retry('agent.step')->maxAttempts());
+        $this->assertSame(5, $config->retry('agent.run')->maxAttempts(), 'an invalid override keeps the configured value');
+        $this->assertSame(3600, $config->retry('agent.run')->windowSeconds());
+    }
+
+    /**
+     * The backoff ceiling grows by the factor from the base and stops at the maximum.
+     *
+     * @return void
+     */
+    public function testBackoffCeiling()
+    {
+        $settings = (new RuntimeConfig())->retry('workflow.step');
+
+        $this->assertSame(2.0, $settings->backoffCeilingSeconds(1));
+        $this->assertSame(16.0, $settings->backoffCeilingSeconds(4));
+        $this->assertSame(900.0, $settings->backoffCeilingSeconds(10));
+        $this->assertSame(900.0, $settings->backoffCeilingSeconds(PHP_INT_MAX));
+    }
+
+    /**
      * A job keeps its options, with a due time in UTC.
      *
      * @return void
@@ -111,6 +180,7 @@ class RuntimeConfigTest extends TestCase
         $this->assertNull($job->concurrencyKey());
         $this->assertSame(3, $job->maxAttempts());
         $this->assertNull((new NewJob('internal', 'timer.fire'))->dueAt());
+        $this->assertNull((new NewJob('internal', 'timer.fire'))->maxAttempts(), 'the kind\'s maxAttempts applies');
     }
 
     /**

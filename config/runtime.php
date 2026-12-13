@@ -12,6 +12,15 @@
  * - defaultConcurrencyCap: the cap of a key no prefix matches.
  * - timeBudgets: how long a job of a kind may run, in seconds, by kind, as JSON, e.g. {"integration.poll": 120}.
  * - defaultTimeBudgetSeconds: the budget of a kind not listed.
+ * - retry: how a failed job is retried (Runtime D-003): backoff base in seconds, factor and ceiling in seconds (full
+ *   jitter), maxAttempts for a job queued without its own, and the window in seconds from the first attempt after
+ *   which a job is dead. byKind overrides any of them for a kind, as JSON, e.g.
+ *   {"integration.poll": {"maxAttempts": 3}}. These are passed through unchecked: RetrySettings validates them and
+ *   owns their defaults (2, 2, 900, 8, 86400).
+ * - shutdownGraceSeconds: how long a worker told to stop (SIGTERM) lets its current job finish before it gives the
+ *   job back to the queue (Runtime D-004).
+ * - workerConnections: how many database connections one worker process may open (at least 2: a control connection
+ *   and the handler's). Workers are their own processes, so they never share the web tier's connections.
  */
 $runtimePositiveInt = function ($name, $default) {
     $value = filter_var(getenv($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -34,6 +43,16 @@ $config['runtime'] = array(
     'defaultConcurrencyCap' => $runtimePositiveInt('RUNTIME_DEFAULT_CONCURRENCY_CAP', 1),
     'timeBudgets' => $runtimeJsonMap('RUNTIME_TIME_BUDGETS'),
     'defaultTimeBudgetSeconds' => $runtimePositiveInt('RUNTIME_DEFAULT_TIME_BUDGET_SECONDS', 60),
+    'shutdownGraceSeconds' => $runtimePositiveInt('RUNTIME_SHUTDOWN_GRACE_SECONDS', 25),
+    'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
+    'retry' => array(
+        'baseSeconds' => getenv('RUNTIME_RETRY_BASE_SECONDS'),
+        'factor' => getenv('RUNTIME_RETRY_FACTOR'),
+        'maxBackoffSeconds' => getenv('RUNTIME_RETRY_MAX_BACKOFF_SECONDS'),
+        'maxAttempts' => getenv('RUNTIME_RETRY_MAX_ATTEMPTS'),
+        'windowSeconds' => getenv('RUNTIME_RETRY_WINDOW_SECONDS'),
+        'byKind' => $runtimeJsonMap('RUNTIME_RETRY_BY_KIND'),
+    ),
 );
 
 return $config;
