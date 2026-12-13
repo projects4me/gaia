@@ -98,6 +98,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Issues" => APP_PATH . '/core/libs/issues/',
         "Gaia\\Libraries\\Tags" => APP_PATH . '/core/libs/tags/',
         "Gaia\\Libraries\\Schedules" => APP_PATH . '/core/libs/schedules/',
+        "Gaia\\Libraries\\Runtime" => APP_PATH . '/core/libs/runtime/',
         "Gaia\\Libraries\\Docs" => APP_PATH . '/core/libs/docs/',
         "Gaia\\Libraries\\Workspaces" => APP_PATH . '/core/libs/workspaces/',
         "Gaia\\Exception" => APP_PATH . '/core/exceptions/',
@@ -110,7 +111,6 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Search" => APP_PATH . '/core/libs/search/',
         "Gaia\\Libraries\\Cache" => APP_PATH . '/core/libs/cache/',
         "Gaia\\Libraries\\Telemetry" => APP_PATH . '/core/libs/telemetry/',
-        "Gaia\\Libraries\\Runtime" => APP_PATH . '/core/libs/runtime/',
         "Gaia\\Services" => APP_PATH . '/core/services/',
     ]
 );

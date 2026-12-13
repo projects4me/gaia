@@ -1,0 +1,446 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Runtime;
+
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Phalcon\Db\Enum;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Integration tests for PostgresJobQueue on the test database. Each test queues on lanes of its own, so it sees only
+ * its own jobs, and deletes them afterwards. A second connection plays a second worker.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class PostgresJobQueueTest extends TestCase
+{
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $db;
+
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $other;
+
+    /**
+     * @var string
+     */
+    private $lane;
+
+    /**
+     * @var string
+     */
+    private $otherLane;
+
+    /**
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        $this->db = \Phalcon\Di\Di::getDefault()->get('db');
+        $this->other = \Phalcon\Di\Di::getDefault()->get('db');
+        $suffix = substr(md5(uniqid('', true)), 0, 12);
+        $this->lane = 'ta' . $suffix;
+        $this->otherLane = 'tb' . $suffix;
+    }
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        foreach ([$this->db, $this->other] as $db) {
+            if ($db->isUnderTransaction()) {
+                $db->rollback();
+            }
+        }
+        $this->db->execute(
+            'DELETE FROM job_attempts WHERE "jobId" IN (SELECT id FROM jobs WHERE lane IN (?, ?))',
+            [$this->lane, $this->otherLane]
+        );
+        $this->db->execute('DELETE FROM jobs WHERE lane IN (?, ?)', [$this->lane, $this->otherLane]);
+        $this->db->close();
+        $this->other->close();
+    }
+
+    /**
+     * Queuing the same idempotency key twice while the first job is live queues one job; once it has finished, the
+     * key can be queued again.
+     *
+     * @return void
+     */
+    public function testEnqueueIsIdempotentAmongLiveJobs()
+    {
+        $queue = $this->queue();
+        $first = $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':step:1']);
+        $again = $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':step:1']);
+
+        $this->assertSame($first['id'], $again['id']);
+        $this->assertSame(1, $this->jobCount('lane = ?', [$this->lane]));
+
+        $claimed = $queue->claim($this->lane, 'w1');
+        $this->assertSame($first['id'], $claimed[0]['id']);
+        $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':step:1']);
+        $this->assertSame(1, $this->jobCount('lane = ?', [$this->lane]), 'a leased job is still live');
+
+        $this->db->begin();
+        $this->assertTrue($queue->succeed($first['id'], 'w1', new \DateTimeImmutable('-2 seconds')));
+        $this->db->commit();
+        $replay = $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':step:1']);
+
+        $this->assertNotSame($first['id'], $replay['id']);
+        $this->assertSame('queued', $replay['status']);
+    }
+
+    /**
+     * A job is queued only inside the caller's transaction, and only on an open lane.
+     *
+     * @return void
+     */
+    public function testEnqueueNeedsATransactionAndAnOpenLane()
+    {
+        $queue = $this->queue();
+        try {
+            $queue->enqueue(new NewJob($this->lane, 'test.job'));
+            $this->fail('A job was queued outside a transaction.');
+        } catch (\LogicException $e) {
+            $this->assertSame(0, $this->jobCount('lane = ?', [$this->lane]));
+        }
+
+        $this->db->begin();
+        $this->expectException(\InvalidArgumentException::class);
+        $queue->enqueue(new NewJob('interactive', 'test.job'));
+    }
+
+    /**
+     * A job queued in a transaction that rolls back does not exist.
+     *
+     * @return void
+     */
+    public function testRolledBackEnqueueLeavesNoJob()
+    {
+        $this->db->begin();
+        $this->queue()->enqueue(new NewJob($this->lane, 'test.job'));
+        $this->db->rollback();
+
+        $this->assertSame(0, $this->jobCount('lane = ?', [$this->lane]));
+    }
+
+    /**
+     * A job due now wakes the lane's listeners when the transaction commits; a job due later does not.
+     *
+     * @return void
+     */
+    public function testEnqueueNotifiesTheLaneWhenTheJobIsDueNow()
+    {
+        $listener = $this->listener();
+        $listener->exec('LISTEN ' . PostgresJobQueue::CHANNEL);
+
+        $this->enqueue($this->queue(), ['dueAt' => new \DateTimeImmutable('+1 hour')]);
+        $this->assertSame([], $this->notifications($listener));
+
+        $this->enqueue($this->queue());
+        $notifications = $this->notifications($listener);
+        $listener->exec('UNLISTEN *');
+
+        $this->assertSame([$this->lane], $notifications);
+    }
+
+    /**
+     * Two workers claiming at once never get the same job: while one claim is still open, the other skips the jobs
+     * it holds, and after it commits they are leased.
+     *
+     * @return void
+     */
+    public function testConcurrentClaimersNeverGetTheSameJob()
+    {
+        $queue = $this->queue();
+        for ($i = 0; $i < 6; $i++) {
+            $this->enqueue($queue);
+        }
+
+        // The first worker's claim, held open between its candidate query and its commit.
+        $this->other->begin();
+        $held = $this->other->fetchAll(
+            PostgresJobQueue::CLAIM_CANDIDATES,
+            Enum::FETCH_ASSOC,
+            [$this->lane, '{}', 1, '[]', 3]
+        );
+        $heldIds = array_column($held, 'id');
+        $this->other->execute(
+            'UPDATE jobs SET status = \'leased\', "leaseOwner" = \'w1\''
+            . ' WHERE id IN (SELECT jsonb_array_elements_text(CAST(? AS jsonb)))',
+            [json_encode($heldIds)]
+        );
+
+        $second = array_column($queue->claim($this->lane, 'w2'), 'id');
+        $this->other->commit();
+        $third = array_column($queue->claim($this->lane, 'w3'), 'id');
+
+        $this->assertCount(3, $heldIds);
+        $this->assertCount(3, $second);
+        $this->assertSame([], array_intersect($heldIds, $second));
+        $this->assertSame([], $third, 'every job is leased once');
+        $this->assertSame(3, $this->jobCount('lane = ? AND "leaseOwner" = ? AND attempts = 1', [$this->lane, 'w2']));
+    }
+
+    /**
+     * With a cap of 1, one job of a concurrency key is leased at a time; the next is claimable once it succeeds.
+     *
+     * @return void
+     */
+    public function testConcurrencyCapOfOne()
+    {
+        $queue = $this->queue();
+        $key = $this->lane . ':entity:1';
+        $first = $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 1]);
+        $second = $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 2]);
+        $free = $this->enqueue($queue, ['priority' => 3]);
+
+        $claimed = array_column($queue->claim($this->lane, 'w1'), 'id');
+        $this->assertSame([$first['id'], $free['id']], $claimed);
+        $this->assertSame([], $queue->claim($this->lane, 'w2'), 'the key is at its cap');
+
+        $this->db->begin();
+        $queue->succeed($first['id'], 'w1', new \DateTimeImmutable());
+        $this->db->commit();
+
+        $this->assertSame([$second['id']], array_column($queue->claim($this->lane, 'w2'), 'id'));
+    }
+
+    /**
+     * A backlog of one key at its cap filling the first candidates does not keep a claim from leasing the jobs
+     * behind it.
+     *
+     * @return void
+     */
+    public function testBacklogOfOneKeyDoesNotHoldBackTheLane()
+    {
+        $queue = $this->queue();
+        $key = $this->lane . ':entity:1';
+        $first = $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 1]);
+        $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 2]);
+        $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 3]);
+        $free = $this->enqueue($queue, ['priority' => 4]);
+
+        $this->assertSame([$first['id'], $free['id']], array_column($queue->claim($this->lane, 'w1', 2), 'id'));
+    }
+
+    /**
+     * A claimer skips a concurrency key another claimer is leasing jobs of right now, and the cap of the key's
+     * longest configured prefix applies.
+     *
+     * @return void
+     */
+    public function testKeyBusyInAnotherClaimIsSkippedAndPrefixCapsApply()
+    {
+        $prefix = $this->lane . ':conn:';
+        $queue = $this->queue(['concurrencyCaps' => [$prefix => 2]]);
+        for ($i = 0; $i < 3; $i++) {
+            $this->enqueue($queue, ['concurrencyKey' => $prefix . '1']);
+        }
+
+        $this->other->begin();
+        $this->other->fetchOne(
+            'SELECT pg_advisory_xact_lock(hashtext(?))',
+            Enum::FETCH_ASSOC,
+            [PostgresJobQueue::CHANNEL . '.concurrency:' . $prefix . '1']
+        );
+        $this->assertSame([], $queue->claim($this->lane, 'w1'));
+        $this->other->rollback();
+
+        $this->assertCount(2, $queue->claim($this->lane, 'w1'));
+        $this->assertSame([], $queue->claim($this->lane, 'w2'));
+    }
+
+    /**
+     * Jobs are claimed lowest priority first, then earliest dueAt; a job due later is not claimed, nor a job of
+     * another lane.
+     *
+     * @return void
+     */
+    public function testClaimOrderAndFutureJobs()
+    {
+        $queue = $this->queue();
+        $later = $this->enqueue($queue, ['priority' => 1, 'dueAt' => new \DateTimeImmutable('-1 minute')]);
+        $urgent = $this->enqueue($queue, ['priority' => 0, 'dueAt' => new \DateTimeImmutable('-1 minute')]);
+        $earlier = $this->enqueue($queue, ['priority' => 1, 'dueAt' => new \DateTimeImmutable('-2 minutes')]);
+        $this->enqueue($queue, ['priority' => 0, 'dueAt' => new \DateTimeImmutable('+1 hour')]);
+        $this->enqueue($queue, [], $this->otherLane);
+
+        $first = $queue->claim($this->lane, 'w1', 2);
+        $rest = $queue->claim($this->lane, 'w1');
+
+        $this->assertSame([$urgent['id'], $earlier['id']], array_column($first, 'id'));
+        $this->assertSame([$later['id']], array_column($rest, 'id'));
+        $this->assertSame('w1', $first[0]['leaseOwner']);
+    }
+
+    /**
+     * The claim's candidate query is served by the partial index on queued jobs.
+     *
+     * @return void
+     */
+    public function testClaimUsesThePartialIndex()
+    {
+        $this->db->begin();
+        $this->db->execute('SET LOCAL enable_seqscan = off');
+        $plan = $this->db->fetchAll(
+            'EXPLAIN ' . PostgresJobQueue::CLAIM_CANDIDATES,
+            Enum::FETCH_NUM,
+            [$this->lane, '{}', 1, '[]', 10]
+        );
+        $this->db->rollback();
+
+        $this->assertStringContainsString('jobs_claim', implode("\n", array_column($plan, 0)));
+    }
+
+    /**
+     * Only the worker holding a job renews, completes or releases it; succeeding records the attempt, releasing
+     * gives the attempt back and cancelling ends the lease.
+     *
+     * @return void
+     */
+    public function testLeaseLifecycle()
+    {
+        $queue = $this->queue();
+        $job = $this->enqueue($queue);
+        $queue->claim($this->lane, 'w1');
+
+        $this->assertFalse($queue->renewLease($job['id'], 'w2'));
+        $this->assertTrue($queue->renewLease($job['id'], 'w1'));
+        $this->assertFalse($queue->release($job['id'], 'w2'));
+        $this->assertTrue($queue->release($job['id'], 'w1'));
+        $this->assertSame(1, $this->jobCount('id = ? AND status = \'queued\' AND attempts = 0', [$job['id']]));
+
+        $queue->claim($this->lane, 'w2');
+        $this->db->begin();
+        $this->assertFalse($queue->succeed($job['id'], 'w1', new \DateTimeImmutable()));
+        $this->assertTrue($queue->succeed($job['id'], 'w2', new \DateTimeImmutable('-3 seconds')));
+        $this->db->commit();
+        $attempt = $this->db->fetchOne(
+            'SELECT attempt, outcome, "durationMs" FROM job_attempts WHERE "jobId" = ?',
+            Enum::FETCH_ASSOC,
+            [$job['id']]
+        );
+        $this->assertSame(1, (int) $attempt['attempt']);
+        $this->assertSame('succeeded', $attempt['outcome']);
+        $this->assertGreaterThanOrEqual(2000, (int) $attempt['durationMs']);
+        $this->assertFalse($queue->cancel($job['id']), 'a finished job cannot be cancelled');
+
+        $leased = $this->enqueue($queue);
+        $queue->claim($this->lane, 'w1');
+        $this->assertTrue($queue->cancel($leased['id']));
+        $this->assertFalse($queue->renewLease($leased['id'], 'w1'), 'the worker learns of the cancel');
+        $this->db->begin();
+        $this->assertFalse($queue->succeed($leased['id'], 'w1', new \DateTimeImmutable()));
+        $this->db->commit();
+    }
+
+    /**
+     * A claim commits its own transaction, so it refuses to run inside one.
+     *
+     * @return void
+     */
+    public function testClaimRefusesAnOpenTransaction()
+    {
+        $this->db->begin();
+        $this->expectException(\LogicException::class);
+        $this->queue()->claim($this->lane, 'w1');
+    }
+
+    /**
+     * @param array $config Overrides of the test configuration
+     * @return PostgresJobQueue
+     */
+    private function queue(array $config = []): PostgresJobQueue
+    {
+        return new PostgresJobQueue($this->db, new RuntimeConfig($config + [
+            'lanes' => [$this->lane, $this->otherLane, 'interactive'],
+            'reservedLanes' => ['interactive'],
+        ]));
+    }
+
+    /**
+     * Queue a job of the test in its own transaction.
+     *
+     * @param PostgresJobQueue $queue
+     * @param array $options
+     * @param string|null $lane
+     * @return array
+     */
+    private function enqueue(PostgresJobQueue $queue, array $options = [], ?string $lane = null): array
+    {
+        $this->db->begin();
+        $job = $queue->enqueue(new NewJob($lane ?? $this->lane, 'test.job', ['n' => 1], $options));
+        $this->db->commit();
+
+        return $job;
+    }
+
+    /**
+     * @param string $where
+     * @param array $bind
+     * @return int
+     */
+    private function jobCount(string $where, array $bind): int
+    {
+        return (int) $this->db->fetchColumn('SELECT COUNT(*) FROM jobs WHERE ' . $where, $bind);
+    }
+
+    /**
+     * The lanes of this test that the listener was woken for.
+     *
+     * @param \PDO $listener
+     * @return string[]
+     */
+    private function notifications(\PDO $listener): array
+    {
+        $lanes = [];
+        while ($notification = $this->nextNotification($listener)) {
+            if (in_array($notification['payload'], [$this->lane, $this->otherLane], true)) {
+                $lanes[] = $notification['payload'];
+            }
+        }
+
+        return $lanes;
+    }
+
+    /**
+     * A connection of its own to LISTEN on, as Pdo\Pgsql where the runtime has it (PHP 8.4+).
+     *
+     * @return \PDO
+     */
+    private function listener(): \PDO
+    {
+        $config = $GLOBALS['settings']['database'];
+        $dsn = 'pgsql:host=' . $config['host'] . ';dbname=' . $config['dbname']
+            . (empty($config['port']) ? '' : ';port=' . $config['port']);
+
+        return method_exists(\PDO::class, 'connect')
+            ? \PDO::connect($dsn, $config['username'], $config['password'])
+            : new \PDO($dsn, $config['username'], $config['password']);
+    }
+
+    /**
+     * @param \PDO $listener
+     * @return array|false The next notification within 200 ms, or false
+     */
+    private function nextNotification(\PDO $listener)
+    {
+        return $listener instanceof \Pdo\Pgsql
+            ? $listener->getNotify(\PDO::FETCH_ASSOC, 200)
+            : $listener->pgsqlGetNotify(\PDO::FETCH_ASSOC, 200);
+    }
+}

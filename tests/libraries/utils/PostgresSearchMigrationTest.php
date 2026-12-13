@@ -353,6 +353,55 @@ class PostgresSearchMigrationTest extends TestCase
     }
 
     /**
+     * A partial index on a new table keeps its WHERE: it is left out of createTable(), which has no predicate, and
+     * built after the table (agaia-5636).
+     */
+    public function testPartialIndexOfANewTableKeepsItsPredicate()
+    {
+        (new Postgres())->createExtensions($this->db, array('pg_trgm'));
+        $this->migrate($this->partialIndexMeta());
+
+        $this->assertStringContainsString(
+            'UNIQUE INDEX test_search_fixtures_live_subject',
+            $this->indexDefinition('live_subject')
+        );
+        $this->assertStringContainsString('WHERE (description IS NULL)', $this->indexDefinition('live_subject'));
+    }
+
+    /**
+     * An index of the metadata name built without its predicate (a table created before the fix) is replaced by
+     * the partial one, and a second migration leaves it alone.
+     */
+    public function testFullIndexIsReplacedByThePartialOneOfTheSameName()
+    {
+        (new Postgres())->createExtensions($this->db, array('pg_trgm'));
+        $meta = $this->partialIndexMeta();
+        $this->migrate($meta);
+        $this->db->execute('DROP INDEX test_search_fixtures_live_subject');
+        $this->db->execute('CREATE UNIQUE INDEX test_search_fixtures_live_subject ON ' . self::TABLE . ' (subject)');
+
+        $this->migrate($meta);
+        $this->migrate($meta);
+
+        $this->assertStringContainsString('WHERE (description IS NULL)', $this->indexDefinition('live_subject'));
+    }
+
+    /**
+     * @return array The fixture metadata with a partial unique index on subject
+     */
+    private function partialIndexMeta()
+    {
+        $meta = $this->fixtureMeta(false);
+        $meta['TestSearchFixture']['indexes']['live_subject'] = array(
+            'type' => 'unique',
+            'columns' => array('subject'),
+            'where' => 'description IS NULL',
+        );
+
+        return $meta;
+    }
+
+    /**
      * A model with a search block (agaia-4655) migrates with its system search columns and their indexes. On a
      * server without pgvector the block leaves out its semantic fields, which add the vector column.
      */

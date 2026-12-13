@@ -1,0 +1,236 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Runtime;
+
+/**
+ * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
+ * on, the lease, the claim batch, the concurrency caps by key prefix and the time budgets by kind. Values that are
+ * missing or not positive fall back to the defaults, so a bad environment variable never stops the queue.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Runtime
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class RuntimeConfig
+{
+    public const DEFAULT_LANES = ['dispatcher', 'internal', 'external', 'agent', 'bulk'];
+    public const DEFAULT_RESERVED_LANES = ['interactive'];
+    public const DEFAULT_LEASE_SECONDS = 60;
+    public const DEFAULT_BATCH_SIZE = 10;
+    public const DEFAULT_CONCURRENCY_CAP = 1;
+    public const DEFAULT_TIME_BUDGET_SECONDS = 60;
+
+    /**
+     * @var string[]
+     */
+    private $lanes;
+
+    /**
+     * @var string[]
+     */
+    private $reservedLanes;
+
+    /**
+     * @var int
+     */
+    private $leaseSeconds;
+
+    /**
+     * @var int
+     */
+    private $batchSize;
+
+    /**
+     * Cap by key prefix, longest prefix first.
+     *
+     * @var int[]
+     */
+    private $concurrencyCaps;
+
+    /**
+     * @var int
+     */
+    private $defaultConcurrencyCap;
+
+    /**
+     * @var int[]
+     */
+    private $timeBudgets;
+
+    /**
+     * @var int
+     */
+    private $defaultTimeBudgetSeconds;
+
+    /**
+     * @param array $config The `runtime` entry of the settings (see config/runtime.php)
+     */
+    public function __construct(array $config = [])
+    {
+        $this->lanes = self::names($config['lanes'] ?? self::DEFAULT_LANES);
+        $this->reservedLanes = self::names($config['reservedLanes'] ?? self::DEFAULT_RESERVED_LANES);
+        $this->leaseSeconds = self::positive($config['leaseSeconds'] ?? null, self::DEFAULT_LEASE_SECONDS);
+        $this->batchSize = self::positive($config['batchSize'] ?? null, self::DEFAULT_BATCH_SIZE);
+        $this->defaultConcurrencyCap = self::positive(
+            $config['defaultConcurrencyCap'] ?? null,
+            self::DEFAULT_CONCURRENCY_CAP
+        );
+        $this->defaultTimeBudgetSeconds = self::positive(
+            $config['defaultTimeBudgetSeconds'] ?? null,
+            self::DEFAULT_TIME_BUDGET_SECONDS
+        );
+        $this->concurrencyCaps = self::positiveMap($config['concurrencyCaps'] ?? []);
+        uksort($this->concurrencyCaps, function ($a, $b) {
+            return strlen((string) $b) - strlen((string) $a);
+        });
+        $this->timeBudgets = self::positiveMap($config['timeBudgets'] ?? []);
+    }
+
+    /**
+     * The configuration from the application settings.
+     *
+     * @return RuntimeConfig
+     */
+    public static function fromSettings(): RuntimeConfig
+    {
+        global $settings;
+        $runtime = $settings->runtime ?? null;
+        if (is_object($runtime) && method_exists($runtime, 'toArray')) {
+            $runtime = $runtime->toArray();
+        }
+
+        return new self(is_array($runtime) ? $runtime : []);
+    }
+
+    /**
+     * Whether jobs can be queued on this lane now: it is configured and not reserved for later.
+     *
+     * @param string $lane
+     * @return bool
+     */
+    public function isOpenLane(string $lane): bool
+    {
+        return in_array($lane, $this->lanes, true) && !in_array($lane, $this->reservedLanes, true);
+    }
+
+    /**
+     * @return string[]
+     */
+    public function lanes(): array
+    {
+        return $this->lanes;
+    }
+
+    /**
+     * @return int
+     */
+    public function leaseSeconds(): int
+    {
+        return $this->leaseSeconds;
+    }
+
+    /**
+     * @return int
+     */
+    public function batchSize(): int
+    {
+        return $this->batchSize;
+    }
+
+    /**
+     * How many jobs of this concurrency key may be leased at once: the cap of the longest configured prefix the key
+     * starts with, or the default cap.
+     *
+     * @param string $key
+     * @return int
+     */
+    public function concurrencyCap(string $key): int
+    {
+        foreach ($this->concurrencyCaps as $prefix => $cap) {
+            if (strpos($key, (string) $prefix) === 0) {
+                return $cap;
+            }
+        }
+
+        return $this->defaultConcurrencyCap;
+    }
+
+    /**
+     * The caps by key prefix, longest prefix first.
+     *
+     * @return int[]
+     */
+    public function concurrencyCaps(): array
+    {
+        return $this->concurrencyCaps;
+    }
+
+    /**
+     * @return int
+     */
+    public function defaultConcurrencyCap(): int
+    {
+        return $this->defaultConcurrencyCap;
+    }
+
+    /**
+     * How long a job of this kind may run, in seconds.
+     *
+     * @param string $kind
+     * @return int
+     */
+    public function timeBudgetSeconds(string $kind): int
+    {
+        return $this->timeBudgets[$kind] ?? $this->defaultTimeBudgetSeconds;
+    }
+
+    /**
+     * @param mixed $names
+     * @return string[]
+     */
+    private static function names($names): array
+    {
+        if (!is_array($names)) {
+            return [];
+        }
+
+        return array_values(array_filter(array_map('strval', $names), function ($name) {
+            return $name !== '';
+        }));
+    }
+
+    /**
+     * @param mixed $value
+     * @param int $default
+     * @return int
+     */
+    private static function positive($value, int $default): int
+    {
+        $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $number === false ? $default : $number;
+    }
+
+    /**
+     * The entries of a name => number map whose name is not empty and whose number is positive.
+     *
+     * @param mixed $map
+     * @return int[]
+     */
+    private static function positiveMap($map): array
+    {
+        $positive = [];
+        foreach (is_array($map) ? $map : [] as $name => $value) {
+            $number = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ((string) $name !== '' && $number !== false) {
+                $positive[(string) $name] = $number;
+            }
+        }
+
+        return $positive;
+    }
+}

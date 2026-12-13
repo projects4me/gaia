@@ -33,6 +33,8 @@ $config['models'] = [
     'Issuelink',
     'Issuestatus',
     'Issuetype',
+    'Job',
+    'Jobattempt',
     'Membership',
     'Mention',
     'Milestone',

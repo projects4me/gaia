@@ -723,18 +723,21 @@ class Postgres
     /**
      * Ensure a multi-column index from metadata exists, matched by its name
      * (`{table}_{key}`) because its columns may also appear in other indexes.
+     * An index of that name that is partial where metadata says it is not, or the
+     * other way round (a table created before partial indexes reached createTable),
+     * is replaced.
      *
      * @param SchemaConnection $connection
      * @param string $tableName
      * @param string $key Index key in metadata
-     * @param array  $definition ['type' => 'unique'|'index', 'columns' => [...]]
+     * @param array  $definition ['type' => 'unique'|'index', 'columns' => [...], 'where' => predicate]
      * @param array  $existingNames Index names already on the table (name => true)
      * @return void
      */
     private function syncMultiColumnIndex($connection, $tableName, $key, array $definition, array $existingNames)
     {
         $name = $tableName . '_' . $key;
-        if (isset($existingNames[$name]) || empty($definition['columns'])) {
+        if (empty($definition['columns'])) {
             return;
         }
 
@@ -743,12 +746,20 @@ class Postgres
             $quotedColumns[] = $connection->escapeIdentifier($column);
         }
         $unique = (isset($definition['type']) && $definition['type'] === 'unique') ? 'UNIQUE ' : '';
-        $connection->execute(
-            "CREATE {$unique}INDEX IF NOT EXISTS " . $connection->escapeIdentifier($name)
+        $createSql = "CREATE {$unique}INDEX IF NOT EXISTS " . $connection->escapeIdentifier($name)
             . ' ON ' . $connection->escapeIdentifier($tableName)
             . ' (' . implode(', ', $quotedColumns) . ')'
-            . $this->partialIndexPredicate($definition)
-        );
+            . $this->partialIndexPredicate($definition);
+
+        if (isset($existingNames[$name])) {
+            $current = $this->describeNamedIndex($connection, $tableName, $name);
+            if (!empty($current) && $current['partial'] !== !empty($definition['where'])) {
+                $this->replaceIndex($connection, $tableName, $current, $createSql);
+            }
+            return;
+        }
+
+        $connection->execute($createSql);
     }
 
     /**
