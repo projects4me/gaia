@@ -6,11 +6,13 @@
 
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerConnections;
 use Gaia\Libraries\Runtime\WorkerSignals;
+use Gaia\Libraries\Workflows\EventRunStarter;
 use Phalcon\Cli\Task;
 
 /**
@@ -95,16 +97,23 @@ class WorkerTask extends Task
         }
 
         try {
+            $work = new PostgresJobQueue($connections->work(), $config);
             $worker = new Worker(
                 new PostgresJobQueue($connections->control(), $config),
-                new PostgresJobQueue($connections->work(), $config),
+                $work,
                 $connections->work(),
                 new JobNotifications($connections->control()),
                 JobHandlers::discover(),
                 $config,
                 $signals,
                 $logger,
-                gethostname() . ':' . getmypid()
+                gethostname() . ':' . getmypid(),
+                // The dispatcher's runs and first-step jobs commit with the row's dispatchedAt on the work connection.
+                new OutboxDispatcher(
+                    $connections->work(),
+                    new EventRunStarter($connections->work(), $work, $logger),
+                    $logger
+                )
             );
             $use($worker, $lanes);
         } finally {

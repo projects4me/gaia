@@ -1,0 +1,202 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Workflows;
+
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+use Phalcon\Db\Adapter\AdapterInterface;
+use Phalcon\Logger\LoggerInterface;
+
+/**
+ * Starts the runs an outbox event triggers, inside the caller's transaction:
+ * for each matching trigger node that LoopGuard lets through, it records the
+ * run once per (workflow, event, trigger node) and queues the run's first
+ * step, the trigger node, as a workflow.step job on the lane of the node's
+ * side-effect class (Runtime D-005).
+ *
+ * @author  Hammad Hassan <gollomer@gmail.com>
+ * @package Gaia\Libraries\Workflows
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class EventRunStarter
+{
+    /**
+     * The job kind of a workflow step.
+     */
+    public const STEP_KIND = 'workflow.step';
+
+    /**
+     * @var JobQueue
+     */
+    private $jobs;
+
+    /**
+     * @var TriggerMatcher
+     */
+    private $matcher;
+
+    /**
+     * @var WorkflowGraphReader
+     */
+    private $graph;
+
+    /**
+     * @var NodeKindCatalog
+     */
+    private $kinds;
+
+    /**
+     * @var OriginRunChain
+     */
+    private $chain;
+
+    /**
+     * @var EventRuns
+     */
+    private $runs;
+
+    /**
+     * @var LoopGuard
+     */
+    private $guard;
+
+    /**
+     * @var LoggerInterface|null
+     */
+    private $logger;
+
+    /**
+     * @param AdapterInterface         $db      The connection of the dispatcher's transaction.
+     * @param JobQueue                 $jobs    Queues on the same connection.
+     * @param LoggerInterface|null     $logger  Where refusals are logged; the global logger when null.
+     * @param TriggerMatcher|null      $matcher
+     * @param WorkflowGraphReader|null $graph
+     */
+    public function __construct(
+        AdapterInterface $db,
+        JobQueue $jobs,
+        ?LoggerInterface $logger = null,
+        ?TriggerMatcher $matcher = null,
+        ?WorkflowGraphReader $graph = null
+    ) {
+        $this->jobs = $jobs;
+        $this->logger = $logger ?? (($GLOBALS['logger'] ?? null) instanceof LoggerInterface ? $GLOBALS['logger'] : null);
+        $this->matcher = $matcher ?: new TriggerMatcher();
+        $this->graph = $graph ?: new WorkflowGraphReader();
+        $this->kinds = new NodeKindCatalog();
+        $this->chain = new OriginRunChain($db);
+        $this->runs = new EventRuns($db);
+        $this->guard = new LoopGuard();
+    }
+
+    /**
+     * Starts the event's runs and queues their first steps.
+     *
+     * @param  array $event An outbox row: eventId, eventName, projectId, payload, origin (JSON or arrays), traceparent.
+     * @return string[] The ids of the runs started; a run the event already started is not started again.
+     */
+    public function start(array $event)
+    {
+        $eventName = (string) $event['eventName'];
+        $projectId = isset($event['projectId']) && $event['projectId'] !== '' ? (string) $event['projectId'] : null;
+        $payload = $this->inputs($event, $eventName, $projectId);
+
+        $started = [];
+        foreach ($this->matcher->matches($eventName, $projectId) as $node) {
+            $refusal = $this->guard->refusal($node['workflowId'], $payload);
+            if ($refusal !== null) {
+                $this->log("Workflow {$node['workflowId']} not started: {$refusal}.");
+                continue;
+            }
+            $workflow = $this->graph->workflow($node['workflowId']);
+            if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
+                continue;
+            }
+            $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
+            $runId = $this->runs->start([
+                'workflowId' => $workflow['id'],
+                'workflowVersion' => $workflow['version'],
+                'triggerNodeId' => $node['nodeId'],
+                'eventName' => $eventName,
+                'eventId' => (string) $event['eventId'],
+                'entityType' => $resource['type'] ?? ($event['resourceType'] ?? null),
+                'entityId' => $resource['id'] ?? ($event['resourceId'] ?? null),
+                'projectId' => $projectId,
+                'parentRunId' => LoopGuard::parentRunId($payload),
+                'depth' => LoopGuard::depth($payload),
+                'inputs' => $payload,
+            ]);
+            if ($runId === null) {
+                continue;
+            }
+            $this->jobs->enqueue(new NewJob(
+                // The matched node's kind is the event name (TriggerMatcher matches nodes of that kind).
+                $this->kinds->laneOf($eventName),
+                self::STEP_KIND,
+                ['runId' => $runId, 'nodeId' => $node['nodeId'], 'sequence' => 1],
+                [
+                    'idempotencyKey' => $runId . ':1',
+                    'runId' => $runId,
+                    'traceparent' => isset($event['traceparent']) && $event['traceparent'] !== ''
+                        ? (string) $event['traceparent'] : null,
+                ]
+            ));
+            $started[] = $runId;
+        }
+
+        return $started;
+    }
+
+    /**
+     * The run's inputs: the event's payload with its name, id and project, and
+     * the runs that led to it (LoopGuard::KEY) from its origin.
+     *
+     * @param  array       $event
+     * @param  string      $eventName
+     * @param  string|null $projectId
+     * @return array
+     */
+    private function inputs(array $event, $eventName, $projectId)
+    {
+        $payload = self::decoded($event['payload'] ?? []);
+        $payload['eventName'] = $eventName;
+        $payload['eventId'] = (string) $event['eventId'];
+        if (!isset($payload['projectId']) || $payload['projectId'] === '') {
+            $payload['projectId'] = $projectId;
+        }
+        $carried = $this->chain->carried(self::decoded($event['origin'] ?? []));
+        if ($carried !== []) {
+            $payload[LoopGuard::KEY] = $carried;
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @param  mixed $value JSON text or an array.
+     * @return array
+     */
+    private static function decoded($value)
+    {
+        if (is_string($value)) {
+            $value = json_decode($value, true);
+        }
+
+        return is_array($value) ? $value : [];
+    }
+
+    /**
+     * @param  string $message
+     * @return void
+     */
+    private function log($message)
+    {
+        if ($this->logger !== null) {
+            $this->logger->info($message);
+        }
+    }
+}

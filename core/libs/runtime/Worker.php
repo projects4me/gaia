@@ -22,6 +22,9 @@ use Phalcon\Logger\LoggerInterface;
  * Told to stop, the worker claims nothing more, lets the running job finish within the grace period, gives back that
  * job (when the grace ran out) and the claimed jobs it did not start, and returns.
  *
+ * The dispatcher lane has no jobs of its own: woken for it, the worker hands batches of outbox rows to the
+ * OutboxDispatcher until none is left (Runtime D-005).
+ *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
@@ -85,6 +88,11 @@ class Worker
     private $name;
 
     /**
+     * @var OutboxDispatcher|null
+     */
+    private $dispatcher;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -94,6 +102,7 @@ class Worker
      * @param WorkerSignals $signals
      * @param LoggerInterface $logger
      * @param string $name The lease owner, e.g. host:pid
+     * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
      */
     public function __construct(
         JobQueue $control,
@@ -104,7 +113,8 @@ class Worker
         RuntimeConfig $config,
         WorkerSignals $signals,
         LoggerInterface $logger,
-        string $name
+        string $name,
+        ?OutboxDispatcher $dispatcher = null
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -115,6 +125,7 @@ class Worker
         $this->signals = $signals;
         $this->logger = $logger;
         $this->name = $name;
+        $this->dispatcher = $dispatcher;
     }
 
     /**
@@ -173,6 +184,9 @@ class Worker
      */
     private function runLane(string $lane): int
     {
+        if ($lane === OutboxWriter::DISPATCHER && $this->dispatcher !== null) {
+            return $this->runDispatcher();
+        }
         $ran = 0;
         while (!$this->signals->stopRequested()) {
             $jobs = $this->control->claim($lane, $this->name);
@@ -193,6 +207,25 @@ class Worker
                 }
                 $ran++;
             }
+        }
+
+        return $ran;
+    }
+
+    /**
+     * Dispatch outbox rows in batches until a batch dispatches none or the worker is told to stop.
+     *
+     * @return int The number of rows dispatched
+     */
+    private function runDispatcher(): int
+    {
+        $ran = 0;
+        while (!$this->signals->stopRequested()) {
+            $dispatched = $this->dispatcher->dispatchBatch($this->config->batchSize());
+            if ($dispatched === 0) {
+                break;
+            }
+            $ran += $dispatched;
         }
 
         return $ran;

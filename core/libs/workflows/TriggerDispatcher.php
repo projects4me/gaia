@@ -7,9 +7,9 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * Hands a domain event to the workflows it starts: the Active workflows
- * with a trigger node of the event's kind whose scope covers the event's
- * project.
+ * Starts the workflows a domain event triggers inline, in the request that
+ * raised it (the nodes come from TriggerMatcher). The runtime's outbox
+ * dispatcher replaces this path at rt-cutover.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -18,9 +18,9 @@ namespace Gaia\Libraries\Workflows;
 class TriggerDispatcher
 {
     /**
-     * @var ActiveTriggerNodes
+     * @var TriggerMatcher
      */
-    private $nodes;
+    private $matcher;
 
     /**
      * @var WorkflowEngine
@@ -33,7 +33,7 @@ class TriggerDispatcher
      */
     public function __construct(?ActiveTriggerNodes $nodes = null, ?WorkflowEngine $engine = null)
     {
-        $this->nodes = $nodes ?: new ActiveTriggerNodes();
+        $this->matcher = new TriggerMatcher($nodes);
         $this->engine = $engine ?: new WorkflowRunner();
     }
 
@@ -47,10 +47,7 @@ class TriggerDispatcher
     {
         $projectId = isset($payload['projectId']) ? $payload['projectId'] : null;
         $started = 0;
-        foreach ($this->nodes->ofKind($payload['eventName']) as $node) {
-            if (!WorkflowScope::covers($node['scope'], $projectId)) {
-                continue;
-            }
+        foreach ($this->matcher->matches($payload['eventName'], $projectId) as $node) {
             $this->engine->start($node['workflowId'], $node['nodeId'], $payload);
             $started++;
         }

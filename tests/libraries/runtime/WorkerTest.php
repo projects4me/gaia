@@ -12,6 +12,7 @@ use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
@@ -394,12 +395,47 @@ class WorkerTest extends TestCase
     }
 
     /**
+     * The dispatcher lane hands batches of the configured size to the outbox dispatcher until one dispatches nothing.
+     *
+     * @return void
+     */
+    public function testTheDispatcherLaneRunsTheOutboxDispatcher()
+    {
+        $dispatcher = new class extends OutboxDispatcher {
+            public $batches = [];
+            private $results = [3, 2, 0];
+
+            public function __construct()
+            {
+            }
+
+            public function dispatchBatch(int $batch): int
+            {
+                $this->batches[] = $batch;
+
+                return array_shift($this->results) ?? 0;
+            }
+        };
+
+        $ran = $this->worker(['lanes' => ['dispatcher', $this->lane], 'batchSize' => 4], null, $dispatcher)
+            ->drain(['dispatcher']);
+
+        $this->assertSame(5, $ran);
+        // drain's second round finds nothing left.
+        $this->assertSame([4, 4, 4, 4], $dispatcher->batches);
+    }
+
+    /**
      * @param array $config
      * @param JobNotifications|null $notifications
+     * @param OutboxDispatcher|null $dispatcher
      * @return Worker
      */
-    private function worker(array $config = [], ?JobNotifications $notifications = null): Worker
-    {
+    private function worker(
+        array $config = [],
+        ?JobNotifications $notifications = null,
+        ?OutboxDispatcher $dispatcher = null
+    ): Worker {
         $config = $this->config($config);
         $logger = new Logger('test', ['local' => $this->logAdapter()]);
 
@@ -412,7 +448,8 @@ class WorkerTest extends TestCase
             $config,
             $this->signals,
             $logger,
-            'test-worker'
+            'test-worker',
+            $dispatcher
         );
     }
 
