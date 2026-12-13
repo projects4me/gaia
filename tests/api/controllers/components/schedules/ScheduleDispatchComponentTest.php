@@ -120,4 +120,18 @@ class RecordingQueue implements JobQueue
     {
         return true;
     }
+
+    public function replay(string $jobId): bool
+    {
+        return true;
+    }
+
+    public function cancelRunJobs(string $runId): void
+    {
+    }
+
+    public function cancelRequested(string $jobId): bool
+    {
+        return false;
+    }
 }
