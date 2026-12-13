@@ -79,6 +79,7 @@ $skipMutations = [
     'workflowedge' => 'An edge joins two nodes of its workflow on a free port; client cases cover it',
     'issuelink' => 'A link joins two issues of one workspace once and a PATCH may not change its type or issues; client and acl cases cover it',
     'doclink' => 'A link joins two existing docs once and a PATCH may not change its type or docs (Docs D-018); client and acl cases cover it',
+    'agentstate' => 'Only the agent\'s own user writes it, one live row per subject, and a write names the stored version (Agent memory 1.1); client and acl cases cover it',
 ];
 
 /** Seeded fixture placeholders for get-by-id when available. */
@@ -86,6 +87,7 @@ $fixtureIds = [
     'activity' => '{activityId}',
     'agent' => '{agentId}',
     'agentcredential' => '{agentcredentialId}',
+    'agentstate' => '{agentstateId}',
     'chatroom' => '{chatroomId}',
     'converser' => '{converserId}',
     'doclink' => '{doclinkId}',
@@ -420,6 +422,7 @@ function sampleValue($resource, $name, array $fieldMeta, array $relatedDefaults)
         'issuelinkId' => '{issuelinkId}',
         'chatRoomId' => '{chatroomId}',
         'doclinkId' => '{doclinkId}',
+        'agentstateId' => '{agentstateId}',
     ];
     if (isset($fk[$name])) {
         return $fk[$name];
@@ -577,6 +580,7 @@ function patchChange(array $attrs, array $meta = [])
         'issuelinkId' => true,
         'chatRoomId' => true,
         'doclinkId' => true,
+        'agentstateId' => true,
     ];
     $fields = isset($meta['fields']) && is_array($meta['fields']) ? $meta['fields'] : [];
     $prefer = ['name', 'subject', 'description', 'title', 'tag', 'comment', 'institution'];

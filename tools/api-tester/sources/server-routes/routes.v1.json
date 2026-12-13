@@ -198,6 +198,17 @@
             ],
             "identifier": "id"
         },
+        "agentstate": {
+            "path": "/api/:version/agentstate",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "doclink": {
             "path": "/api/:version/doclink",
             "allowedMethods": [

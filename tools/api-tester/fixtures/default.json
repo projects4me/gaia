@@ -225,6 +225,8 @@
     "doclinkId": "api-test-doclink-000001",
     "crossProjectDoclinkId": "api-test-doclink-000002",
     "otherProjectDoclinkId": "api-test-doclink-000003",
+    "agentstateId": "api-test-agentstate-000001",
+    "otherAgentstateId": "api-test-agentstate-000002",
     "params.c_id": "api-test-convroom-001",
     "params.issue_number": "1",
     "milestone.id": "api-test-milestone-01",

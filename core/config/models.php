@@ -6,6 +6,7 @@ $config['models'] = [
     'Agent',
     'Agentcredential',
     'Agentskill',
+    'Agentstate',
     'Agenttool',
     'Badge',
     'Badgelevel',

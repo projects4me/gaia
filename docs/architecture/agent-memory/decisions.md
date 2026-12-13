@@ -114,3 +114,13 @@ issue index, code), far less than re-caching a long session.
 | Decision | Talos closes Nestor's session when an approved plan is created, and starts the next turn from the created plans and the latest exchange (adt-5622). It keeps no working state or lessons. |
 | Rationale | It captures most of the saving now (D-002 trigger 1) without building memory into Talos, whose orchestration is moving to the Gaia runtime. |
 | Consequence | The runtime replaces it when it runs Nestor; Talos gets no further memory logic. |
+
+### D-010 — Working state is scoped to the agent's workspace (agaia-5627)
+
+| | |
+|---|---|
+| Status | Accepted |
+| Decision | `Agentstate` carries `workspaceId`, copied from the agent on create and never changed. People read and delete a state when they are members of any project of that workspace (ACL group Project, binding `workspaceId` to the workspace of each accessible project). Only the agent's own user (`Agent.userId`) creates or updates one (403 otherwise); a delete is open to people with `agentstate.delete`. A write must name the stored `version` (409 when older), a second live row for an agent and subject is 409, and `body` is a JSON object of at most 8,000 characters (422). The rules live in `Gaia\Libraries\AgentMemory\AgentStateRules`, called from `agentstateBehavior`. |
+| Rationale | Planning in one project of a workspace can affect the others, so what an agent believes is visible to the whole workspace team, and an agent belongs to a workspace, not to one project. |
+| Consequence | Contract 1.1 gains the derived `workspaceId` field. No permission seed SQL ships; the reviewer grants `agentstate.*`. A person outside the workspace's projects cannot read the row (404). Uniqueness is checked in the domain, not by an index (soft deletes), so two creates racing for one subject can both pass. |
+

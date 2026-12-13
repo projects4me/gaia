@@ -291,6 +291,72 @@
       "attributes": {}
     },
     {
+      "id": "action:agentstate.delete",
+      "type": "action",
+      "key": "agentstate.delete",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.deleteCollection",
+      "type": "action",
+      "key": "agentstate.deleteCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.get",
+      "type": "action",
+      "key": "agentstate.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.list",
+      "type": "action",
+      "key": "agentstate.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.options",
+      "type": "action",
+      "key": "agentstate.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.patch",
+      "type": "action",
+      "key": "agentstate.patch",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.patchCollection",
+      "type": "action",
+      "key": "agentstate.patchCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.post",
+      "type": "action",
+      "key": "agentstate.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.put",
+      "type": "action",
+      "key": "agentstate.put",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.putCollection",
+      "type": "action",
+      "key": "agentstate.putCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:agentstate.related",
+      "type": "action",
+      "key": "agentstate.related",
+      "attributes": {}
+    },
+    {
       "id": "action:agenttool.delete",
       "type": "action",
       "key": "agenttool.delete",
@@ -4713,6 +4779,18 @@
       }
     },
     {
+      "id": "behaviour:agentstateBehavior",
+      "type": "behaviour",
+      "key": "agentstateBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\agentstateBehavior",
+        "file": "core/mvc/models/behaviors/agentstateBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:agenttoolWorkspaceBehavior",
       "type": "behaviour",
       "key": "agenttoolWorkspaceBehavior",
@@ -5868,6 +5946,137 @@
         "enabled": true,
         "source": "acl-agent",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "case",
+      "key": "acl/acl-agentstate-create-by-agent-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": [
+          "runtime.aclAgentstateId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "case",
+      "key": "acl/acl-agentstate-create-by-person-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "case",
+      "key": "acl/acl-agentstate-delete-by-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "DELETE",
+        "path": "/api/v1/agentstate/{runtime.aclAgentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclAgentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "case",
+      "key": "acl/acl-agentstate-detail-member-allowed-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "GET",
+        "path": "/api/v1/agentstate/{agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "case",
+      "key": "acl/acl-agentstate-detail-other-workspace-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "GET",
+        "path": "/api/v1/agentstate/{otherAgentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "case",
+      "key": "acl/acl-agentstate-member-allowed-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "GET",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentstateId",
+          "otherAgentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "case",
+      "key": "acl/acl-agentstate-patch-by-person-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agentstate.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate/{agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentstateId"
+        ],
         "stores": []
       }
     },
@@ -14421,6 +14630,40 @@
       }
     },
     {
+      "id": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "case",
+      "key": "backend/get-agentstate-api-v1-agentstate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "case",
+      "key": "backend/get-agentstate-api-v1-agentstate-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/agentstate/{agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "agentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-agenttool-api-v1-agenttool",
       "type": "case",
       "key": "backend/get-agenttool-api-v1-agenttool",
@@ -17735,6 +17978,24 @@
       }
     },
     {
+      "id": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "case",
+      "key": "backend/post-agentstate-api-v1-agentstate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/post-agenttool-api-v1-agenttool",
       "type": "case",
       "key": "backend/post-agenttool-api-v1-agenttool",
@@ -19871,6 +20132,138 @@
         "placeholders": [
           "projectId",
           "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-create-by-agent",
+      "type": "case",
+      "key": "client/client-agentstate-create-by-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": [
+          "runtime.agentstateId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "case",
+      "key": "client/client-agentstate-create-duplicate-subject-conflict",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "case",
+      "key": "client/client-agentstate-create-rejects-bad-subject-type",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "case",
+      "key": "client/client-agentstate-create-rejects-oversized-body",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "POST",
+        "path": "/api/v1/agentstate",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId",
+          "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-update-bumps-version",
+      "type": "case",
+      "key": "client/client-agentstate-update-bumps-version",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate/{runtime.agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.agentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "case",
+      "key": "client/client-agentstate-update-rejects-moving-subject",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate/{runtime.agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.agentstateId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "case",
+      "key": "client/client-agentstate-update-stale-version-conflict",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agentstate.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate/{runtime.agentstateId}",
+        "resource": "agentstate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.agentstateId"
         ],
         "stores": []
       }
@@ -39687,6 +40080,17 @@
       }
     },
     {
+      "id": "controller:agentstate",
+      "type": "controller",
+      "key": "agentstate",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\AgentstateController",
+        "file": "app/api/v1/controllers/AgentstateController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:agenttool",
       "type": "controller",
       "key": "agenttool",
@@ -41389,6 +41793,176 @@
         "type": "varchar",
         "length": "36",
         "null": false
+      }
+    },
+    {
+      "id": "field:Agentstate.agentId",
+      "type": "field",
+      "key": "Agentstate.agentId",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_AGENT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentstate.body",
+      "type": "field",
+      "key": "Agentstate.body",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_BODY",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentstate.createdUser",
+      "type": "field",
+      "key": "Agentstate.createdUser",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Agentstate.createdUserName",
+      "type": "field",
+      "key": "Agentstate.createdUserName",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Agentstate.dateCreated",
+      "type": "field",
+      "key": "Agentstate.dateCreated",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentstate.dateModified",
+      "type": "field",
+      "key": "Agentstate.dateModified",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentstate.deleted",
+      "type": "field",
+      "key": "Agentstate.deleted",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Agentstate.id",
+      "type": "field",
+      "key": "Agentstate.id",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Agentstate.modifiedUser",
+      "type": "field",
+      "key": "Agentstate.modifiedUser",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Agentstate.modifiedUserName",
+      "type": "field",
+      "key": "Agentstate.modifiedUserName",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Agentstate.sessionId",
+      "type": "field",
+      "key": "Agentstate.sessionId",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_SESSION_ID",
+        "type": "varchar",
+        "length": "100",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Agentstate.subjectId",
+      "type": "field",
+      "key": "Agentstate.subjectId",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_SUBJECT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentstate.subjectType",
+      "type": "field",
+      "key": "Agentstate.subjectType",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_SUBJECT_TYPE",
+        "type": "varchar",
+        "length": "10",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Agentstate.version",
+      "type": "field",
+      "key": "Agentstate.version",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_VERSION",
+        "type": "int",
+        "length": "11",
+        "null": false,
+        "default": 1
+      }
+    },
+    {
+      "id": "field:Agentstate.workspaceId",
+      "type": "field",
+      "key": "Agentstate.workspaceId",
+      "attributes": {
+        "label": "LBL_AGENTSTATES_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
       }
     },
     {
@@ -53368,6 +53942,14 @@
       }
     },
     {
+      "id": "fixture:agentstateId",
+      "type": "fixture",
+      "key": "agentstateId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:agenttoolId",
       "type": "fixture",
       "key": "agenttoolId",
@@ -53835,6 +54417,14 @@
       "id": "fixture:otherAgentUserId",
       "type": "fixture",
       "key": "otherAgentUserId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:otherAgentstateId",
+      "type": "fixture",
+      "key": "otherAgentstateId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -54687,6 +55277,35 @@
               "ares"
             ],
             "filter": "Agentskill.agentId IN (SELECT Agent.id FROM Gaia\\MVC\\Models\\Agent Agent WHERE COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited')))"
+          }
+        }
+      }
+    },
+    {
+      "id": "model:Agentstate",
+      "type": "model",
+      "key": "Agentstate",
+      "attributes": {
+        "file": "app/metadata/model/Agentstate.php",
+        "tableName": "agentstates",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ],
+          "groupKeys": {
+            "Project": {
+              "paths": [
+                {
+                  "localKey": "workspaceId",
+                  "relatedModel": "Project",
+                  "relatedKey": "workspaceId",
+                  "projectField": "id"
+                }
+              ]
+            }
           }
         }
       }
@@ -56762,6 +57381,42 @@
       "id": "permission:agentspec.update",
       "type": "permission",
       "key": "agentspec.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentstate.create",
+      "type": "permission",
+      "key": "agentstate.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentstate.delete",
+      "type": "permission",
+      "key": "agentstate.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentstate.get",
+      "type": "permission",
+      "key": "agentstate.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:agentstate.update",
+      "type": "permission",
+      "key": "agentstate.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -59757,6 +60412,36 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "skillId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentstate.agent",
+      "type": "relationship",
+      "key": "Agentstate.agent",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "agentId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentstate.createdBy",
+      "type": "relationship",
+      "key": "Agentstate.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Agentstate.modifiedBy",
+      "type": "relationship",
+      "key": "Agentstate.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
         "relatedKey": "id"
       }
     },
@@ -62811,6 +63496,30 @@
       }
     },
     {
+      "id": "route:DELETE /api/v1/agentstate",
+      "type": "route",
+      "key": "DELETE /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
+      "id": "route:DELETE /api/v1/agentstate/{id}",
+      "type": "route",
+      "key": "DELETE /api/v1/agentstate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/agentstate/{id}"
+      }
+    },
+    {
       "id": "route:DELETE /api/v1/agenttool",
       "type": "route",
       "key": "DELETE /api/v1/agenttool",
@@ -64092,6 +64801,42 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/agentspec/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentstate",
+      "type": "route",
+      "key": "GET /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentstate/{id}",
+      "type": "route",
+      "key": "GET /api/v1/agentstate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentstate/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/agentstate/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/agentstate/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/agentstate/{id}/{relation}"
       }
     },
     {
@@ -66819,6 +67564,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/agentstate",
+      "type": "route",
+      "key": "OPTIONS /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/agenttool",
       "type": "route",
       "key": "OPTIONS /api/v1/agenttool",
@@ -67884,6 +68641,30 @@
         "version": "v1",
         "method": "PATCH",
         "path": "/api/v1/agentskill/{id}"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/agentstate",
+      "type": "route",
+      "key": "PATCH /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
+      "id": "route:PATCH /api/v1/agentstate/{id}",
+      "type": "route",
+      "key": "PATCH /api/v1/agentstate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "PATCH",
+        "path": "/api/v1/agentstate/{id}"
       }
     },
     {
@@ -69255,6 +70036,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/agentstate",
+      "type": "route",
+      "key": "POST /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
       "id": "route:POST /api/v1/agenttool",
       "type": "route",
       "key": "POST /api/v1/agenttool",
@@ -70104,6 +70897,30 @@
         "version": "v1",
         "method": "PUT",
         "path": "/api/v1/agentskill/{id}"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/agentstate",
+      "type": "route",
+      "key": "PUT /api/v1/agentstate",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/agentstate"
+      }
+    },
+    {
+      "id": "route:PUT /api/v1/agentstate/{id}",
+      "type": "route",
+      "key": "PUT /api/v1/agentstate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "agentstate",
+        "version": "v1",
+        "method": "PUT",
+        "path": "/api/v1/agentstate/{id}"
       }
     },
     {
@@ -71338,6 +72155,46 @@
       "from": "action:agentspec.related",
       "type": "requires",
       "to": "permission:agentspec.get"
+    },
+    {
+      "from": "action:agentstate.delete",
+      "type": "requires",
+      "to": "permission:agentstate.delete"
+    },
+    {
+      "from": "action:agentstate.get",
+      "type": "requires",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "action:agentstate.list",
+      "type": "requires",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "action:agentstate.patch",
+      "type": "requires",
+      "to": "permission:agentstate.update"
+    },
+    {
+      "from": "action:agentstate.patchCollection",
+      "type": "requires",
+      "to": "permission:agentstate.update"
+    },
+    {
+      "from": "action:agentstate.post",
+      "type": "requires",
+      "to": "permission:agentstate.create"
+    },
+    {
+      "from": "action:agentstate.put",
+      "type": "requires",
+      "to": "permission:agentstate.update"
+    },
+    {
+      "from": "action:agentstate.related",
+      "type": "requires",
+      "to": "permission:agentstate.get"
     },
     {
       "from": "action:agenttool.delete",
@@ -74763,6 +75620,236 @@
       "from": "case:acl/acl-agentspec-unknown-agent-not-found",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-agent-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-create-by-person-denied",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-agentstate-create-by-agent-allowed"
+    },
+    {
+      "from": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentstate-delete-by-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:agentstateId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-detail-other-workspace-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentstateId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:agentstateId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-member-allowed-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentstateId"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-agentstate-patch-by-person-denied",
+      "type": "uses_fixture",
+      "to": "fixture:agentstateId"
     },
     {
       "from": "case:acl/acl-agenttool-agent-cannot-change-own-grant",
@@ -91150,6 +92237,66 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentstate"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-agentstate-api-v1-agentstate-id",
+      "type": "uses_fixture",
+      "to": "fixture:agentstateId"
+    },
+    {
       "from": "case:backend/get-agenttool-api-v1-agenttool",
       "type": "asserts",
       "to": "assertion:shape"
@@ -97075,6 +98222,36 @@
       "to": "fixture:skillId"
     },
     {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-agentstate-api-v1-agentstate",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
       "from": "case:backend/post-agenttool-api-v1-agenttool",
       "type": "asserts",
       "to": "assertion:shape"
@@ -100903,6 +102080,226 @@
       "from": "case:client/bulk-write-kept-when-later-item-fails",
       "type": "uses_fixture",
       "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-create-by-agent",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-create-duplicate-subject-conflict",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-bad-subject-type",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-create-rejects-oversized-body",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "depends_on",
+      "to": "case:client/client-agentstate-create-by-agent"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:client/client-agentstate-update-bumps-version",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "depends_on",
+      "to": "case:client/client-agentstate-create-by-agent"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:client/client-agentstate-update-rejects-moving-subject",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "covers",
+      "to": "controller:agentstate"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "depends_on",
+      "to": "case:client/client-agentstate-create-by-agent"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentstate/{id}"
+    },
+    {
+      "from": "case:client/client-agentstate-update-stale-version-conflict",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
     },
     {
       "from": "case:client/client-conversationroom-get-with-tag",
@@ -136425,6 +137822,66 @@
       "to": "action:agentspec.related"
     },
     {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.delete"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.deleteCollection"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.get"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.list"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.options"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.patch"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.patchCollection"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.post"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.put"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.putCollection"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "has_action",
+      "to": "action:agentstate.related"
+    },
+    {
+      "from": "controller:agentstate",
+      "type": "serves",
+      "to": "model:Agentstate"
+    },
+    {
       "from": "controller:agenttool",
       "type": "has_action",
       "to": "action:agenttool.delete"
@@ -140385,6 +141842,16 @@
       "to": "field:Agentskill.modifiedUser"
     },
     {
+      "from": "field:Agentstate.createdUserName",
+      "type": "linked_to",
+      "to": "field:Agentstate.createdUser"
+    },
+    {
+      "from": "field:Agentstate.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Agentstate.modifiedUser"
+    },
+    {
       "from": "field:Agenttool.createdUserName",
       "type": "linked_to",
       "to": "field:Agenttool.createdUser"
@@ -141581,6 +143048,131 @@
     },
     {
       "from": "model:Agentskill",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.agentId"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.body"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.createdUser"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.createdUserName"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.dateCreated"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.dateModified"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.deleted"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.id"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.modifiedUser"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.modifiedUserName"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.sessionId"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.subjectId"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.subjectType"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.version"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_field",
+      "to": "field:Agentstate.workspaceId"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_relationship",
+      "to": "relationship:Agentstate.agent"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_relationship",
+      "to": "relationship:Agentstate.createdBy"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "has_relationship",
+      "to": "relationship:Agentstate.modifiedBy"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:agentstateBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Agentstate",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Agentstate",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -150317,6 +151909,26 @@
     {
       "from": "profile:aclAgent",
       "type": "grants",
+      "to": "permission:agentstate.create"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentstate.delete"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
+      "to": "permission:agentstate.update"
+    },
+    {
+      "from": "profile:aclAgent",
+      "type": "grants",
       "to": "permission:agenttool.create"
     },
     {
@@ -150698,6 +152310,21 @@
       "from": "profile:aclMembers",
       "type": "grants",
       "to": "permission:workflowrunstep.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
+      "to": "permission:agentstate.delete"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants_members",
+      "to": "permission:agentstate.update"
     },
     {
       "from": "profile:aclMembers",
@@ -151087,6 +152714,26 @@
     {
       "from": "profile:aclScopedToken",
       "type": "grants",
+      "to": "permission:agentstate.create"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentstate.delete"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
+      "to": "permission:agentstate.update"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "grants",
       "to": "permission:agenttool.create"
     },
     {
@@ -151283,6 +152930,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:agentspec.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentstate.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentstate.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentstate.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:agentstate.update"
     },
     {
       "from": "profile:default",
@@ -152568,6 +154235,21 @@
       "from": "relationship:Agentskill.skill",
       "type": "targets",
       "to": "model:Skill"
+    },
+    {
+      "from": "relationship:Agentstate.agent",
+      "type": "targets",
+      "to": "model:Agent"
+    },
+    {
+      "from": "relationship:Agentstate.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Agentstate.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
     },
     {
       "from": "relationship:Agenttool.agent",
@@ -154110,6 +155792,16 @@
       "to": "action:agentskill.delete"
     },
     {
+      "from": "route:DELETE /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.deleteCollection"
+    },
+    {
+      "from": "route:DELETE /api/v1/agentstate/{id}",
+      "type": "handled_by",
+      "to": "action:agentstate.delete"
+    },
+    {
       "from": "route:DELETE /api/v1/agenttool",
       "type": "handled_by",
       "to": "action:agenttool.deleteCollection"
@@ -154643,6 +156335,21 @@
       "from": "route:GET /api/v1/agentspec/{id}/{relation}",
       "type": "handled_by",
       "to": "action:agentspec.related"
+    },
+    {
+      "from": "route:GET /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.list"
+    },
+    {
+      "from": "route:GET /api/v1/agentstate/{id}",
+      "type": "handled_by",
+      "to": "action:agentstate.get"
+    },
+    {
+      "from": "route:GET /api/v1/agentstate/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:agentstate.related"
     },
     {
       "from": "route:GET /api/v1/agenttool",
@@ -155780,6 +157487,11 @@
       "to": "action:agentspec.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/agenttool",
       "type": "handled_by",
       "to": "action:agenttool.options"
@@ -156223,6 +157935,16 @@
       "from": "route:PATCH /api/v1/agentskill/{id}",
       "type": "handled_by",
       "to": "action:agentskill.patch"
+    },
+    {
+      "from": "route:PATCH /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.patchCollection"
+    },
+    {
+      "from": "route:PATCH /api/v1/agentstate/{id}",
+      "type": "handled_by",
+      "to": "action:agentstate.patch"
     },
     {
       "from": "route:PATCH /api/v1/agenttool",
@@ -156795,6 +158517,11 @@
       "to": "action:agentskill.post"
     },
     {
+      "from": "route:POST /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.post"
+    },
+    {
       "from": "route:POST /api/v1/agenttool",
       "type": "handled_by",
       "to": "action:agenttool.post"
@@ -157148,6 +158875,16 @@
       "from": "route:PUT /api/v1/agentskill/{id}",
       "type": "handled_by",
       "to": "action:agentskill.put"
+    },
+    {
+      "from": "route:PUT /api/v1/agentstate",
+      "type": "handled_by",
+      "to": "action:agentstate.putCollection"
+    },
+    {
+      "from": "route:PUT /api/v1/agentstate/{id}",
+      "type": "handled_by",
+      "to": "action:agentstate.put"
     },
     {
       "from": "route:PUT /api/v1/agenttool",

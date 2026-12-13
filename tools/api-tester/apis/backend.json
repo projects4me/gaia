@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 288,
-        "enabled": 257,
-        "disabled": 31,
-        "routeResources": 86,
-        "withMetadata": 62,
+        "total": 291,
+        "enabled": 259,
+        "disabled": 32,
+        "routeResources": 87,
+        "withMetadata": 63,
         "skippedResources": 22
     },
     "apis": [
@@ -1300,6 +1300,61 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentstate-api-v1-agentstate",
+            "method": "GET",
+            "path": "/api/v1/agentstate",
+            "resource": "agentstate",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentstate-api-v1-agentstate-id",
+            "method": "GET",
+            "path": "/api/v1/agentstate/{agentstateId}",
+            "resource": "agentstate",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{agentstateId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-agentstate-api-v1-agentstate",
+            "method": "POST",
+            "path": "/api/v1/agentstate",
+            "resource": "agentstate",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "agentstate",
+                    "attributes": {
+                        "agentId": "{agentId}",
+                        "subjectType": "api-agents",
+                        "subjectId": "api-agentstate-subjectId"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "Only the agent's own user writes it, one live row per subject, and a write names the stored version (Agent memory 1.1); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

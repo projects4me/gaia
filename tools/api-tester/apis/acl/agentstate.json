@@ -1,0 +1,130 @@
+{
+  "apis": [
+    {
+      "id": "acl-agentstate-member-allowed-acl-members",
+      "method": "GET",
+      "path": "/api/v1/agentstate",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{agentstateId}"
+        ],
+        "idsExcludes": [
+          "{otherAgentstateId}"
+        ]
+      }
+    },
+    {
+      "id": "acl-agentstate-detail-member-allowed-acl-members",
+      "method": "GET",
+      "path": "/api/v1/agentstate/{agentstateId}",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{agentstateId}"
+        ]
+      }
+    },
+    {
+      "id": "acl-agentstate-detail-other-workspace-denied",
+      "method": "GET",
+      "path": "/api/v1/agentstate/{otherAgentstateId}",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentstate-patch-by-person-denied",
+      "method": "PATCH",
+      "path": "/api/v1/agentstate/{agentstateId}",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentstate",
+          "id": "{agentstateId}",
+          "attributes": {
+            "body": "{\"status\":\"edited by a person\"}",
+            "version": 1
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentstate-create-by-person-denied",
+      "method": "POST",
+      "path": "/api/v1/agentstate",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "agentstate",
+          "attributes": {
+            "agentId": "{agentId}",
+            "subjectType": "issue",
+            "subjectId": "api-test-subject-{runId}",
+            "body": "{\"status\":\"first\"}",
+            "sessionId": "session-1"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-agentstate-create-by-agent-allowed",
+      "method": "POST",
+      "path": "/api/v1/agentstate",
+      "resource": "agentstate",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentstate",
+          "attributes": {
+            "agentId": "{agentId}",
+            "subjectType": "issue",
+            "subjectId": "api-test-subject-{runId}",
+            "body": "{\"status\":\"first\"}",
+            "sessionId": "session-1"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "version": 1,
+          "workspaceId": "api-test-workspace-000001"
+        }
+      },
+      "store": {
+        "runtime.aclAgentstateId": "data.id"
+      }
+    },
+    {
+      "id": "acl-agentstate-delete-by-member-allowed",
+      "method": "DELETE",
+      "path": "/api/v1/agentstate/{runtime.aclAgentstateId}",
+      "resource": "agentstate",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200
+      }
+    }
+  ]
+}

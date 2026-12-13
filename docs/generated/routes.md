@@ -80,6 +80,23 @@
 | GET | /api/v1/agentspec/{id}/{relation} | rest | agentspec.related |
 | OPTIONS | /api/v1/agentspec | rest | agentspec.options |
 
+<a id="agentstate"></a>
+## agentstate
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/agentstate | rest | agentstate.deleteCollection |
+| DELETE | /api/v1/agentstate/{id} | rest | agentstate.delete |
+| GET | /api/v1/agentstate | rest | agentstate.list |
+| GET | /api/v1/agentstate/{id} | rest | agentstate.get |
+| GET | /api/v1/agentstate/{id}/{relation} | rest | agentstate.related |
+| OPTIONS | /api/v1/agentstate | rest | agentstate.options |
+| PATCH | /api/v1/agentstate | rest | agentstate.patchCollection |
+| PATCH | /api/v1/agentstate/{id} | rest | agentstate.patch |
+| POST | /api/v1/agentstate | rest | agentstate.post |
+| PUT | /api/v1/agentstate | rest | agentstate.putCollection |
+| PUT | /api/v1/agentstate/{id} | rest | agentstate.put |
+
 <a id="agenttool"></a>
 ## agenttool
 
