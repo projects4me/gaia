@@ -1,0 +1,11 @@
+{"title": "feat(observability): Grafana dashboards and alerting for containers and logs",
+ "body": "Adds containers and logs dashboards, four alert rules and an email contact point to the observability chart, provisioned through the Grafana sidecars. Enables the collector clusterMetrics preset for container restarts and memory limits.",
+ "files": ["observability/README.md", "observability/values-ovh.yaml", "observability/values.yaml", "observability/alerting/rules.yaml", "observability/alerting/contactpoints.yaml", "observability/dashboards/containers.json", "observability/dashboards/logs.json", "observability/templates/alerting-configmap.yaml", "observability/templates/dashboards-configmap.yaml"],
+ "what": "Containers and logs Grafana dashboards, four alert rules (pod restarts, memory above 90% of limit, PVC above 80% full, no collector data; No data and Error set to Alerting), an email contact point with a default policy, ConfigMaps for the Grafana sidecars, an alerting values block and the collector clusterMetrics preset.",
+ "why": "Ops needs visibility into container health and logs and to be alerted on failures.",
+ "howTested": "helm dependency build and helm template with values-ovh.yaml render; rules and contact point YAML parse; an empty email address fails with the required message. Nothing deployed, so dashboards, alert state and emails are unverified. PromQL/LogQL names come from OTLP naming rules, not a live check.",
+ "contract": "None",
+ "migration": "None",
+ "outOfScope": "Deploying the chart.",
+ "notes": "<p>values-ovh.yaml sets alerting.email.addresses to the placeholder ops@projects4.me; set the real address. After deploying, check that detected_level exists as structured metadata in Loki, that service_name is set on pod logs, and that the metric names match. In path routing, set grafana.sidecar.alerts.reloadURL with the path prefix (see README). The collector-silence rule counts k8s_node_cpu_time_seconds_total samples because absent_over_time would alert on healthy data under NoData=Alerting.</p>",
+ "timeNote": "shipping the observability dashboards and alerting"}
