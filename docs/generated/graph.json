@@ -44419,6 +44419,297 @@
       }
     },
     {
+      "id": "field:Job.attempts",
+      "type": "field",
+      "key": "Job.attempts",
+      "attributes": {
+        "label": "LBL_JOB_ATTEMPTS",
+        "type": "int",
+        "null": false,
+        "default": 0
+      }
+    },
+    {
+      "id": "field:Job.concurrencyKey",
+      "type": "field",
+      "key": "Job.concurrencyKey",
+      "attributes": {
+        "label": "LBL_JOB_CONCURRENCY_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.createdAt",
+      "type": "field",
+      "key": "Job.createdAt",
+      "attributes": {
+        "label": "LBL_JOB_CREATED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Job.dueAt",
+      "type": "field",
+      "key": "Job.dueAt",
+      "attributes": {
+        "label": "LBL_JOB_DUE_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Job.finishedAt",
+      "type": "field",
+      "key": "Job.finishedAt",
+      "attributes": {
+        "label": "LBL_JOB_FINISHED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.id",
+      "type": "field",
+      "key": "Job.id",
+      "attributes": {
+        "label": "LBL_JOB_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Job.idempotencyKey",
+      "type": "field",
+      "key": "Job.idempotencyKey",
+      "attributes": {
+        "label": "LBL_JOB_IDEMPOTENCY_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.kind",
+      "type": "field",
+      "key": "Job.kind",
+      "attributes": {
+        "label": "LBL_JOB_KIND",
+        "type": "varchar",
+        "length": "60",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Job.lane",
+      "type": "field",
+      "key": "Job.lane",
+      "attributes": {
+        "label": "LBL_JOB_LANE",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Job.lastError",
+      "type": "field",
+      "key": "Job.lastError",
+      "attributes": {
+        "label": "LBL_JOB_LAST_ERROR",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.leaseExpiresAt",
+      "type": "field",
+      "key": "Job.leaseExpiresAt",
+      "attributes": {
+        "label": "LBL_JOB_LEASE_EXPIRES_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.leaseOwner",
+      "type": "field",
+      "key": "Job.leaseOwner",
+      "attributes": {
+        "label": "LBL_JOB_LEASE_OWNER",
+        "type": "varchar",
+        "length": "100",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.maxAttempts",
+      "type": "field",
+      "key": "Job.maxAttempts",
+      "attributes": {
+        "label": "LBL_JOB_MAX_ATTEMPTS",
+        "type": "int",
+        "null": false,
+        "default": 8
+      }
+    },
+    {
+      "id": "field:Job.payload",
+      "type": "field",
+      "key": "Job.payload",
+      "attributes": {
+        "label": "LBL_JOB_PAYLOAD",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.priority",
+      "type": "field",
+      "key": "Job.priority",
+      "attributes": {
+        "label": "LBL_JOB_PRIORITY",
+        "type": "int",
+        "null": false,
+        "default": 100
+      }
+    },
+    {
+      "id": "field:Job.runId",
+      "type": "field",
+      "key": "Job.runId",
+      "attributes": {
+        "label": "LBL_JOB_RUN_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.status",
+      "type": "field",
+      "key": "Job.status",
+      "attributes": {
+        "label": "LBL_JOB_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "queued"
+      }
+    },
+    {
+      "id": "field:Job.stepId",
+      "type": "field",
+      "key": "Job.stepId",
+      "attributes": {
+        "label": "LBL_JOB_STEP_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Job.traceparent",
+      "type": "field",
+      "key": "Job.traceparent",
+      "attributes": {
+        "label": "LBL_JOB_TRACEPARENT",
+        "type": "varchar",
+        "length": "55",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Jobattempt.attempt",
+      "type": "field",
+      "key": "Jobattempt.attempt",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_ATTEMPT",
+        "type": "int",
+        "null": false,
+        "default": 0
+      }
+    },
+    {
+      "id": "field:Jobattempt.durationMs",
+      "type": "field",
+      "key": "Jobattempt.durationMs",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_DURATION_MS",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Jobattempt.error",
+      "type": "field",
+      "key": "Jobattempt.error",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_ERROR",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Jobattempt.errorClass",
+      "type": "field",
+      "key": "Jobattempt.errorClass",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_ERROR_CLASS",
+        "type": "varchar",
+        "length": "30",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Jobattempt.id",
+      "type": "field",
+      "key": "Jobattempt.id",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Jobattempt.jobId",
+      "type": "field",
+      "key": "Jobattempt.jobId",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_JOB_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Jobattempt.outcome",
+      "type": "field",
+      "key": "Jobattempt.outcome",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_OUTCOME",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Jobattempt.startedAt",
+      "type": "field",
+      "key": "Jobattempt.startedAt",
+      "attributes": {
+        "label": "LBL_JOBATTEMPT_STARTED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
       "id": "field:Membership.createdUser",
       "type": "field",
       "key": "Membership.createdUser",
@@ -53880,6 +54171,36 @@
       }
     },
     {
+      "id": "model:Job",
+      "type": "model",
+      "key": "Job",
+      "attributes": {
+        "file": "app/metadata/model/Job.php",
+        "tableName": "jobs",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "users": false
+        }
+      }
+    },
+    {
+      "id": "model:Jobattempt",
+      "type": "model",
+      "key": "Jobattempt",
+      "attributes": {
+        "file": "app/metadata/model/Jobattempt.php",
+        "tableName": "job_attempts",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "users": false
+        }
+      }
+    },
+    {
       "id": "model:Membership",
       "type": "model",
       "key": "Membership",
@@ -59234,6 +59555,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "targetProjectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Job.attempts",
+      "type": "relationship",
+      "key": "Job.attempts",
+      "attributes": {
+        "kind": "hasMany",
+        "primaryKey": "id",
+        "relatedKey": "jobId"
+      }
+    },
+    {
+      "id": "relationship:Jobattempt.job",
+      "type": "relationship",
+      "key": "Jobattempt.job",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "jobId",
         "relatedKey": "id"
       }
     },
@@ -141075,6 +141416,151 @@
       "to": "behaviour:modifiedUserBehavior"
     },
     {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.attempts"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.concurrencyKey"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.createdAt"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.dueAt"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.finishedAt"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.id"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.idempotencyKey"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.kind"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.lane"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.lastError"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.leaseExpiresAt"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.leaseOwner"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.maxAttempts"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.payload"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.priority"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.runId"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.status"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.stepId"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
+      "to": "field:Job.traceparent"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_relationship",
+      "to": "relationship:Job.attempts"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.attempt"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.durationMs"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.error"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.errorClass"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.id"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.jobId"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.outcome"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_field",
+      "to": "field:Jobattempt.startedAt"
+    },
+    {
+      "from": "model:Jobattempt",
+      "type": "has_relationship",
+      "to": "relationship:Jobattempt.job"
+    },
+    {
       "from": "model:Membership",
       "type": "has_field",
       "to": "field:Membership.createdUser"
@@ -149268,6 +149754,16 @@
       "from": "relationship:Issuelink.targetProject",
       "type": "targets",
       "to": "model:Project"
+    },
+    {
+      "from": "relationship:Job.attempts",
+      "type": "targets",
+      "to": "model:Jobattempt"
+    },
+    {
+      "from": "relationship:Jobattempt.job",
+      "type": "targets",
+      "to": "model:Job"
     },
     {
       "from": "relationship:Membership.project",

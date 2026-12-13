@@ -1,0 +1,145 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Runtime;
+
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use PHPUnit\Framework\TestCase;
+
+/**
+ * Unit tests for RuntimeConfig and NewJob: the queue's limits and the checks a job passes before it is queued.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class RuntimeConfigTest extends TestCase
+{
+    /**
+     * With no configuration, the defaults of the design apply.
+     *
+     * @return void
+     */
+    public function testDefaults()
+    {
+        $config = new RuntimeConfig();
+
+        $this->assertSame(['dispatcher', 'internal', 'external', 'agent', 'bulk'], $config->lanes());
+        $this->assertSame(60, $config->leaseSeconds());
+        $this->assertSame(10, $config->batchSize());
+        $this->assertSame(1, $config->concurrencyCap('connection:42'));
+        $this->assertSame(60, $config->timeBudgetSeconds('workflow.step'));
+    }
+
+    /**
+     * The interactive lane is reserved: nothing is queued on it yet, nor on an unknown lane.
+     *
+     * @return void
+     */
+    public function testReservedAndUnknownLanesAreNotOpen()
+    {
+        $config = new RuntimeConfig(['lanes' => ['internal', 'interactive'], 'reservedLanes' => ['interactive']]);
+
+        $this->assertTrue($config->isOpenLane('internal'));
+        $this->assertFalse($config->isOpenLane('interactive'));
+        $this->assertFalse($config->isOpenLane('bulk'));
+    }
+
+    /**
+     * The longest matching prefix decides a key's cap; other keys get the default.
+     *
+     * @return void
+     */
+    public function testConcurrencyCapByLongestPrefix()
+    {
+        $config = new RuntimeConfig([
+            'concurrencyCaps' => ['connection:' => 4, 'connection:github:' => 2],
+            'defaultConcurrencyCap' => 3,
+        ]);
+
+        $this->assertSame(2, $config->concurrencyCap('connection:github:7'));
+        $this->assertSame(4, $config->concurrencyCap('connection:jira:7'));
+        $this->assertSame(3, $config->concurrencyCap('entity:issue:1'));
+        $this->assertSame(['connection:github:', 'connection:'], array_keys($config->concurrencyCaps()));
+    }
+
+    /**
+     * Values that are not positive whole numbers fall back to the defaults, and are dropped from the maps.
+     *
+     * @return void
+     */
+    public function testBadValuesFallBackToDefaults()
+    {
+        $config = new RuntimeConfig([
+            'leaseSeconds' => 0,
+            'batchSize' => 'many',
+            'concurrencyCaps' => ['a:' => -1, '' => 3, 'b:' => '2'],
+            'timeBudgets' => ['integration.poll' => 120, 'timer.fire' => 'x'],
+        ]);
+
+        $this->assertSame(60, $config->leaseSeconds());
+        $this->assertSame(10, $config->batchSize());
+        $this->assertSame(['b:' => 2], $config->concurrencyCaps());
+        $this->assertSame(120, $config->timeBudgetSeconds('integration.poll'));
+        $this->assertSame(60, $config->timeBudgetSeconds('timer.fire'));
+    }
+
+    /**
+     * A job keeps its options, with a due time in UTC.
+     *
+     * @return void
+     */
+    public function testNewJobKeepsItsOptions()
+    {
+        $job = new NewJob('internal', 'workflow.step', ['runId' => 'r1'], [
+            'priority' => 5,
+            'dueAt' => new \DateTimeImmutable('2026-12-13 17:00:00', new \DateTimeZone('Asia/Karachi')),
+            'idempotencyKey' => 'r1:1',
+            'concurrencyKey' => '',
+            'maxAttempts' => 3,
+        ]);
+
+        $this->assertSame('{"runId":"r1"}', $job->payload());
+        $this->assertSame(5, $job->priority());
+        $this->assertSame('2026-12-13 12:00:00', $job->dueAt());
+        $this->assertSame('r1:1', $job->idempotencyKey());
+        $this->assertNull($job->concurrencyKey());
+        $this->assertSame(3, $job->maxAttempts());
+        $this->assertNull((new NewJob('internal', 'timer.fire'))->dueAt());
+    }
+
+    /**
+     * Bad jobs are refused before they reach the database.
+     *
+     * @dataProvider badJobs
+     * @param array $arguments
+     * @return void
+     */
+    public function testNewJobRefusesBadValues(array $arguments)
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new NewJob(...$arguments);
+    }
+
+    /**
+     * @return array[]
+     */
+    public static function badJobs(): array
+    {
+        return [
+            'no lane' => [['', 'timer.fire']],
+            'no kind' => [['internal', '']],
+            'unknown option' => [['internal', 'timer.fire', [], ['colour' => 'red']]],
+            'negative priority' => [['internal', 'timer.fire', [], ['priority' => -1]]],
+            'no attempts' => [['internal', 'timer.fire', [], ['maxAttempts' => 0]]],
+            'due as text' => [['internal', 'timer.fire', [], ['dueAt' => '2026-12-13']]],
+            'key too long' => [['internal', 'timer.fire', [], ['idempotencyKey' => str_repeat('k', 256)]]],
+            'payload not JSON' => [['internal', 'timer.fire', ['bad' => "\xB1\x31"]]],
+        ];
+    }
+}

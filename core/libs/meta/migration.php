@@ -313,6 +313,11 @@ class Migration
                 if (array_intersect($type['columns'], array_keys($tableDescription['searchColumns']))) {
                     continue;
                 }
+                // A partial one (`where`) too: createTable() has no predicate, and the index it would build
+                // without one is a different index (e.g. unique over every row instead of the live ones).
+                if (!empty($type['where'])) {
+                    continue;
+                }
                 $name = $meta[$model]['tableName'] . '_' . $field;
                 $indexType = (isset($type['type']) && $type['type'] === 'unique') ? 'UNIQUE' : '';
                 $tableDescription['indexes'][] = new Index($name, $type['columns'], $indexType);

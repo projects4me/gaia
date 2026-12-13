@@ -1,0 +1,86 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Runtime;
+
+/**
+ * The durable runtime's job queue (PP-002; Runtime D-001): the boundary that keeps the queue's backend replaceable.
+ * A job is queued, claimed by a worker under a lease, and ends succeeded or cancelled here; retries and dead jobs come
+ * with the retry policy (rt-retry), expired leases with the reaper (rt-reaper).
+ *
+ * A job is returned as its row: column name => value, as stored (payload as JSON, times in UTC).
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Runtime
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+interface JobQueue
+{
+    /**
+     * Queue a job inside the caller's transaction, so it exists if and only if the caller's write commits (PP-001).
+     * When a live (queued or leased) job already has the same idempotency key, nothing is queued and that job is
+     * returned. A job due now wakes the lane's workers when the transaction commits.
+     *
+     * @param NewJob $job
+     * @return array The queued job, or the live job with the same idempotency key
+     * @throws \LogicException When no transaction is open
+     * @throws \InvalidArgumentException When the job's lane is not open
+     */
+    public function enqueue(NewJob $job): array;
+
+    /**
+     * Lease up to $batch due jobs of a lane to a worker, lowest priority then earliest dueAt first, counting an
+     * attempt for each. A job is skipped while its concurrency key has as many leased jobs as its cap. Two workers
+     * claiming at once never get the same job. Runs in its own transaction.
+     *
+     * @param string $lane
+     * @param string $worker The worker's name, recorded as the lease owner
+     * @param int|null $batch At most this many jobs; null for the configured batch size
+     * @return array[] The leased jobs, in claim order
+     * @throws \LogicException When a transaction is open
+     * @throws \InvalidArgumentException When the lane is not open, the worker has no name or the batch is not positive
+     */
+    public function claim(string $lane, string $worker, ?int $batch = null): array;
+
+    /**
+     * Extend the lease of a job the worker still holds by one lease period (the handler's heartbeat).
+     *
+     * @param string $jobId
+     * @param string $worker
+     * @return bool False when the worker no longer holds the job (cancelled, or the lease was taken back)
+     */
+    public function renewLease(string $jobId, string $worker): bool;
+
+    /**
+     * Mark a job the worker holds as succeeded and record the attempt, inside the caller's transaction, so the
+     * handler's own writes and the job's completion commit together.
+     *
+     * @param string $jobId
+     * @param string $worker
+     * @param \DateTimeInterface $startedAt When the handler started, for the attempt's duration
+     * @return bool False when the worker no longer holds the job
+     * @throws \LogicException When no transaction is open
+     */
+    public function succeed(string $jobId, string $worker, \DateTimeInterface $startedAt): bool;
+
+    /**
+     * Give a job the worker holds back to the queue without counting the attempt (a worker shutting down), and wake
+     * the lane's workers.
+     *
+     * @param string $jobId
+     * @param string $worker
+     * @return bool False when the worker no longer holds the job
+     */
+    public function release(string $jobId, string $worker): bool;
+
+    /**
+     * Cancel a queued or leased job. A worker holding it finds out at its next renewLease or succeed.
+     *
+     * @param string $jobId
+     * @return bool False when the job is not queued or leased
+     */
+    public function cancel(string $jobId): bool;
+}
