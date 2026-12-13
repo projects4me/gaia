@@ -6,15 +6,17 @@
 
 namespace Gaia\Tests\Controller\Components\Schedules;
 
-use Gaia\Libraries\Schedules\ScheduleDispatcher;
-use Gaia\Libraries\Schedules\ScheduleHandler;
-use Gaia\Libraries\Schedules\ScheduleRegistry;
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Schedules\ScheduleTickEnqueuer;
+use Gaia\Libraries\Utils\TransactionScope;
 use Gaia\MVC\REST\Controllers\Components\Schedules\ScheduleDispatchComponent;
 use PHPUnit\Framework\TestCase;
+use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Events\Event;
 
 /**
- * Tests that a persisted tick gets its handler's outcome as status.
+ * Tests that a persisted tick queues its handler job and never runs the handler (Schedules D-001).
  *
  * @package  Gaia\Tests
  * @category Tests
@@ -22,19 +24,27 @@ use Phalcon\Events\Event;
  */
 class ScheduleDispatchComponentTest extends TestCase
 {
-    public function testADoneHandlerMarksTheTickDoneAndSavesIt()
+    public function testATickQueuesOneBulkJobAndLeavesItsStatusToTheWorker()
     {
+        $queue = new RecordingQueue();
         $tick = $this->tick();
-        $this->fire($tick, OkHandler::class);
+        $this->fire($tick, $queue);
 
-        $this->assertSame('done', $tick->status);
-        $this->assertSame(1, $tick->saves);
+        $this->assertCount(1, $queue->jobs);
+        $this->assertSame('bulk', $queue->jobs[0]->lane());
+        $this->assertSame('schedule.handler', $queue->jobs[0]->kind());
+        $this->assertSame('a.b:2026-12-03 10:00:00', $queue->jobs[0]->idempotencyKey());
+        $this->assertSame(['name' => 'a.b', 'slot' => '2026-12-03T10:00:00Z'], json_decode($queue->jobs[0]->payload(), true));
+        $this->assertSame('received', $tick->status);
+        $this->assertSame(0, $tick->saves);
     }
 
-    public function testAThrowingHandlerMarksTheTickFailedWithoutThrowing()
+    public function testAQueueFailureMarksTheTickFailedWithoutThrowing()
     {
+        $queue = new RecordingQueue();
+        $queue->fail = true;
         $tick = $this->tick();
-        $this->fire($tick, BadHandler::class);
+        $this->fire($tick, $queue);
 
         $this->assertSame('failed', $tick->status);
         $this->assertSame(1, $tick->saves);
@@ -57,31 +67,57 @@ class ScheduleDispatchComponentTest extends TestCase
         };
     }
 
-    private function fire($tick, string $handler)
+    private function fire($tick, JobQueue $queue)
     {
-        $registry = new ScheduleRegistry(['a.b' => ['interval' => 60, 'handler' => $handler]]);
-        $logger = new class {
-            public function error($line)
-            {
-            }
-        };
-        $component = new ScheduleDispatchComponent(new ScheduleDispatcher($registry, 5, $logger));
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('isUnderTransaction')->willReturn(true);
+        $component = new ScheduleDispatchComponent(new ScheduleTickEnqueuer($queue), new TransactionScope($db));
         $component->afterCreate(new Event('rest:afterCreate', null), null, $tick);
     }
 }
 
-class OkHandler implements ScheduleHandler
+class RecordingQueue implements JobQueue
 {
-    public function run(\DateTimeImmutable $slot, \DateTimeImmutable $deadline): array
+    public $jobs = [];
+    public $fail = false;
+
+    public function enqueue(NewJob $job): array
+    {
+        if ($this->fail) {
+            throw new \RuntimeException('queue down');
+        }
+        $this->jobs[] = $job;
+
+        return ['id' => 'j1'];
+    }
+
+    public function claim(string $lane, string $worker, ?int $batch = null): array
     {
         return [];
     }
-}
 
-class BadHandler implements ScheduleHandler
-{
-    public function run(\DateTimeImmutable $slot, \DateTimeImmutable $deadline): array
+    public function renewLease(string $jobId, string $worker): bool
     {
-        throw new \LogicException('boom');
+        return true;
+    }
+
+    public function succeed(string $jobId, string $worker, \DateTimeInterface $startedAt): bool
+    {
+        return true;
+    }
+
+    public function fail(string $jobId, string $worker, \DateTimeInterface $startedAt, \Throwable $error): ?\Gaia\Libraries\Runtime\JobFailure
+    {
+        return null;
+    }
+
+    public function release(string $jobId, string $worker): bool
+    {
+        return true;
+    }
+
+    public function cancel(string $jobId): bool
+    {
+        return true;
     }
 }

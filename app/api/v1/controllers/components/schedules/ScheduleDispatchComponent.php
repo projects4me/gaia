@@ -6,32 +6,41 @@
 
 namespace Gaia\MVC\REST\Controllers\Components\Schedules;
 
-use Gaia\Libraries\Schedules\ScheduleDispatcher;
-use Gaia\Libraries\Schedules\ScheduleRegistry;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Schedules\ScheduleSlot;
+use Gaia\Libraries\Schedules\ScheduleTickEnqueuer;
+use Gaia\Libraries\Utils\TransactionScope;
 use Phalcon\Events\Event;
 
 /**
- * Runs the registered handler once a schedule tick is persisted and records
- * the outcome on the tick. A duplicate slot is refused before it is saved, so
- * it never reaches this component. The response stays 201 whatever the handler
- * does (Schedules D-001).
+ * Queues the handler job once a schedule tick is persisted (Schedules D-001): a tick only records the time and
+ * notifies, the durable runtime's worker runs the handler and records done or failed on the tick. A duplicate slot is
+ * refused before it is saved, so it never reaches this component and queues nothing. The response stays 201 whatever
+ * happens here.
  *
  * @package Gaia\MVC\REST\Controllers\Components\Schedules
  */
 class ScheduleDispatchComponent
 {
     /**
-     * @var ScheduleDispatcher|null
+     * @var ScheduleTickEnqueuer|null
      */
-    private $dispatcher;
+    private $enqueuer;
 
     /**
-     * @param ScheduleDispatcher|null $dispatcher for tests; null builds it from the registry and settings
+     * @var TransactionScope|null
      */
-    public function __construct($dispatcher = null)
+    private $scope;
+
+    /**
+     * @param ScheduleTickEnqueuer|null $enqueuer for tests; null builds it on the shared connection
+     * @param TransactionScope|null     $scope    for tests; null uses the shared connection
+     */
+    public function __construct($enqueuer = null, $scope = null)
     {
-        $this->dispatcher = $dispatcher;
+        $this->enqueuer = $enqueuer;
+        $this->scope = $scope;
     }
 
     /**
@@ -47,28 +56,48 @@ class ScheduleDispatchComponent
             return;
         }
         try {
-            $status = $this->dispatcher()->dispatch((string) $model->name, $slot);
-            $model->status = $status;
-            if ($model->save() === false) {
-                error_log('schedule dispatch: could not record the outcome of a tick');
-            }
+            $this->scope()->run(function () use ($model, $slot) {
+                return $this->enqueuer()->enqueue((string) $model->name, $slot);
+            }, function () {
+                return true;
+            });
         } catch (\Throwable $e) {
             // Side effects fail open: the tick is already persisted, the response stays 201.
             error_log('schedule dispatch: ' . get_class($e));
+            try {
+                $model->status = 'failed';
+                if ($model->save() === false) {
+                    error_log('schedule dispatch: could not record the outcome of a tick');
+                }
+            } catch (\Throwable $inner) {
+                error_log('schedule dispatch: could not record the outcome of a tick: ' . get_class($inner));
+            }
         }
     }
 
     /**
-     * @return ScheduleDispatcher
+     * @return ScheduleTickEnqueuer
      */
-    private function dispatcher(): ScheduleDispatcher
+    private function enqueuer(): ScheduleTickEnqueuer
     {
-        if ($this->dispatcher === null) {
-            global $settings;
-            $seconds = (int) ($settings->schedules->handlerDeadlineSeconds ?? ScheduleDispatcher::DEFAULT_DEADLINE_SECONDS);
-            $this->dispatcher = new ScheduleDispatcher(new ScheduleRegistry(), $seconds);
+        if ($this->enqueuer === null) {
+            $this->enqueuer = new ScheduleTickEnqueuer(
+                new PostgresJobQueue(\Phalcon\Di\Di::getDefault()->get('db'), RuntimeConfig::fromSettings())
+            );
         }
 
-        return $this->dispatcher;
+        return $this->enqueuer;
+    }
+
+    /**
+     * @return TransactionScope
+     */
+    private function scope(): TransactionScope
+    {
+        if ($this->scope === null) {
+            $this->scope = new TransactionScope(\Phalcon\Di\Di::getDefault()->get('db'));
+        }
+
+        return $this->scope;
     }
 }
