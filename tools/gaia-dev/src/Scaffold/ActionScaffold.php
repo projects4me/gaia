@@ -6,7 +6,6 @@
 
 namespace GaiaDev\Scaffold;
 
-use GaiaDev\Extractor\CatalogExtractor;
 use GaiaDev\Query\GraphReader;
 
 /**
@@ -62,8 +61,9 @@ class ActionScaffold
         $this->notes = [];
         $changes = [$spec->controllerPath() => $this->controller($spec)];
         foreach (['acl', 'client'] as $catalog) {
-            $path = CatalogExtractor::SOURCE_DIR . '/' . $catalog . '.json';
-            $text = $this->read($path);
+            $target = new CatalogTarget($this->root, $catalog);
+            $path = $target->file($spec->resource());
+            $existingIds = $target->ids();
             $bundle = new CaseBundle($this->graph);
             $cases = $bundle->build(new CaseRequest($spec->method(), $spec->path(), null, $catalog));
             $this->notes = array_merge($this->notes, $bundle->notes());
@@ -73,14 +73,14 @@ class ActionScaffold
                     throw new ScaffoldException("{$catalog} case {$case['id']} is disabled; enable or repair it first");
                 }
             }
-            $fresh = array_values(array_filter($cases, function ($case) use ($text) {
-                return strpos($text, '"id": ' . json_encode($case['id'])) === false;
+            $fresh = array_values(array_filter($cases, function ($case) use ($existingIds) {
+                return !in_array($case['id'], $existingIds, true);
             }));
             if (count($fresh) < count($cases)) {
                 $this->notes[] = "{$catalog} already has " . (count($cases) - count($fresh)) . ' of these case(s); they were left alone';
             }
             if ($fresh !== []) {
-                $changes[$path] = (new CatalogAppender())->append($catalog, $text, $fresh);
+                $changes[$path] = $target->add($path, $fresh);
             }
         }
 

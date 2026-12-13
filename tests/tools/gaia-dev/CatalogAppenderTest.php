@@ -108,11 +108,42 @@ JSON;
     }
 
     /**
+     * A new catalog file (one per resource in a directory catalog) holds only its cases, in
+     * the catalog's style, and takes further cases like any committed file.
+     */
+    public function testCreatedFileHoldsTheCasesAndTakesMoreLater()
+    {
+        $appender = new CatalogAppender();
+
+        $acl = $appender->create('acl', [$this->acl()]);
+        $this->assertStringStartsWith("{\n  \"apis\": [\n    {\n", $acl);
+        $this->assertStringContainsString('      "expects": { "status": [200, 204], "shape": "error" },', $acl);
+        $this->assertSame(['two'], array_column(json_decode($acl, true)['apis'], 'id'));
+
+        $client = $appender->create('client', [['id' => 'one', 'method' => 'GET', 'path' => '/api/v1/issue']]);
+        $client = $appender->append('client', $client, [['id' => 'two', 'method' => 'GET', 'path' => '/api/v1/issue']]);
+        $this->assertSame(['one', 'two'], array_column(json_decode($client, true)['apis'], 'id'));
+    }
+
+    public function testCreateRefusesTheGeneratedCatalogAndNoCases()
+    {
+        $appender = new CatalogAppender();
+        foreach ([['backend', [$this->acl()]], ['client', []]] as list($catalog, $cases)) {
+            try {
+                $appender->create($catalog, $cases);
+                $this->fail("create({$catalog}) should have been refused");
+            } catch (ScaffoldException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+    }
+
+    /**
      * @return array[] catalog names
      */
     public static function committedCatalogs(): array
     {
-        return [['acl'], ['client'], ['mail'], ['live']];
+        return [['acl', 'acl/000-existing.json'], ['client', 'client/000-existing.json'], ['mail', 'mail.json'], ['live', 'live.json']];
     }
 
     /**
@@ -121,10 +152,11 @@ JSON;
      *
      * @dataProvider committedCatalogs
      * @param string $catalog
+     * @param string $file the catalog file under apis/
      */
-    public function testAppendingTheLastCaseReproducesTheCommittedFile(string $catalog)
+    public function testAppendingTheLastCaseReproducesTheCommittedFile(string $catalog, string $file)
     {
-        $text = str_replace("\r\n", "\n", file_get_contents(self::CATALOGS . '/' . $catalog . '.json'));
+        $text = str_replace("\r\n", "\n", file_get_contents(self::CATALOGS . '/' . $file));
         $last = json_decode(substr($text, strrpos($text, ",\n    {\n") + 2, -strlen("\n  ]\n}\n")));
         $cut = substr($text, 0, strrpos($text, ",\n    {\n")) . "\n  ]\n}\n";
 

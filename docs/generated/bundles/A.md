@@ -24,9 +24,9 @@ assertion.
      (`INSERT … ON CONFLICT (id) DO UPDATE SET deleted = FALSE`, near line 779).
 2. `T/fixtures/default.json`: `<x>Id` and `otherProject<X>Id` placeholders pointing at the seed ids
    (`api-test-<x>-NNNNNN`, same width as the sibling ids).
-3. `T/apis/acl.json`: role-scoped cases. Cover member allowed, non-member denied, no permission denied, and the
+3. `T/apis/acl/<x>.json` (a new file per resource; see the catalog layout in `T/README.md`): role-scoped cases. Cover member allowed, non-member denied, no permission denied, and the
    field or scope rule.
-4. `T/apis/client.json`: behaviour cases, positive and negative (malformed body, validation error).
+4. `T/apis/client/<x>.json`: behaviour cases, positive and negative (malformed body, validation error).
 5. `T/src/Asserter.php`: only when a new assertion kind is needed ([#182](https://github.com/projects4me/gaia/pull/182), [#190](https://github.com/projects4me/gaia/pull/190), [#198](https://github.com/projects4me/gaia/pull/198), [#199](https://github.com/projects4me/gaia/pull/199)).
 6. `T/README.md`: one line in the catalog when a new case family or assertion is added.
 
@@ -42,12 +42,12 @@ assertion.
 
 - The idea blocks in `T/harness/prepare-test-db.sh`
 - The idea keys in `T/fixtures/default.json`
-- The `idea*` cases in `T/apis/acl.json` and `T/apis/client.json`
+- The `idea*` cases in `T/apis/acl/000-existing.json` and `T/apis/client/000-existing.json`
 
 <a id="checks"></a>
 ## Checks
 
-- Every new permission or scope rule gets an `acl.json` case in the same PR (pattern in [#179](https://github.com/projects4me/gaia/pull/179), [#182](https://github.com/projects4me/gaia/pull/182), [#185](https://github.com/projects4me/gaia/pull/185), [#203](https://github.com/projects4me/gaia/pull/203); the
+- Every new permission or scope rule gets an `acl` case in the same PR (pattern in [#179](https://github.com/projects4me/gaia/pull/179), [#182](https://github.com/projects4me/gaia/pull/182), [#185](https://github.com/projects4me/gaia/pull/185), [#203](https://github.com/projects4me/gaia/pull/203); the
   missing case was a follow-up on 4075). The failed [#177](https://github.com/projects4me/gaia/pull/177) → [#178](https://github.com/projects4me/gaia/pull/178) resubmission and the [#170](https://github.com/projects4me/gaia/pull/170) → [#165](https://github.com/projects4me/gaia/pull/165) follow-up came from
   ACL changes without matching cases.
 - Assert the body as well as the status. Without a shape or id expectation, `Asserter::assert` does no body

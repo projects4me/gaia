@@ -94,15 +94,53 @@ class CatalogExtractorTest extends TestCase
     {
         $root = dirname(__DIR__, 3);
         $expected = 0;
-        foreach (glob($root . '/tools/api-tester/apis/*.json') as $file) {
+        foreach (array_merge(glob($root . '/tools/api-tester/apis/*.json'), glob($root . '/tools/api-tester/apis/*/*.json')) as $file) {
             $expected += count(json_decode(file_get_contents($file), true)['apis']);
         }
 
         $catalogs = (new CatalogExtractor($root))->extract();
 
-        $this->assertSame(['acl', 'backend', 'client', 'live', 'mail', 'search-semantic', 'search'], array_column($catalogs, 'catalog'));
+        $this->assertSame(['acl', 'backend', 'client', 'live', 'mail', 'search', 'search-semantic'], array_column($catalogs, 'catalog'));
+        $this->assertSame('tools/api-tester/apis/client', array_column($catalogs, 'file', 'catalog')['client']);
         $this->assertSame($expected, array_sum(array_map(function ($catalog) {
             return count($catalog['cases']);
         }, $catalogs)));
+    }
+
+    public function testADirectoryCatalogReadsItsFilesInNameOrder()
+    {
+        $root = sys_get_temp_dir() . '/gaia-dev-catalog-' . bin2hex(random_bytes(4));
+        $dir = $root . '/' . CatalogExtractor::SOURCE_DIR . '/client';
+        mkdir($dir, 0777, true);
+        $write = function (string $name, array $ids) use ($dir) {
+            $cases = array_map(function ($id) {
+                return ['id' => $id, 'method' => 'get', 'path' => '/api/v1/' . $id, 'auth' => true];
+            }, $ids);
+            file_put_contents($dir . '/' . $name, json_encode(['apis' => $cases]));
+        };
+        $write('widget.json', ['widget-list']);
+        $write('000-existing.json', ['first', 'second']);
+        $write('gadget.json', ['gadget-list']);
+        file_put_contents($dir . '/notes.txt', 'not a catalog file');
+
+        try {
+            $catalogs = (new CatalogExtractor($root))->extract();
+        } finally {
+            array_map('unlink', glob($dir . '/*'));
+            for ($path = $dir; strlen($path) >= strlen($root); $path = dirname($path)) {
+                rmdir($path);
+            }
+        }
+
+        $this->assertCount(1, $catalogs);
+        $this->assertSame('client', $catalogs[0]['catalog']);
+        $this->assertSame('tools/api-tester/apis/client', $catalogs[0]['file']);
+        $this->assertSame(['first', 'second', 'gadget-list', 'widget-list'], array_column($catalogs[0]['cases'], 'id'));
+        $this->assertSame([
+            'tools/api-tester/apis/client/000-existing.json',
+            'tools/api-tester/apis/client/000-existing.json',
+            'tools/api-tester/apis/client/gadget.json',
+            'tools/api-tester/apis/client/widget.json',
+        ], array_column($catalogs[0]['cases'], 'file'));
     }
 }

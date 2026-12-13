@@ -7,10 +7,10 @@
 namespace GaiaDev\Extractor;
 
 /**
- * Extracts the cases of the api-tester catalogs (`tools/api-tester/apis/*.json`:
- * backend, client, acl, live, mail): per case its endpoint, the auth profile it
- * runs as, the assertions it uses, the fixture placeholders it reads and the
- * runtime values it stores.
+ * Extracts the cases of the api-tester catalogs (`tools/api-tester/apis/`: a catalog is
+ * one JSON file such as `backend.json`, or a directory such as `client/` whose files run
+ * in file-name order): per case its file, endpoint, the auth profile it runs as, the
+ * assertions it uses, the fixture placeholders it reads and the runtime values it stores.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package GaiaDev\Extractor
@@ -59,32 +59,62 @@ class CatalogExtractor
      */
     public function extract(): array
     {
-        $records = [];
-        $files = glob($this->root . '/' . self::SOURCE_DIR . '/*.json');
-        sort($files);
+        $paths = [];
+        foreach (glob($this->root . '/' . self::SOURCE_DIR . '/*.json') as $file) {
+            $paths[basename($file, '.json')] = $file;
+        }
+        foreach (glob($this->root . '/' . self::SOURCE_DIR . '/*', GLOB_ONLYDIR) as $directory) {
+            $paths[basename($directory)] = $directory;
+        }
+        ksort($paths, SORT_STRING);
 
-        foreach ($files as $file) {
-            $records[] = $this->catalog($file);
+        $records = [];
+        foreach ($paths as $catalog => $path) {
+            $records[] = $this->catalog($catalog, $path);
         }
 
         return $records;
     }
 
     /**
-     * @param string $file
+     * The files of a catalog in the order the runner reads them (`ApiTester\Catalog`):
+     * the file itself, or a directory's `*.json` files by name in byte order.
+     *
+     * @param string $path catalog file or directory
+     * @return string[]
+     */
+    public static function files(string $path): array
+    {
+        if (!is_dir($path)) {
+            return [$path];
+        }
+        $files = glob(rtrim($path, '/\\') . '/*.json');
+        usort($files, function ($a, $b) {
+            return strcmp(basename($a), basename($b));
+        });
+
+        return $files;
+    }
+
+    /**
+     * @param string $catalog
+     * @param string $path catalog file or directory
      * @return array
      */
-    private function catalog(string $file): array
+    private function catalog(string $catalog, string $path): array
     {
-        $catalog = basename($file, '.json');
-        $data = SourceFile::readJson($file);
         $cases = [];
         $endpoints = [];
 
-        foreach (isset($data['apis']) ? $data['apis'] : [] as $case) {
-            $record = $this->caseRecord($case);
-            $cases[] = $record;
-            $endpoints[$record['method'] . ' ' . $record['path']] = true;
+        foreach (self::files($path) as $file) {
+            $data = SourceFile::readJson($file);
+            $relative = self::SOURCE_DIR . '/' . (is_dir($path) ? $catalog . '/' : '') . basename($file);
+            foreach (isset($data['apis']) ? $data['apis'] : [] as $case) {
+                $record = $this->caseRecord($case);
+                $record['file'] = $relative;
+                $cases[] = $record;
+                $endpoints[$record['method'] . ' ' . $record['path']] = true;
+            }
         }
 
         $endpoints = array_keys($endpoints);
@@ -92,7 +122,7 @@ class CatalogExtractor
 
         return [
             'catalog' => $catalog,
-            'file' => self::SOURCE_DIR . '/' . basename($file),
+            'file' => self::SOURCE_DIR . '/' . basename($path),
             'endpoints' => $endpoints,
             'cases' => $cases,
         ];

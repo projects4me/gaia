@@ -20,7 +20,7 @@ Changes to what system notifications carry or who receives them.
 2. The recipient service, when recipients change ([#141](https://github.com/projects4me/gaia/pull/141), [#165](https://github.com/projects4me/gaia/pull/165)).
 3. [`app/metadata/model/Systemnotification.php`](../../../app/metadata/model/Systemnotification.php), when a field is added.
 4. The event payload in `NotificationLiveEvents.php` (bundle E, [#202](https://github.com/projects4me/gaia/pull/202)).
-5. `T/apis/client.json` cases.
+5. `T/apis/client/<x>.json` cases.
 6. A backfill for existing rows, if the new field must be filled for old rows ([#200](https://github.com/projects4me/gaia/pull/200), still open).
 
 <a id="golden-references"></a>

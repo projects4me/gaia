@@ -52,7 +52,7 @@ class ScaffoldApiCasesTest extends TestCase
      */
     private function committed(string $catalog, string $id): array
     {
-        $apis = json_decode(file_get_contents(self::ROOT . "/tools/api-tester/apis/{$catalog}.json"), true)['apis'];
+        $apis = json_decode(file_get_contents(self::ROOT . "/tools/api-tester/apis/{$catalog}/000-existing.json"), true)['apis'];
         foreach ($apis as $case) {
             if ($case['id'] === $id) {
                 return $case;
@@ -134,14 +134,15 @@ class ScaffoldApiCasesTest extends TestCase
 
     public function testCliDryRunPrintsTheCasesAndWritesNothing()
     {
-        $before = file_get_contents(self::ROOT . '/tools/api-tester/apis/client.json');
+        $before = file_get_contents(self::ROOT . '/tools/api-tester/apis/client/000-existing.json');
 
         list($code, $out, $err) = $this->gaiaDev('scaffold', 'api-cases', 'GET', 'idea', '--dry-run');
 
         $this->assertSame(0, $code, $err);
-        $this->assertStringContainsString('would append 1 case(s) to tools/api-tester/apis/client.json', $out);
+        $this->assertStringContainsString('would append 1 case(s) to tools/api-tester/apis/client/idea.json', $out);
         $this->assertStringContainsString('get-idea-api-v1-idea', $out);
-        $this->assertSame($before, file_get_contents(self::ROOT . '/tools/api-tester/apis/client.json'));
+        $this->assertFileDoesNotExist(self::ROOT . '/tools/api-tester/apis/client/idea.json');
+        $this->assertSame($before, file_get_contents(self::ROOT . '/tools/api-tester/apis/client/000-existing.json'));
     }
 
     public function testAnIdAlreadyInTheCatalogIsRefused()
@@ -149,7 +150,8 @@ class ScaffoldApiCasesTest extends TestCase
         list($code, , $err) = $this->gaiaDev('scaffold', 'api-cases', 'GET', 'issue', '--dry-run');
 
         $this->assertSame(1, $code);
-        $this->assertStringContainsString('case ids already exist in client.json: get-issue-api-v1-issue', $err);
+        // the id is in client/000-existing.json, not in the file the case would go to (client/issue.json)
+        $this->assertStringContainsString('case ids already exist in the client catalog: get-issue-api-v1-issue', $err);
     }
 
     public function testCliAppendsToTheCatalogAndAFileOfCases()
@@ -162,9 +164,55 @@ class ScaffoldApiCasesTest extends TestCase
         list($again, , $duplicate) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $cases, '--catalog=acl', '--root=' . $root);
 
         $this->assertSame(0, $code, $err);
-        $this->assertStringContainsString('extra-one', file_get_contents($root . '/tools/api-tester/apis/acl.json'));
+        $this->assertStringContainsString('appended 1 case(s) to tools/api-tester/apis/acl/issue.json', $out);
+        $this->assertSame(['extra-one'], array_column(json_decode(file_get_contents($root . '/tools/api-tester/apis/acl/issue.json'), true)['apis'], 'id'));
+        $this->assertStringNotContainsString('extra-one', file_get_contents($root . '/tools/api-tester/apis/acl/000-existing.json'));
         $this->assertSame(1, $again);
-        $this->assertStringContainsString('case ids already exist in acl.json: extra-one', $duplicate);
+        $this->assertStringContainsString('case ids already exist in the acl catalog: extra-one', $duplicate);
+    }
+
+    public function testFileOptionNamesTheCaseFileAndANewFileTakesMoreCasesLater()
+    {
+        $root = $this->copyOfRepo();
+        $write = function (string $id) use ($root) {
+            file_put_contents($root . '/cases.json', json_encode([['id' => $id, 'method' => 'GET', 'path' => '/api/v1/issue', 'expects' => ['status' => 200]]]));
+        };
+
+        $write('report-one');
+        list($code, $out, $err) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--file=issue-reports', '--root=' . $root);
+        $write('report-two');
+        list($again, , $err2) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--file=issue-reports', '--root=' . $root);
+        list($bad, , $badErr) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--file=../escape', '--root=' . $root);
+
+        $this->assertSame(0, $code, $err);
+        $this->assertStringContainsString('tools/api-tester/apis/client/issue-reports.json', $out);
+        $this->assertSame(0, $again, $err2);
+        $file = $root . '/tools/api-tester/apis/client/issue-reports.json';
+        $this->assertSame(['report-one', 'report-two'], array_column(json_decode(file_get_contents($file), true)['apis'], 'id'));
+        $this->assertSame(1, $bad);
+        $this->assertStringContainsString('--file=../escape is not a file name', $badErr);
+    }
+
+    public function testFileOptionIsRefusedOnASingleFileCatalogAndMixedResourcesNeedIt()
+    {
+        $root = $this->copyOfRepo();
+        file_put_contents($root . '/cases.json', json_encode([
+            ['id' => 'mixed-one', 'method' => 'GET', 'path' => '/api/v1/issue', 'expects' => ['status' => 200]],
+            ['id' => 'mixed-two', 'method' => 'GET', 'path' => '/api/v1/project', 'expects' => ['status' => 200]],
+        ]));
+
+        list($single, , $singleErr) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--catalog=live', '--file=issue', '--root=' . $root);
+        list($mixed, , $mixedErr) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--root=' . $root);
+        list($named, , $namedErr) = $this->gaiaDev('scaffold', 'api-cases', '--cases-file=' . $root . '/cases.json', '--file=lists', '--root=' . $root);
+
+        $this->assertSame(1, $single);
+        $this->assertStringContainsString('--file only applies to a directory catalog; live is a single file', $singleErr);
+        $this->assertSame(1, $mixed);
+        $this->assertStringContainsString('The cases span several resources', $mixedErr);
+        $this->assertFileDoesNotExist($root . '/tools/api-tester/apis/client/issue.json');
+        $this->assertSame(0, $named, $namedErr);
+        $file = $root . '/tools/api-tester/apis/client/lists.json';
+        $this->assertSame(['mixed-one', 'mixed-two'], array_column(json_decode(file_get_contents($file), true)['apis'], 'id'));
     }
 
     public function testNewProfileIsDefinedInTheHarnessAndTheFixturesTogether()
@@ -228,7 +276,7 @@ class ScaffoldApiCasesTest extends TestCase
     private function copyOfRepo(): string
     {
         $root = $this->scratchDirectory();
-        foreach (['docs/generated/graph.json', 'tools/api-tester/apis/acl.json', 'tools/api-tester/apis/client.json'] as $file) {
+        foreach (['docs/generated/graph.json', 'tools/api-tester/apis/acl/000-existing.json', 'tools/api-tester/apis/client/000-existing.json', 'tools/api-tester/apis/live.json'] as $file) {
             if (!is_dir(dirname($root . '/' . $file))) {
                 mkdir(dirname($root . '/' . $file), 0777, true);
             }

@@ -43,9 +43,10 @@ class Runner
 
     public function run()
     {
-        $apisDoc = json_decode(file_get_contents($this->apisPath), true);
-        if (!is_array($apisDoc) || !isset($apisDoc['apis']) || !is_array($apisDoc['apis'])) {
-            fwrite(STDERR, "Invalid APIs file: {$this->apisPath}\n");
+        try {
+            $cases = (new Catalog($this->apisPath))->cases();
+        } catch (\RuntimeException $e) {
+            fwrite(STDERR, $e->getMessage() . "\n");
             return 1;
         }
 
@@ -60,7 +61,7 @@ class Runner
         $skipped = 0;
         $stoppedAt = null;
 
-        foreach ($apisDoc['apis'] as $api) {
+        foreach ($cases as $api) {
             $id = isset($api['id']) ? $api['id'] : ($api['method'] . ' ' . $api['path']);
             if ($this->filter !== null && $this->filter !== '') {
                 $haystack = $id . ' ' . (isset($api['path']) ? $api['path'] : '') . ' ' . (isset($api['resource']) ? $api['resource'] : '');
