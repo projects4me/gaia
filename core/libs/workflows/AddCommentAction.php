@@ -16,19 +16,19 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class AddCommentAction extends WorkflowAction
+class AddCommentAction extends InternalWriteAction
 {
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         list($relatedTo, $relatedId) = $this->commentTarget($this->subject($context));
 
-        return $this->createRecord('Comment', [
+        return $this->createPlan('Comment', [
             'comment' => self::text($this->setting($config, 'body', $context), 'body'),
             'relatedTo' => $relatedTo,
             'relatedId' => $relatedId,
-        ], $this->user($config, 'ownerId', $context, true), $context);
+        ], $this->user($config, 'ownerId', $context, true));
     }
 }

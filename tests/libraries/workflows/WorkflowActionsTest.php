@@ -8,8 +8,11 @@ namespace Gaia\Tests\Libraries\Workflows;
 
 use Gaia\Libraries\Workflows\ActionCatalog;
 use Gaia\Libraries\Workflows\ExpressionResolver;
+use Gaia\Libraries\Workflows\InternalWriteAction;
+use Gaia\Libraries\Workflows\NodeKindCatalog;
 use Gaia\Libraries\Workflows\ProjectMembers;
 use Gaia\Libraries\Workflows\RunContext;
+use Gaia\Libraries\Workflows\SideEffectClass;
 use Gaia\Libraries\Workflows\UserSelector;
 use Gaia\Libraries\Workflows\WorkflowRecords;
 use Gaia\Libraries\Workflows\WorkflowStepException;
@@ -191,6 +194,103 @@ class WorkflowActionsTest extends TestCase
         ], 'user-dev'], $this->records->writes[0]);
     }
 
+    public function testAssignPreviewsTheChangeAndWritesNothing()
+    {
+        $preview = $this->actions->action('assign')->preview(['assigneeId' => '{role:Developer}'], $this->context('issue', 'issue-1'));
+
+        $this->assertSame(['model' => 'Issue', 'id' => 'issue-1', 'fields' => ['assignee' => ['before' => 'user-old', 'after' => 'user-dev']]], $preview);
+        $this->assertSame([], $this->records->writes);
+        $this->expectExceptionMessage('not a member of the project');
+        $this->actions->action('assign')->preview(['assigneeId' => 'user-stranger'], $this->context('issue', 'issue-1'));
+    }
+
+    public function testSetFieldPreviewShowsBeforeAndAfterAndFailsLikeRun()
+    {
+        $preview = $this->actions->action('set_field')->preview(['field' => 'priority', 'value' => 'high'], $this->context('issue', 'issue-1'));
+        $this->assertSame(['priority' => ['before' => 'low', 'after' => 'high']], $preview['fields']);
+        $this->assertSame([], $this->records->writes);
+
+        foreach (['projectId' => 'cannot set Issue.projectId', 'status' => 'cannot set Issue.status', 'nope' => 'has no field nope'] as $field => $message) {
+            try {
+                $this->actions->action('set_field')->preview(['field' => $field, 'value' => 'x'], $this->context('issue', 'issue-1'));
+                $this->fail("{$field} previewed");
+            } catch (WorkflowStepException $e) {
+                $this->assertStringContainsString($message, $e->getMessage());
+            }
+        }
+    }
+
+    public function testSetFieldPreviewMasksSecureFields()
+    {
+        $preview = $this->actions->action('set_field')->preview(['field' => 'password', 'value' => 'hunter2'], $this->context('issue', 'issue-1'));
+
+        $this->assertSame(['password' => ['before' => InternalWriteAction::MASK, 'after' => InternalWriteAction::MASK]], $preview['fields']);
+    }
+
+    public function testSetStatusPreviewsTheStatusAndFailsLikeRun()
+    {
+        $preview = $this->actions->action('set_status')->preview(['status' => 'In Review'], $this->context('issue', 'issue-1'));
+        $this->assertSame(
+            ['statusId' => ['before' => null, 'after' => 'status-review'], 'status' => ['before' => 'Open', 'after' => 'In Review']],
+            $preview['fields']
+        );
+        $this->assertSame([], $this->records->writes);
+
+        $this->expectExceptionMessage('The project has no issue status Gone.');
+        $this->actions->action('set_status')->preview(['status' => 'Gone'], $this->context('issue', 'issue-1'));
+    }
+
+    public function testAddCommentPreviewsANewComment()
+    {
+        $preview = $this->actions->action('add_comment')->preview(['body' => 'Hi {issue.subject}'], $this->context('issue', 'issue-1'));
+
+        $this->assertSame('Comment', $preview['model']);
+        $this->assertSame('new', $preview['id']);
+        $this->assertSame(['before' => null, 'after' => 'Hi Ship it'], $preview['fields']['comment']);
+        $this->assertSame([], $this->records->writes);
+
+        $this->expectExceptionMessage('config.body resolves to nothing.');
+        $this->actions->action('add_comment')->preview([], $this->context('issue', 'issue-1'));
+    }
+
+    public function testCreateIssuePreviewsANewIssueAndFailsLikeRun()
+    {
+        $preview = $this->actions->action('create_issue')->preview(['subject' => 'Follow up'], $this->context('issue', 'issue-1'));
+
+        $this->assertSame(['Issue', 'new'], [$preview['model'], $preview['id']]);
+        $this->assertSame(['before' => null, 'after' => 'type-task'], $preview['fields']['typeId']);
+        $this->assertSame([], $this->records->writes);
+
+        $this->expectExceptionMessage('config.typeId is required');
+        $this->actions->action('create_issue')->preview(['subject' => 'Weekly'], $this->context(null, null));
+    }
+
+    public function testCreateWikiPreviewsANewPageAndFailsLikeRun()
+    {
+        $preview = $this->actions->action('create_wiki')->preview(['title' => 'Notes'], $this->context('issue', 'issue-1'));
+
+        $this->assertSame(['Wiki', 'new'], [$preview['model'], $preview['id']]);
+        $this->assertSame(['before' => null, 'after' => 'Notes'], $preview['fields']['name']);
+        $this->assertSame([], $this->records->writes);
+
+        $this->expectExceptionMessage('config.title resolves to nothing.');
+        $this->actions->action('create_wiki')->preview([], $this->context('issue', 'issue-1'));
+    }
+
+    public function testEveryInternalWriteActionInTheCatalogIsAPreviewableAction()
+    {
+        $kinds = (new \ReflectionClassConstant(ActionCatalog::class, 'ACTIONS'))->getValue();
+        $this->assertNotEmpty($kinds);
+        $nodes = new NodeKindCatalog();
+        foreach (array_keys($kinds) as $kind) {
+            if ($nodes->sideEffectOf($kind) !== SideEffectClass::INTERNAL_WRITE) {
+                continue;
+            }
+            $action = $this->actions->action($kind);
+            $this->assertInstanceOf(InternalWriteAction::class, $action, "{$kind} previews");
+        }
+    }
+
     public function testNotifyAndCallToolCannotRunYet()
     {
         foreach (['notify', 'call_tool'] as $kind) {
@@ -238,7 +338,7 @@ class WorkflowActionsTest extends TestCase
             public function find($model, $id)
             {
                 $rows = [
-                    'Issue' => ['issue-1' => ['id' => 'issue-1', 'projectId' => 'project-1', 'typeId' => 'type-task']],
+                    'Issue' => ['issue-1' => ['id' => 'issue-1', 'projectId' => 'project-1', 'typeId' => 'type-task', 'assignee' => 'user-old', 'priority' => 'low', 'status' => 'Open', 'password' => 'old']],
                     'Comment' => ['comment-1' => ['id' => 'comment-1', 'relatedTo' => 'issue', 'relatedId' => 'issue-9']],
                     'Wiki' => ['wiki-1' => ['id' => 'wiki-1', 'projectId' => 'project-1']],
                     'User' => ['user-1' => ['id' => 'user-1']],
@@ -266,7 +366,7 @@ class WorkflowActionsTest extends TestCase
 
             public function fields($model)
             {
-                return ['assignee' => 'string', 'priority' => 'string', 'projectId' => 'string', 'status' => 'string', 'subject' => 'string'];
+                return ['assignee' => 'string', 'password' => 'string', 'priority' => 'string', 'projectId' => 'string', 'status' => 'string', 'subject' => 'string'];
             }
 
             public function issueStatus($projectId, $status)

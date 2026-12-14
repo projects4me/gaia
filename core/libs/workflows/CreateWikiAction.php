@@ -15,26 +15,26 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class CreateWikiAction extends WorkflowAction
+class CreateWikiAction extends InternalWriteAction
 {
     public const STATUS = 'published';
 
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         if ($context->projectId() === null) {
             throw new WorkflowStepException('The run has no project to create the wiki page in.');
         }
 
-        return $this->createRecord('Wiki', [
+        return $this->createPlan('Wiki', [
             'name' => self::text($this->setting($config, 'title', $context), 'title'),
             'markUp' => (string) $this->setting($config, 'body', $context, ''),
             'projectId' => $context->projectId(),
             'status' => self::STATUS,
             'locked' => 0,
             'upvotes' => 0,
-        ], $this->user($config, 'ownerId', $context, true), $context);
+        ], $this->user($config, 'ownerId', $context, true));
     }
 }
