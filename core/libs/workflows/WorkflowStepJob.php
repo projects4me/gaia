@@ -23,7 +23,9 @@ use Phalcon\Db\Enum;
  * WorkflowWalk::MAX_STEPS across its jobs. The step key is runId:sequence: a
  * job run again finds its step in the journal and goes on from it without
  * carrying the node out again. The run's context is rebuilt from its row and
- * the journal for each job.
+ * the journal for each job. Every step is read from the Workflowversion the
+ * run is pinned to (PP-015): a workflow disabled, or published again, while
+ * the run is in flight does not change the run's path.
  *
  * A step that fails is journaled as failed and fails the run; the change it
  * made before failing is rolled back to a savepoint, so the journal row can
@@ -110,7 +112,8 @@ class WorkflowStepJob
      * @param WorkflowStep|null         $steps
      * @param WorkflowGraphReader|null  $graph
      * @param RunJournal|null           $journal
-     * @param WorkflowChangeEvents|null $events  Writes the events of a step's changes; none when null.
+     * @param WorkflowChangeEvents|null $events   Writes the events of a step's changes; none when null.
+     * @param WorkflowGraphSource|null  $versions The graphs of the versions runs are pinned to.
      */
     public function __construct(
         AdapterInterface $db,
@@ -118,7 +121,8 @@ class WorkflowStepJob
         ?WorkflowStep $steps = null,
         ?WorkflowGraphReader $graph = null,
         ?RunJournal $journal = null,
-        ?WorkflowChangeEvents $events = null
+        ?WorkflowChangeEvents $events = null,
+        ?WorkflowGraphSource $versions = null
     ) {
         $this->db = $db;
         $this->jobs = new WorkflowStepQueue($jobs);
@@ -126,7 +130,7 @@ class WorkflowStepJob
         $this->agentTimers = new AgentStepTimers($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
-        $this->walk = new WorkflowWalk($this->graph);
+        $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
         $this->journal = $journal ?: new RunJournal();
         $this->events = $events;
         $this->guard = new LoopGuard();
@@ -151,10 +155,14 @@ class WorkflowStepJob
         }
         $workflow = $this->graph->workflow($run['workflowId']);
         $context = $this->context($run, $workflow, $sequence);
+        $versionId = (string) ($run['workflowVersionId'] ?? '');
+        if ($versionId === '') {
+            return $this->finish($context, RunStatus::FAILED, RunRefusals::NOT_PINNED);
+        }
 
         $step = $this->journal->stepAt($runId, $sequence);
         if ($step === null) {
-            $node = $this->walk->node($run['workflowId'], $nodeId);
+            $node = $this->walk->node($versionId, $nodeId);
             $refusal = $this->refusal($workflow, $node, $nodeId, $sequence, $first);
             if ($refusal !== null) {
                 return $this->finish($context, RunStatus::FAILED, $refusal);
@@ -171,11 +179,11 @@ class WorkflowStepJob
         }
         $next = $step['port'] === null || $step['port'] === ''
             ? null
-            : $this->walk->next($run['workflowId'], $step['nodeId'], $step['port']);
+            : $this->walk->next($versionId, $step['nodeId'], $step['port']);
         if ($next === null) {
             return $this->finish($context, RunStatus::COMPLETED);
         }
-        $node = $this->walk->node($run['workflowId'], $next);
+        $node = $this->walk->node($versionId, $next);
         if ($node === null) {
             return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
         }
@@ -189,7 +197,9 @@ class WorkflowStepJob
     }
 
     /**
-     * Why the step is not taken, failing the run; null when it is.
+     * Why the step is not taken, failing the run; null when it is. A workflow
+     * disabled since the run started does not stop it: disabling stops new
+     * runs only, and cancelling a run is the admin's own action.
      *
      * @param  array|null $workflow
      * @param  array|null $node
@@ -200,8 +210,8 @@ class WorkflowStepJob
      */
     private function refusal($workflow, $node, $nodeId, $sequence, $first)
     {
-        if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
-            return 'The workflow is no longer active.';
+        if ($workflow === null) {
+            return RunRefusals::WORKFLOW_GONE;
         }
         if ($sequence >= $first + WorkflowWalk::MAX_STEPS) {
             return 'The run took more than ' . WorkflowWalk::MAX_STEPS . ' steps.';
@@ -288,7 +298,7 @@ class WorkflowStepJob
     private function lockedRun($runId)
     {
         $row = $this->db->fetchOne(
-            'SELECT id, "workflowId", "workflowVersion", status, inputs FROM workflow_runs'
+            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, inputs FROM workflow_runs'
             . ' WHERE id = ? AND deleted = false FOR UPDATE',
             Enum::FETCH_ASSOC,
             [(string) $runId]

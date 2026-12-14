@@ -20,7 +20,9 @@ use Phalcon\Db\Enum;
  *
  * A job is the payload {stepId, port, outputs}, keyed by the step id. A step
  * that no longer waits (answered already, or its run is gone or not waiting)
- * is left alone, so a job run again does nothing.
+ * is left alone, so a job run again does nothing. The step after the port is
+ * read from the Workflowversion the run is pinned to (PP-015), so a run waiting
+ * while its workflow is published again or disabled goes on as it started.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -63,17 +65,19 @@ class WorkflowResumeJob
      * @param JobQueue                 $jobs    Queues on the same connection.
      * @param WorkflowGraphReader|null $graph
      * @param RunJournal|null          $journal
+     * @param WorkflowGraphSource|null $versions The graphs of the versions runs are pinned to.
      */
     public function __construct(
         AdapterInterface $db,
         JobQueue $jobs,
         ?WorkflowGraphReader $graph = null,
-        ?RunJournal $journal = null
+        ?RunJournal $journal = null,
+        ?WorkflowGraphSource $versions = null
     ) {
         $this->db = $db;
         $this->steps = new WorkflowStepQueue($jobs);
         $this->graph = $graph ?: new WorkflowGraphReader();
-        $this->walk = new WorkflowWalk($this->graph);
+        $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
         $this->journal = $journal ?: new RunJournal();
     }
 
@@ -106,14 +110,18 @@ class WorkflowResumeJob
         $inputs['step'] = $outputs;
         $context = RunContext::forRun($run, $workflow, $inputs);
 
-        if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
-            return $this->finish($context, RunStatus::FAILED, 'The workflow is no longer active.');
+        $versionId = (string) ($run['workflowVersionId'] ?? '');
+        if ($versionId === '') {
+            return $this->finish($context, RunStatus::FAILED, RunRefusals::NOT_PINNED);
         }
-        $next = $this->walk->next($run['workflowId'], $step['nodeId'], $port);
+        if ($workflow === null) {
+            return $this->finish($context, RunStatus::FAILED, RunRefusals::WORKFLOW_GONE);
+        }
+        $next = $this->walk->next($versionId, $step['nodeId'], $port);
         if ($next === null) {
             return $this->finish($context, RunStatus::COMPLETED);
         }
-        $node = $this->walk->node($run['workflowId'], $next);
+        $node = $this->walk->node($versionId, $next);
         if ($node === null) {
             return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
         }

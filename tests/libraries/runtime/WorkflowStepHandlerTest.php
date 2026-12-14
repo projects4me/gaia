@@ -32,6 +32,7 @@ use Gaia\Libraries\Workflows\WorkflowStatus;
 use Gaia\Libraries\Workflows\WorkflowStep;
 use Gaia\Libraries\Workflows\WorkflowStepException;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
+use Gaia\Libraries\Workflows\WorkflowVersionGraph;
 use Gaia\Libraries\Workflows\WorkflowWalk;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\Adapter\Stream as StreamAdapter;
@@ -439,7 +440,17 @@ class WorkflowStepHandlerTest extends TestCase
      */
     private function inlineRun(): string
     {
-        $runner = new WorkflowRunner(null, $this->graph(), new RunJournal(), $this->actions());
+        $runner = new WorkflowRunner(
+            null,
+            $this->graph(),
+            new RunJournal(),
+            $this->actions(),
+            null,
+            null,
+            null,
+            null,
+            $this->versions()
+        );
         $runner->start($this->workflowId, 'trigger', [
             'eventName' => 'issue.status.changed',
             'eventId' => create_guid(),
@@ -479,7 +490,15 @@ class WorkflowStepHandlerTest extends TestCase
         $logger = new Logger('test', ['local' => new StreamAdapter('php://memory')]);
         $work = new PostgresJobQueue($this->db, $config);
         $journal = $this->journal();
-        $steps = new WorkflowStepJob($this->db, $work, new WorkflowStep($this->actions()), $this->graph(), $journal);
+        $steps = new WorkflowStepJob(
+            $this->db,
+            $work,
+            new WorkflowStep($this->actions()),
+            $this->graph(),
+            $journal,
+            null,
+            $this->versions()
+        );
 
         return new Worker(
             new PostgresJobQueue($this->control, $config),
@@ -547,6 +566,50 @@ class WorkflowStepHandlerTest extends TestCase
     }
 
     /**
+     * The workflow's published version 3, which holds the test's graph.
+     *
+     * @return WorkflowVersionGraph
+     */
+    private function versions(): WorkflowVersionGraph
+    {
+        $test = $this;
+
+        return new class ($test) extends WorkflowVersionGraph {
+            private $test;
+
+            public function __construct($test)
+            {
+                $this->test = $test;
+            }
+
+            public function latest($workflowId)
+            {
+                return $workflowId === $this->test->workflowId()
+                    ? ['id' => $this->test->versionId(), 'number' => 3]
+                    : null;
+            }
+
+            public function nodes($versionId)
+            {
+                return $versionId === $this->test->versionId() ? $this->test->graphNodes() : [];
+            }
+
+            public function edges($versionId)
+            {
+                return $versionId === $this->test->versionId() ? $this->test->graphEdges() : [];
+            }
+        };
+    }
+
+    /**
+     * @return string The id of the workflow's published version
+     */
+    public function versionId(): string
+    {
+        return $this->workflowId . '-v3';
+    }
+
+    /**
      * @return string
      */
     public function workflowId(): string
@@ -594,7 +657,10 @@ class WorkflowStepHandlerTest extends TestCase
                     return [];
                 }
 
-                return [['workflowId' => $this->workflowId, 'nodeId' => 'trigger', 'config' => [], 'scope' => []]];
+                return [[
+                    'workflowId' => $this->workflowId, 'nodeId' => 'trigger', 'config' => [], 'scope' => [],
+                    'versionId' => $this->workflowId . '-v3', 'versionNumber' => 3,
+                ]];
             }
         };
     }

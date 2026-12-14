@@ -10,9 +10,12 @@ use Gaia\Libraries\Clock\Schedules;
 use Gaia\Libraries\Runtime\OutboxWriter;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Workflows\ActiveTriggerNodes;
 use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\ScheduleTriggerEvents;
+use Gaia\Libraries\Workflows\WorkflowGraphReader;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
+use Gaia\Libraries\Workflows\WorkflowSnapshot;
 use Gaia\MVC\Models\Workflow;
 use Gaia\MVC\REST\Controllers\Components\WorkflowSchedulesComponent;
 use Phalcon\Db\Enum;
@@ -85,7 +88,7 @@ class WorkflowScheduleTriggersTest extends TestCase
         $workflowId = $this->workflow('Active');
         $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *', 'timezone' => 'Europe/Berlin']);
 
-        $this->saved($workflowId);
+        $this->published($workflowId);
 
         $row = $this->schedule($workflowId, $nodeId);
         $this->assertSame('active', $row['status']);
@@ -106,11 +109,11 @@ class WorkflowScheduleTriggersTest extends TestCase
     {
         $workflowId = $this->workflow('Active');
         $old = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
-        $this->saved($workflowId);
+        $this->published($workflowId);
 
         $this->db->execute('UPDATE workflow_nodes SET deleted = true WHERE id = ?', [$old]);
         $new = $this->scheduleNode($workflowId, ['cron' => '0 * * * *']);
-        $this->saved($workflowId);
+        $this->published($workflowId);
 
         $this->assertSame('disabled', $this->schedule($workflowId, $old)['status']);
         $this->assertSame([], $this->liveFireJobs($this->schedule($workflowId, $old)['id']));
@@ -134,8 +137,8 @@ class WorkflowScheduleTriggersTest extends TestCase
         $firstNode = $this->scheduleNode($first, ['cron' => '*/5 * * * *']);
         $second = $this->workflow('Active');
         $secondNode = $this->scheduleNode($second, ['cron' => '0 * * * *']);
-        $this->saved($first);
-        $this->saved($second);
+        $this->published($first);
+        $this->published($second);
 
         $this->db->execute('UPDATE workflows SET status = ? WHERE id = ?', ['Disabled', $first]);
         $this->saved($first);
@@ -155,6 +158,8 @@ class WorkflowScheduleTriggersTest extends TestCase
         $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
         $otherId = $this->workflow('Active');
         $this->scheduleNode($otherId, ['cron' => '*/5 * * * *']);
+        $this->publish($workflowId);
+        $this->publish($otherId);
         $slot = new \DateTimeImmutable('2026-12-14 08:05:00', new \DateTimeZone('UTC'));
 
         $eventIds = $this->events()->raise($workflowId, $nodeId, $slot);
@@ -181,18 +186,126 @@ class WorkflowScheduleTriggersTest extends TestCase
     }
 
     /**
+     * The schedule is the published version's: a draft change is not scheduled until it is published (PP-015).
+     *
+     * @return void
+     */
+    public function testTheScheduleFollowsThePublishedVersionNotTheDraft()
+    {
+        $workflowId = $this->workflow('Active');
+        $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
+        $this->published($workflowId);
+
+        $this->db->execute(
+            'UPDATE workflow_nodes SET config = ? WHERE id = ?',
+            [json_encode(['cron' => '0 * * * *']), $nodeId]
+        );
+        $this->saved($workflowId);
+        $this->assertSame('*/5 * * * *', $this->schedule($workflowId, $nodeId)['expression'], 'the draft is not live');
+
+        $this->published($workflowId);
+        $this->assertSame('0 * * * *', $this->schedule($workflowId, $nodeId)['expression'], 'publishing re-syncs');
+    }
+
+    /**
+     * ActiveTriggerNodes reads the latest live version of each Active workflow: a draft-only node is not a trigger, a
+     * soft-deleted latest version falls back to the one before it, and the workflow filter keeps other workflows out.
+     *
+     * @return void
+     */
+    public function testTriggerNodesComeFromTheLatestLiveVersion()
+    {
+        $workflowId = $this->workflow('Active');
+        $other = $this->workflow('Active');
+        $this->scheduleNode($other, ['cron' => '0 0 * * *']);
+        $this->publish($other);
+        $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
+        $nodes = new ActiveTriggerNodes();
+        $this->assertSame([], $nodes->ofKind('schedule', $workflowId), 'a draft-only trigger node starts nothing');
+
+        $this->publish($workflowId);
+        $first = $nodes->ofKind('schedule', $workflowId);
+        $this->assertCount(1, $first);
+        $this->assertSame($nodeId, $first[0]['nodeId']);
+        $this->assertSame(1, $first[0]['versionNumber']);
+
+        $this->db->execute(
+            'UPDATE workflow_nodes SET config = ? WHERE id = ?',
+            [json_encode(['cron' => '0 * * * *']), $nodeId]
+        );
+        $this->publish($workflowId);
+        $second = $nodes->ofKind('schedule', $workflowId);
+        $this->assertSame(2, $second[0]['versionNumber']);
+        $this->assertSame('0 * * * *', $second[0]['config']['cron']);
+        $this->assertNotSame($first[0]['versionId'], $second[0]['versionId']);
+
+        $this->db->execute(
+            'UPDATE workflow_versions SET deleted = true WHERE id = ?',
+            [$second[0]['versionId']]
+        );
+        $fallback = $nodes->ofKind('schedule', $workflowId);
+        $this->assertSame($first[0]['versionId'], $fallback[0]['versionId'], 'a deleted version falls back');
+
+        $this->db->execute('UPDATE workflows SET status = ? WHERE id = ?', ['Disabled', $workflowId]);
+        $this->assertSame([], $nodes->ofKind('schedule', $workflowId), 'a workflow not Active has no triggers');
+        $this->assertSame([$other], array_values(array_unique(array_column(
+            array_filter($nodes->ofKind('schedule'), function ($node) use ($other, $workflowId) {
+                return in_array($node['workflowId'], [$other, $workflowId], true);
+            }),
+            'workflowId'
+        ))));
+    }
+
+    /**
      * @return void
      */
     public function testASlotOfAWorkflowNoLongerActiveRaisesNothingAndDisablesItsSchedule()
     {
         $workflowId = $this->workflow('Active');
         $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
-        $this->saved($workflowId);
+        $this->published($workflowId);
         $this->db->execute('UPDATE workflows SET deleted = true WHERE id = ?', [$workflowId]);
 
         $slot = new \DateTimeImmutable('2026-12-14 08:05:00', new \DateTimeZone('UTC'));
         $this->assertSame([], $this->events()->raise($workflowId, $nodeId, $slot));
         $this->assertSame('disabled', $this->schedule($workflowId, $nodeId)['status']);
+    }
+
+    /**
+     * Publish the workflow's draft as its next version and sync its schedules, as publishing does.
+     *
+     * @param  string $workflowId
+     * @return void
+     */
+    private function published(string $workflowId): void
+    {
+        $this->publish($workflowId);
+        $this->saved($workflowId);
+    }
+
+    /**
+     * Write the workflow's draft as its next version (what WorkflowPublisher records).
+     *
+     * @param  string $workflowId
+     * @return void
+     */
+    private function publish(string $workflowId): void
+    {
+        $reader = new WorkflowGraphReader();
+        $snapshots = new WorkflowSnapshot();
+        $graph = $snapshots->build($reader->nodes($workflowId), $reader->edges($workflowId));
+        $number = (int) $this->db->fetchColumn(
+            'SELECT COALESCE(MAX(number), 0) + 1 FROM workflow_versions WHERE "workflowId" = ?',
+            [$workflowId]
+        );
+        $this->db->execute(
+            'INSERT INTO workflow_versions (id, "workflowId", number, graph, "graphHash", "publishedBy", "publishedAt",'
+            . ' deleted) VALUES (?, ?, ?, ?, ?, ?, now(), false)',
+            [
+                create_guid(), $workflowId, $number, $snapshots->encode($graph), $snapshots->hash($graph),
+                $this->userId,
+            ]
+        );
     }
 
     /**

@@ -18,6 +18,7 @@ use Gaia\Libraries\Workflows\WorkflowChangeEvents;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
 use Gaia\Libraries\Workflows\WorkflowRunEvents;
 use Gaia\Libraries\Workflows\WorkflowRunner;
+use Gaia\Libraries\Workflows\WorkflowVersionGraph;
 use Gaia\Libraries\Workflows\WorkflowStepException;
 use PHPUnit\Framework\TestCase;
 
@@ -92,8 +93,9 @@ class WorkflowRunnerTest extends TestCase
         ]))->start('wf-1', 'trigger', self::PAYLOAD);
 
         $run = $this->journal['runs'][0];
-        $this->assertSame(['wf-1', 4, 'trigger', 'issue.status.changed', 'project-1', null, 0], [
-            $run['workflowId'], $run['workflowVersion'], $run['triggerNodeId'], $run['eventName'],
+        $this->assertSame(['wf-1', 4, 'version-1', 'trigger', 'issue.status.changed', 'project-1', null, 0], [
+            $run['workflowId'], $run['workflowVersion'], $run['workflowVersionId'], $run['triggerNodeId'],
+            $run['eventName'],
             $run['projectId'], $run['parentRunId'], $run['depth'],
         ]);
         $this->assertSame(self::PAYLOAD, $run['inputs']);
@@ -243,6 +245,14 @@ class WorkflowRunnerTest extends TestCase
         $this->assertSame('user-creator', $this->carriedOut[0][2]);
     }
 
+    public function testAWorkflowWithNoPublishedVersionStartsNoRun()
+    {
+        $this->runner($this->commentGraph(), null)->start('wf-1', 'trigger', self::PAYLOAD);
+
+        $this->assertSame([], $this->journal['runs']);
+        $this->assertSame([], $this->carriedOut);
+    }
+
     public function testAWorkflowTheJournalCannotStartIsSkipped()
     {
         $this->journal['fail'] = ['start'];
@@ -304,9 +314,10 @@ class WorkflowRunnerTest extends TestCase
 
     /**
      * @param  WorkflowGraphReader $graph
+     * @param  array|null          $version The workflow's latest published version (id, number); none when null.
      * @return WorkflowRunner
      */
-    private function runner(WorkflowGraphReader $graph)
+    private function runner(WorkflowGraphReader $graph, ?array $version = ['id' => 'version-1', 'number' => 4])
     {
         $journal = new class ($this->journal) extends RunJournal {
             private $written;
@@ -455,7 +466,44 @@ class WorkflowRunnerTest extends TestCase
             }
         };
 
-        return new WorkflowRunner($events, $graph, $journal, $actions, null, $actors, $requests, $runEvents);
+        // The published version holds the fake's graph: a run reads it by the version's id.
+        $versions = new class ($graph, $version) extends WorkflowVersionGraph {
+            private $graph;
+            private $version;
+
+            public function __construct(WorkflowGraphReader $graph, ?array $version)
+            {
+                $this->graph = $graph;
+                $this->version = $version;
+            }
+
+            public function latest($workflowId)
+            {
+                return $this->version;
+            }
+
+            public function nodes($versionId)
+            {
+                return $this->version !== null && $versionId === $this->version['id'] ? $this->graph->nodes('') : [];
+            }
+
+            public function edges($versionId)
+            {
+                return $this->version !== null && $versionId === $this->version['id'] ? $this->graph->edges('') : [];
+            }
+        };
+
+        return new WorkflowRunner(
+            $events,
+            $graph,
+            $journal,
+            $actions,
+            null,
+            $actors,
+            $requests,
+            $runEvents,
+            $versions
+        );
     }
 
     /**

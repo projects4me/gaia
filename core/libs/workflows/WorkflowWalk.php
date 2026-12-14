@@ -24,14 +24,15 @@ class WorkflowWalk
     public const MAX_STEPS = 100;
 
     /**
-     * @var WorkflowGraphReader
+     * @var WorkflowGraphSource
      */
     private $graph;
 
     /**
-     * @param WorkflowGraphReader|null $graph
+     * @param WorkflowGraphSource|null $graph Runs walk their pinned version (WorkflowVersionGraph); the live draft
+     *                                        (WorkflowGraphReader) by default.
      */
-    public function __construct(?WorkflowGraphReader $graph = null)
+    public function __construct(?WorkflowGraphSource $graph = null)
     {
         $this->graph = $graph ?: new WorkflowGraphReader();
     }
@@ -39,15 +40,15 @@ class WorkflowWalk
     /**
      * Takes the steps from a node on.
      *
-     * @param  string   $workflowId
+     * @param  string   $graphId    The graph's id in the source: a version id, or a workflow id for the draft.
      * @param  string   $nodeId
      * @param  int      $first      The sequence number of the first step.
      * @param  callable $take       fn(array $node, int $sequence): array the step (status, port, error).
      * @return array [run status, error]
      */
-    public function from($workflowId, $nodeId, $first, callable $take)
+    public function from($graphId, $nodeId, $first, callable $take)
     {
-        list($nodes, $next) = $this->graphOf($workflowId);
+        list($nodes, $next) = $this->graphOf($graphId);
 
         for ($sequence = $first; $sequence < $first + self::MAX_STEPS; $sequence++) {
             if (!isset($nodes[$nodeId])) {
@@ -74,14 +75,14 @@ class WorkflowWalk
     /**
      * The node a port of a node leads to.
      *
-     * @param  string $workflowId
+     * @param  string $graphId
      * @param  string $nodeId
      * @param  string $port
      * @return string|null Null when the port leads nowhere.
      */
-    public function next($workflowId, $nodeId, $port)
+    public function next($graphId, $nodeId, $port)
     {
-        list(, $next) = $this->graphOf($workflowId);
+        list(, $next) = $this->graphOf($graphId);
 
         return isset($next[$nodeId][$port]) ? $next[$nodeId][$port] : null;
     }
@@ -89,31 +90,31 @@ class WorkflowWalk
     /**
      * One node of a workflow.
      *
-     * @param  string $workflowId
+     * @param  string $graphId
      * @param  string $nodeId
      * @return array|null Null when the node is not in the workflow.
      */
-    public function node($workflowId, $nodeId)
+    public function node($graphId, $nodeId)
     {
-        list($nodes) = $this->graphOf($workflowId);
+        list($nodes) = $this->graphOf($graphId);
 
         return isset($nodes[$nodeId]) ? $nodes[$nodeId] : null;
     }
 
     /**
-     * The workflow's nodes by id and the node each port leads to.
+     * The graph's nodes by id and the node each port leads to.
      *
-     * @param  string $workflowId
+     * @param  string $graphId
      * @return array [nodes, next]
      */
-    private function graphOf($workflowId)
+    private function graphOf($graphId)
     {
         $nodes = [];
-        foreach ($this->graph->nodes($workflowId) as $node) {
+        foreach ($this->graph->nodes($graphId) as $node) {
             $nodes[$node['id']] = $node;
         }
         $next = [];
-        foreach ($this->graph->edges($workflowId) as $edge) {
+        foreach ($this->graph->edges($graphId) as $edge) {
             $next[$edge['fromNodeId']][$edge['fromPort']] = $edge['toNodeId'];
         }
 
