@@ -12191,7 +12191,7 @@
         "method": "POST",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": "acl-service-token",
         "placeholders": [],
         "stores": [
@@ -12209,7 +12209,7 @@
         "method": "GET",
         "path": "/api/v1/scheduletick/{otherClientScheduletickId}",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": "acl-service-token",
         "placeholders": [
           "otherClientScheduletickId"
@@ -12227,7 +12227,7 @@
         "method": "GET",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": "acl-service-token",
         "placeholders": [
           "otherClientScheduletickId",
@@ -31335,7 +31335,7 @@
         "method": "POST",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": null,
         "placeholders": [],
         "stores": []
@@ -31351,7 +31351,7 @@
         "method": "POST",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": null,
         "placeholders": [],
         "stores": []
@@ -31367,7 +31367,7 @@
         "method": "POST",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": null,
         "placeholders": [],
         "stores": []
@@ -31383,7 +31383,7 @@
         "method": "POST",
         "path": "/api/v1/scheduletick",
         "resource": "scheduletick",
-        "enabled": true,
+        "enabled": false,
         "source": null,
         "placeholders": [],
         "stores": []

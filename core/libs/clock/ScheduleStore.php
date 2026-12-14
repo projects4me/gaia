@@ -64,6 +64,23 @@ class ScheduleStore
     }
 
     /**
+     * The names of an owner type's schedules that are not disabled.
+     *
+     * @param  string $ownerType
+     * @return string[]
+     */
+    public function liveNamesOf(string $ownerType): array
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT name FROM schedules WHERE "ownerType" = ? AND status <> ? ORDER BY name',
+            Enum::FETCH_ASSOC,
+            [$ownerType, 'disabled']
+        );
+
+        return array_column($rows, 'name');
+    }
+
+    /**
      * The schedule with this id, locked until the transaction ends.
      *
      * @param  string $id

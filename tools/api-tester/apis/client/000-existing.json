@@ -17866,6 +17866,8 @@
     },
     {
       "id": "scheduletick-create-rejects-duplicate-slot",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "POST",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
@@ -17885,6 +17887,8 @@
     },
     {
       "id": "scheduletick-create-rejects-unknown-name",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "POST",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
@@ -17903,6 +17907,8 @@
     },
     {
       "id": "scheduletick-create-rejects-slot-off-interval",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "POST",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
@@ -17921,6 +17927,8 @@
     },
     {
       "id": "scheduletick-create-rejects-bad-slot",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "POST",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
