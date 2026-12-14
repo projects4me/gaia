@@ -275,7 +275,8 @@ class WorkflowStepJob
                 $nextSequence,
                 $first,
                 $traceparent,
-                $token['id']
+                $token['id'],
+                $node['config']
             );
         } catch (\InvalidArgumentException $unknown) {
             return $this->fail($context, $unknown->getMessage(), $token['id']);
@@ -315,7 +316,8 @@ class WorkflowStepJob
                     $this->sequences->next($runId),
                     $first,
                     $traceparent,
-                    $child
+                    $child,
+                    $node['config']
                 );
             } catch (\InvalidArgumentException $unknown) {
                 return $this->fail($context, $unknown->getMessage(), $tokenId);

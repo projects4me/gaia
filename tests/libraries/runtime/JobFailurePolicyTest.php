@@ -99,6 +99,22 @@ class JobFailurePolicyTest extends TestCase
     }
 
     /**
+     * A job's own backoffs (from its payload) replace the kind's base and ceiling.
+     *
+     * @return void
+     */
+    public function testAJobsOwnBackoffsApplyOverTheKindsSettings()
+    {
+        $error = new RetryableJobError('503');
+        $own = ['baseSeconds' => 5, 'maxBackoffSeconds' => 12];
+        $ceilings = [1 => 5.0, 2 => 10.0, 3 => 12.0];
+        foreach ($ceilings as $attempt => $ceiling) {
+            $failure = $this->policy('max')->decide('test.job', $attempt, 100, $this->now, $this->now, $error, $own);
+            $this->assertSame($ceiling, $this->secondsFromNow($failure), "ceiling after attempt {$attempt}");
+        }
+    }
+
+    /**
      * The backoff is full jitter: between 0 and base × factor^(attempt − 1), never above the 15 minute ceiling.
      *
      * @return void

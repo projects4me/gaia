@@ -135,6 +135,20 @@ class NewJob
     }
 
     /**
+     * The job's own backoffs: the `retry` entry of a payload (baseSeconds, maxBackoffSeconds), which the failure policy
+     * applies over the kind's settings. Empty when the payload has none or is not JSON.
+     *
+     * @param string $payload The payload as JSON
+     * @return array
+     */
+    public static function retryOf(string $payload): array
+    {
+        $decoded = json_decode($payload, true);
+
+        return is_array($decoded) && is_array($decoded['retry'] ?? null) ? $decoded['retry'] : [];
+    }
+
+    /**
      * @return string The payload as JSON
      */
     public function payload(): string

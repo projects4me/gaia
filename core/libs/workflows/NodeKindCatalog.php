@@ -24,7 +24,9 @@ namespace Gaia\Libraries\Workflows;
  * - `conditions`: a non-empty list of `{field, operator, value}` objects;
  * - `cases`: a non-empty list of `{key, conditions}` objects with unique keys;
  * - `joinMode`: how many branches a join waits for, `all`, `any` or `n` (see JoinMode);
- * - `count`: a whole number from 1, the branches a join in mode `n` waits for.
+ * - `count`: a whole number from 1, the branches a join in mode `n` waits for;
+ * - `retry`: a step's own retry policy, `{maxAttempts, backoffBase, backoffMax}`, capped by the system maximum (see
+ *   StepRetryPolicy); every node that can fail takes it.
  *
  * Flow nodes shape parallel branches (Process Platform — Workflow and BPM engine §3.2, §4.2): a parallel split is the
  * only node whose port may lead to several nodes (fanOut), one branch per target; a join waits for the branches of
@@ -265,6 +267,9 @@ class NodeKindCatalog
         $fields = [];
         foreach ($this->spec($category, $kind)['config'] as $name => list($type, $required)) {
             $fields[$name] = ['type' => $type, 'required' => $required];
+        }
+        if (ErrorPorts::canFail($category, $kind)) {
+            $fields[StepRetryPolicy::FIELD] = ['type' => StepRetryPolicy::FIELD, 'required' => false];
         }
 
         return $fields;

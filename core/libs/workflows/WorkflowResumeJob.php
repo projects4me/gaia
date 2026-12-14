@@ -154,7 +154,7 @@ class WorkflowResumeJob
         }
         $sequence = $this->sequences->next($run['id']);
         try {
-            $this->steps->queue($node['kind'], $run['id'], $next, $sequence, $sequence, $traceparent, $token['id']);
+            $this->steps->queue($node['kind'], $run['id'], $next, $sequence, $sequence, $traceparent, $token['id'], $node['config']);
         } catch (\InvalidArgumentException $unknown) {
             return $this->fail($context, $unknown->getMessage(), $token['id']);
         }
