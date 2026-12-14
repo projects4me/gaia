@@ -752,6 +752,16 @@
 | GET | /api/v1/runtimeoverdue/{id}/{relation} | rest | runtimeoverdue.related |
 | OPTIONS | /api/v1/runtimeoverdue | rest | runtimeoverdue.options |
 
+<a id="runtoken"></a>
+## runtoken
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/runtoken | rest | runtoken.list |
+| GET | /api/v1/runtoken/{id} | rest | runtoken.get |
+| GET | /api/v1/runtoken/{id}/{relation} | rest | runtoken.related |
+| OPTIONS | /api/v1/runtoken | rest | runtoken.options |
+
 <a id="savedsearch"></a>
 ## savedsearch
 

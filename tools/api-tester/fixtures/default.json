@@ -193,6 +193,8 @@
     "otherProjectWorkflowrunId": "api-test-workflowrun-000002",
     "workflowrunstepId": "api-test-workflowrunstep-000001",
     "otherProjectWorkflowrunstepId": "api-test-workflowrunstep-000002",
+    "runtokenId": "api-test-runtoken-000001",
+    "otherProjectRuntokenId": "api-test-runtoken-000002",
     "workflowactorstepId": "api-test-workflowactorstep-000001",
     "otherWorkflowactorstepId": "api-test-workflowactorstep-000002",
     "workspaceId": "api-test-workspace-000001",

@@ -94,6 +94,7 @@ $config['models'] = [
     'Workflowreference',
     'Workflowrun',
     'Workflowrunstep',
+    'Runtoken',
     'Workflowversion',
     'Workspace',
     'Workspacemember',

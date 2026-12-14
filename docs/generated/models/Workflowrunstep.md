@@ -18,6 +18,7 @@
 - sequence int required
 - startedAt datetime
 - status varchar(20) required
+- tokenId varchar(36)
 - also: dateCreated, dateModified, deleted, id
 
 <a id="relationships"></a>
@@ -25,6 +26,7 @@
 
 - node hasOne -> Workflownode
 - run hasOne -> Workflowrun
+- token hasOne -> Runtoken
 
 <a id="summary"></a>
 ## Summary

@@ -1,0 +1,61 @@
+{
+  "apis": [
+    {
+      "id": "acl-members-runtoken-list-member-only",
+      "method": "GET",
+      "path": "/api/v1/runtoken",
+      "resource": "runtoken",
+      "auth": "aclMembers",
+      "query": {
+        "limit": 50,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": ["{runtokenId}"],
+        "idsExcludes": ["{otherProjectRuntokenId}"]
+      }
+    },
+    {
+      "id": "acl-members-runtoken-detail-member-allowed",
+      "method": "GET",
+      "path": "/api/v1/runtoken/{runtokenId}",
+      "resource": "runtoken",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": ["{runtokenId}"]
+      }
+    },
+    {
+      "id": "acl-members-runtoken-detail-non-member-denied",
+      "method": "GET",
+      "path": "/api/v1/runtoken/{otherProjectRuntokenId}",
+      "resource": "runtoken",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    },
+    {
+      "id": "acl-runtoken-list-denied-acl-no-project",
+      "method": "GET",
+      "path": "/api/v1/runtoken",
+      "resource": "runtoken",
+      "auth": "aclNoProject",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    }
+  ]
+}

@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1550,6 +1550,16 @@ INSERT INTO workflow_run_steps (
    'issue.created', 'completed', 'next', '{}', '{}', NOW(), NOW(), 0, FALSE, NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
+-- Runtoken (Workflows D-004): the token of each of those runs, done as the runs completed.
+INSERT INTO run_tokens (
+  id, "runId", "nodeId", status, "parentTokenId", "joinNodeId", deleted, "dateCreated", "dateModified"
+) VALUES
+  ('api-test-runtoken-000001', 'api-test-workflowrun-000001', 'api-test-workflownode-000001', 'done', NULL, NULL,
+   FALSE, NOW(), NOW()),
+  ('api-test-runtoken-000002', 'api-test-workflowrun-000002', 'api-test-workflownode-000001', 'done', NULL, NULL,
+   FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
 -- Jobs (Runtime D-008) on the bulk lane, which no test worker drains: a dead job to replay (its payload and error
 -- carry secrets to mask), a queued and a succeeded one, and a run outside any project (so no project or workspace
 -- counts it) that is running with a queued step job, to cancel. Each seed puts them back as they were.
@@ -1592,7 +1602,8 @@ INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "
 VALUES
   ('atp-acl-mem-workflowrun-get', 'api-test-role-acl-mem', 'workflowrun.get', 1, NOW(), NOW()),
   ('atp-acl-mem-workflowrun-create', 'api-test-role-acl-mem', 'workflowrun.create', 0, NOW(), NOW()),
-  ('atp-acl-mem-workflowrunstep-get', 'api-test-role-acl-mem', 'workflowrunstep.get', 1, NOW(), NOW());
+  ('atp-acl-mem-workflowrunstep-get', 'api-test-role-acl-mem', 'workflowrunstep.get', 1, NOW(), NOW()),
+  ('atp-acl-mem-runtoken-get', 'api-test-role-acl-mem', 'runtoken.get', 1, NOW(), NOW());
 
 -- Workspace: the no-setting role is denied each workspace action
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
@@ -2308,6 +2319,8 @@ data = {
     "otherProjectWorkflowrunId": "api-test-workflowrun-000002",
     "workflowrunstepId": "api-test-workflowrunstep-000001",
     "otherProjectWorkflowrunstepId": "api-test-workflowrunstep-000002",
+    "runtokenId": "api-test-runtoken-000001",
+    "otherProjectRuntokenId": "api-test-runtoken-000002",
     "workflowactorstepId": "api-test-workflowactorstep-000001",
     "otherWorkflowactorstepId": "api-test-workflowactorstep-000002",
     "workspaceId": "api-test-workspace-000001",

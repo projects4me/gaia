@@ -215,6 +215,11 @@ $models['Workflowrun'] = array(
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowrunstep',
                 'relatedKey' => 'runId'
             ),
+            'tokens' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Runtoken',
+                'relatedKey' => 'runId'
+            ),
         ),
     ),
     'behaviors' => array(

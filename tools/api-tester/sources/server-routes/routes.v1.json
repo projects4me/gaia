@@ -331,6 +331,13 @@
             ],
             "identifier": "id"
         },
+        "runtoken": {
+            "path": "/api/:version/runtoken",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "workflowedge": {
             "path": "/api/:version/workflowedge",
             "allowedMethods": [

@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 296,
-        "enabled": 262,
+        "total": 298,
+        "enabled": 264,
         "disabled": 34,
-        "routeResources": 89,
-        "withMetadata": 65,
+        "routeResources": 90,
+        "withMetadata": 66,
         "skippedResources": 22
     },
     "apis": [
@@ -2060,6 +2060,37 @@
                 "shape": "jsonapi.resource",
                 "idsIncludes": [
                     "{workflowrunstepId}"
+                ]
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runtoken-api-v1-runtoken",
+            "method": "GET",
+            "path": "/api/v1/runtoken",
+            "resource": "runtoken",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runtoken-api-v1-runtoken-id",
+            "method": "GET",
+            "path": "/api/v1/runtoken/{runtokenId}",
+            "resource": "runtoken",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{runtokenId}"
                 ]
             },
             "source": "backend-metadata"

@@ -31,6 +31,7 @@
 - pinnedVersion hasOne -> Workflowversion
 - project hasOne -> Project
 - steps hasMany -> Workflowrunstep
+- tokens hasMany -> Runtoken
 - workflow hasOne -> Workflow
 
 <a id="summary"></a>
