@@ -134,54 +134,6 @@ class ActorSteps
     }
 
     /**
-     * The 'Run agent' steps past their deadline: not claimed by claimBy or
-     * not finished by finishBy.
-     *
-     * @param  string $now As RunJournal::now().
-     * @return array[]
-     */
-    public function overdue($now)
-    {
-        $rows = Workflowactorstep::find([
-            'conditions' => 'deleted = false AND kind = :kind: AND ('
-                . '(status = :pending: AND claimBy < :now:) OR (status = :claimed: AND finishBy < :now:))',
-            'bind' => [
-                'kind' => RunAgentActor::KIND,
-                'pending' => ActorStepStatus::PENDING,
-                'claimed' => ActorStepStatus::CLAIMED,
-                'now' => (string) $now,
-            ],
-        ]);
-
-        return $rows ? $rows->toArray() : [];
-    }
-
-    /**
-     * The answered steps among the given ids, with what they were answered.
-     *
-     * @param  string[] $ids
-     * @param  string   $before Only steps last changed before this time (as RunJournal::now()).
-     * @return array[]
-     */
-    public function answered(array $ids, $before)
-    {
-        if (!$ids) {
-            return [];
-        }
-        $rows = Workflowactorstep::find([
-            'conditions' => 'deleted = false AND id IN ({ids:array}) AND status IN ({states:array})'
-                . ' AND dateModified < :before:',
-            'bind' => [
-                'ids' => array_values($ids),
-                'states' => [ActorStepStatus::FINISHED, ActorStepStatus::TIMED_OUT],
-                'before' => (string) $before,
-            ],
-        ]);
-
-        return $rows ? $rows->toArray() : [];
-    }
-
-    /**
      * The 'Ask a user' steps waiting on a record.
      *
      * @param  string $entityType e.g. issue.

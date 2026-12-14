@@ -7,11 +7,9 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * Times out the 'Run agent' steps not claimed or not finished in time: each
- * one takes the 'failed' output. Also takes on the runs whose actor step
- * was answered but whose resume did not happen (the process died, the
- * database failed): their answer is handed to the engine again. Run every
- * minute (`php cli.php workflow timeouts`).
+ * Times out a 'Run agent' step whose deadline timer fired (AgentStepTimers): a step still not claimed at its claim
+ * deadline, or not finished at its finish deadline, takes the 'failed' output and its run is resumed by it. A step
+ * that moved on in the meantime (claimed before the claim deadline, reported, timed out already) is left as it is.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -30,102 +28,85 @@ class ActorStepTimeouts
     private $resumer;
 
     /**
-     * @var RunJournal
-     */
-    private $journal;
-
-    /**
-     * Seconds an answered step is left to its own resume before it is retried.
-     */
-    public const RETRY_AFTER = 60;
-
-    /**
      * @param ActorSteps         $steps
      * @param WaitingStepResumer $resumer
-     * @param RunJournal|null    $journal
      */
-    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer, ?RunJournal $journal = null)
+    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer)
     {
         $this->steps = $steps;
         $this->resumer = $resumer;
-        $this->journal = $journal ?: new RunJournal();
     }
 
     /**
-     * Hands the answers that never reached the engine to it again.
+     * The claim deadline passed: times the step out when its runtime has not claimed it.
      *
+     * @param  string             $stepId
      * @param  \DateTimeInterface $at
-     * @return int The runs taken on.
+     * @return bool Whether this call timed the step out.
      */
-    public function retry(\DateTimeInterface $at)
+    public function claimDeadline($stepId, \DateTimeInterface $at)
     {
-        $before = gmdate('Y-m-d H:i:s', $at->getTimestamp() - self::RETRY_AFTER);
-        $retried = 0;
-        $failed = [];
-        foreach ($this->steps->answered($this->journal->waitingActorStepIds(), $before) as $step) {
-            $outputs = $step['kind'] === RunAgentActor::KIND
-                ? ['outcome' => $step['outcome'], 'comment' => $step['comment']]
-                : ['reply' => $step['comment']];
-            try {
-                $this->resumer->resume($step['id'], (string) $step['outcome'], $outputs);
-                $retried++;
-            } catch (\Throwable $error) {
-                $failed[] = $error;
-            }
-        }
-        $this->throwFailed($failed, 'resumed again');
-
-        return $retried;
+        return $this->timeOut($stepId, [ActorStepStatus::PENDING], $at);
     }
 
     /**
-     * @param  \DateTimeInterface $at
-     * @return int The steps timed out.
-     */
-    public function run(\DateTimeInterface $at)
-    {
-        $now = gmdate('Y-m-d H:i:s', $at->getTimestamp());
-        $timedOut = 0;
-        $failed = [];
-        foreach ($this->steps->overdue($now) as $step) {
-            $comment = $step['status'] === ActorStepStatus::PENDING
-                ? "The agent's runtime did not claim the step by {$step['claimBy']} UTC."
-                : "The agent did not report by {$step['finishBy']} UTC.";
-            try {
-                $won = $this->settleTimedOut($step, $comment, $now);
-            } catch (\Throwable $error) {
-                // Nothing of this step committed; the next sweep tries it again, the others go on.
-                $failed[] = $error;
-                continue;
-            }
-            if ($won) {
-                // Not reported or timed out by someone else in the meantime.
-                $timedOut++;
-            }
-        }
-        $this->throwFailed($failed, 'timed out');
-
-        return $timedOut;
-    }
-
-    /**
-     * Times the step out and queues its resume, in one transaction.
+     * The finish deadline passed: times the step out when the agent has not reported.
      *
-     * @param  array  $step
-     * @param  string $comment
-     * @param  string $now
-     * @return bool Whether this call timed it out.
+     * @param  string             $stepId
+     * @param  \DateTimeInterface $at
+     * @return bool Whether this call timed the step out.
      */
-    private function settleTimedOut(array $step, $comment, $now)
+    public function finishDeadline($stepId, \DateTimeInterface $at)
     {
+        return $this->timeOut($stepId, [ActorStepStatus::PENDING, ActorStepStatus::CLAIMED], $at);
+    }
+
+    /**
+     * Times the step out and queues its resume, in one transaction (the caller's when one is open).
+     *
+     * @param  string             $stepId
+     * @param  string[]           $from The states it may still be in.
+     * @param  \DateTimeInterface $at
+     * @return bool
+     */
+    private function timeOut($stepId, array $from, \DateTimeInterface $at)
+    {
+        // Settled only from the state just read, so a claim or report in the meantime wins. When the settle loses to
+        // a move that is still in $from (pending -> claimed under the finish deadline), it reads again: this timer
+        // is the step's last one.
+        do {
+            $step = $this->steps->find($stepId);
+            if ($step === null || $step['kind'] !== RunAgentActor::KIND || !in_array($step['status'], $from, true)) {
+                return false;
+            }
+            if ($this->settle($step, $at)) {
+                return true;
+            }
+            $from = array_values(array_diff($from, [$step['status']]));
+        } while ($from !== []);
+
+        return false;
+    }
+
+    /**
+     * @param  array              $step The step as just read.
+     * @param  \DateTimeInterface $at
+     * @return bool Whether the step was still in the state read.
+     */
+    private function settle(array $step, \DateTimeInterface $at)
+    {
+        $comment = $step['status'] === ActorStepStatus::PENDING
+            ? "The agent's runtime did not claim the step by {$step['claimBy']} UTC."
+            : "The agent did not report by {$step['finishBy']} UTC.";
+
         return $this->steps->settle(
             $step['id'],
-            [ActorStepStatus::PENDING, ActorStepStatus::CLAIMED],
+            [$step['status']],
             [
                 'status' => ActorStepStatus::TIMED_OUT,
                 'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
                 'comment' => $comment,
-                'finishedAt' => $now,
+                'finishedAt' => gmdate('Y-m-d H:i:s', $at->getTimestamp()),
             ],
             function () use ($step, $comment) {
                 $this->resumer->resume($step['id'], RunAgentActor::TIMEOUT_OUTCOME, [
@@ -135,25 +116,5 @@ class ActorStepTimeouts
                 ]);
             }
         );
-    }
-
-    /**
-     * Throws once the sweep is over when some steps failed, so one bad step
-     * neither stops the others nor goes unseen.
-     *
-     * @param  \Throwable[] $failed
-     * @param  string       $what
-     * @return void
-     * @throws \RuntimeException With the first failure as previous.
-     */
-    private function throwFailed(array $failed, $what)
-    {
-        if ($failed !== []) {
-            throw new \RuntimeException(
-                count($failed) . " step(s) could not be {$what}: " . $failed[0]->getMessage(),
-                0,
-                $failed[0]
-            );
-        }
     }
 }

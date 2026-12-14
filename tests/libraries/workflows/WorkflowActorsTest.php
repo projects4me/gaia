@@ -14,7 +14,6 @@ use Gaia\Libraries\Workflows\ActorStepTimeouts;
 use Gaia\Libraries\Workflows\ExpressionResolver;
 use Gaia\Libraries\Workflows\ProjectMembers;
 use Gaia\Libraries\Workflows\RunContext;
-use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\UserReplies;
 use Gaia\Libraries\Workflows\UserSelector;
 use Gaia\Libraries\Workflows\WaitingStepResumer;
@@ -267,48 +266,100 @@ class WorkflowActorsTest extends TestCase
         ];
     }
 
-    public function testStepsPastTheirDeadlineTakeTheFailedOutput()
+    public function testAnUnclaimedStepTimesOutAtItsClaimDeadline()
     {
         $this->steps->rows['step-1'] = $this->agentStep('pending');
-        $this->steps->rows['step-2'] = ['id' => 'step-2', 'claimBy' => null, 'finishBy' => '2026-10-30 10:00:00'] + $this->agentStep('claimed');
-        $this->steps->rows['step-3'] = ['id' => 'step-3'] + $this->agentStep('finished');
-        $this->steps->overdue = ['step-1', 'step-2', 'step-3'];
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
 
-        $timedOut = (new ActorStepTimeouts($this->steps, $this->resumer()))->run(new \DateTimeImmutable('2026-10-30 12:00:00 UTC'));
+        $this->assertTrue($timeouts->claimDeadline('step-1', new \DateTimeImmutable('2026-10-30 09:00:05 UTC')));
+        $this->assertFalse($timeouts->finishDeadline('step-1', new \DateTimeImmutable('2026-10-30 10:00:00 UTC')));
 
-        $this->assertSame(2, $timedOut);
-        $this->assertSame(['timed_out', 'failed'], [$this->steps->rows['step-1']['status'], $this->steps->rows['step-1']['outcome']]);
-        $this->assertSame('finished', $this->steps->rows['step-3']['status']);
-        $this->assertSame(['step-1', 'step-2'], array_column($this->resumed, 0));
-        $this->assertSame(['failed', 'failed'], array_column($this->resumed, 1));
         $this->assertSame(
-            "The agent's runtime did not claim the step by 2026-10-30 09:00:00 UTC.",
-            $this->resumed[0][2]['comment']
+            ['timed_out', 'failed', '2026-10-30 09:00:05'],
+            [
+                $this->steps->rows['step-1']['status'],
+                $this->steps->rows['step-1']['outcome'],
+                $this->steps->rows['step-1']['finishedAt'],
+            ]
         );
-        $this->assertSame('The agent did not report by 2026-10-30 10:00:00 UTC.', $this->resumed[1][2]['comment']);
+        $this->assertSame([[
+            'step-1',
+            'failed',
+            [
+                'outcome' => 'failed',
+                'comment' => "The agent's runtime did not claim the step by 2026-10-30 09:00:00 UTC.",
+                'timedOut' => true,
+            ],
+        ]], $this->resumed);
     }
 
-    public function testAnswersThatNeverReachedTheEngineAreHandedOverAgain()
+    public function testAClaimedStepIsLeftByTheClaimTimerAndTimedOutByTheFinishTimer()
     {
-        $this->steps->rows['step-1'] = ['outcome' => 'done', 'comment' => 'PR opened'] + $this->agentStep('finished');
-        $this->steps->rows['step-ask'] = ['status' => 'finished', 'outcome' => 'replied', 'comment' => 'Yes'] + $this->askStep();
-        $this->steps->rows['step-3'] = ['id' => 'step-3'] + $this->agentStep('claimed');
-        $journal = new class extends RunJournal {
-            public function waitingActorStepIds()
-            {
-                return ['step-1', 'step-ask', 'step-3'];
-            }
+        $this->steps->rows['step-1'] = ['finishBy' => '2026-10-30 10:00:00'] + $this->agentStep('claimed');
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
+
+        $this->assertFalse($timeouts->claimDeadline('step-1', new \DateTimeImmutable('2026-10-30 09:00:00 UTC')));
+        $this->assertSame([], $this->resumed);
+        $this->assertSame('claimed', $this->steps->rows['step-1']['status']);
+
+        $this->assertTrue($timeouts->finishDeadline('step-1', new \DateTimeImmutable('2026-10-30 10:00:00 UTC')));
+        $this->assertSame('timed_out', $this->steps->rows['step-1']['status']);
+        $this->assertSame(['step-1'], array_column($this->resumed, 0));
+        $this->assertSame('The agent did not report by 2026-10-30 10:00:00 UTC.', $this->resumed[0][2]['comment']);
+    }
+
+    public function testTheFinishTimerStillTimesOutAStepClaimedWhileItRan()
+    {
+        $this->steps->rows['step-1'] = ['finishBy' => '2026-10-30 10:00:00'] + $this->agentStep('pending');
+        $this->steps->race = function ($steps) {
+            $steps->rows['step-1']['status'] = 'claimed';
         };
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
 
-        $retried = (new ActorStepTimeouts($this->steps, $this->resumer(), $journal))
-            ->retry(new \DateTimeImmutable('2026-10-30 12:00:00 UTC'));
+        $this->assertTrue($timeouts->finishDeadline('step-1', new \DateTimeImmutable('2026-10-30 10:00:00 UTC')));
+        $this->assertSame('timed_out', $this->steps->rows['step-1']['status']);
+        $this->assertSame('The agent did not report by 2026-10-30 10:00:00 UTC.', $this->resumed[0][2]['comment']);
+    }
 
-        $this->assertSame(2, $retried);
-        $this->assertSame([
-            ['step-1', 'done', ['outcome' => 'done', 'comment' => 'PR opened']],
-            ['step-ask', 'replied', ['reply' => 'Yes']],
-        ], $this->resumed);
-        $this->assertSame('2026-10-30 11:59:00', $this->steps->answeredBefore);
+    public function testTheClaimTimerLeavesAStepClaimedWhileItRan()
+    {
+        $this->steps->rows['step-1'] = $this->agentStep('pending');
+        $this->steps->race = function ($steps) {
+            $steps->rows['step-1']['status'] = 'claimed';
+        };
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
+
+        $this->assertFalse($timeouts->claimDeadline('step-1', new \DateTimeImmutable('2026-10-30 09:00:05 UTC')));
+        $this->assertSame('claimed', $this->steps->rows['step-1']['status']);
+        $this->assertSame([], $this->resumed);
+    }
+
+    /**
+     * @dataProvider settledSteps
+     */
+    public function testATimerOfAStepNoLongerWaitingDoesNothing($step)
+    {
+        $this->steps->rows['step-1'] = $step;
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
+        $at = new \DateTimeImmutable('2026-10-30 12:00:00 UTC');
+
+        $this->assertFalse($timeouts->claimDeadline('step-1', $at));
+        $this->assertFalse($timeouts->finishDeadline('step-1', $at));
+        $this->assertFalse($timeouts->finishDeadline('step-gone', $at));
+        $this->assertSame($step, $this->steps->rows['step-1']);
+        $this->assertSame([], $this->resumed);
+    }
+
+    /**
+     * @return array
+     */
+    public static function settledSteps()
+    {
+        return [
+            'finished' => [['outcome' => 'done'] + self::agentStep('finished')],
+            'timed out' => [['outcome' => 'failed'] + self::agentStep('timed_out')],
+            'ask a user step' => [['id' => 'step-1'] + self::askStep()],
+        ];
     }
 
     public function testTheAskedUsersCommentAnswersTheStep()
@@ -354,7 +405,7 @@ class WorkflowActorsTest extends TestCase
      * @param  string $status
      * @return array
      */
-    private function agentStep($status)
+    private static function agentStep($status)
     {
         return [
             'id' => 'step-1', 'kind' => 'run_agent', 'actorUserId' => 'user-agent', 'status' => $status,
@@ -366,7 +417,7 @@ class WorkflowActorsTest extends TestCase
     /**
      * @return array
      */
-    private function askStep()
+    private static function askStep()
     {
         return [
             'id' => 'step-ask', 'kind' => 'ask_user', 'actorUserId' => 'user-ada', 'status' => 'pending',
@@ -414,7 +465,7 @@ class WorkflowActorsTest extends TestCase
     }
 
     /**
-     * Actor steps in memory; `overdue` names the rows overdue() returns.
+     * Actor steps in memory.
      *
      * @return ActorSteps
      */
@@ -422,8 +473,11 @@ class WorkflowActorsTest extends TestCase
     {
         return new class extends ActorSteps {
             public $rows = [];
-            public $overdue = [];
-            public $answeredBefore;
+
+            /**
+             * @var callable|null Runs once before the next transition, as another writer would.
+             */
+            public $race;
 
             public function create(array $step)
             {
@@ -437,6 +491,11 @@ class WorkflowActorsTest extends TestCase
 
             public function transition($id, array $from, array $values)
             {
+                if ($this->race !== null) {
+                    $race = $this->race;
+                    $this->race = null;
+                    $race($this);
+                }
                 if (!isset($this->rows[$id]) || !in_array($this->rows[$id]['status'], $from, true)) {
                     return false;
                 }
@@ -445,26 +504,11 @@ class WorkflowActorsTest extends TestCase
                 return true;
             }
 
-            public function overdue($now)
-            {
-                return array_map(function ($id) {
-                    return $this->rows[$id];
-                }, $this->overdue);
-            }
-
             public function waitingOn($entityType, $entityId)
             {
                 return array_values(array_filter($this->rows, function ($row) use ($entityType, $entityId) {
                     return $row['kind'] === 'ask_user' && $row['status'] === 'pending'
                         && $row['entityType'] === $entityType && $row['entityId'] === $entityId;
-                }));
-            }
-
-            public function answered(array $ids, $before)
-            {
-                $this->answeredBefore = $before;
-                return array_values(array_filter($this->rows, function ($row) use ($ids) {
-                    return in_array($row['id'], $ids, true) && in_array($row['status'], ['finished', 'timed_out'], true);
                 }));
             }
         };

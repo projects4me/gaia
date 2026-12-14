@@ -16,7 +16,8 @@ use Phalcon\Db\Enum;
  * advisory lock for its transaction, so workers starting together, and a workflow activated meanwhile, take turns and
  * create each schedule once. At worker start the system registry and each ScheduleSource are synced, each in a
  * transaction of its own. The list wins: a listed schedule that an operator paused or disabled is made active again at
- * the next sync.
+ * the next sync. After the schedules, each TimerSource queues the timers its waiting work is missing, in a transaction
+ * of its own (e.g. the deadline timers of 'Run agent' steps that were waiting at deploy).
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Clock
@@ -57,33 +58,50 @@ class ScheduleSync
     private $sources;
 
     /**
+     * @var TimerSource[]
+     */
+    private $timerSources;
+
+    /**
      * @param AdapterInterface $db        The connection the sync's transaction runs on
      * @param ScheduleStore    $store     On the same connection
      * @param Schedules        $schedules On the same connection
      * @param ScheduleSource[] $sources   Synced by syncAll after the system registry
+     * @param TimerSource[]    $timerSources Run by syncAll after the schedules
      */
-    public function __construct(AdapterInterface $db, ScheduleStore $store, Schedules $schedules, array $sources = [])
-    {
+    public function __construct(
+        AdapterInterface $db,
+        ScheduleStore $store,
+        Schedules $schedules,
+        array $sources = [],
+        array $timerSources = []
+    ) {
         $this->db = $db;
         $this->store = $store;
         $this->schedules = $schedules;
         $this->sources = $sources;
+        $this->timerSources = $timerSources;
     }
 
     /**
      * @param  AdapterInterface $db
      * @param  RuntimeConfig    $config
      * @param  ScheduleSource[] $sources
+     * @param  TimerSource[]    $timerSources
      * @return self
      */
-    public static function onConnection(AdapterInterface $db, RuntimeConfig $config, array $sources = []): self
-    {
-        return new self($db, new ScheduleStore($db), Schedules::onConnection($db, $config), $sources);
+    public static function onConnection(
+        AdapterInterface $db,
+        RuntimeConfig $config,
+        array $sources = [],
+        array $timerSources = []
+    ): self {
+        return new self($db, new ScheduleStore($db), Schedules::onConnection($db, $config), $sources, $timerSources);
     }
 
     /**
-     * Sync the system schedules, then each source's, each in a transaction of its own: one that fails does not keep
-     * the others from syncing.
+     * Sync the system schedules, then each source's, then queue each timer source's missing timers, each in a
+     * transaction of its own: one that fails does not keep the others from running.
      *
      * @param  string|null $file The system registry file; the app's by default
      * @return void
@@ -98,6 +116,13 @@ class ScheduleSync
         foreach ($this->sources as $source) {
             $syncs[] = function () use ($source) {
                 $this->sync($source->ownerType(), $source->declared());
+            };
+        }
+        foreach ($this->timerSources as $timerSource) {
+            $syncs[] = function () use ($timerSource) {
+                $this->inTransaction(function () use ($timerSource) {
+                    $timerSource->queueMissing($this->db);
+                });
             };
         }
         foreach ($syncs as $sync) {
@@ -131,9 +156,22 @@ class ScheduleSync
      */
     public function sync(string $ownerType, array $declared): void
     {
+        $this->inTransaction(function () use ($ownerType, $declared) {
+            $this->syncWithin($ownerType, $declared);
+        });
+    }
+
+    /**
+     * Run the work in a transaction of its own, rolled back when it throws.
+     *
+     * @param  callable $work
+     * @return void
+     */
+    private function inTransaction(callable $work): void
+    {
         $this->db->begin();
         try {
-            $this->syncWithin($ownerType, $declared);
+            $work();
             $this->db->commit();
         } catch (\Throwable $e) {
             try {

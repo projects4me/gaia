@@ -17,6 +17,7 @@ use Gaia\Libraries\Runtime\WorkerRegistry;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
+use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
 use Phalcon\Cli\Task;
 
@@ -126,7 +127,12 @@ class WorkerTask extends Task
                 $register ? new WorkerRegistry($connections->control(), $config->heartbeatIntervalSeconds()) : null,
                 // Only a long-running worker syncs; `drain` is for tests and leaves the schedules as they are.
                 $register
-                    ? ScheduleSync::onConnection($connections->control(), $config, [new WorkflowSchedules($config)])
+                    ? ScheduleSync::onConnection(
+                        $connections->control(),
+                        $config,
+                        [new WorkflowSchedules($config)],
+                        [new WaitingAgentStepTimers($config)]
+                    )
                     : null
             );
             $use($worker, $lanes);
