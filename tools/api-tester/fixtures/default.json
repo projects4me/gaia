@@ -58,6 +58,11 @@
       "clientId": "service-api-tester-mnemosyne",
       "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
     },
+    "serviceObservability": {
+      "grantType": "client_credentials",
+      "clientId": "service-api-tester-observability",
+      "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
+    },
     "serviceAres": {
       "grantType": "client_credentials",
       "clientId": "service-api-tester-ares",
@@ -72,6 +77,7 @@
   },
   "values": {
     "userId": "api-test-user-0001",
+    "overdueId": "59603967-cfc8-9742-38fc-d9ae24c05a6f",
     "memberUserId": "api-test-user-0002",
     "projectId": "api-test-project-001",
     "otherProjectId": "api-test-project-002",

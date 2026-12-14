@@ -687,6 +687,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'runtimeoverdue' => array(
+                'path' => '/api/:version/runtimeoverdue',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'scheduletick' => array(
                 'path' => '/api/:version/scheduletick',
                 'allowedMethods' => array(

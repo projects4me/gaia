@@ -48,6 +48,11 @@ $config['serviceClients'] = array(
                 'doccontent' => array('plainText', 'html'),
             ),
         ),
+        // The observability service (Grafana watchdog): reads the runtime's
+        // overdue expectations through Gaia (Clock D-004).
+        'observability' => array(
+            'scopes' => array('runtimeoverdue.get', 'serviceclient.rotate'),
+        ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an
     // admin and its secret, and how many requests one IP address may make in

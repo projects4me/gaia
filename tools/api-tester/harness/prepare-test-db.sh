@@ -1303,6 +1303,8 @@ VALUES
   ('api-test-oauth-client-ares', 'service-api-tester-ares',
    '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service'),
   ('api-test-oauth-client-mnemosyne', 'service-api-tester-mnemosyne',
+   '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service'),
+  ('api-test-oauth-client-observability', 'service-api-tester-observability',
    '$2y$10$W3vHdhjl0OjQmePY7V9.4OJ9Z2zrGUGSEE5.GoKvYHsbjxann90Fu', '', 'client_credentials', NULL, NULL, 'service')
 ON CONFLICT (client_id) DO UPDATE SET
   client_secret = EXCLUDED.client_secret,
@@ -1318,8 +1320,14 @@ INSERT INTO serviceclients (
   ('api-test-serviceclient-000002', 'API Tester Hermes', 'hermes', 'active', '["token.introspect","scheduletick.get","scheduletick.create","clocktick.create"]', 'service-api-tester-hermes', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","doc.get","docaioptout.get","projectai.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-serviceclient-000008', 'API Tester Observability', 'observability', 'active', '["runtimeoverdue.get","serviceclient.rotate"]', 'service-api-tester-observability', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
+
+-- A worker that stopped sending heartbeats long ago: one overdue row (worker.heartbeat) for the Runtimeoverdue cases.
+INSERT INTO workers (id, host, pid, lanes, "startedAt", "lastSeenAt", "stoppedAt")
+VALUES ('api-test-worker-overdue', 'api-tester', 1, 'default', '2020-01-01 00:00:00', '2020-01-01 00:00:00', NULL)
+ON CONFLICT (id) DO UPDATE SET "lastSeenAt" = EXCLUDED."lastSeenAt", "stoppedAt" = NULL;
 
 INSERT INTO oauth_access_tokens (access_token, client_id, user_id, expires, scope)
 VALUES
@@ -2171,6 +2179,11 @@ data = {
       "clientId": "service-api-tester-mnemosyne",
       "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
     },
+    "serviceObservability": {
+      "grantType": "client_credentials",
+      "clientId": "service-api-tester-observability",
+      "clientSecret": "p4m_cs_api-tester-service-runtime-not-a-real-secret"
+    },
     "serviceAres": {
       "grantType": "client_credentials",
       "clientId": "service-api-tester-ares",
@@ -2185,6 +2198,7 @@ data = {
   },
   "values": {
     "userId": "api-test-user-0001",
+    "overdueId": "59603967-cfc8-9742-38fc-d9ae24c05a6f",
     "memberUserId": "api-test-user-0002",
     "projectId": "api-test-project-001",
     "otherProjectId": "api-test-project-002",

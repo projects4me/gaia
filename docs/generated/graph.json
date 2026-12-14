@@ -2535,6 +2535,30 @@
       "attributes": {}
     },
     {
+      "id": "action:runtimeoverdue.get",
+      "type": "action",
+      "key": "runtimeoverdue.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimeoverdue.list",
+      "type": "action",
+      "key": "runtimeoverdue.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimeoverdue.options",
+      "type": "action",
+      "key": "runtimeoverdue.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimeoverdue.related",
+      "type": "action",
+      "key": "runtimeoverdue.related",
+      "attributes": {}
+    },
+    {
       "id": "action:savedsearch.delete",
       "type": "action",
       "key": "savedsearch.delete",
@@ -12555,6 +12579,138 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-observability-detail",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue/{overdueId}",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "overdueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimeoverdue-observability-list",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [
+          "overdueId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-serviceclient-list-denied",
       "type": "case",
       "key": "acl/acl-service-token-serviceclient-list-denied",
@@ -16321,6 +16477,22 @@
         "placeholders": [
           "runtime.roleId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "type": "case",
+      "key": "backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -31102,6 +31274,58 @@
       }
     },
     {
+      "id": "case:client/runtimeoverdue-create-not-routed",
+      "type": "case",
+      "key": "client/runtimeoverdue-create-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimeoverdue.json",
+        "method": "POST",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "case",
+      "key": "client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "overdueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "case",
+      "key": "client/runtimeoverdue-list-seeded-overdue-worker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimeoverdue.json",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue",
+        "resource": "runtimeoverdue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "overdueId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/scheduletick-create-rejects-bad-slot",
       "type": "case",
       "key": "client/scheduletick-create-rejects-bad-slot",
@@ -41061,6 +41285,17 @@
         "rest": true,
         "class": "Gaia\\MVC\\REST\\Controllers\\RoleController",
         "file": "app/api/v1/controllers/RoleController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:runtimeoverdue",
+      "type": "controller",
+      "key": "runtimeoverdue",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\RuntimeoverdueController",
+        "file": "app/api/v1/controllers/RuntimeoverdueController.php",
         "extends": "RestController"
       }
     },
@@ -55718,6 +55953,14 @@
       }
     },
     {
+      "id": "fixture:overdueId",
+      "type": "fixture",
+      "key": "overdueId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:params.c_id",
       "type": "fixture",
       "key": "params.c_id",
@@ -57417,7 +57660,17 @@
         "isView": true,
         "registered": true,
         "hasMetadata": true,
-        "acl": null
+        "acl": {
+          "users": false,
+          "service": {
+            "actions": [
+              "get"
+            ],
+            "kinds": [
+              "observability"
+            ]
+          }
+        }
       }
     },
     {
@@ -57514,7 +57767,8 @@
               "runtime",
               "hermes",
               "ares",
-              "mnemosyne"
+              "mnemosyne",
+              "observability"
             ],
             "filter": "Serviceclient.clientId = :serviceClientId:",
             "fields": [
@@ -59900,6 +60154,15 @@
       }
     },
     {
+      "id": "permission:runtimeoverdue.get",
+      "type": "permission",
+      "key": "runtimeoverdue.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
       "id": "permission:savedsearch.create",
       "type": "permission",
       "key": "savedsearch.create",
@@ -61284,6 +61547,14 @@
       "id": "profile:serviceMnemosyne",
       "type": "profile",
       "key": "serviceMnemosyne",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "profile:serviceObservability",
+      "type": "profile",
+      "key": "serviceObservability",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -67366,6 +67637,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/runtimeoverdue",
+      "type": "route",
+      "key": "GET /api/v1/runtimeoverdue",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimeoverdue",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runtimeoverdue/{id}",
+      "type": "route",
+      "key": "GET /api/v1/runtimeoverdue/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimeoverdue",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runtimeoverdue/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/runtimeoverdue/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimeoverdue",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimeoverdue/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/savedsearch",
       "type": "route",
       "key": "GET /api/v1/savedsearch",
@@ -69283,6 +69590,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/role"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/runtimeoverdue",
+      "type": "route",
+      "key": "OPTIONS /api/v1/runtimeoverdue",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimeoverdue",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/runtimeoverdue"
       }
     },
     {
@@ -74781,6 +75100,21 @@
       "from": "action:role.related",
       "type": "requires",
       "to": "permission:role.get"
+    },
+    {
+      "from": "action:runtimeoverdue.get",
+      "type": "requires",
+      "to": "permission:runtimeoverdue.get"
+    },
+    {
+      "from": "action:runtimeoverdue.list",
+      "type": "requires",
+      "to": "permission:runtimeoverdue.get"
+    },
+    {
+      "from": "action:runtimeoverdue.related",
+      "type": "requires",
+      "to": "permission:runtimeoverdue.get"
     },
     {
       "from": "action:savedsearch.delete",
@@ -89638,6 +89972,256 @@
       "to": "profile:serviceRuntime"
     },
     {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-ares-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-hermes-denied",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-mnemosyne-denied",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-runtime-denied",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-list-user-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue/{id}"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-detail",
+      "type": "uses_fixture",
+      "to": "fixture:overdueId"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimeoverdue-observability-list",
+      "type": "uses_fixture",
+      "to": "fixture:overdueId"
+    },
+    {
       "from": "case:acl/acl-service-token-serviceclient-list-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -96424,6 +97008,31 @@
     },
     {
       "from": "case:backend/get-role-api-v1-role-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:backend/get-runtimeoverdue-api-v1-runtimeoverdue",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -123628,6 +124237,96 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/runtimeoverdue-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimeoverdue-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimeoverdue-create-not-routed",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:client/runtimeoverdue-create-not-routed",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-filter-by-kind-excludes-others",
+      "type": "uses_fixture",
+      "to": "fixture:overdueId"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "covers",
+      "to": "controller:runtimeoverdue"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimeoverdue"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimeoverdue-list-seeded-overdue-worker",
+      "type": "uses_fixture",
+      "to": "fixture:overdueId"
+    },
+    {
       "from": "case:client/scheduletick-create-rejects-bad-slot",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -142048,6 +142747,31 @@
       "to": "component:Role"
     },
     {
+      "from": "controller:runtimeoverdue",
+      "type": "has_action",
+      "to": "action:runtimeoverdue.get"
+    },
+    {
+      "from": "controller:runtimeoverdue",
+      "type": "has_action",
+      "to": "action:runtimeoverdue.list"
+    },
+    {
+      "from": "controller:runtimeoverdue",
+      "type": "has_action",
+      "to": "action:runtimeoverdue.options"
+    },
+    {
+      "from": "controller:runtimeoverdue",
+      "type": "has_action",
+      "to": "action:runtimeoverdue.related"
+    },
+    {
+      "from": "controller:runtimeoverdue",
+      "type": "serves",
+      "to": "model:Runtimeoverdue"
+    },
+    {
       "from": "controller:savedsearch",
       "type": "has_action",
       "to": "action:savedsearch.delete"
@@ -159343,6 +160067,21 @@
       "to": "action:role.related"
     },
     {
+      "from": "route:GET /api/v1/runtimeoverdue",
+      "type": "handled_by",
+      "to": "action:runtimeoverdue.list"
+    },
+    {
+      "from": "route:GET /api/v1/runtimeoverdue/{id}",
+      "type": "handled_by",
+      "to": "action:runtimeoverdue.get"
+    },
+    {
+      "from": "route:GET /api/v1/runtimeoverdue/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:runtimeoverdue.related"
+    },
+    {
       "from": "route:GET /api/v1/savedsearch",
       "type": "handled_by",
       "to": "action:savedsearch.list"
@@ -160141,6 +160880,11 @@
       "from": "route:OPTIONS /api/v1/role",
       "type": "handled_by",
       "to": "action:role.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/runtimeoverdue",
+      "type": "handled_by",
+      "to": "action:runtimeoverdue.options"
     },
     {
       "from": "route:OPTIONS /api/v1/savedsearch",
