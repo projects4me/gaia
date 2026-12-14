@@ -149,6 +149,7 @@ $models['Workflowedge'] = array(
         'createdUserBehavior',
         'modifiedUserBehavior',
         'softDeleteBehavior',
+        'workflowGraphKindBehavior',
         'workflowEdgeBehavior'
     ),
 );

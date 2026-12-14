@@ -7,7 +7,6 @@
 namespace Gaia\Libraries\Workspaces;
 
 use Gaia\MVC\Models\Workspace;
-use Phalcon\Di\Di;
 
 use function Gaia\Libraries\Utils\create_guid;
 
@@ -155,11 +154,6 @@ class ProjectWorkspace
      */
     protected function mayUpdateWorkspaces()
     {
-        $di = Di::getDefault();
-        if ($di === null || !$di->has('acl')) {
-            return true;
-        }
-
-        return $di->get('acl')->isModelActionAllowed('Workspace', 'update');
+        return WorkspaceAdmin::isCaller();
     }
 }

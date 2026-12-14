@@ -68,6 +68,16 @@ $models['Workflow'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // business or integration_flow (Workflows D-005): set on create, never changed. The column default makes
+        // existing workflows business; writing an integration flow needs workspace.update (workflowKindBehavior).
+        'kind' => array(
+            'name' => 'kind',
+            'label' => 'LBL_WORKFLOWS_KIND',
+            'type' => 'varchar',
+            'length' => '20',
+            'null' => false,
+            'default' => 'business',
+        ),
         'workspaceId' => array(
             'name' => 'workspaceId',
             'label' => 'LBL_WORKFLOWS_WORKSPACE_ID',
@@ -140,6 +150,7 @@ $models['Workflow'] = array(
     'indexes' => array(
         'id' => 'primary',
         'status' => 'index',
+        'kind' => 'index',
         'ownerId' => 'index',
         'workspaceId' => 'index',
     ),
@@ -203,6 +214,7 @@ $models['Workflow'] = array(
         'createdUserBehavior',
         'modifiedUserBehavior',
         'softDeleteBehavior',
+        'workflowKindBehavior',
         'workflowBehavior',
         'workflowWorkspaceBehavior'
     ),
