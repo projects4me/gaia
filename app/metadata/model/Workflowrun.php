@@ -39,6 +39,15 @@ $models['Workflowrun'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // The Workflowversion the run is pinned to (Workflows D-001); workflowVersion keeps its number.
+        'workflowVersionId' => array(
+            'name' => 'workflowVersionId',
+            'label' => 'LBL_WORKFLOW_RUNS_WORKFLOW_VERSION_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+            'relatedIdentifier' => true,
+        ),
         'triggerNodeId' => array(
             'name' => 'triggerNodeId',
             'label' => 'LBL_WORKFLOW_RUNS_TRIGGER_NODE_ID',
@@ -173,6 +182,11 @@ $models['Workflowrun'] = array(
             'workflow' => array(
                 'primaryKey' => 'workflowId',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Workflow',
+                'relatedKey' => 'id'
+            ),
+            'pinnedVersion' => array(
+                'primaryKey' => 'workflowVersionId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowversion',
                 'relatedKey' => 'id'
             ),
             'project' => array(

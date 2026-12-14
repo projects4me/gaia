@@ -1,0 +1,390 @@
+{
+  "apis": [
+    {
+      "id": "workflowversion-setup-workflow",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Versions {runId}",
+            "workspaceId": "{workspaceId}",
+            "scope": [
+              "{projectId}"
+            ]
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.versionFlowId": "data.id"
+      }
+    },
+    {
+      "id": "workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A workflow needs exactly one trigger; it has 0."
+        }
+      }
+    },
+    {
+      "id": "workflowversion-setup-trigger",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}",
+            "category": "trigger",
+            "kind": "issue.modified",
+            "name": "Modified"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.versionFlowTriggerId": "data.id"
+      }
+    },
+    {
+      "id": "workflowversion-setup-end",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}",
+            "category": "action",
+            "kind": "end",
+            "name": "End"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.versionFlowEndId": "data.id"
+      }
+    },
+    {
+      "id": "workflowversion-setup-edge",
+      "method": "POST",
+      "path": "/api/v1/workflowedge",
+      "resource": "workflowedge",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowedge",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}",
+            "fromNodeId": "{runtime.versionFlowTriggerId}",
+            "fromPort": "next",
+            "toNodeId": "{runtime.versionFlowEndId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "workflowversion-publish-first-is-version-one",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "number": 1
+        }
+      },
+      "store": {
+        "runtime.versionOneId": "data.id"
+      }
+    },
+    {
+      "id": "workflowversion-publish-activates-the-workflow",
+      "method": "GET",
+      "path": "/api/v1/workflow/{runtime.versionFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "Active",
+          "version": 1
+        }
+      }
+    },
+    {
+      "id": "workflowversion-publish-without-changes-refused",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "No changes since version 1."
+        }
+      }
+    },
+    {
+      "id": "workflowversion-setup-disable",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.versionFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.versionFlowId}",
+          "attributes": {
+            "status": "Disabled"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "Disabled",
+          "version": 1
+        }
+      }
+    },
+    {
+      "id": "workflowversion-setup-rename-end",
+      "method": "PATCH",
+      "path": "/api/v1/workflownode/{runtime.versionFlowEndId}",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "id": "{runtime.versionFlowEndId}",
+          "attributes": {
+            "name": "Finished"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "name": "Finished"
+        }
+      }
+    },
+    {
+      "id": "workflowversion-publish-a-change-is-the-next-number",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{runtime.versionFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "number": 2
+        }
+      },
+      "store": {
+        "runtime.versionTwoId": "data.id"
+      }
+    },
+    {
+      "id": "workflowversion-get-has-the-graph",
+      "method": "GET",
+      "path": "/api/v1/workflowversion/{runtime.versionTwoId}",
+      "resource": "workflowversion",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.versionTwoId}"
+        ],
+        "attributesEqual": {
+          "number": 2,
+          "workflowId": "{runtime.versionFlowId}"
+        }
+      }
+    },
+    {
+      "id": "workflowversion-disable-again",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.versionFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.versionFlowId}",
+          "attributes": {
+            "status": "Disabled"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "Disabled",
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": "workflowversion-reactivate-unchanged-keeps-the-version",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.versionFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.versionFlowId}",
+          "attributes": {
+            "status": "Active"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "Active",
+          "version": 2
+        }
+      }
+    },
+    {
+      "id": "workflowversion-list-by-workflow",
+      "method": "GET",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "query": {
+        "query": "((Workflowversion.workflowId : {runtime.versionFlowId}))"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.versionOneId}",
+          "{runtime.versionTwoId}"
+        ]
+      }
+    },
+    {
+      "id": "workflowversion-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/workflowversion/{runtime.versionOneId}",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "id": "{runtime.versionOneId}",
+          "attributes": {
+            "number": 9
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "workflowversion-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/workflowversion/{runtime.versionOneId}",
+      "resource": "workflowversion",
+      "auth": true,
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "workflowversion-cleanup-workflow",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.versionFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ]
+      }
+    }
+  ]
+}

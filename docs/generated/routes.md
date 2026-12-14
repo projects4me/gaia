@@ -1254,6 +1254,17 @@
 | GET | /api/v1/workflowrunstep/{id}/{relation} | rest | workflowrunstep.related |
 | OPTIONS | /api/v1/workflowrunstep | rest | workflowrunstep.options |
 
+<a id="workflowversion"></a>
+## workflowversion
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/workflowversion | rest | workflowversion.list |
+| GET | /api/v1/workflowversion/{id} | rest | workflowversion.get |
+| GET | /api/v1/workflowversion/{id}/{relation} | rest | workflowversion.related |
+| OPTIONS | /api/v1/workflowversion | rest | workflowversion.options |
+| POST | /api/v1/workflowversion | rest | workflowversion.post |
+
 <a id="workspace"></a>
 ## workspace
 

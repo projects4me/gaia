@@ -1,0 +1,43 @@
+# Workflows decisions (Gaia)
+
+Agreed decisions for Gaia's workflow definitions: how a workflow's graph is published, versioned and pinned. The
+design is the Gaia doc *Process Platform — Workflow and BPM engine* (decision PP-015, version pinning); this file
+records what the code does.
+
+| Field | Value |
+|-------|-------|
+| Status | Accepted |
+| Scope | The `workflow_versions` table and the `workflowversion` resource, publishing a workflow's draft, the workflow's `version`, the run's `workflowVersionId`, and the backfill of versions for workflows activated before versions were stored |
+| Primary code | `app/metadata/model/Workflowversion.php`, `core/mvc/models/behaviors/workflowversionBehavior.php`, `core/mvc/models/behaviors/workflowBehavior.php`, `core/libs/workflows/WorkflowPublisher.php`, `core/libs/workflows/WorkflowPublication.php`, `core/libs/workflows/WorkflowSnapshot.php`, `core/libs/workflows/WorkflowVersionBackfill.php`, `core/libs/runtime/StartupTask.php`, `app/api/v1/controllers/WorkflowversionController.php`, `app/api/v1/controllers/components/WorkflowPublishComponent.php` |
+
+---
+
+## How to use this file
+
+- Add a new decision whenever workflow definition behaviour is agreed or changed.
+- Mark open questions separately so they are not treated as settled policy.
+
+---
+
+## Architecture decisions
+
+### D-001 — Publishing a workflow writes an immutable, numbered snapshot of its graph; runs are pinned to a version
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5694) |
+| Decision | A `Workflowversion` (table `workflow_versions`: `workflowId`, `number`, `graph`, `graphHash`, `publishedBy`, `publishedAt`) is one published graph of a workflow, unique per (`workflowId`, `number`). The resource routes list, get and create only; `workflowversionBehavior` refuses any update. Reads are authorized by `workflow.get` and creates by `workflow.update` (permission map, RBAC D-075); no permission of its own needs granting. **Publish** is `POST /api/v1/workflowversion {workflowId}`: only `workflowId` is read from the body. `WorkflowPublisher::plan` reads the draft (the workflow's live nodes and edges), checks it with `WorkflowGraph::errors` and compares the hash of its snapshot with the latest version's. A draft that does not run, or that equals the latest version ("No changes since version N."), is refused with 422, and so is a workflow with no project. `plan` first takes a per-workflow advisory lock (`pg_advisory_xact_lock`, held to the end of the transaction), so concurrent publishes of one workflow plan one after the other and the second is refused as unchanged. Otherwise `WorkflowPublisher::stamp` fills the row with number = max(latest number, the workflow's current `version`) + 1, the graph, its hash, the current user and the time. `WorkflowPublishComponent` then makes the workflow Active and syncs its schedules, in the same transaction (`rest:afterCreateInTransaction`). **`PATCH /workflow status=Active`** goes through the same publisher (`workflowBehavior`): a draft that differs from the latest version becomes the next version, written by `WorkflowPublisher::record` after the update in its transaction; an unchanged draft activates the latest version again. `Workflow.version` is never written from a request: it is the activated version's number, and while the workflow is Active it follows its latest version. **Snapshot**: `{"nodes":[{"id","category","kind","name","config","positionX","positionY"}],"edges":[{"id","fromNodeId","fromPort","toNodeId"}]}`, ordered by id, config as an object, ids as in the draft. The hash (`WorkflowSnapshot::hash`) is SHA-256 of that JSON with object keys sorted and the positions left out. `Workflowrun.workflowVersionId` names the version a run is pinned to; `workflowVersion` keeps its number. **Backfill**: `WorkflowVersionBackfill`, a `StartupTask` that `php cli.php worker run` runs after the schedule sync, gives every Active workflow without a version a version of its current graph numbered with its current `version` (at least 1), and pins its `running` and `waiting` runs to it. Each workflow is done in its own transaction under the workflow's publish lock, so it is idempotent and safe for workers starting together; a failure is logged and the next start tries again. |
+| Why | PP-015: a run must keep executing the graph it started with, so a published graph has to be stored, not only counted. Node and edge ids stay the draft's, so journal rows and actor steps keep pointing at the same node ids across versions. Keeping publish in one class used by both ways in avoids two definitions of "activate". The positions are left out of the hash because moving a node is allowed while a workflow is active and changes nothing a run does. Numbering above the stored `version` keeps numbers increasing for workflows counted before versions were stored. |
+| Consequences | Runs are not yet executed from the snapshot, and new runs do not yet record `workflowVersionId` (agaia-5695). Editing an active workflow (drafts), migrating runs between versions and diffs are later work. A collection PATCH (`PATCH /workflow` with a `collection`) that activates a workflow writes its version outside that request's transaction. Prometheus reads the snapshot shape (aprom ui-versions), so changing it is a contract change. |
+
+## Open questions
+
+Track unsettled policy here. Do not generate tests from these until accepted.
+
+- None yet.
+
+## Change log
+
+| Date | Change |
+|------|--------|
+| 2026-12-14 | D-001: `workflowversion` resource, publish through `WorkflowPublisher` (POST and PATCH status=Active), `Workflowrun.workflowVersionId`, and the version backfill at worker start (`StartupTask`) |

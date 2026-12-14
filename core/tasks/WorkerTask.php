@@ -19,6 +19,7 @@ use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
+use Gaia\Libraries\Workflows\WorkflowVersionBackfill;
 use Phalcon\Cli\Task;
 
 /**
@@ -133,7 +134,9 @@ class WorkerTask extends Task
                         [new WorkflowSchedules($config)],
                         [new WaitingAgentStepTimers($config)]
                     )
-                    : null
+                    : null,
+                // Data brought in line with new rules once per start, also only by a long-running worker.
+                $register ? [new WorkflowVersionBackfill($connections->control())] : []
             );
             $use($worker, $lanes);
         } finally {

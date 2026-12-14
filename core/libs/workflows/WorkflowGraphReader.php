@@ -64,7 +64,7 @@ class WorkflowGraphReader
     }
 
     /**
-     * The workflow's live nodes.
+     * The workflow's live nodes, with their canvas positions.
      *
      * @param  string $workflowId
      * @return array
@@ -80,6 +80,8 @@ class WorkflowGraphReader
                 'category' => (string) $row->category,
                 'kind' => (string) $row->kind,
                 'config' => is_array($config) ? $config : [],
+                'positionX' => $row->positionX === null ? null : (int) $row->positionX,
+                'positionY' => $row->positionY === null ? null : (int) $row->positionY,
             ];
         }
 

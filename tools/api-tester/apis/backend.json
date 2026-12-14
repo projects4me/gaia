@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 294,
-        "enabled": 261,
-        "disabled": 33,
-        "routeResources": 88,
-        "withMetadata": 64,
+        "total": 296,
+        "enabled": 262,
+        "disabled": 34,
+        "routeResources": 89,
+        "withMetadata": 65,
         "skippedResources": 22
     },
     "apis": [
@@ -2337,6 +2337,48 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-workflowversion-api-v1-workflowversion",
+            "method": "GET",
+            "path": "/api/v1/workflowversion",
+            "resource": "workflowversion",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-workflowversion-api-v1-workflowversion",
+            "method": "POST",
+            "path": "/api/v1/workflowversion",
+            "resource": "workflowversion",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "workflowversion",
+                    "attributes": {
+                        "workflowId": "{workflowId}",
+                        "number": 1,
+                        "graph": "API Tester workflowversion graph",
+                        "graphHash": "api-workflowversion-graphHash",
+                        "publishedAt": "CURRENT_DATETIME"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST publishes a workflow whose draft runs and differs from its latest version, and a version is never changed (Workflows D-001); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

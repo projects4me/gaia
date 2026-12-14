@@ -1,0 +1,40 @@
+{
+  "apis": [
+    {
+      "id": "acl-workflowversion-list-denied-acl-members",
+      "method": "GET",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": "aclMembers",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    },
+    {
+      "id": "acl-workflowversion-publish-denied-without-workflow-update",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{workflowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    }
+  ]
+}

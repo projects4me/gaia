@@ -20,12 +20,14 @@
 - triggerNodeId varchar(36) required
 - workflowId varchar(36) required
 - workflowVersion int required
+- workflowVersionId varchar(36)
 - also: dateCreated, dateModified, deleted, id
 
 <a id="relationships"></a>
 ## Relationships
 
 - parentRun hasOne -> Workflowrun
+- pinnedVersion hasOne -> Workflowversion
 - project hasOne -> Project
 - steps hasMany -> Workflowrunstep
 - workflow hasOne -> Workflow

@@ -364,6 +364,14 @@
             ],
             "identifier": "id"
         },
+        "workflowversion": {
+            "path": "/api/:version/workflowversion",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "agenttool": {
             "path": "/api/:version/agenttool",
             "allowedMethods": [

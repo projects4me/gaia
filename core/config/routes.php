@@ -391,6 +391,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'workflowversion' => array(
+                'path' => '/api/:version/workflowversion',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'agenttool' => array(
                 'path' => '/api/:version/agenttool',
                 'allowedMethods' => array(

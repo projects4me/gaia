@@ -4275,6 +4275,36 @@
       "attributes": {}
     },
     {
+      "id": "action:workflowversion.get",
+      "type": "action",
+      "key": "workflowversion.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowversion.list",
+      "type": "action",
+      "key": "workflowversion.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowversion.options",
+      "type": "action",
+      "key": "workflowversion.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowversion.post",
+      "type": "action",
+      "key": "workflowversion.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowversion.related",
+      "type": "action",
+      "key": "workflowversion.related",
+      "attributes": {}
+    },
+    {
       "id": "action:workspace.delete",
       "type": "action",
       "key": "workspace.delete",
@@ -5414,6 +5444,18 @@
       "attributes": {
         "class": "Gaia\\MVC\\Models\\Behaviors\\workflowWorkspaceBehavior",
         "file": "core/mvc/models/behaviors/workflowWorkspaceBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "behaviour:workflowversionBehavior",
+      "type": "behaviour",
+      "key": "workflowversionBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\workflowversionBehavior",
+        "file": "core/mvc/models/behaviors/workflowversionBehavior.php",
         "hooks": [
           "notify"
         ]
@@ -13813,6 +13855,40 @@
       }
     },
     {
+      "id": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "case",
+      "key": "acl/acl-workflowversion-list-denied-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflowversion.json",
+        "method": "GET",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "case",
+      "key": "acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workspace-create-denied-acl-no-setting",
       "type": "case",
       "key": "acl/acl-workspace-create-denied-acl-no-setting",
@@ -17460,6 +17536,22 @@
       }
     },
     {
+      "id": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "case",
+      "key": "backend/get-workflowversion-api-v1-workflowversion",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-workspace-api-v1-workspace",
       "type": "case",
       "key": "backend/get-workspace-api-v1-workspace",
@@ -19188,6 +19280,24 @@
         "method": "POST",
         "path": "/api/v1/workflowrun",
         "resource": "workflowrun",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "case",
+      "key": "backend/post-workflowversion-api-v1-workflowversion",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
         "enabled": false,
         "source": "backend-metadata",
         "placeholders": [
@@ -35264,6 +35374,347 @@
       }
     },
     {
+      "id": "case:client/workflowversion-cleanup-workflow",
+      "type": "case",
+      "key": "client/workflowversion-cleanup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.versionFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-delete-not-routed",
+      "type": "case",
+      "key": "client/workflowversion-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflowversion/{runtime.versionOneId}",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionOneId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-disable-again",
+      "type": "case",
+      "key": "client/workflowversion-disable-again",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.versionFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-get-has-the-graph",
+      "type": "case",
+      "key": "client/workflowversion-get-has-the-graph",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "GET",
+        "path": "/api/v1/workflowversion/{runtime.versionTwoId}",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId",
+          "runtime.versionTwoId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-list-by-workflow",
+      "type": "case",
+      "key": "client/workflowversion-list-by-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "GET",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId",
+          "runtime.versionOneId",
+          "runtime.versionTwoId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-patch-not-routed",
+      "type": "case",
+      "key": "client/workflowversion-patch-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowversion/{runtime.versionOneId}",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionOneId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "case",
+      "key": "client/workflowversion-publish-a-change-is-the-next-number",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": [
+          "runtime.versionTwoId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "case",
+      "key": "client/workflowversion-publish-activates-the-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "GET",
+        "path": "/api/v1/workflow/{runtime.versionFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "case",
+      "key": "client/workflowversion-publish-first-is-version-one",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": [
+          "runtime.versionOneId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "case",
+      "key": "client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "case",
+      "key": "client/workflowversion-publish-without-changes-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "case",
+      "key": "client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.versionFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-disable",
+      "type": "case",
+      "key": "client/workflowversion-setup-disable",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.versionFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-edge",
+      "type": "case",
+      "key": "client/workflowversion-setup-edge",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowEndId",
+          "runtime.versionFlowId",
+          "runtime.versionFlowTriggerId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-end",
+      "type": "case",
+      "key": "client/workflowversion-setup-end",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": [
+          "runtime.versionFlowEndId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-rename-end",
+      "type": "case",
+      "key": "client/workflowversion-setup-rename-end",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflownode/{runtime.versionFlowEndId}",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowEndId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-trigger",
+      "type": "case",
+      "key": "client/workflowversion-setup-trigger",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.versionFlowId"
+        ],
+        "stores": [
+          "runtime.versionFlowTriggerId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowversion-setup-workflow",
+      "type": "case",
+      "key": "client/workflowversion-setup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowversion.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.versionFlowId"
+        ]
+      }
+    },
+    {
       "id": "case:client/workspace-activity-created-recorded",
       "type": "case",
       "key": "client/workspace-activity-created-recorded",
@@ -40563,6 +41014,21 @@
       }
     },
     {
+      "id": "component:WorkflowPublish",
+      "type": "component",
+      "key": "WorkflowPublish",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\WorkflowPublishComponent",
+        "file": "app/api/v1/controllers/components/WorkflowPublishComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction"
+        ]
+      }
+    },
+    {
       "id": "component:WorkflowSchedules",
       "type": "component",
       "key": "WorkflowSchedules",
@@ -41565,6 +42031,17 @@
         "rest": true,
         "class": "Gaia\\MVC\\REST\\Controllers\\WorkflowrunstepController",
         "file": "app/api/v1/controllers/WorkflowrunstepController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:workflowversion",
+      "type": "controller",
+      "key": "workflowversion",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\WorkflowversionController",
+        "file": "app/api/v1/controllers/WorkflowversionController.php",
         "extends": "RestController"
       }
     },
@@ -54342,6 +54819,18 @@
       }
     },
     {
+      "id": "field:Workflowrun.workflowVersionId",
+      "type": "field",
+      "key": "Workflowrun.workflowVersionId",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_WORKFLOW_VERSION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
       "id": "field:Workflowrunstep.category",
       "type": "field",
       "key": "Workflowrunstep.category",
@@ -54522,6 +55011,96 @@
         "type": "varchar",
         "length": "20",
         "null": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.deleted",
+      "type": "field",
+      "key": "Workflowversion.deleted",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.graph",
+      "type": "field",
+      "key": "Workflowversion.graph",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_GRAPH",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.graphHash",
+      "type": "field",
+      "key": "Workflowversion.graphHash",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_GRAPH_HASH",
+        "type": "varchar",
+        "length": "64",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.id",
+      "type": "field",
+      "key": "Workflowversion.id",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Workflowversion.number",
+      "type": "field",
+      "key": "Workflowversion.number",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_NUMBER",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.publishedAt",
+      "type": "field",
+      "key": "Workflowversion.publishedAt",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_PUBLISHED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowversion.publishedBy",
+      "type": "field",
+      "key": "Workflowversion.publishedBy",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_PUBLISHED_BY",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Workflowversion.workflowId",
+      "type": "field",
+      "key": "Workflowversion.workflowId",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_WORKFLOW",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
       }
     },
     {
@@ -58198,6 +58777,24 @@
       }
     },
     {
+      "id": "model:Workflowversion",
+      "type": "model",
+      "key": "Workflowversion",
+      "attributes": {
+        "file": "app/metadata/model/Workflowversion.php",
+        "tableName": "workflow_versions",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "permissions": {
+            "get": "workflow.get",
+            "create": "workflow.update"
+          }
+        }
+      }
+    },
+    {
       "id": "model:Workspace",
       "type": "model",
       "key": "Workspace",
@@ -61011,6 +61608,24 @@
       "id": "permission:workflowrunstep.update",
       "type": "permission",
       "key": "workflowrunstep.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:workflowversion.create",
+      "type": "permission",
+      "key": "workflowversion.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:workflowversion.get",
+      "type": "permission",
+      "key": "workflowversion.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -64093,6 +64708,16 @@
       }
     },
     {
+      "id": "relationship:Workflow.versions",
+      "type": "relationship",
+      "key": "Workflow.versions",
+      "attributes": {
+        "kind": "hasMany",
+        "primaryKey": "id",
+        "relatedKey": "workflowId"
+      }
+    },
+    {
       "id": "relationship:Workflow.workspace",
       "type": "relationship",
       "key": "Workflow.workspace",
@@ -64273,6 +64898,16 @@
       }
     },
     {
+      "id": "relationship:Workflowrun.pinnedVersion",
+      "type": "relationship",
+      "key": "Workflowrun.pinnedVersion",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workflowVersionId",
+        "relatedKey": "id"
+      }
+    },
+    {
       "id": "relationship:Workflowrun.project",
       "type": "relationship",
       "key": "Workflowrun.project",
@@ -64319,6 +64954,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "runId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Workflowversion.publisher",
+      "type": "relationship",
+      "key": "Workflowversion.publisher",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "publishedBy",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Workflowversion.workflow",
+      "type": "relationship",
+      "key": "Workflowversion.workflow",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workflowId",
         "relatedKey": "id"
       }
     },
@@ -68581,6 +69236,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/workflowversion",
+      "type": "route",
+      "key": "GET /api/v1/workflowversion",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowversion",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowversion"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/workflowversion/{id}",
+      "type": "route",
+      "key": "GET /api/v1/workflowversion/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowversion",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowversion/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/workflowversion/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/workflowversion/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowversion",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowversion/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/workspace",
       "type": "route",
       "key": "GET /api/v1/workspace",
@@ -69706,6 +70397,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/workflowrunstep"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/workflowversion",
+      "type": "route",
+      "key": "OPTIONS /api/v1/workflowversion",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowversion",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/workflowversion"
       }
     },
     {
@@ -72010,6 +72713,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/workflowrun"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/workflowversion",
+      "type": "route",
+      "key": "POST /api/v1/workflowversion",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowversion",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/workflowversion"
       }
     },
     {
@@ -75830,6 +76545,26 @@
       "from": "action:workflowrunstep.related",
       "type": "requires",
       "to": "permission:workflowrunstep.get"
+    },
+    {
+      "from": "action:workflowversion.get",
+      "type": "requires",
+      "to": "permission:workflowversion.get"
+    },
+    {
+      "from": "action:workflowversion.list",
+      "type": "requires",
+      "to": "permission:workflowversion.get"
+    },
+    {
+      "from": "action:workflowversion.post",
+      "type": "requires",
+      "to": "permission:workflowversion.create"
+    },
+    {
+      "from": "action:workflowversion.related",
+      "type": "requires",
+      "to": "permission:workflowversion.get"
     },
     {
       "from": "action:workspace.delete",
@@ -92027,6 +92762,71 @@
       "to": "fixture:workflowId"
     },
     {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowversion"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-list-denied-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-workflowversion-publish-denied-without-workflow-update",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
       "from": "case:acl/acl-workspace-create-denied-acl-no-setting",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -98442,6 +99242,31 @@
       "to": "fixture:workflowrunstepId"
     },
     {
+      "from": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowversion"
+    },
+    {
+      "from": "case:backend/get-workflowversion-api-v1-workflowversion",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-workspace-api-v1-workspace",
       "type": "asserts",
       "to": "assertion:shape"
@@ -101408,6 +102233,36 @@
     },
     {
       "from": "case:backend/post-workflowrun-api-v1-workflowrun",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-workflowversion-api-v1-workflowversion",
       "type": "uses_fixture",
       "to": "fixture:workflowId"
     },
@@ -131837,6 +132692,611 @@
       "to": "fixture:workflownodeId"
     },
     {
+      "from": "case:client/workflowversion-cleanup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-cleanup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-cleanup-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-cleanup-workflow",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-cleanup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-delete-not-routed",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-delete-not-routed",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-publish-first-is-version-one"
+    },
+    {
+      "from": "case:client/workflowversion-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-disable-again",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-publish-a-change-is-the-next-number"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowversion/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-get-has-the-graph",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-publish-a-change-is-the-next-number"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-publish-first-is-version-one"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-list-by-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-patch-not-routed",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-patch-not-routed",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-publish-first-is-version-one"
+    },
+    {
+      "from": "case:client/workflowversion-patch-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-a-change-is-the-next-number",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-publish-activates-the-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-rejects-a-graph-that-does-not-run",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/workflowversion-publish-without-changes-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-reactivate-unchanged-keeps-the-version",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-setup-disable",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-end"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-trigger"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:client/workflowversion-setup-edge",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflowversion-setup-end",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-end"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflownode/{id}"
+    },
+    {
+      "from": "case:client/workflowversion-setup-rename-end",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflowversion-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflowversion-setup-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/workflowversion-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:client/workspace-activity-created-recorded",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -143897,6 +145357,41 @@
       "to": "model:Workflowrunstep"
     },
     {
+      "from": "controller:workflowversion",
+      "type": "has_action",
+      "to": "action:workflowversion.get"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "has_action",
+      "to": "action:workflowversion.list"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "has_action",
+      "to": "action:workflowversion.options"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "has_action",
+      "to": "action:workflowversion.post"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "has_action",
+      "to": "action:workflowversion.related"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "serves",
+      "to": "model:Workflowversion"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "uses_component",
+      "to": "component:WorkflowPublish"
+    },
+    {
       "from": "controller:workspace",
       "type": "has_action",
       "to": "action:workspace.delete"
@@ -153209,6 +154704,11 @@
     {
       "from": "model:Workflow",
       "type": "has_relationship",
+      "to": "relationship:Workflow.versions"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "has_relationship",
       "to": "relationship:Workflow.workspace"
     },
     {
@@ -153858,8 +155358,18 @@
     },
     {
       "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.workflowVersionId"
+    },
+    {
+      "from": "model:Workflowrun",
       "type": "has_relationship",
       "to": "relationship:Workflowrun.parentRun"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_relationship",
+      "to": "relationship:Workflowrun.pinnedVersion"
     },
     {
       "from": "model:Workflowrun",
@@ -154000,6 +155510,61 @@
       "from": "model:Workflowrunstep",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.deleted"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.graph"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.graphHash"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.id"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.number"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.publishedAt"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.publishedBy"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.workflowId"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_relationship",
+      "to": "relationship:Workflowversion.publisher"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_relationship",
+      "to": "relationship:Workflowversion.workflow"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "uses_behaviour",
+      "to": "behaviour:workflowversionBehavior"
     },
     {
       "from": "model:Workspace",
@@ -154595,6 +156160,11 @@
       "from": "profile:aclMembers",
       "type": "denies",
       "to": "permission:workflow.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "denies",
+      "to": "permission:workflow.update"
     },
     {
       "from": "profile:aclMembers",
@@ -158082,6 +159652,11 @@
       "to": "model:Workflowreference"
     },
     {
+      "from": "relationship:Workflow.versions",
+      "type": "targets",
+      "to": "model:Workflowversion"
+    },
+    {
       "from": "relationship:Workflow.workspace",
       "type": "targets",
       "to": "model:Workspace"
@@ -158172,6 +159747,11 @@
       "to": "model:Workflowrun"
     },
     {
+      "from": "relationship:Workflowrun.pinnedVersion",
+      "type": "targets",
+      "to": "model:Workflowversion"
+    },
+    {
       "from": "relationship:Workflowrun.project",
       "type": "targets",
       "to": "model:Project"
@@ -158195,6 +159775,16 @@
       "from": "relationship:Workflowrunstep.run",
       "type": "targets",
       "to": "model:Workflowrun"
+    },
+    {
+      "from": "relationship:Workflowversion.publisher",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Workflowversion.workflow",
+      "type": "targets",
+      "to": "model:Workflow"
     },
     {
       "from": "relationship:Workspace.agents",
@@ -159982,6 +161572,21 @@
       "to": "action:workflowrunstep.related"
     },
     {
+      "from": "route:GET /api/v1/workflowversion",
+      "type": "handled_by",
+      "to": "action:workflowversion.list"
+    },
+    {
+      "from": "route:GET /api/v1/workflowversion/{id}",
+      "type": "handled_by",
+      "to": "action:workflowversion.get"
+    },
+    {
+      "from": "route:GET /api/v1/workflowversion/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:workflowversion.related"
+    },
+    {
       "from": "route:GET /api/v1/workspace",
       "type": "handled_by",
       "to": "action:workspace.list"
@@ -160450,6 +162055,11 @@
       "from": "route:OPTIONS /api/v1/workflowrunstep",
       "type": "handled_by",
       "to": "action:workflowrunstep.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/workflowversion",
+      "type": "handled_by",
+      "to": "action:workflowversion.options"
     },
     {
       "from": "route:OPTIONS /api/v1/workspace",
@@ -161410,6 +163020,11 @@
       "from": "route:POST /api/v1/workflowrun",
       "type": "handled_by",
       "to": "action:workflowrun.post"
+    },
+    {
+      "from": "route:POST /api/v1/workflowversion",
+      "type": "handled_by",
+      "to": "action:workflowversion.post"
     },
     {
       "from": "route:POST /api/v1/workspace",
