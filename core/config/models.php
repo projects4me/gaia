@@ -56,7 +56,6 @@ $config['models'] = [
     'Runtimeoverdue',
     'Savedsearch',
     'Schedule',
-    'Scheduletick',
     'Scoreboard',
     'Serviceclient',
     'Serviceenrollment',

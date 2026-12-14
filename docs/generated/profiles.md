@@ -16,10 +16,10 @@
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 26 | project allowed, issue.get denied
 - aclScopedToken role ACL Agent | allow 35, members 0, deny 1 | cases 10 | ACL Agent
 - anonymous no login | allow 0, members 0, deny 0 | cases 56
-- default role Admin | allow 264, members 0, deny 0 | cases 1339 | Admin role of the seeded main user
-- serviceAres no login | allow 0, members 0, deny 0 | cases 32
-- serviceHermes no login | allow 0, members 0, deny 0 | cases 28
+- default role Admin | allow 264, members 0, deny 0 | cases 1336 | Admin role of the seeded main user
+- serviceAres no login | allow 0, members 0, deny 0 | cases 31
+- serviceHermes no login | allow 0, members 0, deny 0 | cases 21
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 14
 - serviceObservability no login | allow 0, members 0, deny 0 | cases 5
-- serviceRuntime no login | allow 0, members 0, deny 0 | cases 28
+- serviceRuntime no login | allow 0, members 0, deny 0 | cases 27
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

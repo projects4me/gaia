@@ -694,14 +694,6 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
-            'scheduletick' => array(
-                'path' => '/api/:version/scheduletick',
-                'allowedMethods' => array(
-                    'GET',
-                    'POST',
-                ),
-                'identifier' => 'id',
-            ),
             'savedsearch' => array(
                 'path' => '/api/:version/savedsearch',
                 'allowedMethods' => array(
