@@ -358,6 +358,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'runtoken' => array(
+                'path' => '/api/:version/runtoken',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowedge' => array(
                 'path' => '/api/:version/workflowedge',
                 'allowedMethods' => array(

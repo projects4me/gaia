@@ -32,6 +32,14 @@ $models['Workflowrunstep'] = array(
             'length' => '36',
             'null' => false,
         ),
+        // The run token that took the step (Workflows D-004); null for steps written before tokens.
+        'tokenId' => array(
+            'name' => 'tokenId',
+            'label' => 'LBL_WORKFLOW_RUN_STEPS_TOKEN_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+        ),
         'sequence' => array(
             'name' => 'sequence',
             'label' => 'LBL_WORKFLOW_RUN_STEPS_SEQUENCE',
@@ -137,6 +145,7 @@ $models['Workflowrunstep'] = array(
         'id' => 'primary',
         'runId' => 'index',
         'nodeId' => 'index',
+        'tokenId' => 'index',
         // A run takes one step per sequence: a step job run twice finds its step instead of repeating it.
         'runId_sequence' => array(
             'type' => 'unique',
@@ -160,6 +169,11 @@ $models['Workflowrunstep'] = array(
             'node' => array(
                 'primaryKey' => 'nodeId',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Workflownode',
+                'relatedKey' => 'id'
+            ),
+            'token' => array(
+                'primaryKey' => 'tokenId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Runtoken',
                 'relatedKey' => 'id'
             ),
         ),
