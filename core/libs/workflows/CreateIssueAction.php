@@ -16,14 +16,14 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class CreateIssueAction extends WorkflowAction
+class CreateIssueAction extends InternalWriteAction
 {
     public const DEFAULT_PRIORITY = 'medium';
 
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         $shortCode = $context->projectId() === null ? null : $this->records->projectShortCode($context->projectId());
         if ($shortCode === null) {
@@ -39,7 +39,7 @@ class CreateIssueAction extends WorkflowAction
             throw new WorkflowStepException('config.typeId is required when the event is not about an issue.');
         }
 
-        return $this->createRecord('Issue', [
+        return $this->createPlan('Issue', [
             'subject' => self::text($this->setting($config, 'subject', $context), 'subject'),
             'description' => (string) $this->setting($config, 'description', $context, ''),
             'typeId' => (string) $typeId,
@@ -49,7 +49,7 @@ class CreateIssueAction extends WorkflowAction
             'owner' => $ownerId,
             'reportedUser' => $ownerId,
             'assignee' => $assigneeId,
-        ], $ownerId, $context);
+        ], $ownerId);
     }
 
     /**

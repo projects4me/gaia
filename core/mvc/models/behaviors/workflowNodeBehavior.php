@@ -19,11 +19,12 @@ use Phalcon\Mvc\Model\Behavior;
 
 /**
  * This behavior checks a workflow node as it is saved: its workflow exists
- * and is not active, `workflowId` never changes, the kind belongs to the
+ * (its status does not matter: the draft graph can be edited while a version
+ * is active), `workflowId` never changes, the kind belongs to the
  * category, the config (a JSON object; an object sent as JSON is stored as
  * its JSON text) is valid for the kind, and a workflow has at most one
- * trigger. Moving or renaming a node of an active workflow is allowed, since
- * it leaves the graph as it was checked.
+ * trigger. Any change to the draft is allowed whatever the workflow's status;
+ * only publishing a version makes it live.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -64,8 +65,8 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * A delete only needs the workflow to be editable; a layout change not
-     * even that.
+     * A delete only needs the workflow to exist; a layout change not even
+     * that.
      *
      * @param  ModelInterface $model
      * @return bool

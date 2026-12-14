@@ -15,7 +15,7 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class SetFieldAction extends WorkflowAction
+class SetFieldAction extends InternalWriteAction
 {
     /**
      * Fields a workflow may not set.
@@ -38,7 +38,7 @@ class SetFieldAction extends WorkflowAction
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         $field = self::text($this->setting($config, 'field', $context), 'field');
         $record = $this->subject($context);
@@ -56,6 +56,6 @@ class SetFieldAction extends WorkflowAction
             throw new WorkflowStepException("A {$model} has no field {$field}.");
         }
 
-        return $this->updateSubject($record, [$field => $this->setting($config, 'value', $context)], $context);
+        return $this->updatePlan($record, [$field => $this->setting($config, 'value', $context)]);
     }
 }

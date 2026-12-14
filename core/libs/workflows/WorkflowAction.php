@@ -54,6 +54,20 @@ abstract class WorkflowAction
     abstract public function run(array $config, RunContext $context);
 
     /**
+     * Reports the change the action would make, as a diff, without making it.
+     * Only actions that write records can; the others refuse.
+     *
+     * @param  array      $config The node's settings, unresolved.
+     * @param  RunContext $context
+     * @return array {model, id (a record id or "new"), fields: field => {before, after}}
+     * @throws WorkflowStepException
+     */
+    public function preview(array $config, RunContext $context)
+    {
+        throw new WorkflowStepException('This step cannot preview its change.');
+    }
+
+    /**
      * A setting with its expressions resolved, or the default when unset.
      *
      * @param  array      $config
