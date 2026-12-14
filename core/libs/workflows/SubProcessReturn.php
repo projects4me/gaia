@@ -11,7 +11,9 @@ namespace Gaia\Libraries\Workflows;
  * resumed (WaitingStepResumer, a workflow.resume job in the caller's transaction) by `done` with the outputs the
  * called trigger declares, read against the called run's values as it ended, or by `failed` with the error
  * (`error.message`) when the called run failed, was cancelled, or its outputs could not be read. A run no
- * sub-process called is left alone. The resume is keyed by the waiting step, so a second end changes nothing.
+ * sub-process called is left alone. The resume is keyed by the waiting step, so a second end changes nothing. A
+ * loop's child run (Workflows D-012) hands its end to LoopProgress instead, which resumes the loop step once every
+ * child ended.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -45,13 +47,23 @@ class SubProcessReturn
     private $expressions;
 
     /**
+     * @var LoopProgress
+     */
+    private $loops;
+
+    /**
      * @param WaitingStepResumer|null $resumer     Queues the caller's resume; a QueuedStepResumer when null.
      * @param ExpressionResolver|null $expressions
+     * @param LoopProgress|null       $loops       Carries a loop step on when one of its child runs ended.
      */
-    public function __construct(?WaitingStepResumer $resumer = null, ?ExpressionResolver $expressions = null)
-    {
+    public function __construct(
+        ?WaitingStepResumer $resumer = null,
+        ?ExpressionResolver $expressions = null,
+        ?LoopProgress $loops = null
+    ) {
         $this->resumer = $resumer ?: new QueuedStepResumer();
         $this->expressions = $expressions ?: new ExpressionResolver((new UserSelector())->functions());
+        $this->loops = $loops ?: new LoopProgress();
     }
 
     /**
@@ -71,7 +83,7 @@ class SubProcessReturn
             return;
         }
         if (!$completed) {
-            $this->fail($call['stepId'], $error !== null && $error !== '' ? (string) $error : self::FAILED_MESSAGE);
+            $this->fail($call, $error !== null && $error !== '' ? (string) $error : self::FAILED_MESSAGE);
 
             return;
         }
@@ -86,7 +98,12 @@ class SubProcessReturn
                 $outputs[$name] = $this->expressions->resolve($setting, $values);
             }
         } catch (\Throwable $e) {
-            $this->fail($call['stepId'], 'The called workflow\'s outputs could not be read: ' . $e->getMessage());
+            $this->fail($call, 'The called workflow\'s outputs could not be read: ' . $e->getMessage());
+
+            return;
+        }
+        if ($call['index'] !== null) {
+            $this->loopChildEnded($call, true, $outputs, '');
 
             return;
         }
@@ -106,12 +123,34 @@ class SubProcessReturn
     }
 
     /**
-     * @param  string $stepId
+     * @param  array  $call    As SubProcessCall::callOf reads it.
      * @param  string $message
      * @return void
      */
-    private function fail($stepId, $message)
+    private function fail(array $call, $message)
     {
-        $this->resumer->resume($stepId, NodeKindCatalog::SUB_PROCESS_FAILED, ['error' => ['message' => $message]]);
+        if ($call['index'] !== null) {
+            $this->loopChildEnded($call, false, [], $message);
+
+            return;
+        }
+        $this->resumer->resume($call['stepId'], NodeKindCatalog::SUB_PROCESS_FAILED, ['error' => ['message' => $message]]);
+    }
+
+    /**
+     * Records a loop child's end and resumes the loop step once every child ended (LoopProgress).
+     *
+     * @param  array  $call
+     * @param  bool   $completed
+     * @param  array  $outputs
+     * @param  string $error
+     * @return void
+     */
+    private function loopChildEnded(array $call, $completed, array $outputs, $error)
+    {
+        $answer = $this->loops->childEnded($call['stepId'], $call['index'], $completed, $outputs, $error);
+        if ($answer !== null) {
+            $this->resumer->resume($call['stepId'], $answer[0], $answer[1]);
+        }
     }
 }

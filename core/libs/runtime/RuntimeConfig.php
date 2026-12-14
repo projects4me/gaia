@@ -34,6 +34,13 @@ class RuntimeConfig
     public const DEFAULT_HEARTBEAT_DEADLINE_SECONDS = 120;
     public const DEFAULT_OVERDUE_GRACE_SECONDS = 60;
     public const DEFAULT_TIMER_MAX_DAYS = 365;
+    public const DEFAULT_LOOP_MAX_ITEMS = 1000;
+    public const DEFAULT_LOOP_MAX_PARALLEL = 10;
+
+    /**
+     * The most items one loop step may run (Reliability doc §3): a configured value above it is capped.
+     */
+    public const LOOP_ITEMS_LIMIT = 10000;
 
     /**
      * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
@@ -124,6 +131,16 @@ class RuntimeConfig
     private $timerMaxDays;
 
     /**
+     * @var int
+     */
+    private $loopMaxItems;
+
+    /**
+     * @var int
+     */
+    private $loopMaxParallel;
+
+    /**
      * @var string
      */
     private $misfirePolicy;
@@ -203,6 +220,12 @@ class RuntimeConfig
         );
         $timers = is_array($config['timers'] ?? null) ? $config['timers'] : [];
         $this->timerMaxDays = self::positive($timers['maxDays'] ?? null, self::DEFAULT_TIMER_MAX_DAYS);
+        $loops = is_array($config['loops'] ?? null) ? $config['loops'] : [];
+        $this->loopMaxItems = min(
+            self::LOOP_ITEMS_LIMIT,
+            self::positive($loops['maxItems'] ?? null, self::DEFAULT_LOOP_MAX_ITEMS)
+        );
+        $this->loopMaxParallel = self::positive($loops['maxParallel'] ?? null, self::DEFAULT_LOOP_MAX_PARALLEL);
         $schedules = is_array($config['schedules'] ?? null) ? $config['schedules'] : [];
         $policy = $schedules['misfirePolicy'] ?? null;
         $this->misfirePolicy = in_array($policy, MisfirePolicy::POLICIES, true) ? $policy : MisfirePolicy::FIRE_ONCE;
@@ -405,6 +428,26 @@ class RuntimeConfig
     public function timerMaxDays(): int
     {
         return $this->timerMaxDays;
+    }
+
+    /**
+     * The most items one loop step may run (Workflows D-012); never above LOOP_ITEMS_LIMIT.
+     *
+     * @return int
+     */
+    public function loopMaxItems(): int
+    {
+        return $this->loopMaxItems;
+    }
+
+    /**
+     * The most child runs one loop step keeps in flight in parallel mode (Workflows D-012).
+     *
+     * @return int
+     */
+    public function loopMaxParallel(): int
+    {
+        return $this->loopMaxParallel;
     }
 
     /**

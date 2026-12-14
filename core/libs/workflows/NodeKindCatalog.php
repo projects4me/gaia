@@ -28,6 +28,8 @@ namespace Gaia\Libraries\Workflows;
  * - `workflow`: the id of a live workflow (a sub-process's target);
  * - `nameList`: a list of unique names (a called trigger's inputs, SubProcessConfig);
  * - `inputMap`, `outputMap`: an object of name => value or expression (SubProcessConfig);
+ * - `loopItems`: an expression resolving to a list (a loop's items, LoopOverConfig);
+ * - `loopMode`: how a loop runs its items, `sequential` or `parallel` (LoopOverConfig);
  * - `retry`: a step's own retry policy, `{maxAttempts, backoffBase, backoffMax}`, capped by the system maximum (see
  *   StepRetryPolicy); every node that can fail takes it.
  *
@@ -86,6 +88,12 @@ class NodeKindCatalog
     public const SUB_PROCESS = 'sub_process';
     public const SUB_PROCESS_DONE = 'done';
     public const SUB_PROCESS_FAILED = 'failed';
+
+    /**
+     * The flow kind that runs a called workflow once per item of a list, bounded (LoopOver, LoopProgress), and goes on
+     * by `done` (outputs: the list of the child runs' outputs) or, when any child run failed, `failed`.
+     */
+    public const LOOP_OVER = 'loop_over';
 
     /**
      * The trigger kind of a workflow that is started only as another workflow's sub-process.
@@ -201,6 +209,16 @@ class NodeKindCatalog
                 'config' => ['workflowId' => ['workflow', true], 'inputs' => ['inputMap', false]],
                 'ports' => [self::SUB_PROCESS_DONE, self::SUB_PROCESS_FAILED],
             ],
+            self::LOOP_OVER => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
+                'config' => [
+                    'items' => ['loopItems', true],
+                    'workflowId' => ['workflow', true],
+                    'mode' => ['loopMode', false],
+                    'maxParallel' => ['count', false],
+                ],
+                'ports' => [self::SUB_PROCESS_DONE, self::SUB_PROCESS_FAILED],
+            ],
         ],
     ];
 
@@ -270,6 +288,31 @@ class NodeKindCatalog
     public static function callsSubProcess($category, $kind)
     {
         return $category === self::FLOW && $kind === self::SUB_PROCESS;
+    }
+
+    /**
+     * Whether a node of this kind runs a called workflow once per item of a list.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function loopsOver($category, $kind)
+    {
+        return $category === self::FLOW && $kind === self::LOOP_OVER;
+    }
+
+    /**
+     * Whether a node of this kind starts runs of another workflow: a sub-process or a loop over items. Its target is
+     * pinned at the run's start (SubProcessPins) and checked at publish (SubProcessTargets).
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function callsWorkflow($category, $kind)
+    {
+        return self::callsSubProcess($category, $kind) || self::loopsOver($category, $kind);
     }
 
     /**

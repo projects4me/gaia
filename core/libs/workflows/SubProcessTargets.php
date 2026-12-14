@@ -11,7 +11,8 @@ use Gaia\MVC\Models\Workflow;
 /**
  * Checks at publish the workflows a draft's sub-processes call (Workflows D-011): each must exist in the calling
  * workflow's workspace, have a published version that starts with a `called` trigger, and declare as inputs exactly
- * the names the sub-process passes.
+ * the names the sub-process passes. A loop over items (Workflows D-012) is checked the same way; it passes `item` and
+ * `index`.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -44,13 +45,14 @@ class SubProcessTargets
         $errors = [];
         $caller = null;
         foreach ($nodes as $node) {
-            if (!NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
+            if (!NodeKindCatalog::callsWorkflow($node['category'], $node['kind'])) {
                 continue;
             }
             $caller = $caller ?? $this->workspaceOf($workflowId);
             $error = $this->targetError($node, $caller);
             if ($error !== null) {
-                $errors[] = "Sub-process '{$node['name']}' {$error}";
+                $label = NodeKindCatalog::loopsOver($node['category'], $node['kind']) ? 'Loop' : 'Sub-process';
+                $errors[] = "{$label} '{$node['name']}' {$error}";
             }
         }
 
@@ -79,7 +81,9 @@ class SubProcessTargets
             return 'calls a workflow whose published version does not start with a called trigger.';
         }
         $declared = SubProcessConfig::names($trigger['config']['inputs'] ?? []);
-        $given = SubProcessConfig::names($config['inputs'] ?? []);
+        // A loop passes every child its item and index (LoopOverConfig::INPUTS).
+        $given = NodeKindCatalog::loopsOver($node['category'], $node['kind'])
+            ? LoopOverConfig::INPUTS : SubProcessConfig::names($config['inputs'] ?? []);
         if (!SubProcessConfig::inputsMatch($declared, $given)) {
             return 'must pass the inputs the called workflow takes: '
                 . ($declared === [] ? 'none' : implode(', ', $declared)) . '.';

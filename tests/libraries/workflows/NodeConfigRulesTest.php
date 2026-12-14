@@ -7,6 +7,7 @@
 namespace Gaia\Tests\Libraries\Workflows;
 
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Workflows\LoopOverConfig;
 use Gaia\Libraries\Workflows\NodeConfigRules;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
 use PHPUnit\Framework\TestCase;
@@ -146,6 +147,18 @@ class NodeConfigRulesTest extends TestCase
                 'config.inputs must not name an input twice.'],
             'called outputs are values' => ['trigger', 'called', ['outputs' => ['a' => ['x']]],
                 'config.outputs.a must be a value or an expression.'],
+            'loop needs items' => ['flow', 'loop_over', ['workflowId' => 'w'],
+                'config.items is required for loop_over.'],
+            'loop items are an expression' => ['flow', 'loop_over', ['workflowId' => 'w', 'items' => 'a, b'],
+                'config.items must be an expression resolving to a list, such as {resource.subtasks}.'],
+            'loop needs a workflow' => ['flow', 'loop_over', ['items' => '{resource.subtasks}'],
+                'config.workflowId is required for loop_over.'],
+            'loop mode' => ['flow', 'loop_over',
+                ['workflowId' => 'w', 'items' => '{resource.subtasks}', 'mode' => 'all'],
+                'config.mode must be one of sequential, parallel.'],
+            'loop maxParallel' => ['flow', 'loop_over',
+                ['workflowId' => 'w', 'items' => '{resource.subtasks}', 'maxParallel' => 0],
+                'config.maxParallel must be a whole number from 1.'],
         ];
     }
 
@@ -162,6 +175,38 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame(['done', 'failed'], $catalog->ports('flow', 'sub_process', []));
         $this->assertContains('error', $catalog->errorPorts('flow', 'sub_process'));
         $this->assertSame('internal', $catalog->laneOf('sub_process'));
+    }
+
+    public function testALoopTakesItsSettings()
+    {
+        $this->assertSame([], $this->rules()->errors('flow', 'loop_over', [
+            'items' => '{resource.subtasks}', 'workflowId' => 'w', 'mode' => 'parallel', 'maxParallel' => 4,
+        ]));
+        $this->assertSame([], $this->rules()->errors('flow', 'loop_over', [
+            'items' => '{resource.subtasks}', 'workflowId' => 'w',
+        ]));
+        $catalog = new NodeKindCatalog();
+        $this->assertSame(['done', 'failed'], $catalog->ports('flow', 'loop_over', []));
+        $this->assertContains('error', $catalog->errorPorts('flow', 'loop_over'));
+        $this->assertSame('internal', $catalog->laneOf('loop_over'));
+    }
+
+    public function testALoopKeepsItsBoundOfChildRunsInFlight()
+    {
+        $this->assertSame(1, LoopOverConfig::inFlight(['maxParallel' => 5], 10));
+        $this->assertSame(5, LoopOverConfig::inFlight(['mode' => 'parallel', 'maxParallel' => 5], 10));
+        $this->assertSame(10, LoopOverConfig::inFlight(['mode' => 'parallel', 'maxParallel' => 50], 10));
+        $this->assertSame(10, LoopOverConfig::inFlight(['mode' => 'parallel'], 10));
+    }
+
+    public function testTheLoopLimitsAreConfiguredAndCapped()
+    {
+        $defaults = new RuntimeConfig();
+        $this->assertSame(1000, $defaults->loopMaxItems());
+        $this->assertSame(10, $defaults->loopMaxParallel());
+        $set = new RuntimeConfig(['loops' => ['maxItems' => 50000, 'maxParallel' => 3]]);
+        $this->assertSame(10000, $set->loopMaxItems());
+        $this->assertSame(3, $set->loopMaxParallel());
     }
 
     public function testReferencesLeaveOutExpressions()

@@ -17,7 +17,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * Carries out one node of a run and describes the step for the journal: a
  * trigger goes on, a condition picks its port, an action makes its change,
  * an actor starts its wait, a sub-process asks for the run it calls and waits
- * for it (SubProcessCall) and a timer waits until its due time (outputs
+ * for it (SubProcessCall), a loop over items starts its first child runs and
+ * waits for them all (LoopOver; an empty list goes on by `done`) and a timer waits until its due time (outputs
  * `dueAt`), or goes on by `done` at once when the time has passed. A step
  * that fails is described as failed, with its error class and message as
  * outputs (`class`, `message`; ErrorPorts); it never throws, except when the
@@ -66,18 +67,25 @@ class WorkflowStep
     private $calls;
 
     /**
+     * @var LoopOver
+     */
+    private $loops;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
      * @param WorkflowTimer|null $timers
      * @param SubProcessCall|null $calls
+     * @param LoopOver|null       $loops
      */
     public function __construct(
         ?ActionCatalog $actions = null,
         ?ActorCatalog $actors = null,
         ?UserSelector $users = null,
         ?WorkflowTimer $timers = null,
-        ?SubProcessCall $calls = null
+        ?SubProcessCall $calls = null,
+        ?LoopOver $loops = null
     ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
@@ -85,8 +93,11 @@ class WorkflowStep
         $this->actions = $actions ?: new ActionCatalog(new WorkflowRecords(), $users, $this->expressions);
         $this->actors = $actors
             ?: new ActorCatalog(new WorkflowRecords(), $users, $this->expressions, new ActorSteps());
-        $this->timers = $timers ?: new WorkflowTimer($this->expressions, RuntimeConfig::fromSettings()->timerMaxDays());
+        $config = RuntimeConfig::fromSettings();
+        $this->timers = $timers ?: new WorkflowTimer($this->expressions, $config->timerMaxDays());
         $this->calls = $calls ?: new SubProcessCall(null, null, $this->expressions);
+        $this->loops = $loops
+            ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel());
     }
 
     /**
@@ -125,7 +136,8 @@ class WorkflowStep
             $status = RunStatus::FAILED;
         } elseif ($node['category'] === NodeKindCatalog::ACTOR
             || ($node['category'] === NodeKindCatalog::TIMER && $port === null)
-            || NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
+            || NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])
+            || (NodeKindCatalog::loopsOver($node['category'], $node['kind']) && $port === null)) {
             $status = RunStatus::WAITING;
         } else {
             $status = RunStatus::COMPLETED;
@@ -172,6 +184,10 @@ class WorkflowStep
                 if (NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
                     // A sub-process waits for the run it calls (SubProcessCall, SubProcessReturn).
                     return [null, $this->calls->prepare($node['config'], $context)];
+                }
+                if (NodeKindCatalog::loopsOver($node['category'], $node['kind'])) {
+                    // A loop waits for its child runs (LoopOver, LoopProgress), or goes on at once over no items.
+                    return $this->loops->prepare($node['config'], $context);
                 }
                 // A split goes on by its port into every branch, a join (once its branches arrived) by `done`.
                 return [NodeKindCatalog::flowPort($node['kind']), []];

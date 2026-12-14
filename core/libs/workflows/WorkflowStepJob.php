@@ -66,7 +66,8 @@ use Phalcon\Db\Enum;
  * waiting queues its workflow.timer job due at the step's dueAt (WorkflowTimerJobs) in the same transaction; the
  * timer resumes the run by the step's `done` port (TimerStepFiring). A sub-process step that leaves the run waiting
  * launches the run it calls (RunLauncher) in the same transaction and records its id as the step's `call.runId`; that
- * run's end resumes the step (SubProcessReturn, Workflows D-011).
+ * run's end resumes the step (SubProcessReturn, Workflows D-011). A loop-over step launches its first child runs the
+ * same way; each child's end launches the next (LoopProgress, Workflows D-012).
  *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
@@ -195,11 +196,13 @@ class WorkflowStepJob
         $this->graph = $graph ?: new WorkflowGraphReader();
         $versions = $versions ?: new WorkflowVersionGraph();
         $this->walk = new WorkflowWalk($versions);
-        $this->journal = $journal ?: new RunJournal();
         $this->launcher = new RunLauncher($db, $jobs, new SubProcessPins(
             $this->graph,
             $versions instanceof WorkflowVersionGraph ? $versions : null
         ));
+        // A loop's child run that ends here starts the loop's next child with this launcher (LoopProgress).
+        $this->journal = $journal
+            ?: new RunJournal(new SubProcessReturn(null, null, new LoopProgress($db, $this->launcher)));
         $this->events = $events;
         $this->guard = new LoopGuard();
         $this->tokens = new RunTokens($db);
@@ -534,7 +537,11 @@ class WorkflowStepJob
         if ($step['status'] === RunStatus::WAITING) {
             // A sub-process's called run is launched with the wait, so its end finds the step waiting.
             foreach ($calls as $call) {
-                $step['outputs'][SubProcessCall::KEY]['runId'] = $this->launcher->call($call, $traceparent);
+                $runId = $this->launcher->call($call, $traceparent);
+                // A loop's child runs are found by their parent run (LoopOver); a sub-process records its one.
+                if (isset($step['outputs'][SubProcessCall::KEY])) {
+                    $step['outputs'][SubProcessCall::KEY]['runId'] = $runId;
+                }
             }
             foreach ($requests as $request) {
                 $this->agentJobs->queue($request, $traceparent);

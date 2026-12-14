@@ -44,6 +44,26 @@ class SubProcessTargetsTest extends TestCase
         $this->assertSame([], $this->errors(['workflowId' => 'called', 'inputs' => ['n' => '1', 'title' => 'x']]));
     }
 
+    public function testALoopMustCallAWorkflowTakingItemAndIndex()
+    {
+        $this->versions->publish('each', [
+            [
+                'id' => 't', 'name' => 't', 'category' => 'trigger', 'kind' => 'called',
+                'config' => ['inputs' => ['index', 'item']],
+            ],
+        ], []);
+        $loop = function (string $workflowId): array {
+            return $this->targets()->errors('caller', [[
+                'id' => 'l', 'name' => 'Each', 'category' => 'flow', 'kind' => 'loop_over',
+                'config' => ['items' => '{resource.subtasks}', 'workflowId' => $workflowId],
+            ]]);
+        };
+
+        $this->assertSame([], $loop('each'));
+        $this->assertSame(["Loop 'Each' must pass the inputs the called workflow takes: title, n."], $loop('called'));
+        $this->assertSame(["Loop 'Each' calls a workflow that does not exist."], $loop('gone'));
+    }
+
     public function testNodesThatCallNothingAreNotChecked()
     {
         $this->assertSame([], $this->targets()->errors('caller', [
@@ -96,7 +116,8 @@ class SubProcessTargetsTest extends TestCase
             protected function workspaceOf(string $workflowId): ?array
             {
                 $workspaces = [
-                    'caller' => 'ws', 'called' => 'ws', 'evented' => 'ws', 'draft' => 'ws', 'elsewhere' => 'other',
+                    'caller' => 'ws', 'called' => 'ws', 'evented' => 'ws', 'draft' => 'ws', 'each' => 'ws',
+                    'elsewhere' => 'other',
                 ];
 
                 return isset($workspaces[$workflowId]) ? ['workspaceId' => $workspaces[$workflowId]] : null;
