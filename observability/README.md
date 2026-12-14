@@ -15,7 +15,8 @@ The metrics store has the OTLP receiver on (`--web.enable-otlp-receiver`), so th
 metrics to `http://metrics-store/api/v1/otlp/v1/metrics`. Its bundled node-exporter, kube-state-metrics,
 alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes only itself.
 
-Grafana gets two provisioned datasources, **Metrics store** (default) and **Loki**, and anonymous access is off.
+Grafana gets three provisioned datasources, **Metrics store** (default), **Loki** and **Gaia** (Gaia's REST API through
+the Infinity plugin, for the [clock watchdog](#clock-watchdog)), and anonymous access is off.
 
 Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting). Not in this chart yet: Tempo.
 
@@ -127,11 +128,12 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
   `k8s_container_restarts` and `k8s_container_memory_limit_bytes` from the collector's `clusterMetrics` preset.
 - **Logs**: log volume and error-level rate (`detected_level` error, critical or fatal) per service and
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
-- **Platform health**: Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
+- **Platform health**: the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
+  [clock watchdog](#clock-watchdog)'s Gaia; Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
   rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable
   `environment`.
 
-**Alert rules** (groups Containers, Telemetry and Gaia web, evaluated every minute; thresholds under `alerting` in
+**Alert rules** (groups Containers, Telemetry, Gaia web and Runtime clock, evaluated every minute; thresholds under `alerting` in
 `values.yaml`). All have No data and Error state set to Alerting.
 
 | Rule | Fires when | Values |
@@ -141,6 +143,8 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
 | Persistent volume nearly full | a PVC more than 80 % full for 5 minutes | `alerting.volumeFull.percent`, `.for` |
 | No data from the collector | no kubelet metric samples for 2 minutes (the query returns nothing, which is Alerting) | `alerting.collectorSilence.window` |
 | Gaia web p95 above target | a route's p95 (`p4m_http_server_request_duration_ms:p95_5m`) above 1 s for 5 minutes; no Gaia requests in 5 minutes is No data, so Alerting | `alerting.gaiaWebP95.seconds`, `.for` |
+| Clock stalled | a `clock.tick` overdue row for 2 minutes (the clock missed its ticks); see [Clock watchdog](#clock-watchdog) | `alerting.clockStalled.for` |
+| Expectations overdue: *kind* (one rule per kind: `schedule.fire`, `timer.fire`, `job.lease`, `worker.heartbeat`) | overdue rows of that kind for 2 minutes | `alerting.overdue.kinds`, `.for` |
 
 **Contact point.** One email contact point, `Ops email`, is the default of the notification policy. Set the
 recipients in `alerting.email.addresses` (comma-separated; rendering fails without it). Sending uses the SMTP settings
@@ -152,12 +156,68 @@ the prefix. Set `grafana.sidecar.alerts.reloadURL` to `http://localhost:3000/<pa
 (e.g. `/grafana/`) when `global.routing.mode` is `path`. Dashboards need no reload: Grafana re-reads them from disk.
 
 **Checking after a deploy.** Dashboards *Containers*, *Logs* and *Platform health* appear under Dashboards and show
-data; Alerting → Alert rules lists the five rules as provisioned. The Loki ruler lists the Gaia recording rules at
+data; Alerting → Alert rules lists the ten rules as provisioned. The Loki ruler lists the Gaia recording rules at
 `kubectl -n observability exec loki-0 -c loki -- wget -qO- localhost:3100/prometheus/api/v1/rules`, and after a
 minute of Gaia traffic `p4m_http_server_requests:rate1m` answers in Explore on the metrics store. To test the silence alert, scale the collector down
 (`kubectl -n observability rollout pause` is not enough; use
 `kubectl -n observability patch daemonset observability-otel-collector -p '{"spec":{"template":{"spec":{"nodeSelector":{"none":"true"}}}}}'`,
 and remove the patch afterwards): the *No data from the collector* alert fires within about 3 minutes.
+
+## Clock watchdog
+
+The watchdog checks the runtime's time-based promises from outside it (PP-005; doc *Process Platform —
+Observability*, section 6): Grafana sits in a different failure domain from Gaia, Hermes and the workers, and treats
+silence as an alarm. It reads Gaia's read-only `runtimeoverdue` resource (Clock D-003, D-004), never the database, so
+Gaia stays the only gatekeeper.
+
+- **Plugin.** The Infinity datasource (`yesoreyeram-infinity-datasource`, Grafana Labs, Apache-2.0), pinned in
+  `grafana.grafana.ini.plugins.preinstall_sync` and installed by Grafana on start. Grafana needs grafana.com on start: if the install fails, Grafana does not
+  start and the `--atomic` deploy rolls back.
+- **Datasource** `Gaia` (uid `gaia`): base URL `global.watchdog.gaiaUrl` (in-cluster, required;
+  `values-ovh.yaml` points at the dev environment's Gaia, `http://gaia-dev.gaia-dev.svc.cluster.local`). It gets an
+  OAuth2 client-credentials token from `<gaiaUrl>/api/v1/token` as an `observability` service client, and sends it only
+  to that host. The client id and secret come from the `grafana-gaia-watchdog` secret, never from values.
+- **Queries.** Each rule and panel asks for one kind with `?limit=1&query=((Runtimeoverdue.kind : <kind>))` and reads
+  `meta.count` (the rows on that page, so 0 or 1: "any overdue", not how many) with Infinity's backend parser (the one
+  alerting runs). A healthy kind gives 0, not an empty result,
+  so **No data** and **Error** only happen when Gaia cannot be read: Gaia down or unreachable, the client disabled
+  or its secret wrong. Both are Alerting, on every watchdog rule.
+- **Rules** (group Runtime clock): *Clock stalled* (critical) on any `clock.tick` row, with a 2-minute pending
+  period so a Hermes rollout does not page; *Expectations overdue: kind* (warning) for each other kind. The `kind`
+  label names it.
+
+**Creating the client.** Service clients are created by enrollment (Gaia RBAC D-066, D-070), so no secret is typed
+by hand into Gaia. Against the Gaia that `gaiaUrl` names (its public URL below):
+
+```sh
+# 1. Request a client of kind observability. Keep id and pollToken; userCode is what the admin approves.
+curl -s -X POST https://<gaia>/api/v1/serviceenrollment -H 'Content-Type: application/json' \
+  -d '{"data":{"type":"serviceenrollment","attributes":{"name":"grafana-watchdog","kind":"observability"}}}'
+# 2. An admin approves the request with that userCode (PATCH its status to approved), or step 1 carries an
+#    enrollmentToken issued by an admin (POST /api/v1/serviceenrollmenttoken, kind observability).
+# 3. Poll once approved: the answer carries clientId and clientSecret, this once.
+curl -s 'https://<gaia>/api/v1/serviceenrollment/<id>?pollToken=<pollToken>'
+# 4. Store them for Grafana and restart it.
+kubectl -n observability create secret generic grafana-gaia-watchdog \
+  --from-literal=GAIA_WATCHDOG_CLIENT_ID='<clientId>' --from-literal=GAIA_WATCHDOG_CLIENT_SECRET='<clientSecret>'
+kubectl -n observability rollout restart deployment/grafana
+```
+
+Without the secret Grafana still starts, but every watchdog rule fails to read Gaia and alarms. To revoke the
+watchdog, disable the service client in Gaia; its tokens are deleted and the rules go to Error, so Alerting.
+
+**Checking it.** The Platform health dashboard shows 0 for each kind and the clock as Ticking. Then:
+
+- stop Hermes: *Clock stalled* fires within about 2 minutes of the clock's last tick going stale (3 intervals);
+- pause every worker while a schedule is due: *Expectations overdue: schedule.fire* fires;
+- stop Gaia, or disable the client: every watchdog rule goes to No data or Error, which is Alerting.
+
+**Trying it locally.** `p4m obs` (the local `grafana/otel-lgtm` stack) has no Infinity plugin or Gaia datasource.
+For a local check, run a throwaway `grafana/grafana:12.3.1` on the p4m docker network with
+`GF_PLUGINS_PREINSTALL_SYNC=yesoreyeram-infinity-datasource@4.1.9`, the `GAIA_WATCHDOG_*` variables set to an
+observability client of a local Gaia, and this chart's Gaia datasource, Runtime clock rules and Platform health
+dashboard as provisioning files (from `helm template`, with the datasource URL set to the Gaia container,
+e.g. `http://gaia-dev`). A Gaia test slot has such a client seeded (api-tester profile `serviceObservability`).
 
 ## Secrets
 
@@ -166,6 +226,7 @@ These live in the release namespace on the server and are never committed.
 | Secret | Keys | Required |
 |---|---|---|
 | `grafana-admin` | `admin-user`, `admin-password` | yes: Grafana does not start without it. The deploy workflow creates it from the `GRAFANA_ADMIN_PASSWORD` repository secret |
+| `grafana-gaia-watchdog` | `GAIA_WATCHDOG_CLIENT_ID`, `GAIA_WATCHDOG_CLIENT_SECRET` | no for Grafana to start; without it the watchdog rules alarm. See [Clock watchdog](#clock-watchdog) |
 | `grafana-smtp` | `GF_SMTP_ENABLED` (`true`), `GF_SMTP_HOST` (`host:port`), `GF_SMTP_USER`, `GF_SMTP_PASSWORD`, `GF_SMTP_FROM_ADDRESS`, optionally `GF_SMTP_FROM_NAME` | no: without it email is off |
 
 **Admin password.** The repository secret `GRAFANA_ADMIN_PASSWORD` is the source of truth: one line, at least 12

@@ -4,7 +4,8 @@
   "tags": [
     "p4m",
     "gaia",
-    "loki"
+    "loki",
+    "clock"
   ],
   "schemaVersion": 39,
   "version": 1,
@@ -52,6 +53,303 @@
   },
   "panels": [
     {
+      "id": 6,
+      "type": "stat",
+      "title": "Overdue expectations by kind",
+      "description": "Late promises of the runtime by kind, from Gaia's runtimeoverdue resource (Clock D-003, D-004) read with the observability service client. One Gaia (global.watchdog.gaiaUrl), so the environment variable does not apply. Each kind shows 1 when it has any overdue row (the query asks for one row), else 0. Above 0 for 2 minutes fires Expectations overdue.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 16,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimeoverdue",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Runtimeoverdue.kind : schedule.fire))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "schedule.fire",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimeoverdue",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Runtimeoverdue.kind : timer.fire))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "timer.fire",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimeoverdue",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Runtimeoverdue.kind : job.lease))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "job.lease",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "refId": "D",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimeoverdue",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Runtimeoverdue.kind : worker.heartbeat))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "worker.heartbeat",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 7,
+      "type": "stat",
+      "title": "Clock",
+      "description": "Hermes' clock ticks: Stalled when a clock's last tick is older than 3 times its interval (the clock.tick overdue rows). Stalled for 2 minutes fires Clock stalled. No value means Gaia could not be read.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 8,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimeoverdue",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Runtimeoverdue.kind : clock.tick))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "stalled clocks",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "decimals": 0,
+          "color": {
+            "mode": "thresholds"
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
+              }
+            ]
+          },
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "0": {
+                  "text": "Ticking",
+                  "index": 0
+                }
+              }
+            },
+            {
+              "type": "range",
+              "options": {
+                "from": 1,
+                "to": 1000000,
+                "result": {
+                  "text": "Stalled",
+                  "index": 1
+                }
+              }
+            }
+          ]
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "auto",
+        "textMode": "value",
+        "colorMode": "background",
+        "graphMode": "none",
+        "justifyMode": "center"
+      }
+    },
+    {
       "id": 1,
       "type": "timeseries",
       "title": "Gaia request rate per route (req/s)",
@@ -62,7 +360,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 0,
+        "y": 5,
         "w": 12,
         "h": 8
       },
@@ -114,7 +412,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 0,
+        "y": 5,
         "w": 12,
         "h": 8
       },
@@ -166,7 +464,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 8,
+        "y": 13,
         "w": 12,
         "h": 8
       },
@@ -218,7 +516,7 @@
       },
       "gridPos": {
         "x": 12,
-        "y": 8,
+        "y": 13,
         "w": 12,
         "h": 8
       },
@@ -270,7 +568,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 16,
+        "y": 21,
         "w": 24,
         "h": 16
       },
