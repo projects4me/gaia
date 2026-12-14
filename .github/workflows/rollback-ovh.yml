@@ -1,6 +1,6 @@
 name: Rollback Gaia | OVH
 
-# Redeploys an earlier image: the same helm upgrade as cd-ovh.yml, pinned to image_tag.
+# Redeploys an earlier image: the same helm upgrade as cd-ovh.yml, pinned to image_tag and its registry.
 # values-<env>.yaml uses the moving <env>-latest tag, so `helm rollback` does not work.
 # Keep merges frozen after a rollback: any merge to the branch redeploys the new image.
 
@@ -8,9 +8,17 @@ on:
   workflow_dispatch:
     inputs:
       image_tag:
-        description: "rananoman/gaia tag to deploy (the branch name of the last PR merged before the switch, as shown in its cd-ovh run)"
+        description: "Image tag to deploy (the branch name of the last good PR, or sha-<commit> of a manual run, as shown in its cd-ovh run)"
         required: true
         type: string
+      registry:
+        description: "Where the tag is: ghcr (ghcr.io/projects4me/gaia, every deploy since the GHCR switch) or dockerhub (rananoman/gaia, deploys before it)"
+        required: true
+        type: choice
+        options:
+          - ghcr
+          - dockerhub
+        default: ghcr
       environment:
         description: "Environment to roll back"
         required: true
@@ -19,6 +27,11 @@ on:
           - dev
           - qa
         default: dev
+
+# Shares cd-ovh.yml's group: a rollback waits for a running deploy of the same environment, and the other way round.
+concurrency:
+  group: deploy-gaia-${{ inputs.environment }}
+  cancel-in-progress: false
 
 jobs:
   Rollback:
@@ -39,12 +52,13 @@ jobs:
         env:
           IMAGE_TAG: ${{ inputs.image_tag }}
           TARGET_ENV: ${{ inputs.environment }}
+          IMAGE_REPOSITORY: ${{ inputs.registry == 'dockerhub' && 'rananoman/gaia' || 'ghcr.io/projects4me/gaia' }}
         with:
           host: ${{ secrets.OVH_HOST }}
           username: ${{ secrets.OVH_USERNAME }}
           key: ${{ secrets.OVH_KEY }}
           port: ${{ secrets.OVH_PORT }}
-          envs: IMAGE_TAG,TARGET_ENV
+          envs: IMAGE_TAG,TARGET_ENV,IMAGE_REPOSITORY
           script: |
             cd ${{ secrets.OVH_GAIA_HELM_PATH }}
-            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade "gaia-${TARGET_ENV}" . -f "values-${TARGET_ENV}.yaml" --set "image.tag=${IMAGE_TAG}"
+            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade "gaia-${TARGET_ENV}" . -f "values-${TARGET_ENV}.yaml" --set "image.repository=${IMAGE_REPOSITORY}" --set "image.tag=${IMAGE_TAG}"
