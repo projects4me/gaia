@@ -10,16 +10,16 @@ on:
   # Redeploy dev or qa by hand (Actions → Run workflow, pick the branch), without a PR.
   workflow_dispatch:
 
-# One deploy or rollback per environment at a time: a manual run and a merge must not race on the same release.
-concurrency:
-  group: deploy-gaia-${{ github.event.pull_request.base.ref || github.ref_name }}
-  cancel-in-progress: false
-
 jobs:
   Build-DockerImage-Deploy:
     # A PR closed without merging must not build or deploy its branch.
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
     runs-on: ubuntu-latest
+    # One deploy or rollback per environment at a time (rollback-ovh.yml uses the same group). On the job, after its
+    # `if`, so a skipped run (a PR closed without merging) never joins the group and cannot replace a pending deploy.
+    concurrency:
+      group: deploy-gaia-${{ github.event.pull_request.base.ref || github.ref_name }}
+      cancel-in-progress: false
     # GITHUB_TOKEN pushes the image to GHCR.
     permissions:
       contents: read
