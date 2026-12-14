@@ -80,8 +80,19 @@ class WorkflowGraph
             }
         }
 
+        foreach ($this->joinErrors($byId, $edges) as $error) {
+            $errors[] = $error;
+        }
+
         if ($this->hasCycle($edges)) {
             $errors[] = 'A workflow cannot loop back on itself.';
+        } else {
+            $label = function (array $node) {
+                return $this->label($node);
+            };
+            foreach ((new ParallelBranches())->errors($byId, $edges, $label) as $error) {
+                $errors[] = $error;
+            }
         }
 
         return array_values(array_unique($errors));
@@ -142,14 +153,64 @@ class WorkflowGraph
             $errors[] = "'{$edge['fromPort']}' is not a port of {$this->label($from)}"
                 . ($ports === [] ? '; it has none.' : ' (' . implode(', ', $ports) . ').');
         }
+        // Only a parallel split fans out: its port leads to each of its branches once.
+        $fansOut = NodeKindCatalog::fansOut($from['category'], $from['kind']);
         foreach ($otherEdges as $other) {
-            if ($other['fromNodeId'] === $edge['fromNodeId'] && $other['fromPort'] === $edge['fromPort']) {
+            if ($other['fromNodeId'] !== $edge['fromNodeId'] || $other['fromPort'] !== $edge['fromPort']) {
+                continue;
+            }
+            if (!$fansOut) {
                 $errors[] = "Port '{$edge['fromPort']}' of {$this->label($from)} is already connected.";
+                break;
+            }
+            if ($other['toNodeId'] === $edge['toNodeId']) {
+                $errors[] = "Port '{$edge['fromPort']}' of {$this->label($from)} already leads to {$this->label($to)}.";
                 break;
             }
         }
         if ($to['category'] === NodeKindCatalog::TRIGGER) {
             $errors[] = 'An edge cannot lead into the trigger.';
+        }
+
+        return $errors;
+    }
+
+    /**
+     * The problems with the splits and joins: a split leads into two branches or more (none is the unconnected
+     * port error), a join brings two branches or more together and waits for no more branches than lead into it.
+     *
+     * @param  array $byId
+     * @param  array $edges
+     * @return string[]
+     */
+    private function joinErrors(array $byId, array $edges)
+    {
+        $incoming = [];
+        $outgoing = [];
+        foreach ($edges as $edge) {
+            $incoming[$edge['toNodeId']] = (isset($incoming[$edge['toNodeId']]) ? $incoming[$edge['toNodeId']] : 0) + 1;
+            $outgoing[$edge['fromNodeId']][$edge['toNodeId']] = true;
+        }
+        $errors = [];
+        foreach ($byId as $id => $node) {
+            if (NodeKindCatalog::fansOut($node['category'], $node['kind'])) {
+                $branches = isset($outgoing[$id]) ? count($outgoing[$id]) : 0;
+                if ($branches === 1) {
+                    $errors[] = "{$this->label($node)} splits into 1 branch; a split needs two or more.";
+                }
+                continue;
+            }
+            if (!NodeKindCatalog::joins($node['category'], $node['kind'])) {
+                continue;
+            }
+            $count = isset($incoming[$id]) ? $incoming[$id] : 0;
+            $config = is_array($node['config']) ? $node['config'] : [];
+            $needed = JoinMode::needed($config, $count);
+            if ($count < 2) {
+                $errors[] = "{$this->label($node)} joins {$count} branch(es); a join needs two or more.";
+            } elseif ($needed > $count) {
+                $errors[] = "{$this->label($node)} waits for {$needed} branches but only {$count} lead into it.";
+            }
         }
 
         return $errors;

@@ -149,6 +149,9 @@ class WorkflowStep
                 return [null, $this->actors->actor($node['kind'])->run($node['config'], $context)];
             case NodeKindCatalog::TIMER:
                 return $this->timer($node, $context);
+            case NodeKindCatalog::FLOW:
+                // A split goes on by its port into every branch, a join (once its branches arrived) by `done`.
+                return [NodeKindCatalog::flowPort($node['kind']), []];
             case NodeKindCatalog::ACTION:
                 if ($node['kind'] === NodeKindCatalog::END) {
                     return [null, []];

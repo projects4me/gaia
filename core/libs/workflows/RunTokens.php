@@ -16,7 +16,9 @@ use function Gaia\Libraries\Utils\create_guid;
  * run_tokens (Runtoken, Workflows D-004), with the statuses of TokenStatus. A step job advances one token
  * (WorkflowStepJob), a resume takes a waiting token on (WorkflowResumeJob), a cancel ends them all
  * (RunCancellation). Where the run stands follows from its tokens (runStatus): running while one is active, waiting
- * while every live token waits, completed when none remains. Joins (TokenStatus::ARRIVED) are not wired yet.
+ * while every live token waits, completed when none remains. A parallel split ends its token and opens one child
+ * token per branch; a token that reaches a join is marked arrived until the join goes on (RunJoin). A token that
+ * fails fails the run and cancels its siblings (failBranch).
  *
  * A run started before tokens existed has none: the first job that needs its token adopts the run, opening one token
  * and stamping it on the run's journal steps that carry no token (adopt). RunTokenBackfill adopts the live runs at
@@ -47,22 +49,80 @@ class RunTokens
     /**
      * Opens a token of the run at a node.
      *
-     * @param  string $runId
-     * @param  string $nodeId
-     * @param  string $status TokenStatus::ACTIVE or WAITING.
+     * @param  string      $runId
+     * @param  string      $nodeId
+     * @param  string      $status        TokenStatus::ACTIVE or WAITING.
+     * @param  string|null $parentTokenId The split's token, for a branch's token.
+     * @param  string|null $joinNodeId    The join a token continues from.
      * @return string The token's id.
      */
-    public function open($runId, $nodeId, $status = TokenStatus::ACTIVE)
+    public function open($runId, $nodeId, $status = TokenStatus::ACTIVE, $parentTokenId = null, $joinNodeId = null)
     {
         $id = create_guid();
         $now = RunJournal::now();
         $this->db->execute(
             'INSERT INTO run_tokens (id, "runId", "nodeId", status, "parentTokenId", "joinNodeId", "dateCreated",'
-            . ' "dateModified", deleted) VALUES (?, ?, ?, ?, NULL, NULL, ?, ?, false)',
-            [$id, (string) $runId, (string) $nodeId, (string) $status, $now, $now]
+            . ' "dateModified", deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, false)',
+            [
+                $id,
+                (string) $runId,
+                (string) $nodeId,
+                (string) $status,
+                $parentTokenId === null ? null : (string) $parentTokenId,
+                $joinNodeId === null ? null : (string) $joinNodeId,
+                $now,
+                $now,
+            ]
         );
 
         return $id;
+    }
+
+    /**
+     * Marks the token arrived at a join: it waits there for the join's other branches.
+     *
+     * @param  string $tokenId
+     * @param  string $joinNodeId
+     * @return void
+     */
+    public function arrive($tokenId, $joinNodeId)
+    {
+        $this->db->execute(
+            'UPDATE run_tokens SET "nodeId" = ?, "joinNodeId" = ?, status = ?, "dateModified" = ? WHERE id = ?',
+            [(string) $joinNodeId, (string) $joinNodeId, TokenStatus::ARRIVED, RunJournal::now(), (string) $tokenId]
+        );
+    }
+
+    /**
+     * The ids of the run's tokens arrived at a join, oldest first.
+     *
+     * @param  string $runId
+     * @param  string $joinNodeId
+     * @return string[]
+     */
+    public function arrived($runId, $joinNodeId)
+    {
+        $rows = $this->db->fetchAll(
+            'SELECT id FROM run_tokens WHERE "runId" = ? AND "joinNodeId" = ? AND status = ? AND deleted = false'
+            . ' ORDER BY "dateCreated", id',
+            Enum::FETCH_ASSOC,
+            [(string) $runId, (string) $joinNodeId, TokenStatus::ARRIVED]
+        );
+
+        return array_column($rows, 'id');
+    }
+
+    /**
+     * Fails the token's branch: the token fails, and every other token of the run that has not ended is cancelled.
+     *
+     * @param  string $runId
+     * @param  string $tokenId
+     * @return void
+     */
+    public function failBranch($runId, $tokenId)
+    {
+        $this->end($tokenId, TokenStatus::FAILED);
+        $this->endAll($runId, TokenStatus::CANCELLED);
     }
 
     /**
@@ -174,7 +234,8 @@ class RunTokens
     }
 
     /**
-     * Ends every live token of the run, when the run fails or is cancelled.
+     * Ends every token of the run that has not ended (live, or arrived at a join), when the run fails or is
+     * cancelled.
      *
      * @param  string $runId
      * @param  string $status TokenStatus::FAILED or CANCELLED.
@@ -184,8 +245,15 @@ class RunTokens
     {
         $this->db->execute(
             'UPDATE run_tokens SET status = ?, "dateModified" = ? WHERE "runId" = ? AND deleted = false'
-            . ' AND status IN (?, ?)',
-            [(string) $status, RunJournal::now(), (string) $runId, TokenStatus::ACTIVE, TokenStatus::WAITING]
+            . ' AND status IN (?, ?, ?)',
+            [
+                (string) $status,
+                RunJournal::now(),
+                (string) $runId,
+                TokenStatus::ACTIVE,
+                TokenStatus::WAITING,
+                TokenStatus::ARRIVED,
+            ]
         );
     }
 

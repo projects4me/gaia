@@ -201,6 +201,21 @@ class RunJournal
     }
 
     /**
+     * Whether the run took a completed step at the node: a join that went on.
+     *
+     * @param  string $runId
+     * @param  string $nodeId
+     * @return bool
+     */
+    public function tookStepAt($runId, $nodeId)
+    {
+        return Workflowrunstep::count([
+            'conditions' => 'runId = :runId: AND nodeId = :nodeId: AND status = :status: AND deleted = false',
+            'bind' => ['runId' => (string) $runId, 'nodeId' => (string) $nodeId, 'status' => RunStatus::COMPLETED],
+        ]) > 0;
+    }
+
+    /**
      * What the last answered actor step before a sequence answered, of the
      * token's branch when a token is given: the `step` values the steps after
      * it read. Null when no actor step was answered.
