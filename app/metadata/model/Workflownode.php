@@ -160,6 +160,7 @@ $models['Workflownode'] = array(
         'createdUserBehavior',
         'modifiedUserBehavior',
         'softDeleteBehavior',
+        'workflowGraphKindBehavior',
         'workflowNodeBehavior'
     ),
 );

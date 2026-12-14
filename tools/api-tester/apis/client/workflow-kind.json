@@ -1,0 +1,140 @@
+{
+  "apis": [
+    {
+      "id": "workflow-kind-seeded-reads-business",
+      "method": "GET",
+      "path": "/api/v1/workflow/{workflowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "business"
+        }
+      }
+    },
+    {
+      "id": "workflow-kind-create-defaults-to-business",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Kind Default Flow",
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "business"
+        }
+      },
+      "store": {
+        "runtime.kindFlowId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-kind-patch-refused",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.kindFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.kindFlowId}",
+          "attributes": {
+            "kind": "integration_flow"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "The kind of a workflow cannot be changed."
+        }
+      }
+    },
+    {
+      "id": "workflow-kind-create-rejects-unknown-kind",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Bad Kind Flow",
+            "workspaceId": "{workspaceId}",
+            "kind": "etl"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "kind must be one of business, integration_flow."
+        }
+      }
+    },
+    {
+      "id": "workflow-kind-workspace-admin-creates-integration-flow",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Kind Integration Flow",
+            "workspaceId": "{workspaceId}",
+            "kind": "integration_flow"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "integration_flow"
+        }
+      },
+      "store": {
+        "runtime.kindIntegrationFlowId": "data.id"
+      }
+    },
+    {
+      "id": "workflow-kind-cleanup-business",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.kindFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "workflow-kind-cleanup-integration-flow",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.kindIntegrationFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    }
+  ]
+}

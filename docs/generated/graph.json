@@ -5450,6 +5450,30 @@
       }
     },
     {
+      "id": "behaviour:workflowGraphKindBehavior",
+      "type": "behaviour",
+      "key": "workflowGraphKindBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\workflowGraphKindBehavior",
+        "file": "core/mvc/models/behaviors/workflowGraphKindBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "behaviour:workflowKindBehavior",
+      "type": "behaviour",
+      "key": "workflowKindBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\workflowKindBehavior",
+        "file": "core/mvc/models/behaviors/workflowKindBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:workflowNodeBehavior",
       "type": "behaviour",
       "key": "workflowNodeBehavior",
@@ -13640,6 +13664,80 @@
       }
     },
     {
+      "id": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.aclBusinessFlowId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "case",
+      "key": "acl/acl-workflow-create-business-cleanup",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.aclBusinessFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclBusinessFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{integrationFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflow-denied-acl-members",
       "type": "case",
       "key": "acl/acl-workflow-denied-acl-members",
@@ -13674,6 +13772,24 @@
       }
     },
     {
+      "id": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{integrationFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflowactorstep-denied-acl-members",
       "type": "case",
       "key": "acl/acl-workflowactorstep-denied-acl-members",
@@ -13703,6 +13819,25 @@
         "source": null,
         "placeholders": [
           "workflowactorstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId",
+          "integrationFlowNodeId"
         ],
         "stores": []
       }
@@ -13790,6 +13925,24 @@
       }
     },
     {
+      "id": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflownode-denied-acl-members",
       "type": "case",
       "key": "acl/acl-workflownode-denied-acl-members",
@@ -13819,6 +13972,24 @@
         "source": "acl-group",
         "placeholders": [
           "workflownodeId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflow-kind.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflownode/{integrationFlowNodeId}",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowNodeId"
         ],
         "stores": []
       }
@@ -34455,6 +34626,136 @@
       }
     },
     {
+      "id": "case:client/workflow-kind-cleanup-business",
+      "type": "case",
+      "key": "client/workflow-kind-cleanup-business",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.kindFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.kindFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "case",
+      "key": "client/workflow-kind-cleanup-integration-flow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.kindIntegrationFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.kindIntegrationFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "case",
+      "key": "client/workflow-kind-create-defaults-to-business",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.kindFlowId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "case",
+      "key": "client/workflow-kind-create-rejects-unknown-kind",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-patch-refused",
+      "type": "case",
+      "key": "client/workflow-kind-patch-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.kindFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.kindFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-seeded-reads-business",
+      "type": "case",
+      "key": "client/workflow-kind-seeded-reads-business",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "GET",
+        "path": "/api/v1/workflow/{workflowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "case",
+      "key": "client/workflow-kind-workspace-admin-creates-integration-flow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-kind.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.kindIntegrationFlowId"
+        ]
+      }
+    },
+    {
       "id": "case:client/workflow-outbox-cleanup-issue",
       "type": "case",
       "key": "client/workflow-outbox-cleanup-issue",
@@ -54168,6 +54469,18 @@
       }
     },
     {
+      "id": "field:Workflow.kind",
+      "type": "field",
+      "key": "Workflow.kind",
+      "attributes": {
+        "label": "LBL_WORKFLOWS_KIND",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "business"
+      }
+    },
+    {
       "id": "field:Workflow.modifiedUser",
       "type": "field",
       "key": "Workflow.modifiedUser",
@@ -56184,6 +56497,22 @@
       "id": "fixture:inactiveAgentId",
       "type": "fixture",
       "key": "inactiveAgentId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:integrationFlowId",
+      "type": "fixture",
+      "key": "integrationFlowId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:integrationFlowNodeId",
+      "type": "fixture",
+      "key": "integrationFlowNodeId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -92854,6 +93183,141 @@
       "to": "fixture:useridentityId"
     },
     {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-allowed-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "depends_on",
+      "to": "case:acl/acl-workflow-create-business-allowed-without-workspace-update"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-business-cleanup",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
       "from": "case:acl/acl-workflow-denied-acl-members",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -92919,6 +93383,41 @@
       "to": "fixture:workflowId"
     },
     {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
       "from": "case:acl/acl-workflowactorstep-denied-acl-members",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -92982,6 +93481,46 @@
       "from": "case:acl/acl-workflowactorstep-detail-denied-acl-members",
       "type": "uses_fixture",
       "to": "fixture:workflowactorstepId"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
+      "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowNodeId"
     },
     {
       "from": "case:acl/acl-workflowedge-denied-acl-members",
@@ -93144,6 +93683,41 @@
       "to": "profile:aclNoSetting"
     },
     {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
       "from": "case:acl/acl-workflownode-denied-acl-members",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -93207,6 +93781,41 @@
       "from": "case:acl/acl-workflownode-detail-denied-acl-members",
       "type": "uses_fixture",
       "to": "fixture:workflownodeId"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflownode/{id}"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowNodeId"
     },
     {
       "from": "case:acl/acl-workflowreference-denied-acl-members",
@@ -131434,6 +132043,241 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "depends_on",
+      "to": "case:client/workflow-kind-create-defaults-to-business"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-business",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "depends_on",
+      "to": "case:client/workflow-kind-workspace-admin-creates-integration-flow"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-kind-cleanup-integration-flow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-create-defaults-to-business",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-create-rejects-unknown-kind",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "depends_on",
+      "to": "case:client/workflow-kind-create-defaults-to-business"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-kind-patch-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-seeded-reads-business",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-kind-workspace-admin-creates-integration-flow",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:client/workflow-outbox-cleanup-issue",
       "type": "asserts",
       "to": "assertion:status"
@@ -155666,6 +156510,11 @@
     {
       "from": "model:Workflow",
       "type": "has_field",
+      "to": "field:Workflow.kind"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "has_field",
       "to": "field:Workflow.modifiedUser"
     },
     {
@@ -155782,6 +156631,11 @@
       "from": "model:Workflow",
       "type": "uses_behaviour",
       "to": "behaviour:workflowBehavior"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "uses_behaviour",
+      "to": "behaviour:workflowKindBehavior"
     },
     {
       "from": "model:Workflow",
@@ -156059,6 +156913,11 @@
       "to": "behaviour:workflowEdgeBehavior"
     },
     {
+      "from": "model:Workflowedge",
+      "type": "uses_behaviour",
+      "to": "behaviour:workflowGraphKindBehavior"
+    },
+    {
       "from": "model:Workflownode",
       "type": "has_field",
       "to": "field:Workflownode.category"
@@ -156182,6 +157041,11 @@
       "from": "model:Workflownode",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflownode",
+      "type": "uses_behaviour",
+      "to": "behaviour:workflowGraphKindBehavior"
     },
     {
       "from": "model:Workflownode",
@@ -157722,6 +158586,36 @@
       "from": "profile:aclNoSetting",
       "type": "grants",
       "to": "permission:repository.update"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflow.create"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflow.delete"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflow.update"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflowedge.create"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflownode.create"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "grants",
+      "to": "permission:workflownode.update"
     },
     {
       "from": "profile:aclNoSetting",

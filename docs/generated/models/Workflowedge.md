@@ -23,9 +23,9 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior, workflowEdgeBehavior
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior, workflowEdgeBehavior, workflowGraphKindBehavior
 - acl: -
 - controller: Gaia\MVC\REST\Controllers\WorkflowedgeController
 - routes: DELETE /api/v1/workflowedge, DELETE /api/v1/workflowedge/{id}, GET /api/v1/workflowedge, GET /api/v1/workflowedge/{id}, GET /api/v1/workflowedge/{id}/{relation}, OPTIONS /api/v1/workflowedge, PATCH /api/v1/workflowedge, PATCH /api/v1/workflowedge/{id}, POST /api/v1/workflowedge, PUT /api/v1/workflowedge, PUT /api/v1/workflowedge/{id}
 - components: -
-- cases: 22 (acl 2, backend 3, client 11, live 6); gaia-dev cases workflowedge
+- cases: 23 (acl 3, backend 3, client 11, live 6); gaia-dev cases workflowedge

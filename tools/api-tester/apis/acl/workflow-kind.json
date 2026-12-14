@@ -1,0 +1,165 @@
+{
+  "apis": [
+    {
+      "id": "acl-workflow-create-integration-flow-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "ACL Denied Integration Flow",
+            "workspaceId": "{workspaceId}",
+            "kind": "integration_flow"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    },
+    {
+      "id": "acl-workflow-create-business-allowed-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "ACL Business Flow",
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "name": "ACL Business Flow",
+          "kind": "business"
+        }
+      },
+      "store": {
+        "runtime.aclBusinessFlowId": "data.id"
+      }
+    },
+    {
+      "id": "acl-workflow-create-business-cleanup",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.aclBusinessFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "acl-workflow-patch-integration-flow-denied-without-workspace-update",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{integrationFlowId}",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{integrationFlowId}",
+          "attributes": {
+            "description": "Changed by a project admin"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    },
+    {
+      "id": "acl-workflow-delete-integration-flow-denied-without-workspace-update",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{integrationFlowId}",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    },
+    {
+      "id": "acl-workflownode-create-on-integration-flow-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{integrationFlowId}",
+            "category": "action",
+            "kind": "add_comment",
+            "name": "Denied step",
+            "config": "{}"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    },
+    {
+      "id": "acl-workflownode-patch-on-integration-flow-denied-without-workspace-update",
+      "method": "PATCH",
+      "path": "/api/v1/workflownode/{integrationFlowNodeId}",
+      "resource": "workflownode",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "id": "{integrationFlowNodeId}",
+          "attributes": {
+            "name": "Renamed by a project admin"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    },
+    {
+      "id": "acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/workflowedge",
+      "resource": "workflowedge",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflowedge",
+          "attributes": {
+            "workflowId": "{integrationFlowId}",
+            "fromNodeId": "{integrationFlowNodeId}",
+            "fromPort": "next",
+            "toNodeId": "{integrationFlowNodeId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration flows."
+      }
+    }
+  ]
+}

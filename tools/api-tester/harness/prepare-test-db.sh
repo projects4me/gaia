@@ -1550,7 +1550,7 @@ INSERT INTO workflow_run_steps (
    'issue.created', 'completed', 'next', '{}', '{}', NOW(), NOW(), 0, FALSE, NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
--- Runtoken (Workflows D-004): the token of each of those runs, done as the runs completed.
+-- Runtoken (Workflows D-005): the token of each of those runs, done as the runs completed.
 INSERT INTO run_tokens (
   id, "runId", "nodeId", status, "parentTokenId", "joinNodeId", deleted, "dateCreated", "dateModified"
 ) VALUES
@@ -1627,6 +1627,28 @@ UPDATE projects SET "workspaceId" = 'api-test-workspace-000001', "workspaceJoine
 UPDATE agents SET "workspaceId" = 'api-test-workspace-000001' WHERE id IN ('api-test-agent-000001', 'api-test-agent-000002');
 UPDATE agents SET "workspaceId" = 'api-test-workspace-000002' WHERE id = 'api-test-agent-000003';
 UPDATE workflows SET "workspaceId" = 'api-test-workspace-000001' WHERE id = 'api-test-workflow-000001';
+
+-- Workflows D-005: an integration flow of workspace 1 with one node. The no-setting role may write workflows, nodes
+-- and edges but has workspace.update denied, so it keeps writing business workflows and is refused on this one.
+INSERT INTO workflows (
+  id, "name", "description", "status", "kind", "version", "workspaceId", "ownerId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-workflow-000002', 'API Test Integration Flow', 'Seeded integration flow', 'Draft', 'integration_flow', 0, 'api-test-workspace-000001', 'api-test-user-0001', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, "name" = EXCLUDED."name", "kind" = EXCLUDED."kind";
+INSERT INTO workflow_nodes (
+  id, "workflowId", "category", "kind", "config", "name", "positionX", "positionY", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
+) VALUES
+  ('api-test-workflownode-000003', 'api-test-workflow-000002', 'trigger', 'issue.created', '{}', 'Seed integration trigger', 0, 0, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-ns-workflow-create', 'api-test-role-acl-ns', 'workflow.create', 1, NOW(), NOW()),
+  ('atp-acl-ns-workflow-update', 'api-test-role-acl-ns', 'workflow.update', 1, NOW(), NOW()),
+  ('atp-acl-ns-workflow-delete', 'api-test-role-acl-ns', 'workflow.delete', 1, NOW(), NOW()),
+  ('atp-acl-ns-workflownode-create', 'api-test-role-acl-ns', 'workflownode.create', 1, NOW(), NOW()),
+  ('atp-acl-ns-workflownode-update', 'api-test-role-acl-ns', 'workflownode.update', 1, NOW(), NOW()),
+  ('atp-acl-ns-workflowedge-create', 'api-test-role-acl-ns', 'workflowedge.create', 1, NOW(), NOW())
+ON CONFLICT (id) DO NOTHING;
 
 -- Project AI settings (Docs AI): project 001 has AI on with agent 2 (delegable, same workspace); project 002 has it off with no
 -- agent; project 003 has it on with a project rate of 0, so every request there is refused over the limit. Rows the cases
@@ -2312,6 +2334,8 @@ data = {
     "skillId": "api-test-skill-000001",
     "agentskillId": "api-test-agentskill-000001",
     "workflowId": "api-test-workflow-000001",
+    "integrationFlowId": "api-test-workflow-000002",
+    "integrationFlowNodeId": "api-test-workflownode-000003",
     "workflownodeId": "api-test-workflownode-000001",
     "workflowedgeId": "api-test-workflowedge-000001",
     "workflowreferenceId": "api-test-workflowreference-000001",
