@@ -104,6 +104,14 @@ class NodeConfigRules
         if ($type === 'escalation') {
             return UserTaskEscalation::error($name, $value);
         }
+        if (in_array($type, SubProcessConfig::TYPES, true)) {
+            $error = SubProcessConfig::error($name, $type, $value);
+            if ($error === null && $type === SubProcessConfig::WORKFLOW && !$this->exists('Workflow', trim($value))) {
+                $error = "config.{$name} must name an existing workflow.";
+            }
+
+            return $error;
+        }
         if ($type === 'userList') {
             return $this->userListError($name, $value);
         }

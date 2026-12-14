@@ -16,6 +16,7 @@
 - inputs text
 - lastSequence int
 - parentRunId varchar(36)
+- pins text
 - projectId varchar(36)
 - startedAt datetime
 - status varchar(20) required

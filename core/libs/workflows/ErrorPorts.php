@@ -50,7 +50,8 @@ final class ErrorPorts
     public const CLASSES = [self::RETRYABLE, self::NON_RETRYABLE, self::NEEDS_ATTENTION, self::TIMEOUT];
 
     /**
-     * Whether a node of this kind can fail and so may have error ports: an action other than end, or an actor.
+     * Whether a node of this kind can fail and so may have error ports: an action other than end, an actor, or a
+     * sub-process (a call that cannot start).
      *
      * @param  string $category
      * @param  string $kind
@@ -59,7 +60,8 @@ final class ErrorPorts
     public static function canFail($category, $kind)
     {
         return $category === NodeKindCatalog::ACTOR
-            || ($category === NodeKindCatalog::ACTION && $kind !== NodeKindCatalog::END);
+            || ($category === NodeKindCatalog::ACTION && $kind !== NodeKindCatalog::END)
+            || NodeKindCatalog::callsSubProcess($category, $kind);
     }
 
     /**

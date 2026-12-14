@@ -24,10 +24,23 @@ use function Gaia\Libraries\Utils\create_guid;
 class RunJournal
 {
     /**
+     * @var SubProcessReturn|null Built on first use.
+     */
+    private $returns;
+
+    /**
+     * @param SubProcessReturn|null $returns Hands a called run's end back to its caller; the default when null.
+     */
+    public function __construct(?SubProcessReturn $returns = null)
+    {
+        $this->returns = $returns;
+    }
+
+    /**
      * Records a run as running.
      *
      * @param  array $run workflowId, workflowVersion, workflowVersionId, triggerNodeId, eventName, eventId,
-     *                    entityType, entityId, projectId, parentRunId, depth, inputs
+     *                    entityType, entityId, projectId, parentRunId, depth, inputs, pins (optional)
      * @return string The run id.
      */
     public function start(array $run)
@@ -49,6 +62,7 @@ class RunJournal
         $row->depth = (int) $run['depth'];
         $row->status = RunStatus::RUNNING;
         $row->inputs = json_encode($run['inputs']);
+        $row->pins = empty($run['pins']) ? null : json_encode($run['pins']);
         $row->startedAt = self::now();
         $this->save($row);
 
@@ -85,7 +99,8 @@ class RunJournal
 
     /**
      * Records how a run ended, or that it waits for an actor, or (one of its tokens ended while another is active)
-     * that it is still running, or that it compensates (RunCompensation).
+     * that it is still running, or that it compensates (RunCompensation). A run a sub-process called that completes
+     * or fails resumes its caller's waiting step (SubProcessReturn), in the same transaction.
      *
      * @param  string      $runId
      * @param  string      $status RunStatus::COMPLETED, FAILED, WAITING, RUNNING or COMPENSATING.
@@ -103,6 +118,21 @@ class RunJournal
         $live = [RunStatus::WAITING, RunStatus::RUNNING, RunStatus::COMPENSATING];
         $row->finishedAt = in_array($status, $live, true) ? null : self::now();
         $this->save($row);
+        if ($status === RunStatus::COMPLETED || $status === RunStatus::FAILED) {
+            $this->returns()->ended($row->toArray(), $status === RunStatus::COMPLETED, $error, $this);
+        }
+    }
+
+    /**
+     * @return SubProcessReturn
+     */
+    private function returns()
+    {
+        if ($this->returns === null) {
+            $this->returns = new SubProcessReturn();
+        }
+
+        return $this->returns;
     }
 
     /**
@@ -217,9 +247,9 @@ class RunJournal
     }
 
     /**
-     * What the last answered actor step before a sequence answered, of the
+     * What the last answered actor or sub-process step before a sequence answered, of the
      * token's branch when a token is given: the `step` values the steps after
-     * it read. Null when no actor step was answered.
+     * it read. Null when no such step was answered.
      *
      * @param  string      $runId
      * @param  int         $before
@@ -232,8 +262,14 @@ class RunJournal
             $runId,
             $before,
             $tokenId,
-            'category = :category: AND status = :status:',
-            ['category' => NodeKindCatalog::ACTOR, 'status' => RunStatus::COMPLETED]
+            // A sub-process answers with its called run's outputs (SubProcessReturn).
+            '(category = :category: OR (category = :flow: AND kind = :call:)) AND status = :status:',
+            [
+                'category' => NodeKindCatalog::ACTOR,
+                'flow' => NodeKindCatalog::FLOW,
+                'call' => NodeKindCatalog::SUB_PROCESS,
+                'status' => RunStatus::COMPLETED,
+            ]
         );
 
         return $step === null ? null : self::outputsOf($step);

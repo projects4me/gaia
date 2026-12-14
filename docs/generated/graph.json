@@ -55597,6 +55597,16 @@
       }
     },
     {
+      "id": "field:Workflowrun.pins",
+      "type": "field",
+      "key": "Workflowrun.pins",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_PINS",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowrun.projectId",
       "type": "field",
       "key": "Workflowrun.projectId",
@@ -157655,6 +157665,11 @@
       "from": "model:Workflowrun",
       "type": "has_field",
       "to": "field:Workflowrun.parentRunId"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.pins"
     },
     {
       "from": "model:Workflowrun",

@@ -67,6 +67,40 @@ class RunContext
     }
 
     /**
+     * The versions the run's sub-processes call, fixed when it started (SubProcessPins).
+     *
+     * @var array workflowId => {id, number}
+     */
+    public $pins = [];
+
+    /**
+     * @var array[] The runs sub-process steps called, launched once the run is saved as waiting.
+     */
+    private $calls = [];
+
+    /**
+     * Asks for a called run to be launched with the run's wait (SubProcessCall).
+     *
+     * @param  array $run As RunLauncher::launch takes it.
+     * @return void
+     */
+    public function requestCall(array $run)
+    {
+        $this->calls[] = $run;
+    }
+
+    /**
+     * @return array[] The requested calls, emptying the list.
+     */
+    public function takeCalls()
+    {
+        $calls = $this->calls;
+        $this->calls = [];
+
+        return $calls;
+    }
+
+    /**
      * @var array[] The waiting steps whose deadline timer is queued once the run is saved as waiting.
      */
     private $deadlines = [];
@@ -128,14 +162,14 @@ class RunContext
      * The context of a stored run: its id and version from the run row, its
      * name and acting user from the workflow (none when the workflow is gone).
      *
-     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion.
+     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion, pins (optional).
      * @param  array|null $workflow The workflow as WorkflowGraphReader::workflow returns it.
      * @param  array      $payload  What the run's steps read.
      * @return self
      */
     public static function forRun(array $run, $workflow, array $payload)
     {
-        return new self(
+        $context = new self(
             $run['id'],
             [
                 'id' => $run['workflowId'],
@@ -145,6 +179,9 @@ class RunContext
             $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
             $payload
         );
+        $context->pins = SubProcessPins::decode($run['pins'] ?? null);
+
+        return $context;
     }
 
     /**

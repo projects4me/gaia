@@ -131,7 +131,37 @@ class NodeConfigRulesTest extends TestCase
                 'config.retry is not a setting of filter.'],
             'split takes no settings' => ['flow', 'parallel_split', ['mode' => 'all'],
                 'config.mode is not a setting of parallel_split.'],
+            'sub-process needs a workflow' => ['flow', 'sub_process', [], 'config.workflowId is required for sub_process.'],
+            'sub-process of a missing workflow' => ['flow', 'sub_process', ['workflowId' => 'gone'],
+                'config.workflowId must name an existing workflow.'],
+            'sub-process workflow is no expression' => ['flow', 'sub_process', ['workflowId' => '{issue.id}'],
+                'config.workflowId must be the id of a workflow.'],
+            'sub-process inputs are a map' => ['flow', 'sub_process', ['workflowId' => 'w', 'inputs' => ['a', 'b']],
+                'config.inputs must be an object of name => value.'],
+            'sub-process input names' => ['flow', 'sub_process', ['workflowId' => 'w', 'inputs' => ['a b' => 'x']],
+                'config.inputs.a b must be a name of letters, digits and _.'],
+            'called inputs are a list' => ['trigger', 'called', ['inputs' => ['a' => 'x']],
+                'config.inputs must be a list of names.'],
+            'called inputs are unique' => ['trigger', 'called', ['inputs' => ['a', 'a']],
+                'config.inputs must not name an input twice.'],
+            'called outputs are values' => ['trigger', 'called', ['outputs' => ['a' => ['x']]],
+                'config.outputs.a must be a value or an expression.'],
         ];
+    }
+
+    public function testASubProcessAndACalledTriggerTakeTheirSettings()
+    {
+        $this->assertSame([], $this->rules()->errors('flow', 'sub_process', [
+            'workflowId' => 'w', 'inputs' => ['title' => '{issue.subject}', 'n' => 3],
+        ]));
+        $this->assertSame([], $this->rules()->errors('trigger', 'called', [
+            'inputs' => ['title', 'n'], 'outputs' => ['greeting' => 'Hi {inputs.title}'],
+        ]));
+        $this->assertSame([], $this->rules()->errors('trigger', 'called', []));
+        $catalog = new NodeKindCatalog();
+        $this->assertSame(['done', 'failed'], $catalog->ports('flow', 'sub_process', []));
+        $this->assertContains('error', $catalog->errorPorts('flow', 'sub_process'));
+        $this->assertSame('internal', $catalog->laneOf('sub_process'));
     }
 
     public function testReferencesLeaveOutExpressions()

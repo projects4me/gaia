@@ -64,7 +64,9 @@ use Phalcon\Db\Enum;
  * finish deadline timers (AgentStepTimers) in the same transaction; the job publishes the request to the agent's
  * runtime, the timers time the step out when it is still waiting at its deadlines. A timer step that leaves the run
  * waiting queues its workflow.timer job due at the step's dueAt (WorkflowTimerJobs) in the same transaction; the
- * timer resumes the run by the step's `done` port (TimerStepFiring).
+ * timer resumes the run by the step's `done` port (TimerStepFiring). A sub-process step that leaves the run waiting
+ * launches the run it calls (RunLauncher) in the same transaction and records its id as the step's `call.runId`; that
+ * run's end resumes the step (SubProcessReturn, Workflows D-011).
  *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
@@ -162,6 +164,11 @@ class WorkflowStepJob
     private $compensation;
 
     /**
+     * @var RunLauncher
+     */
+    private $launcher;
+
+    /**
      * @param AdapterInterface          $db      The connection of the job's transaction (Gaia's shared `db`).
      * @param JobQueue                  $jobs    Queues on the same connection.
      * @param WorkflowStep|null         $steps
@@ -186,8 +193,13 @@ class WorkflowStepJob
         $this->timers = new WorkflowTimerJobs($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
-        $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
+        $versions = $versions ?: new WorkflowVersionGraph();
+        $this->walk = new WorkflowWalk($versions);
         $this->journal = $journal ?: new RunJournal();
+        $this->launcher = new RunLauncher($db, $jobs, new SubProcessPins(
+            $this->graph,
+            $versions instanceof WorkflowVersionGraph ? $versions : null
+        ));
         $this->events = $events;
         $this->guard = new LoopGuard();
         $this->tokens = new RunTokens($db);
@@ -507,8 +519,9 @@ class WorkflowStepJob
         $step = $this->steps->take($node, $context, $sequence);
         if ($step['status'] === RunStatus::FAILED) {
             $this->db->execute('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
-            // A failed run tells no agent, and its rolled-back changes raise nothing.
+            // A failed run tells no agent, calls no workflow, and its rolled-back changes raise nothing.
             $context->takeAgentRequests();
+            $context->takeCalls();
             $context->takeChanges();
         }
         $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
@@ -517,7 +530,12 @@ class WorkflowStepJob
         // in this transaction.
         $requests = $context->takeAgentRequests();
         $deadlines = $context->takeDeadlines();
+        $calls = $context->takeCalls();
         if ($step['status'] === RunStatus::WAITING) {
+            // A sub-process's called run is launched with the wait, so its end finds the step waiting.
+            foreach ($calls as $call) {
+                $step['outputs'][SubProcessCall::KEY]['runId'] = $this->launcher->call($call, $traceparent);
+            }
             foreach ($requests as $request) {
                 $this->agentJobs->queue($request, $traceparent);
                 $this->agentTimers->queue($request);
@@ -593,7 +611,8 @@ class WorkflowStepJob
     private function lockedRun($runId)
     {
         $row = $this->db->fetchOne(
-            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, error, inputs FROM workflow_runs'
+            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, error, inputs, pins'
+            . ' FROM workflow_runs'
             . ' WHERE id = ? AND deleted = false FOR UPDATE',
             Enum::FETCH_ASSOC,
             [(string) $runId]

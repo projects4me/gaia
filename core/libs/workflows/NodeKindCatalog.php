@@ -25,6 +25,9 @@ namespace Gaia\Libraries\Workflows;
  * - `cases`: a non-empty list of `{key, conditions}` objects with unique keys;
  * - `joinMode`: how many branches a join waits for, `all`, `any` or `n` (see JoinMode);
  * - `count`: a whole number from 1, the branches a join in mode `n` waits for;
+ * - `workflow`: the id of a live workflow (a sub-process's target);
+ * - `nameList`: a list of unique names (a called trigger's inputs, SubProcessConfig);
+ * - `inputMap`, `outputMap`: an object of name => value or expression (SubProcessConfig);
  * - `retry`: a step's own retry policy, `{maxAttempts, backoffBase, backoffMax}`, capped by the system maximum (see
  *   StepRetryPolicy); every node that can fail takes it.
  *
@@ -75,6 +78,19 @@ class NodeKindCatalog
      * The kind that ends a path explicitly.
      */
     public const END = 'end';
+
+    /**
+     * The flow kind that calls another workflow as a sub-process and waits for its run (SubProcessCall), and the ports
+     * it goes on by once that run ended: `done` when it completed, `failed` when it failed or was cancelled.
+     */
+    public const SUB_PROCESS = 'sub_process';
+    public const SUB_PROCESS_DONE = 'done';
+    public const SUB_PROCESS_FAILED = 'failed';
+
+    /**
+     * The trigger kind of a workflow that is started only as another workflow's sub-process.
+     */
+    public const CALLED = 'called';
 
     /**
      * Kinds by category but triggers: each kind lists its config fields
@@ -180,6 +196,11 @@ class NodeKindCatalog
                 'config' => ['mode' => ['joinMode', true], 'count' => ['count', false]],
                 'ports' => [self::JOIN_PORT],
             ],
+            self::SUB_PROCESS => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
+                'config' => ['workflowId' => ['workflow', true], 'inputs' => ['inputMap', false]],
+                'ports' => [self::SUB_PROCESS_DONE, self::SUB_PROCESS_FAILED],
+            ],
         ],
     ];
 
@@ -237,6 +258,18 @@ class NodeKindCatalog
     public static function joins($category, $kind)
     {
         return $category === self::FLOW && $kind === self::JOIN;
+    }
+
+    /**
+     * Whether a node of this kind calls another workflow as a sub-process.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function callsSubProcess($category, $kind)
+    {
+        return $category === self::FLOW && $kind === self::SUB_PROCESS;
     }
 
     /**
@@ -438,6 +471,12 @@ class NodeKindCatalog
                     'timezone' => ['timezone', false],
                     'misfirePolicy' => ['misfire', false],
                 ],
+                'ports' => ['next'],
+            ];
+            // A called workflow declares the inputs its callers pass and the outputs it hands back (SubProcessCall).
+            $triggers[self::CALLED] = [
+                'effect' => SideEffectClass::PURE,
+                'config' => ['inputs' => ['nameList', false], 'outputs' => ['outputMap', false]],
                 'ports' => ['next'],
             ];
             $kinds = [self::TRIGGER => $triggers] + self::KINDS;
