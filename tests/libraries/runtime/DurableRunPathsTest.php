@@ -35,6 +35,8 @@ use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\RunRefusals;
+use Gaia\Libraries\Workflows\RunRetry;
+use Gaia\Libraries\Workflows\RunRetryRefusal;
 use Gaia\Libraries\Workflows\RunSequence;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
 use Gaia\Libraries\Workflows\RunTokens;
@@ -110,6 +112,11 @@ class DurableRunPathsTest extends TestCase
     public static $errorsSeen = [];
 
     /**
+     * @var bool Whether the stub notify action fails (a retry test turns it off)
+     */
+    public static $notifyFails = true;
+
+    /**
      * @return void
      */
     protected function setUp(): void
@@ -122,6 +129,7 @@ class DurableRunPathsTest extends TestCase
         $this->triggers = [];
         $this->versions = new InMemoryWorkflowVersions();
         self::$errorsSeen = [];
+        self::$notifyFails = true;
     }
 
     /**
@@ -902,6 +910,51 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance: a run failed at its step retries from that step and completes, on its own version, keeping its
+     * failed row beside the new one; the same step job runs again and the run's finish clears the failure.
+     *
+     * @return void
+     */
+    public function testAFailedRunRetriesFromItsFailedStepAndCompletes()
+    {
+        $runId = $this->failingRun('wf-retry', 'notify', []);
+        $this->worker()->drain(['internal']);
+        $this->assertSame('failed', $this->runRow($runId)['status']);
+
+        self::$notifyFails = false;
+        $this->retrier()->retry($runId);
+        $this->assertSame(['running', null], [$this->runRow($runId)['status'], $this->runRow($runId)['error']]);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $boomSteps = array_values(array_filter($this->steps($runId), function (array $step) {
+            return $step['nodeId'] === 'boom';
+        }));
+        $this->assertSame(['failed', 'completed'], array_column($boomSteps, 'status'));
+    }
+
+    /**
+     * Acceptance: a run that did not fail is refused with 422.
+     *
+     * @return void
+     */
+    public function testARunThatDidNotFailCannotBeRetried()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-retry-no'), 'completed');
+        $this->expectException(RunRetryRefusal::class);
+        $this->expectExceptionCode(422);
+        $this->retrier()->retry($runId);
+    }
+
+    /**
+     * @return RunRetry
+     */
+    private function retrier(): RunRetry
+    {
+        return new RunRetry($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->versions);
+    }
+
+    /**
      * Acceptance (Workflows D-008, Runtime D-003): a retryable failure is retried by the runtime first, writing no
      * step; once the job is on its last attempt the step fails with the class `retryable` and takes its error port.
      *
@@ -1487,7 +1540,11 @@ class DurableRunPathsTest extends TestCase
                         {
                             switch ($this->kind) {
                                 case 'notify':
-                                    throw new WorkflowStepException('The branch failed.');
+                                    if (DurableRunPathsTest::$notifyFails) {
+                                        throw new WorkflowStepException('The branch failed.');
+                                    }
+
+                                    break;
                                 case 'create_wiki':
                                     throw new NeedsAttentionJobError('The token was revoked.');
                                 case 'create_issue':

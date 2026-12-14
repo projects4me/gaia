@@ -18,7 +18,26 @@
       "expects": {
         "status": 400,
         "shape": "error",
-        "errorEqual": "A run's status can only be set to 'cancelled'."
+        "errorEqual": "A run's status can only be set to 'cancelled' or 'running'."
+      }
+    },
+    {
+      "id": "workflowrun-retry-ended-run-refused",
+      "method": "PATCH",
+      "path": "/api/v1/workflowrun/{endedRunId}",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowrun",
+          "id": "{endedRunId}",
+          "attributes": {
+            "status": "running"
+          }
+        }
+      },
+      "expects": {
+        "status": 422
       }
     },
     {
