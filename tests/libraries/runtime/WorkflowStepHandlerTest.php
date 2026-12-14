@@ -235,6 +235,7 @@ class WorkflowStepHandlerTest extends TestCase
         $this->db->execute('DELETE FROM workflow_run_steps WHERE "runId" = ? AND sequence = 3', [$runId]);
         $this->db->execute('DELETE FROM workflow_step_test_writes WHERE "runId" = ? AND kind = ?', [$runId, 'add_comment']);
         $this->db->execute('UPDATE workflow_runs SET status = ?, "finishedAt" = NULL WHERE id = ?', ['running', $runId]);
+        $this->reactivateTokens($runId);
         $this->enqueue(['runId' => $runId, 'nodeId' => 'set', 'sequence' => 2]);
         $this->finished = [];
 
@@ -256,6 +257,7 @@ class WorkflowStepHandlerTest extends TestCase
     {
         $runId = $this->dispatchAndDrain();
         $this->db->execute('UPDATE workflow_runs SET status = ?, "finishedAt" = NULL WHERE id = ?', ['running', $runId]);
+        $this->reactivateTokens($runId);
         $sequence = 1 + CascadeLimits::maxRunSteps();
         $this->enqueue(['runId' => $runId, 'nodeId' => 'set', 'sequence' => $sequence, 'first' => 480]);
 
@@ -266,6 +268,21 @@ class WorkflowStepHandlerTest extends TestCase
         $this->assertSame('The run took more than ' . CascadeLimits::maxRunSteps() . ' steps.', $run['error']);
         $this->assertNull($this->stepAt($runId, $sequence));
         $this->assertSame(['set_field:Ready', 'add_comment:Done'], $this->writes($runId));
+    }
+
+    /**
+     * Puts the run's ended token back to active, as it stood before the run finished: a run that had tokens is not
+     * adopted again.
+     *
+     * @param  string $runId
+     * @return void
+     */
+    private function reactivateTokens(string $runId): void
+    {
+        $this->db->execute(
+            'UPDATE run_tokens SET status = ? WHERE "runId" = ? AND deleted = false',
+            ['active', $runId]
+        );
     }
 
     /**

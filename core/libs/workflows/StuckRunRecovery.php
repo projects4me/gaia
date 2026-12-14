@@ -14,15 +14,18 @@ use Phalcon\Db\Enum;
 
 /**
  * Finds runs stuck in running and takes them on again (Runtime D-008): a run
- * is stuck when it is running, has no queued or leased job, has no waiting
- * step (a run waiting on an actor or a timer is not running at all), and
- * neither it nor any of its steps changed for QUIET_SECONDS (so an inline
- * walk in progress is left alone). Its last step in the journal is
- * queued again as a workflow.step job with the step's own key (runId:sequence):
- * WorkflowStepJob finds the step journaled and goes on from it without
- * carrying it out again. A run with no step yet gets its trigger node at
- * sequence 1. A run whose newest step job is dead fails instead, with the
- * job's last error, rather than being retried without end.
+ * is stuck when it is running, has no queued or leased job, has an active
+ * token (RunTokens) or no waiting step,
+ * and neither it nor any of its steps changed for QUIET_SECONDS (so an inline
+ * walk in progress is left alone). A run without tokens is adopted first. For
+ * each active token, the token's last step in the journal is queued again as
+ * a workflow.step job with the step's own key (runId:sequence): WorkflowStepJob
+ * finds the step journaled and goes on from it without carrying it out again.
+ * A token with no step yet gets its node: the trigger node at sequence 1 for a
+ * run with no step at all, else at the run's next sequence. A run whose newest
+ * step job is dead fails instead (and ends its tokens), with the job's last
+ * error, rather than being retried without end. A run left running with no
+ * active token is set where its tokens put it (SETTLED).
  *
  * Called on clock ticks after the lease reap. Each pass is one transaction
  * holding the transaction-scoped advisory try-lock p4m_jobs.run_recovery, so
@@ -61,6 +64,11 @@ class StuckRunRecovery implements ClockRecovery
     public const FAILED = 'failed';
 
     /**
+     * A recovered run with no active token, set where its tokens put it (completed or waiting).
+     */
+    public const SETTLED = 'settled';
+
+    /**
      * @var AdapterInterface
      */
     private $db;
@@ -81,6 +89,16 @@ class StuckRunRecovery implements ClockRecovery
     private $journal;
 
     /**
+     * @var RunTokens
+     */
+    private $tokens;
+
+    /**
+     * @var RunSequence
+     */
+    private $sequences;
+
+    /**
      * @param AdapterInterface         $db      Gaia's shared `db` (the worker's work connection), outside any transaction.
      * @param JobQueue                 $jobs    Queues on the same connection.
      * @param WorkflowGraphSource|null $versions The graphs of the versions runs are pinned to.
@@ -96,13 +114,15 @@ class StuckRunRecovery implements ClockRecovery
         $this->steps = new WorkflowStepQueue($jobs);
         $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
         $this->journal = $journal ?: new RunJournal();
+        $this->tokens = new RunTokens($db);
+        $this->sequences = new RunSequence($db);
     }
 
     /**
      * Recovers the stuck runs, in one transaction.
      *
      * @param  \DateTimeInterface|null $at Now by default.
-     * @return array[] The runs recovered: id and how (QUEUED or FAILED); none when another worker holds the lock.
+     * @return array[] The runs recovered: id and how (QUEUED, FAILED or SETTLED); none when another worker holds the lock.
      * @throws \LogicException When a transaction is open on the connection.
      */
     public function recover(?\DateTimeInterface $at = null)
@@ -130,41 +150,84 @@ class StuckRunRecovery implements ClockRecovery
     }
 
     /**
-     * Queues the run's last step again, or its first, or fails it.
+     * Queues the last step of each of the run's active tokens again, or its first, or fails the run.
      *
      * @param  array $run id, workflowId, workflowVersionId, triggerNodeId.
-     * @return string QUEUED or FAILED.
+     * @return string QUEUED, FAILED or SETTLED.
      */
     private function takeOn(array $run)
     {
-        $sequence = $this->journal->lastSequence($run['id']);
-        $step = $sequence > 0 ? $this->journal->stepAt($run['id'], $sequence) : null;
-        if ($step === null) {
-            $versionId = (string) ($run['workflowVersionId'] ?? '');
+        $versionId = (string) ($run['workflowVersionId'] ?? '');
+        $this->adopted($run);
+        $steps = [];
+        foreach ($this->tokens->active($run['id']) as $token) {
+            $sequence = $this->tokenSequence($token['id']);
+            $step = $sequence > 0 ? $this->journal->stepAt($run['id'], $sequence) : null;
+            if ($step !== null) {
+                $steps[] = [$step['kind'], $step['nodeId'], $sequence, $this->walkStart($run['id'], $sequence), $token['id']];
+                continue;
+            }
             if ($versionId === '') {
                 return $this->fail($run['id'], RunRefusals::NOT_PINNED);
             }
-            // The first step is the trigger node of the version the run is pinned to.
-            $node = $this->walk->node($versionId, (string) $run['triggerNodeId']);
+            // A token's first step is at its node in the version the run is pinned to.
+            $node = $this->walk->node($versionId, (string) $token['nodeId']);
             if ($node === null) {
-                return $this->fail($run['id'], "Node {$run['triggerNodeId']} is not in the workflow.");
+                return $this->fail($run['id'], "Node {$token['nodeId']} is not in the workflow.");
             }
-            list($kind, $nodeId, $sequence, $first) = [$node['kind'], $node['id'], 1, 1];
-        } else {
-            list($kind, $nodeId, $first) = [$step['kind'], $step['nodeId'], $this->walkStart($run['id'], $sequence)];
+            $sequence = $this->journal->lastSequence($run['id']) === 0 ? 1 : $this->sequences->next($run['id']);
+            $steps[] = [$node['kind'], $node['id'], $sequence, $sequence, $token['id']];
         }
 
         $dead = $this->deadLastJob($run['id']);
         if ($dead !== null) {
             return $this->fail($run['id'], "The job of step {$dead['sequence']} is dead: {$dead['lastError']}");
         }
-        try {
-            $this->steps->queue($kind, $run['id'], $nodeId, $sequence, $first);
-        } catch (\InvalidArgumentException $unknown) {
-            return $this->fail($run['id'], $unknown->getMessage());
+        if ($steps === []) {
+            $this->journal->finish($run['id'], $this->tokens->runStatus($run['id']));
+
+            return self::SETTLED;
+        }
+        foreach ($steps as list($kind, $nodeId, $sequence, $first, $tokenId)) {
+            try {
+                $this->steps->queue($kind, $run['id'], $nodeId, $sequence, $first, null, $tokenId);
+            } catch (\InvalidArgumentException $unknown) {
+                return $this->fail($run['id'], $unknown->getMessage());
+            }
         }
 
         return self::QUEUED;
+    }
+
+    /**
+     * Gives a run started before tokens its token, at its last step's node or else its trigger node.
+     *
+     * @param  array $run
+     * @return void
+     */
+    private function adopted(array $run)
+    {
+        // A run whose tokens all ended is settled from them, not given a new one.
+        if ($this->tokens->hasAny($run['id'])) {
+            return;
+        }
+        $sequence = $this->journal->lastSequence($run['id']);
+        $step = $sequence > 0 ? $this->journal->stepAt($run['id'], $sequence) : null;
+        $this->tokens->adopt($run['id'], null, $step === null ? (string) $run['triggerNodeId'] : $step['nodeId']);
+    }
+
+    /**
+     * The highest sequence the token's steps took; 0 when it took none.
+     *
+     * @param  string $tokenId
+     * @return int
+     */
+    private function tokenSequence($tokenId)
+    {
+        return (int) $this->db->fetchColumn(
+            'SELECT COALESCE(MAX(sequence), 0) FROM workflow_run_steps WHERE "tokenId" = ? AND deleted = false',
+            [(string) $tokenId]
+        );
     }
 
     /**
@@ -234,6 +297,7 @@ class StuckRunRecovery implements ClockRecovery
      */
     private function fail($runId, $error)
     {
+        $this->tokens->endAll($runId, TokenStatus::FAILED);
         $this->journal->finish($runId, RunStatus::FAILED, $error);
 
         return self::FAILED;
@@ -264,11 +328,16 @@ class StuckRunRecovery implements ClockRecovery
             . ' WHERE r.status = ? AND r.deleted = false AND COALESCE(r."dateModified", r."dateCreated") < ?'
             . ' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j."runId" = r.id AND j.status IN (\'queued\', \'leased\'))'
             . ' AND NOT EXISTS (SELECT 1 FROM workflow_run_steps s WHERE s."runId" = r.id AND s.deleted = false'
-            . ' AND (s.status = ? OR COALESCE(s."dateModified", s."dateCreated") >= ?))'
+            . ' AND COALESCE(s."dateModified", s."dateCreated") >= ?)'
+            // A run with an active token, or with no waiting step (a run whose every token waits is waiting).
+            . ' AND (EXISTS (SELECT 1 FROM run_tokens t WHERE t."runId" = r.id AND t.deleted = false'
+            . ' AND t.status = ?)'
+            . ' OR NOT EXISTS (SELECT 1 FROM workflow_run_steps s WHERE s."runId" = r.id AND s.deleted = false'
+            . ' AND s.status = ?))'
             . ' ORDER BY r."dateCreated", r.id LIMIT ' . self::BATCH_SIZE
             . ' FOR UPDATE OF r SKIP LOCKED',
             Enum::FETCH_ASSOC,
-            [RunStatus::RUNNING, $cutoff, RunStatus::WAITING, $cutoff]
+            [RunStatus::RUNNING, $cutoff, $cutoff, TokenStatus::ACTIVE, RunStatus::WAITING]
         );
     }
 }

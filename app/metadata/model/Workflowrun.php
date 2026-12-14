@@ -112,6 +112,16 @@ $models['Workflowrun'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // The highest step sequence handed out to the run's step jobs, across all its tokens; allocated under the
+        // run's row lock, so the step key (runId, sequence) stays unique while tokens take steps side by side.
+        // Nullable as added to a populated table; RunSequence reads a null as 0.
+        'lastSequence' => array(
+            'name' => 'lastSequence',
+            'label' => 'LBL_WORKFLOW_RUNS_LAST_SEQUENCE',
+            'type' => 'int',
+            'null' => true,
+            'default' => 0,
+        ),
         'status' => array(
             'name' => 'status',
             'label' => 'LBL_WORKFLOW_RUNS_STATUS',

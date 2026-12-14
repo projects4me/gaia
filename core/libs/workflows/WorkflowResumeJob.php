@@ -15,11 +15,13 @@ use Phalcon\Db\Enum;
  * Resumes a waiting run once its actor step has an answer, inside the job's
  * transaction (Runtime D-008): it records the answer on the step, sets the
  * run running and queues the step after the answered port as a workflow.step
- * job, or ends the run when the port leads nowhere. All of it commits with the
- * job or rolls back with it.
+ * job for the step's token (RunTokens), or ends the token when the port leads
+ * nowhere, the run then standing where its tokens put it (completed when none
+ * remains). The next step's sequence is handed out from the run's counter
+ * (RunSequence). All of it commits with the job or rolls back with it.
  *
  * A job is the payload {stepId, port, outputs}, keyed by the step id. A step
- * that no longer waits (answered already, or its run is gone or not waiting)
+ * that no longer waits (answered already, its token no longer waits, or its run is gone or ended)
  * is left alone, so a job run again does nothing. The step after the port is
  * read from the Workflowversion the run is pinned to (PP-015), so a run waiting
  * while its workflow is published again or disabled goes on as it started.
@@ -61,6 +63,16 @@ class WorkflowResumeJob
     private $journal;
 
     /**
+     * @var RunTokens
+     */
+    private $tokens;
+
+    /**
+     * @var RunSequence
+     */
+    private $sequences;
+
+    /**
      * @param AdapterInterface         $db      The connection of the job's transaction (Gaia's shared `db`).
      * @param JobQueue                 $jobs    Queues on the same connection.
      * @param WorkflowGraphReader|null $graph
@@ -79,6 +91,8 @@ class WorkflowResumeJob
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
         $this->journal = $journal ?: new RunJournal();
+        $this->tokens = new RunTokens($db);
+        $this->sequences = new RunSequence($db);
     }
 
     /**
@@ -95,15 +109,26 @@ class WorkflowResumeJob
         list($stepId, $port, $outputs) = self::parsed($payload);
 
         $waiting = $this->journal->waitingStep($stepId);
-        if ($waiting === null || !$this->lockWaitingRun($waiting['run']['id'])) {
+        if ($waiting === null || !$this->lockLiveRun($waiting['run']['id'])) {
+            return null;
+        }
+        $run = $waiting['run'];
+        $step = $waiting['step'];
+        // The token is checked before the answer, so a refused resume writes nothing. A run with no live token (one
+        // started before tokens) is adopted after the answer: adopting stamps the run's steps.
+        $found = $this->tokens->find($run['id'], $step['tokenId'] ?? null);
+        $named = ($step['tokenId'] ?? '') !== '';
+        if (($found === null && $named) || ($found !== null && $found['status'] !== TokenStatus::WAITING)) {
             return null;
         }
         if (!$this->journal->answer($stepId, $port, $outputs)) {
             return null;
         }
+        $token = $this->tokens->adopt($run['id'], $step['tokenId'] ?? null, $step['nodeId'], TokenStatus::WAITING);
+        if ($token === null || $token['status'] !== TokenStatus::WAITING) {
+            return null;
+        }
 
-        $run = $waiting['run'];
-        $step = $waiting['step'];
         $workflow = $this->graph->workflow($run['workflowId']);
         $inputs = json_decode((string) $run['inputs'], true);
         $inputs = is_array($inputs) ? $inputs : [];
@@ -112,44 +137,62 @@ class WorkflowResumeJob
 
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($versionId === '') {
-            return $this->finish($context, RunStatus::FAILED, RunRefusals::NOT_PINNED);
+            return $this->fail($context, RunRefusals::NOT_PINNED);
         }
         if ($workflow === null) {
-            return $this->finish($context, RunStatus::FAILED, RunRefusals::WORKFLOW_GONE);
+            return $this->fail($context, RunRefusals::WORKFLOW_GONE);
         }
         $next = $this->walk->next($versionId, $step['nodeId'], $port);
         if ($next === null) {
-            return $this->finish($context, RunStatus::COMPLETED);
+            $this->tokens->end($token['id']);
+
+            return $this->finish($context, $this->tokens->runStatus($run['id']));
         }
         $node = $this->walk->node($versionId, $next);
         if ($node === null) {
-            return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
+            return $this->fail($context, "Node {$next} is not in the workflow.");
         }
-        $sequence = $this->journal->lastSequence($run['id']) + 1;
+        $sequence = $this->sequences->next($run['id']);
         try {
-            $this->steps->queue($node['kind'], $run['id'], $next, $sequence, $sequence, $traceparent);
+            $this->steps->queue($node['kind'], $run['id'], $next, $sequence, $sequence, $traceparent, $token['id']);
         } catch (\InvalidArgumentException $unknown) {
-            return $this->finish($context, RunStatus::FAILED, $unknown->getMessage());
+            return $this->fail($context, $unknown->getMessage());
         }
+        $this->tokens->move($token['id'], $next, TokenStatus::ACTIVE);
 
         return [$context, RunStatus::RUNNING];
     }
 
     /**
-     * Locks the run's row for this job's transaction, so a resume and a
-     * recovery of the run take turns; false when it no longer waits.
+     * Locks the run's row for this job's transaction, so a resume, the run's
+     * step jobs and a recovery of the run take turns; false when it ended (a
+     * run with a waiting token is waiting, or running while another token is active).
      *
      * @param  string $runId
      * @return bool
      */
-    private function lockWaitingRun($runId)
+    private function lockLiveRun($runId)
     {
         $status = $this->db->fetchColumn(
             'SELECT status FROM workflow_runs WHERE id = ? AND deleted = false FOR UPDATE',
             [(string) $runId]
         );
 
-        return $status === RunStatus::WAITING;
+        return $status === RunStatus::WAITING || $status === RunStatus::RUNNING;
+    }
+
+    /**
+     * Fails the run and ends every token of it.
+     *
+     * @param  RunContext $context
+     * @param  string     $error
+     * @return array [RunContext, run status]
+     */
+    private function fail(RunContext $context, $error)
+    {
+        $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+
+        return $this->finish($context, RunStatus::FAILED, $error);
     }
 
     /**

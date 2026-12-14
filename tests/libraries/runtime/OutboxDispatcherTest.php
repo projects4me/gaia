@@ -146,10 +146,19 @@ class OutboxDispatcherTest extends TestCase
             $this->assertSame('queued', $job['status']);
             $this->assertSame($run['id'] . ':1', $job['idempotencyKey']);
             $this->assertSame(self::TRACEPARENT, $job['traceparent']);
+            // The first step advances the run's first token, opened at the trigger node (Workflows D-004).
+            $token = $this->db->fetchOne(
+                'SELECT id, "nodeId", status FROM run_tokens WHERE "runId" = ?',
+                \Phalcon\Db\Enum::FETCH_ASSOC,
+                [$run['id']]
+            );
+            $this->assertSame([$run['triggerNodeId'], 'active'], [$token['nodeId'], $token['status']]);
             $this->assertSame(
-                ['runId' => $run['id'], 'nodeId' => $run['triggerNodeId'], 'sequence' => 1],
+                ['runId' => $run['id'], 'tokenId' => $token['id'], 'nodeId' => $run['triggerNodeId'], 'sequence' => 1],
                 json_decode($job['payload'], true)
             );
+            $this->assertSame('run:' . $run['id'], $job['concurrencyKey']);
+            $this->assertSame(1, (int) $run['lastSequence']);
         }
     }
 

@@ -59,7 +59,7 @@ class RunJournal
      * Records a step.
      *
      * @param  string $runId
-     * @param  array  $step id (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs
+     * @param  array  $step id (optional), tokenId (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs
      * @return void
      */
     public function step($runId, array $step)
@@ -67,6 +67,7 @@ class RunJournal
         $row = new Workflowrunstep();
         $row->id = empty($step['id']) ? create_guid() : (string) $step['id'];
         $row->runId = (string) $runId;
+        $row->tokenId = self::textOrNull($step['tokenId'] ?? null);
         $row->sequence = (int) $step['sequence'];
         $row->nodeId = (string) $step['nodeId'];
         $row->category = (string) $step['category'];
@@ -83,10 +84,11 @@ class RunJournal
     }
 
     /**
-     * Records how a run ended, or that it waits for an actor.
+     * Records how a run ended, or that it waits for an actor, or (one of its tokens ended while another is active)
+     * that it is still running.
      *
      * @param  string      $runId
-     * @param  string      $status RunStatus::COMPLETED, FAILED or WAITING.
+     * @param  string      $status RunStatus::COMPLETED, FAILED, WAITING or RUNNING.
      * @param  string|null $error
      * @return void
      */
@@ -98,13 +100,14 @@ class RunJournal
         }
         $row->status = (string) $status;
         $row->error = self::textOrNull($error);
-        $row->finishedAt = $status === RunStatus::WAITING ? null : self::now();
+        $row->finishedAt = $status === RunStatus::WAITING || $status === RunStatus::RUNNING ? null : self::now();
         $this->save($row);
     }
 
     /**
      * A waiting step and its run, both as stored; null when the step is not
-     * waiting (any more) or its run is not.
+     * waiting (any more) or its run is not live (running or waiting: a run
+     * waits only once every token waits).
      *
      * @param  string $stepId
      * @return array|null {step, run}
@@ -116,7 +119,7 @@ class RunJournal
             'bind' => ['id' => (string) $stepId, 'status' => RunStatus::WAITING],
         ]);
         $run = $step ? $this->runRow($step->runId) : null;
-        if (!$run || $run->status !== RunStatus::WAITING) {
+        if (!$run || ($run->status !== RunStatus::WAITING && $run->status !== RunStatus::RUNNING)) {
             return null;
         }
 
@@ -198,24 +201,32 @@ class RunJournal
     }
 
     /**
-     * What the run's last answered actor step before a sequence answered: the
-     * `step` values the steps after it read. Null when no actor step was answered.
+     * What the last answered actor step before a sequence answered, of the
+     * token's branch when a token is given: the `step` values the steps after
+     * it read. Null when no actor step was answered.
      *
-     * @param  string $runId
-     * @param  int    $before
+     * @param  string      $runId
+     * @param  int         $before
+     * @param  string|null $tokenId
      * @return array|null
      */
-    public function lastAnswer($runId, $before)
+    public function lastAnswer($runId, $before, $tokenId = null)
     {
+        $conditions = 'runId = :runId: AND sequence < :before: AND category = :category:'
+            . ' AND status = :status: AND deleted = false';
+        $bind = [
+            'runId' => (string) $runId,
+            'before' => (int) $before,
+            'category' => NodeKindCatalog::ACTOR,
+            'status' => RunStatus::COMPLETED,
+        ];
+        if ($tokenId !== null && $tokenId !== '') {
+            $conditions .= ' AND tokenId = :tokenId:';
+            $bind['tokenId'] = (string) $tokenId;
+        }
         $step = Workflowrunstep::findFirst([
-            'conditions' => 'runId = :runId: AND sequence < :before: AND category = :category:'
-                . ' AND status = :status: AND deleted = false',
-            'bind' => [
-                'runId' => (string) $runId,
-                'before' => (int) $before,
-                'category' => NodeKindCatalog::ACTOR,
-                'status' => RunStatus::COMPLETED,
-            ],
+            'conditions' => $conditions,
+            'bind' => $bind,
             'order' => 'sequence DESC',
         ]);
         if (!$step) {

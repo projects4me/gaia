@@ -12,8 +12,11 @@ use Gaia\Libraries\Runtime\NewJob;
 /**
  * Queues one step of a durable run as a workflow.step job (Runtime D-007):
  * on the lane of the node kind's side-effect class, keyed runId:sequence so a
- * step is queued once while its job is live. Used by the step that came before,
- * by a resumed run and by the recovery of a stuck run.
+ * step is queued once while its job is live, for the token (RunTokens) it
+ * advances. The jobs of one run share the concurrency key run:<runId>, capped
+ * at one leased job in config/runtime.php, so they take their steps one at a
+ * time. Used by the step that came before, by a resumed run, by the start of a
+ * run and by the recovery of a stuck run.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -21,6 +24,11 @@ use Gaia\Libraries\Runtime\NewJob;
  */
 class WorkflowStepQueue
 {
+    /**
+     * The prefix of the concurrency key the jobs of one run share.
+     */
+    public const CONCURRENCY_PREFIX = 'run:';
+
     /**
      * @var JobQueue
      */
@@ -49,20 +57,37 @@ class WorkflowStepQueue
      * @param  int         $sequence
      * @param  int         $first       The sequence the walk started at (see WorkflowStepJob).
      * @param  string|null $traceparent
+     * @param  string|null $tokenId     The token the step advances.
      * @return void
      * @throws \InvalidArgumentException When the kind is unknown.
      */
-    public function queue($kind, $runId, $nodeId, $sequence, $first, $traceparent = null)
+    public function queue($kind, $runId, $nodeId, $sequence, $first, $traceparent = null, $tokenId = null)
     {
+        $payload = ['runId' => (string) $runId, 'nodeId' => (string) $nodeId, 'sequence' => (int) $sequence, 'first' => (int) $first];
+        if ($tokenId !== null && $tokenId !== '') {
+            $payload['tokenId'] = (string) $tokenId;
+        }
         $this->jobs->enqueue(new NewJob(
             $this->kinds->laneOf((string) $kind),
             WorkflowStepJob::KIND,
-            ['runId' => (string) $runId, 'nodeId' => (string) $nodeId, 'sequence' => (int) $sequence, 'first' => (int) $first],
+            $payload,
             [
                 'idempotencyKey' => $runId . ':' . $sequence,
                 'runId' => (string) $runId,
+                'concurrencyKey' => self::concurrencyKey($runId),
                 'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
             ]
         ));
+    }
+
+    /**
+     * The concurrency key the jobs of the run share.
+     *
+     * @param  string $runId
+     * @return string
+     */
+    public static function concurrencyKey($runId)
+    {
+        return self::CONCURRENCY_PREFIX . $runId;
     }
 }
