@@ -8,6 +8,7 @@ namespace Gaia\Tests\Libraries\Workflows;
 
 use Gaia\Libraries\Workflows\AclRecordWriteGuard;
 use Gaia\Libraries\Workflows\ActorCatalog;
+use Gaia\Libraries\Workflows\ActorStepTimeouts;
 use Gaia\Libraries\Workflows\ActorStepRefusal;
 use Gaia\Libraries\Workflows\ActorStepReports;
 use Gaia\Libraries\Workflows\ActorSteps;
@@ -20,6 +21,8 @@ use Gaia\Libraries\Workflows\UserReplies;
 use Gaia\Libraries\Workflows\UserSelector;
 use Gaia\Libraries\Workflows\UserTaskCompletion;
 use Gaia\Libraries\Workflows\UserTaskForm;
+use Gaia\Libraries\Workflows\UserTaskOverdue;
+use Gaia\Libraries\Workflows\NodeKindCatalog;
 use Gaia\Libraries\Workflows\WaitingStepResumer;
 use Gaia\Libraries\Workflows\WorkflowRecords;
 use Gaia\Libraries\Workflows\WorkflowStepException;
@@ -369,6 +372,179 @@ class UserTaskTest extends TestCase
         }
     }
 
+    private function task(array $config)
+    {
+        $context = $this->context();
+        $this->actors->actor('user_task')->run($config + [
+            'title' => 'Fill in',
+            'assignee' => 'user-bob',
+            'fields' => [['field' => 'description']],
+        ], $context);
+
+        return $context->takeDeadlines();
+    }
+
+    public function testADeadlineIsStoredAndAsksForItsTimerWithTheEscalationResolved()
+    {
+        $deadlines = $this->task([
+            'deadline' => 'PT2H',
+            'escalation' => 'notify',
+            'notifyUsers' => ['user-ada', '{role:Reviewer}', 'user-ada'],
+        ]);
+
+        $finishBy = $this->steps->rows['step-1']['finishBy'];
+        $this->assertEqualsWithDelta(time() + 7200, strtotime($finishBy . ' UTC'), 5);
+        $this->assertSame([[
+            'id' => 'step-1', 'runId' => 'run-1', 'finishBy' => $finishBy,
+            'escalation' => ['action' => 'notify', 'userIds' => ['user-ada'], 'actingUserId' => 'user-owner'],
+        ]], $deadlines);
+    }
+
+    public function testATaskWithoutADeadlineHasNoTimer()
+    {
+        $this->assertSame([], $this->task([]));
+        $this->assertArrayNotHasKey('finishBy', $this->steps->rows['step-1']);
+    }
+
+    public function testAReassignEscalationMustNameAProjectMember()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('not a member');
+        $this->task(['deadline' => 'PT2H', 'escalation' => 'reassign', 'escalateTo' => 'user-stranger']);
+    }
+
+    public function testTheTimeoutEscalationTakesTheTimeoutPortAndLeavesALateCompletionRefused()
+    {
+        $deadlines = $this->task(['deadline' => 'PT2H', 'escalation' => 'timeout']);
+        $this->assertArrayNotHasKey('escalation', $deadlines[0]);
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
+
+        $this->assertTrue($timeouts->finishDeadline('step-1', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $this->assertSame(['timed_out', 'timeout'], [$this->steps->rows['step-1']['status'], $this->steps->rows['step-1']['outcome']]);
+        $this->assertSame('timeout', $this->resumed[0][1]);
+        $this->assertFalse($timeouts->finishDeadline('step-1', new \DateTimeImmutable('now', new \DateTimeZone('UTC'))));
+        $this->assertRefused(409, 'is not pending', function () {
+            $this->reports()->update('step-1', 'user-bob', ['outcome' => 'done', 'values' => ['description' => 'x']]);
+        });
+    }
+
+    public function testReassigningMovesTheTaskToTheNewAssigneeOnceAndDropsItsDeadline()
+    {
+        $this->task(['deadline' => 'PT2H', 'escalation' => 'reassign', 'escalateTo' => 'user-carol']);
+        $this->records->writes = [];
+        $overdue = new UserTaskOverdue($this->steps, $this->records);
+        $escalation = ['action' => 'reassign', 'userId' => 'user-carol', 'actingUserId' => 'user-owner'];
+
+        $this->assertTrue($overdue->escalate('step-1', $escalation));
+        $this->assertTrue($this->steps->rows['step-1']['actorUserId'] === 'user-carol'
+            && $this->steps->rows['step-1']['status'] === 'pending'
+            && $this->steps->rows['step-1']['finishBy'] === null
+            && $this->steps->rows['step-1']['assigneeRole'] === null);
+        $this->assertCount(1, $this->records->writes);
+        $this->assertSame(['create', 'Comment', 'user-owner'], [
+            $this->records->writes[0][0], $this->records->writes[0][1], $this->records->writes[0][3],
+        ]);
+        $this->assertStringContainsString('(/app/user/user-carol)', $this->records->writes[0][2]['comment']);
+
+        $this->assertFalse($overdue->escalate('step-1', $escalation));
+        $this->assertCount(1, $this->records->writes);
+    }
+
+    public function testNotifyingMentionsTheUsersOnceAndTheTaskKeepsWaitingForItsAssignee()
+    {
+        $this->task(['deadline' => 'PT2H', 'escalation' => 'notify', 'notifyUsers' => ['user-ada', 'user-carol']]);
+        $this->records->writes = [];
+        $overdue = new UserTaskOverdue($this->steps, $this->records);
+        $escalation = ['action' => 'notify', 'userIds' => ['user-ada', 'user-carol'], 'actingUserId' => 'user-owner'];
+
+        $this->assertTrue($overdue->escalate('step-1', $escalation));
+        $this->assertFalse($overdue->escalate('step-1', $escalation));
+
+        $this->assertSame('user-bob', $this->steps->rows['step-1']['actorUserId']);
+        $this->assertNull($this->steps->rows['step-1']['finishBy']);
+        $this->assertCount(1, $this->records->writes);
+        $text = $this->records->writes[0][2]['comment'];
+        $this->assertStringContainsString('(/app/user/user-ada)', $text);
+        $this->assertStringContainsString('(/app/user/user-carol)', $text);
+        $this->assertSame('issue-1', $this->records->writes[0][2]['relatedId']);
+        $this->assertStringContainsString('[Ada \\]x\\[](/app/user/user-ada)', $text);
+    }
+
+    public function testAnIncompleteEscalationPayloadFailsWithoutRetry()
+    {
+        $this->task(['deadline' => 'PT2H', 'escalation' => 'notify', 'notifyUsers' => ['user-ada']]);
+        $overdue = new UserTaskOverdue($this->steps, $this->records);
+
+        $this->expectException(\Gaia\Libraries\Runtime\NonRetryableJobError::class);
+        $overdue->escalate('step-1', ['action' => 'notify', 'actingUserId' => 'user-owner']);
+    }
+
+    public function testACompletedTaskIsNotEscalated()
+    {
+        $this->task(['deadline' => 'PT2H', 'escalation' => 'notify', 'notifyUsers' => ['user-ada']]);
+        $this->steps->rows['step-1']['status'] = 'finished';
+        $this->records->writes = [];
+
+        $this->assertFalse((new UserTaskOverdue($this->steps, $this->records))
+            ->escalate('step-1', ['action' => 'notify', 'userIds' => ['user-ada'], 'actingUserId' => 'user-owner']));
+        $this->assertSame([], $this->records->writes);
+    }
+
+    public function testCompletingATaskCancelsItsDeadlineTimer()
+    {
+        $this->steps->rows['step-task'] = ['finishBy' => '2026-10-30 10:00:00'] + self::taskStep();
+        $jobs = $this->createMock(\Gaia\Libraries\Runtime\JobQueue::class);
+        $jobs->expects($this->once())->method('cancelLive')->with('actor-timeout:step-task:finish');
+        $replies = new UserReplies($this->steps, $this->resumer(), $jobs);
+
+        $this->assertTrue($replies->completed($this->steps->rows['step-task'], 'user-ada', [], function () {
+        }));
+    }
+
+    public function testTheEscalationSettingsMustFitTogether()
+    {
+        $rules = new NodeConfigRules();
+        $base = ['title' => 't', 'assignee' => '{issue.assigneeId}', 'fields' => [['field' => 'description']]];
+
+        $this->assertSame([], $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H', 'escalation' => 'timeout']));
+        $this->assertSame([], $rules->errors('actor', 'user_task', $base + [
+            'deadline' => 'PT1H', 'escalation' => 'notify', 'notifyUsers' => ['{issue.ownerId}'],
+        ]));
+        $this->assertSame(
+            ['config.escalation is required when config.deadline is set.'],
+            $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H'])
+        );
+        $this->assertSame(
+            ['config.escalation needs config.deadline.'],
+            $rules->errors('actor', 'user_task', $base + ['escalation' => 'timeout'])
+        );
+        $this->assertSame(
+            ['config.escalateTo is required for escalation reassign.'],
+            $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H', 'escalation' => 'reassign'])
+        );
+        $this->assertSame(
+            ['config.notifyUsers is only for escalation notify.'],
+            $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H', 'escalation' => 'timeout', 'notifyUsers' => ['{x}']])
+        );
+        $this->assertSame(
+            ['config.escalation must be one of reassign, notify, timeout.'],
+            $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H', 'escalation' => 'ignore'])
+        );
+        $this->assertSame(
+            ['config.notifyUsers must be a non-empty list of users.'],
+            $rules->errors('actor', 'user_task', $base + ['deadline' => 'PT1H', 'escalation' => 'notify', 'notifyUsers' => []])
+        );
+    }
+
+    public function testTheTimeoutPortIsOfferedOnlyForTheTimeoutEscalation()
+    {
+        $catalog = new NodeKindCatalog();
+
+        $this->assertSame(['done'], $catalog->ports('actor', 'user_task', []));
+        $this->assertSame(['done'], $catalog->ports('actor', 'user_task', ['deadline' => 'PT1H', 'escalation' => 'notify']));
+        $this->assertSame(['done', 'timeout'], $catalog->ports('actor', 'user_task', ['deadline' => 'PT1H', 'escalation' => 'timeout']));
+    }
+
     /**
      * A user task on issue-1 for the Reviewer role, first member user-ada.
      *
@@ -524,6 +700,10 @@ class UserTaskTest extends TestCase
 
             public function find($model, $id)
             {
+                if (strtolower($model) === 'user' && strpos($id, 'user-') === 0) {
+                    return $this->record('User', ['id' => $id, 'name' => ucfirst(substr($id, 5)) . ' ]x[']);
+                }
+
                 return strtolower($model) === 'issue' && $id === 'issue-1'
                     ? $this->record('Issue', ['id' => 'issue-1', 'projectId' => 'project-1'])
                     : null;

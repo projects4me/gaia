@@ -118,8 +118,13 @@ class NodeKindCatalog
                     'title' => ['string', true],
                     'assignee' => ['ref:User', true],
                     'fields' => ['formFields', true],
+                    'deadline' => ['duration', false],
+                    'escalation' => ['escalation', false],
+                    'escalateTo' => ['ref:User', false],
+                    'notifyUsers' => ['userList', false],
                 ],
                 'ports' => [UserTaskActor::DONE],
+                'portsWhenEquals' => ['escalation' => [UserTaskEscalation::TIMEOUT => [UserTaskActor::TIMEOUT]]],
             ],
         ],
         self::ACTION => [
@@ -311,6 +316,12 @@ class NodeKindCatalog
         foreach ($spec['portsWhenSet'] ?? [] as $field => $extra) {
             if (isset($config[$field]) && $config[$field] !== '') {
                 $ports = array_merge($ports, $extra);
+            }
+        }
+
+        foreach ($spec['portsWhenEquals'] ?? [] as $field => $byValue) {
+            if (isset($config[$field]) && is_string($config[$field]) && isset($byValue[$config[$field]])) {
+                $ports = array_merge($ports, $byValue[$config[$field]]);
             }
         }
 

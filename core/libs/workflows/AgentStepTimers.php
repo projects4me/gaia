@@ -14,7 +14,7 @@ use Gaia\Libraries\Runtime\NewJob;
  * workflow.actor.claim_timeout job due at the step's claimBy and a workflow.actor.finish_timeout job due at its
  * finishBy. Both are expected timers, so the overdue view reports one that has not run by its dueAt plus the timer
  * grace. Each is keyed by the step and the deadline, so it is queued once while its job is live. The payload carries
- * the step id only; the handlers read the step and time it out when it is still waiting (ActorStepTimeouts).
+ * the step id (and, for a user task, its resolved escalation); the handlers read the step and time it out when it is still waiting (ActorStepTimeouts).
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -77,7 +77,8 @@ class AgentStepTimers
      */
     public function queueFinish(array $step)
     {
-        $this->queueTimer(self::FINISH_KIND, 'finish', $step, $step['finishBy'] ?? null);
+        $payload = isset($step['escalation']) ? ['escalation' => $step['escalation']] : [];
+        $this->queueTimer(self::FINISH_KIND, 'finish', $step, $step['finishBy'] ?? null, $payload);
     }
 
     /**
@@ -97,9 +98,10 @@ class AgentStepTimers
      * @param  string $deadline claim or finish
      * @param  array  $step
      * @param  string|null $dueAt UTC date and time; a step without the deadline gets no timer
+     * @param  array       $payload More for the job's payload than the step id.
      * @return void
      */
-    private function queueTimer($kind, $deadline, array $step, $dueAt)
+    private function queueTimer($kind, $deadline, array $step, $dueAt, array $payload = [])
     {
         if ($dueAt === null || $dueAt === '') {
             return;
@@ -108,7 +110,7 @@ class AgentStepTimers
         $this->jobs->enqueue(new NewJob(
             self::LANE,
             $kind,
-            ['stepId' => $stepId],
+            ['stepId' => $stepId] + $payload,
             [
                 'dueAt' => new \DateTimeImmutable((string) $dueAt, new \DateTimeZone('UTC')),
                 'expected' => true,

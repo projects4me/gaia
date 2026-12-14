@@ -23,6 +23,7 @@ class ActorStepTimeouts
     private const PORTS = [
         RunAgentActor::KIND => RunAgentActor::TIMEOUT_OUTCOME,
         AskUserActor::KIND => AskUserActor::TIMEOUT,
+        UserTaskActor::KIND => UserTaskActor::TIMEOUT,
     ];
 
     /**
@@ -85,7 +86,7 @@ class ActorStepTimeouts
         do {
             $step = $this->steps->find($stepId);
             if ($step === null || !isset(self::PORTS[$step['kind']]) || !in_array($step['status'], $from, true)
-                || ($step['kind'] === AskUserActor::KIND && empty($step['finishBy']))
+                || ($step['kind'] !== RunAgentActor::KIND && empty($step['finishBy']))
             ) {
                 return false;
             }
@@ -106,11 +107,13 @@ class ActorStepTimeouts
     private function settle(array $step, \DateTimeInterface $at)
     {
         $port = self::PORTS[$step['kind']];
-        $comment = $step['kind'] === AskUserActor::KIND
+        $comment = $step['kind'] === UserTaskActor::KIND
+            ? "The task was not completed by {$step['finishBy']} UTC."
+            : ($step['kind'] === AskUserActor::KIND
             ? "The user did not reply by {$step['finishBy']} UTC."
             : ($step['status'] === ActorStepStatus::PENDING
             ? "The agent's runtime did not claim the step by {$step['claimBy']} UTC."
-            : "The agent did not report by {$step['finishBy']} UTC.");
+            : "The agent did not report by {$step['finishBy']} UTC."));
 
         return $this->steps->settle(
             $step['id'],

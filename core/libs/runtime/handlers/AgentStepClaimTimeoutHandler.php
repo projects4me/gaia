@@ -31,7 +31,7 @@ class AgentStepClaimTimeoutHandler extends AgentStepDeadlineTimer
     /**
      * {@inheritdoc}
      */
-    protected function expire(ActorStepTimeouts $timeouts, string $stepId, \DateTimeImmutable $at): void
+    protected function expire(ActorStepTimeouts $timeouts, string $stepId, \DateTimeImmutable $at, array $payload): void
     {
         $timeouts->claimDeadline($stepId, $at);
     }

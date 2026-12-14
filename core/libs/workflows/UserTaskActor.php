@@ -31,24 +31,37 @@ class UserTaskActor extends WorkflowAction
     public const DONE = 'done';
 
     /**
+     * The port taken when the deadline passes and the escalation is `timeout`.
+     */
+    public const TIMEOUT = 'timeout';
+
+    /**
      * @var ActorSteps
      */
     private $steps;
+
+    /**
+     * @var int|null
+     */
+    private $maxDays;
 
     /**
      * @param WorkflowRecords    $records
      * @param UserSelector       $users
      * @param ExpressionResolver $expressions
      * @param ActorSteps         $steps
+     * @param int|null           $maxDays The longest a deadline may be (RuntimeConfig::timerMaxDays when null).
      */
     public function __construct(
         WorkflowRecords $records,
         UserSelector $users,
         ExpressionResolver $expressions,
-        ActorSteps $steps
+        ActorSteps $steps,
+        ?int $maxDays = null
     ) {
         parent::__construct($records, $users, $expressions);
         $this->steps = $steps;
+        $this->maxDays = $maxDays;
     }
 
     /**
@@ -62,6 +75,8 @@ class UserTaskActor extends WorkflowAction
         $title = self::text($this->setting($config, 'title', $context), 'title');
         $roleId = $this->users->selectRole('assignee', isset($config['assignee']) ? $config['assignee'] : null);
         $userId = $this->user($config, 'assignee', $context);
+        $finishBy = StepDeadline::end($config, $this->maxDays);
+        $escalation = $finishBy === null ? null : $this->escalation($config, $context);
 
         list($relatedTo, $relatedId) = $this->commentTarget($record);
         $comment = $this->createRecord('Comment', [
@@ -86,11 +101,52 @@ class UserTaskActor extends WorkflowAction
         if ($roleId !== null) {
             $step['assigneeRole'] = $roleId;
         }
+        if ($finishBy !== null) {
+            $step['finishBy'] = $finishBy;
+        }
         $this->steps->create($step);
+        if ($finishBy !== null) {
+            $deadline = ['id' => $step['id'], 'runId' => $step['runId'], 'finishBy' => $finishBy];
+            $context->requestDeadline($escalation === null ? $deadline : $deadline + ['escalation' => $escalation]);
+        }
 
         $outputs = ['userId' => $userId, 'noticeId' => $comment['entityId']];
+        if ($roleId !== null) {
+            $outputs['assigneeRole'] = $roleId;
+        }
 
-        return $roleId === null ? $outputs : $outputs + ['assigneeRole' => $roleId];
+        return $finishBy === null ? $outputs : $outputs + ['finishBy' => $finishBy];
+    }
+
+    /**
+     * What the deadline timer does with a reassign or notify escalation, resolved now (the users must be project
+     * members) so the timer needs nothing of the run; null for `timeout`, which the timeout port answers.
+     *
+     * @param  array      $config
+     * @param  RunContext $context
+     * @return array|null
+     * @throws WorkflowStepException
+     */
+    private function escalation(array $config, RunContext $context)
+    {
+        $action = $config['escalation'];
+        if ($action === UserTaskEscalation::REASSIGN) {
+            return [
+                'action' => $action,
+                'userId' => $this->user($config, 'escalateTo', $context),
+                'actingUserId' => $context->actingUserId,
+            ];
+        }
+        if ($action === UserTaskEscalation::NOTIFY) {
+            $userIds = [];
+            foreach ($config['notifyUsers'] as $setting) {
+                $userIds[] = $this->users->select('notifyUsers', $setting, $context->values(), $this->expressions);
+            }
+
+            return ['action' => $action, 'userIds' => array_values(array_unique($userIds)), 'actingUserId' => $context->actingUserId];
+        }
+
+        return null;
     }
 
     /**
