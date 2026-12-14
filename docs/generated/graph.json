@@ -34564,6 +34564,24 @@
       }
     },
     {
+      "id": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "case",
+      "key": "client/workflow-patch-allows-triggers-from-workflows",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.flowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflow-patch-rejects-foreign-scope",
       "type": "case",
       "key": "client/workflow-patch-rejects-foreign-scope",
@@ -34577,6 +34595,42 @@
         "source": null,
         "placeholders": [
           "otherProjectId",
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "case",
+      "key": "client/workflow-patch-rejects-negative-self-trigger-limit",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.flowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "case",
+      "key": "client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.flowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
           "runtime.flowId"
         ],
         "stores": []
@@ -53744,6 +53798,18 @@
       }
     },
     {
+      "id": "field:Workflow.allowWorkflowTriggers",
+      "type": "field",
+      "key": "Workflow.allowWorkflowTriggers",
+      "attributes": {
+        "label": "LBL_WORKFLOWS_ALLOW_WORKFLOW_TRIGGERS",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 1
+      }
+    },
+    {
       "id": "field:Workflow.createdUser",
       "type": "field",
       "key": "Workflow.createdUser",
@@ -53876,6 +53942,17 @@
         "label": "LBL_WORKFLOWS_SCOPE",
         "type": "text",
         "null": true
+      }
+    },
+    {
+      "id": "field:Workflow.selfTriggerLimit",
+      "type": "field",
+      "key": "Workflow.selfTriggerLimit",
+      "attributes": {
+        "label": "LBL_WORKFLOWS_SELF_TRIGGER_LIMIT",
+        "type": "int",
+        "null": false,
+        "default": 0
       }
     },
     {
@@ -54610,6 +54687,17 @@
         "type": "varchar",
         "length": "36",
         "null": false
+      }
+    },
+    {
+      "id": "field:Workflowrun.chain",
+      "type": "field",
+      "key": "Workflowrun.chain",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_CHAIN",
+        "type": "varchar",
+        "length": "36",
+        "null": true
       }
     },
     {
@@ -131077,6 +131165,41 @@
       "to": "fixture:workspaceId"
     },
     {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-patch-allows-triggers-from-workflows",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/workflow-patch-rejects-foreign-scope",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -131115,6 +131238,76 @@
       "from": "case:client/workflow-patch-rejects-foreign-scope",
       "type": "uses_fixture",
       "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-negative-self-trigger-limit",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/workflow-patch-rejects-non-boolean-workflow-triggers",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:client/workflow-patch-workspace-refused",
@@ -154594,6 +154787,11 @@
     {
       "from": "model:Workflow",
       "type": "has_field",
+      "to": "field:Workflow.allowWorkflowTriggers"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "has_field",
       "to": "field:Workflow.createdUser"
     },
     {
@@ -154650,6 +154848,11 @@
       "from": "model:Workflow",
       "type": "has_field",
       "to": "field:Workflow.scope"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "has_field",
+      "to": "field:Workflow.selfTriggerLimit"
     },
     {
       "from": "model:Workflow",
@@ -155255,6 +155458,11 @@
       "from": "model:Workflowreference",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.chain"
     },
     {
       "from": "model:Workflowrun",

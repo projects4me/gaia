@@ -9,13 +9,16 @@ namespace Gaia\Libraries\Workflows;
 use Gaia\Libraries\Runtime\EventOrigin;
 
 /**
- * Keeps workflows from triggering themselves. The events of the records a
- * run changes have the run as their origin (its id, the chain of runs that
- * led to it and the depth; see origin()); the dispatcher hands a run they
- * start `workflowRun` in its payload: the causing run, the runs of the chain,
- * the workflows of all of them and the depth (OriginRunChain). A workflow
- * already in that chain does not start again, and no run starts deeper than
- * MAX_DEPTH.
+ * Keeps workflow cascades in bounds (Workflows D-003). The events of the
+ * records a run changes have the run as their origin (its id, the chain of
+ * runs that led to it and the depth; see origin()); the dispatcher hands a
+ * run they start `workflowRun` in its payload: the causing run, the runs of
+ * the chain (oldest first, so the first is the chain's root), the workflow
+ * of each of them and the depth (OriginRunChain). A run another run caused
+ * starts only when its workflow allows triggers from workflows, appears in
+ * the chain no more often than its self-trigger limit, and nests no deeper
+ * than the configured depth (CascadeLimits). A run a person or a schedule
+ * started is never refused here.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -29,28 +32,71 @@ class LoopGuard
     public const KEY = 'workflowRun';
 
     /**
-     * How deep runs started by other runs may nest; a run started by a
-     * person or a schedule has depth 0.
+     * Refused: the workflow does not allow triggers from workflows.
      */
-    public const MAX_DEPTH = 3;
+    public const CASCADE_DISABLED = 'cascade_disabled';
 
     /**
-     * Why the workflow must not start for this event, or null when it may.
+     * Refused: the workflow is already in the chain as often as its self-trigger limit allows.
+     */
+    public const SELF_TRIGGER = 'self_trigger';
+
+    /**
+     * Refused: the run would nest deeper than the configured depth.
+     */
+    public const DEPTH = 'depth';
+
+    /**
+     * @var int
+     */
+    private $maxDepth;
+
+    /**
+     * @param int|null $maxDepth How deep runs may nest; the configured depth (CascadeLimits) when null.
+     */
+    public function __construct($maxDepth = null)
+    {
+        $this->maxDepth = $maxDepth === null ? CascadeLimits::maxDepth() : CascadeLimits::capped($maxDepth);
+    }
+
+    /**
+     * Why the workflow must not start for this event (CASCADE_DISABLED,
+     * SELF_TRIGGER or DEPTH), or null when it may.
      *
-     * @param  string $workflowId
-     * @param  array  $payload
+     * @param  array $workflow id, allowWorkflowTriggers and selfTriggerLimit (WorkflowGraphReader::workflow).
+     * @param  array $payload
      * @return string|null
      */
-    public function refusal($workflowId, array $payload)
+    public function refusal(array $workflow, array $payload)
     {
-        if (in_array((string) $workflowId, self::workflowIds($payload), true)) {
-            return "workflow {$workflowId} changed this record itself";
+        if (!self::causedByRun($payload)) {
+            return null;
         }
-        if (self::depth($payload) > self::MAX_DEPTH) {
-            return 'runs nest deeper than ' . self::MAX_DEPTH;
+        if (empty($workflow['allowWorkflowTriggers'])) {
+            return self::CASCADE_DISABLED;
+        }
+        $times = count(array_keys(self::workflowIds($payload), (string) $workflow['id'], true));
+        if ($times > (int) ($workflow['selfTriggerLimit'] ?? 0)) {
+            return self::SELF_TRIGGER;
+        }
+        if (self::depth($payload) > $this->maxDepth) {
+            return self::DEPTH;
         }
 
         return null;
+    }
+
+    /**
+     * The log context of a refusal: the reason, the workflow and the chain's root run.
+     *
+     * @param  string $refusal
+     * @param  string $workflowId
+     * @param  array  $payload
+     * @return array
+     */
+    public static function refusalContext($refusal, $workflowId, array $payload)
+    {
+        return ['reason' => $refusal, 'workflowId' => (string) $workflowId, 'chain' => self::root($payload)];
     }
 
     /**
@@ -92,6 +138,31 @@ class LoopGuard
     }
 
     /**
+     * The chain a run of the payload belongs to: the root run of the runs
+     * that led to it, or null when no run did (the run starts its own chain).
+     *
+     * @param  array $payload
+     * @return string|null
+     */
+    public static function root(array $payload)
+    {
+        $chain = self::chain($payload);
+
+        return $chain === [] ? null : $chain[0];
+    }
+
+    /**
+     * Whether a run's change caused the event.
+     *
+     * @param  array $payload
+     * @return bool
+     */
+    private static function causedByRun(array $payload)
+    {
+        return !empty($payload[self::KEY]) && is_array($payload[self::KEY]);
+    }
+
+    /**
      * The run whose change caused the event, if any.
      *
      * @param  array $payload
@@ -112,6 +183,8 @@ class LoopGuard
     }
 
     /**
+     * The workflow of each run in the chain, so a workflow appears once per run of it.
+     *
      * @param  array $payload
      * @return string[]
      */

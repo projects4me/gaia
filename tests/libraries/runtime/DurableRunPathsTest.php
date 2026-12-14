@@ -25,6 +25,7 @@ use Gaia\Libraries\Workflows\ActorSteps;
 use Gaia\Libraries\Workflows\ActorStepTimeouts;
 use Gaia\Libraries\Workflows\AgentStepTimers;
 use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
 use Gaia\Libraries\Workflows\RunContext;
@@ -400,6 +401,7 @@ class DurableRunPathsTest extends TestCase
         $child = $this->runsOf('wf-child');
         $this->assertCount(1, $child);
         $this->assertSame([$parent[0]['id'], 1, 'completed'], [$child[0]['parentRunId'], (int) $child[0]['depth'], $child[0]['status']]);
+        $this->assertSame([$parent[0]['id'], $parent[0]['id']], [$parent[0]['chain'], $child[0]['chain']], 'both runs are in the parent\'s chain');
         $this->assertSame(
             ['id' => $parent[0]['id'], 'chain' => [$parent[0]['id']], 'workflowIds' => [$parentId], 'depth' => 1],
             json_decode($child[0]['inputs'], true)[LoopGuard::KEY]
@@ -407,26 +409,27 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
-     * Acceptance: runs nest at most LoopGuard::MAX_DEPTH (3) deep: an event whose origin is at depth 4 starts nothing,
-     * one at depth 3 still starts its run.
+     * Acceptance: runs nest at most the configured depth (CascadeLimits, default 5): an event whose origin is one
+     * deeper starts nothing, one at the limit still starts its run.
      *
      * @return void
      */
     public function testAChildRunDeeperThanTheLimitIsRefused()
     {
+        $max = CascadeLimits::maxDepth();
         $this->endsAt('wf-child', 'issue.status.changed');
         $runId = $this->runRowFor($this->endsAt('wf-other', 'issue.unused'), 'completed');
 
-        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => LoopGuard::MAX_DEPTH + 1]);
+        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => $max + 1]);
         $this->worker()->drain(['dispatcher', 'internal']);
-        $this->assertCount(0, $this->runsOf('wf-child'), 'depth 4 is refused');
+        $this->assertCount(0, $this->runsOf('wf-child'), 'one deeper than the limit is refused');
 
-        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => LoopGuard::MAX_DEPTH]);
+        $this->appendEvent('issue.status.changed', ['type' => 'run', 'id' => $runId, 'chain' => [], 'depth' => $max]);
         $this->worker()->drain(['dispatcher', 'internal']);
-        $deep = array_values(array_filter($this->runsOf('wf-child'), function (array $run) {
-            return (int) $run['depth'] === LoopGuard::MAX_DEPTH;
+        $deep = array_values(array_filter($this->runsOf('wf-child'), function (array $run) use ($max) {
+            return (int) $run['depth'] === $max;
         }));
-        $this->assertCount(1, $deep, 'depth 3 still starts');
+        $this->assertCount(1, $deep, 'the limit still starts');
     }
 
     /**
@@ -815,6 +818,8 @@ class DurableRunPathsTest extends TestCase
                 return isset($this->workflows[$workflowId]) ? [
                     'id' => $workflowId, 'name' => $workflowId, 'status' => $this->workflows[$workflowId]['status'],
                     'version' => 1, 'ownerId' => null, 'createdUser' => '1', 'scope' => [],
+                    // As a workflow from before the cascade settings has them (Workflows D-003).
+                    'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0,
                 ] : null;
             }
 

@@ -36,6 +36,34 @@ class WorkflowBehaviorTest extends TestCase
         $this->assertSame('["project-1"]', $model->scope);
     }
 
+    /**
+     * A new workflow opts in to triggers from workflows (Workflows D-003); the column default keeps older ones on.
+     */
+    public function testCreateRefusesTriggersFromWorkflowsUnlessSent()
+    {
+        $model = $this->model(['name' => 'Triage', 'scope' => ['project-1']]);
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertFalse($model->allowWorkflowTriggers);
+        $this->assertSame(0, $model->selfTriggerLimit);
+
+        $sent = $this->model(['name' => 'Cascade', 'allowWorkflowTriggers' => 'true', 'selfTriggerLimit' => '2']);
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnCreate', $sent));
+        $this->assertTrue($sent->allowWorkflowTriggers);
+        $this->assertSame(2, $sent->selfTriggerLimit);
+    }
+
+    public function testAnUpdateMayChangeTheCascadeSettings()
+    {
+        $model = $this->model(
+            ['id' => 'wf-1', 'name' => 'Triage', 'status' => 'Draft', 'version' => 0, 'allowWorkflowTriggers' => 0, 'selfTriggerLimit' => 3],
+            ['status' => 'Draft', 'version' => 0]
+        );
+
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertFalse($model->allowWorkflowTriggers);
+        $this->assertSame(3, $model->selfTriggerLimit);
+    }
+
     public function testCreateCannotStartActive()
     {
         $model = $this->model(['name' => 'Triage', 'status' => 'Active', 'scope' => ['project-1']]);
@@ -62,6 +90,27 @@ class WorkflowBehaviorTest extends TestCase
             'scope not a list' => [['scope' => '{"a":1}'], 'scope must be a JSON list of project ids.'],
             'scope project missing' => [['scope' => '["gone"]'], 'scope must list existing projects.'],
             'owner missing' => [['ownerId' => 'gone'], 'ownerId must be an existing user.'],
+            'allowWorkflowTriggers not a boolean' => [
+                ['allowWorkflowTriggers' => 'maybe'], 'allowWorkflowTriggers must be true or false.',
+            ],
+            'selfTriggerLimit negative' => [
+                ['selfTriggerLimit' => -1], 'selfTriggerLimit must be a whole number of 0 or more.',
+            ],
+            'selfTriggerLimit not a number' => [
+                ['selfTriggerLimit' => 'twice'], 'selfTriggerLimit must be a whole number of 0 or more.',
+            ],
+            'allowWorkflowTriggers a list' => [
+                ['allowWorkflowTriggers' => [true]], 'allowWorkflowTriggers must be true or false.',
+            ],
+            'allowWorkflowTriggers yes' => [
+                ['allowWorkflowTriggers' => 'yes'], 'allowWorkflowTriggers must be true or false.',
+            ],
+            'selfTriggerLimit a list' => [
+                ['selfTriggerLimit' => [1]], 'selfTriggerLimit must be a whole number of 0 or more.',
+            ],
+            'selfTriggerLimit above the column' => [
+                ['selfTriggerLimit' => '99999999999'], 'selfTriggerLimit must be a whole number of 0 or more.',
+            ],
         ];
     }
 

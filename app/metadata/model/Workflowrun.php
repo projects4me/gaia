@@ -97,6 +97,14 @@ $models['Workflowrun'] = array(
             'length' => '36',
             'null' => true,
         ),
+        // The root run of the chain the run belongs to; a run no other run caused is its own root (Workflows D-003).
+        'chain' => array(
+            'name' => 'chain',
+            'label' => 'LBL_WORKFLOW_RUNS_CHAIN',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+        ),
         'depth' => array(
             'name' => 'depth',
             'label' => 'LBL_WORKFLOW_RUNS_DEPTH',
@@ -163,6 +171,7 @@ $models['Workflowrun'] = array(
         'projectId' => 'index',
         'entityId' => 'index',
         'parentRunId' => 'index',
+        'chainDateCreated' => array('type' => 'index', 'columns' => array('chain', 'dateCreated')),
         'status' => 'index',
         // An event starts a workflow at a trigger node once (Runtime D-005); runs without an eventId stay apart.
         'workflowId_eventId_triggerNodeId' => array(

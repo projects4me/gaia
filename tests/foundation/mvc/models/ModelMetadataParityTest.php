@@ -126,6 +126,8 @@ class ModelMetadataParityTest extends TestCase
         'Converser.notNull.modifiedUserName' => self::ADDED_NOT_NULL,
         'Converser.defaults.modifiedUserName' => self::ADDED_NOT_NULL,
         'Converser.notNull.deleted' => self::ADDED_NOT_NULL,
+        'Workflow.notNull.allowWorkflowTriggers' => self::ADDED_NOT_NULL,
+        'Workflow.notNull.selfTriggerLimit' => self::ADDED_NOT_NULL,
 
         'Issuestatus.defaults.textColor' => self::STALE_DEFAULT,
         'User.defaults.type' => self::STALE_DEFAULT,

@@ -5,10 +5,12 @@
 <a id="fields"></a>
 ## Fields
 
+- allowWorkflowTriggers bool(1) required
 - description text
 - name varchar(100) required
 - ownerId varchar(36)
 - scope text
+- selfTriggerLimit int required
 - status varchar(20) required
 - version int required
 - workspaceId varchar(36)
@@ -34,4 +36,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowController
 - routes: DELETE /api/v1/workflow, DELETE /api/v1/workflow/{id}, GET /api/v1/workflow, GET /api/v1/workflow/{id}, GET /api/v1/workflow/{id}/{relation}, OPTIONS /api/v1/workflow, PATCH /api/v1/workflow, PATCH /api/v1/workflow/{id}, POST /api/v1/workflow, PUT /api/v1/workflow, PUT /api/v1/workflow/{id}
 - components: WorkflowSchedules
-- cases: 34 (acl 2, backend 6, client 21, live 5); gaia-dev cases workflow
+- cases: 37 (acl 2, backend 6, client 24, live 5); gaia-dev cases workflow

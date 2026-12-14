@@ -50,6 +50,24 @@ $models['Workflow'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // Whether runs of other workflows may start this one (Workflows D-003). The column default keeps workflows
+        // from before this field cascading; workflowBehavior makes a new workflow false.
+        'allowWorkflowTriggers' => array(
+            'name' => 'allowWorkflowTriggers',
+            'label' => 'LBL_WORKFLOWS_ALLOW_WORKFLOW_TRIGGERS',
+            'type' => 'bool',
+            'length' => '1',
+            'null' => false,
+            'default' => 1,
+        ),
+        // How often this workflow may start again in a chain it is already in; 0 = never (Workflows D-003).
+        'selfTriggerLimit' => array(
+            'name' => 'selfTriggerLimit',
+            'label' => 'LBL_WORKFLOWS_SELF_TRIGGER_LIMIT',
+            'type' => 'int',
+            'null' => false,
+            'default' => 0,
+        ),
         'workspaceId' => array(
             'name' => 'workspaceId',
             'label' => 'LBL_WORKFLOWS_WORKSPACE_ID',

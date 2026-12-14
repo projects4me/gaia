@@ -110,14 +110,13 @@ class WorkflowRunner implements WorkflowEngine
      */
     public function start($workflowId, $triggerNodeId, array $payload)
     {
-        $refusal = $this->guard->refusal($workflowId, $payload);
-        if ($refusal !== null) {
-            $this->log('info', "Workflow {$workflowId} not started: {$refusal}.");
-            return;
-        }
-
         $workflow = $this->graph->workflow($workflowId);
         if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
+            return;
+        }
+        $refusal = $this->guard->refusal($workflow, $payload);
+        if ($refusal !== null) {
+            $this->log('info', 'workflow run refused', LoopGuard::refusalContext($refusal, $workflowId, $payload));
             return;
         }
         // The run is pinned to the latest published version and takes every step from it.
@@ -140,6 +139,7 @@ class WorkflowRunner implements WorkflowEngine
                 'entityId' => isset($resource['id']) ? $resource['id'] : null,
                 'projectId' => isset($payload['projectId']) ? $payload['projectId'] : null,
                 'parentRunId' => LoopGuard::parentRunId($payload),
+                'chain' => LoopGuard::root($payload),
                 'depth' => LoopGuard::depth($payload),
                 'inputs' => $payload,
             ]);
@@ -237,14 +237,15 @@ class WorkflowRunner implements WorkflowEngine
     /**
      * @param  string $level
      * @param  string $message
+     * @param  array  $context
      * @return void
      */
-    private function log($level, $message)
+    private function log($level, $message, array $context = [])
     {
         global $logger;
 
         if ($logger) {
-            $logger->$level($message);
+            $logger->$level($message, $context);
         }
     }
 }
