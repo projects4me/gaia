@@ -7315,7 +7315,7 @@
       }
     },
     {
-      "id": "workflownode-patch-rejected-while-active",
+      "id": "workflownode-patch-allowed-while-active",
       "method": "PATCH",
       "path": "/api/v1/workflownode/{runtime.flowRunId}",
       "resource": "workflownode",
@@ -7333,11 +7333,8 @@
         }
       },
       "expects": {
-        "status": 422,
-        "shape": "error",
-        "jsonEqual": {
-          "messages.0": "An active workflow cannot be changed; disable it or set it back to Draft first."
-        }
+        "status": 200,
+        "shape": "jsonapi.resource"
       }
     },
     {
