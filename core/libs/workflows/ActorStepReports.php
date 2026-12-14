@@ -13,7 +13,8 @@ namespace Gaia\Libraries\Workflows;
  * finishes the step and the workflow goes on by the outcome's port, with
  * the outcome and comment readable as {step.outcome} and {step.comment}.
  *
- * Only the step's own agent may do either, and each happens once.
+ * Only the step's own agent may do either, and each happens once. A
+ * 'User task' step is completed instead (UserTaskCompletion).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -24,7 +25,7 @@ class ActorStepReports
     /**
      * The fields an update may carry besides the id.
      */
-    private const FIELDS = ['id', 'status', 'outcome', 'comment'];
+    private const FIELDS = ['id', 'status', 'outcome', 'comment', 'values'];
 
     /**
      * @var ActorSteps
@@ -37,13 +38,20 @@ class ActorStepReports
     private $resumer;
 
     /**
-     * @param ActorSteps         $steps
-     * @param WaitingStepResumer $resumer
+     * @var UserTaskCompletion Completes 'User task' steps.
      */
-    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer)
+    private $tasks;
+
+    /**
+     * @param ActorSteps              $steps
+     * @param WaitingStepResumer      $resumer
+     * @param UserTaskCompletion      $tasks
+     */
+    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer, UserTaskCompletion $tasks)
     {
         $this->steps = $steps;
         $this->resumer = $resumer;
+        $this->tasks = $tasks;
     }
 
     /**
@@ -69,6 +77,10 @@ class ActorStepReports
         if ($step === null) {
             throw new ActorStepRefusal("Actor step {$stepId} does not exist.", 404);
         }
+        if ($step['kind'] === UserTaskActor::KIND) {
+            $this->tasks->complete($step, $userId, $update);
+            return;
+        }
         if ((string) $step['actorUserId'] !== (string) $userId) {
             throw new ActorStepRefusal('Only the step\'s own agent can claim it or report on it.', 403);
         }
@@ -76,6 +88,9 @@ class ActorStepReports
             throw new ActorStepRefusal('Only Run agent steps are claimed and reported here.', 422);
         }
 
+        if (array_key_exists('values', $update)) {
+            throw new ActorStepRefusal('Only a user task is completed with values.', 422);
+        }
         if (isset($update['outcome'])) {
             $this->report($step, $update);
             return;

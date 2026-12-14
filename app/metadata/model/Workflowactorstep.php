@@ -8,11 +8,15 @@
  * Workflowactorstep metadata: a workflow step that waits for an actor. A
  * 'Run agent' step waits for the agent's runtime to claim it and report
  * its outcome; an 'Ask a user' step waits for the user's reply or a
- * reassignment. The id is the id of the workflow_run_steps row it belongs
- * to, so the stepId in workflow.agent.run.requested reads it directly.
+ * reassignment; a 'User task' step waits for its assignee (or a project
+ * member holding its assigneeRole) to complete its form (`form`: the
+ * record fields asked). The id is the id of the workflow_run_steps row it
+ * belongs to, so the stepId in workflow.agent.run.requested reads it
+ * directly.
  *
  * Only the actor sees and updates its steps (record scope by actorUserId);
- * the runtime claims and reports through PATCH.
+ * the runtime claims and reports, and a user completes a user task, through
+ * PATCH, where ActorStepReports decides who may.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -96,6 +100,19 @@ $models['Workflowactorstep'] = array(
         'prompt' => array(
             'name' => 'prompt',
             'label' => 'LBL_WORKFLOW_ACTOR_STEPS_PROMPT',
+            'type' => 'text',
+            'null' => true,
+        ),
+        'assigneeRole' => array(
+            'name' => 'assigneeRole',
+            'label' => 'LBL_WORKFLOW_ACTOR_STEPS_ASSIGNEE_ROLE',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+        ),
+        'form' => array(
+            'name' => 'form',
+            'label' => 'LBL_WORKFLOW_ACTOR_STEPS_FORM',
             'type' => 'text',
             'null' => true,
         ),

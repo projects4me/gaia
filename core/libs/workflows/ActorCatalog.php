@@ -22,6 +22,7 @@ class ActorCatalog
     private const ACTORS = [
         RunAgentActor::KIND => RunAgentActor::class,
         AskUserActor::KIND => AskUserActor::class,
+        UserTaskActor::KIND => UserTaskActor::class,
     ];
 
     /**

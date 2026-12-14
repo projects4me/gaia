@@ -23,7 +23,7 @@ class ActorSteps
     /**
      * The columns transition() may set.
      */
-    private const WRITABLE = ['status', 'outcome', 'comment', 'claimedAt', 'finishedAt'];
+    private const WRITABLE = ['status', 'outcome', 'comment', 'claimedAt', 'finishedAt', 'actorUserId'];
 
     /**
      * Records a pending actor step.

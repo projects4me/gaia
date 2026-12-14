@@ -15,7 +15,8 @@ use Gaia\Libraries\Runtime\RuntimeConfig;
  * Answers the 'Ask a user' steps waiting on a record: a comment there by
  * the user who was asked takes the 'replied' output, with the reply as
  * {step.reply}; reassigning the record takes the 'reassigned' output, with
- * the new assignee as {step.assigneeId}.
+ * the new assignee as {step.assigneeId}. Completing a 'User task' takes
+ * its 'done' output (see UserTaskCompletion).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -113,19 +114,47 @@ class UserReplies
     }
 
     /**
-     * @param  array  $step
-     * @param  string $port
-     * @param  array  $outputs
+     * A user completed a 'User task' with its form's values: `$write` writes
+     * them on the record, in the same transaction that finishes the step (now
+     * the completing user's) and resumes the run by `done`, with the user as
+     * {step.userId} and the values as {step.values}.
+     *
+     * @param  array    $step
+     * @param  string   $userId Who completed it.
+     * @param  array    $values The form's values, checked already.
+     * @param  callable $write  Writes the values on the record; what it throws rolls the completion back.
+     * @return bool False when the step was answered already.
+     */
+    public function completed(array $step, $userId, array $values, callable $write)
+    {
+        return $this->answer(
+            $step,
+            UserTaskActor::DONE,
+            ['userId' => (string) $userId, 'values' => $values],
+            ['actorUserId' => (string) $userId],
+            $write
+        ) === 1;
+    }
+
+    /**
+     * @param  array         $step
+     * @param  string        $port
+     * @param  array         $outputs
+     * @param  array         $columns More of the step's columns to set.
+     * @param  callable|null $first   Run in the transaction before the resume.
      * @return int 1 when this call answered the step, 0 when another did.
      */
-    private function answer(array $step, $port, array $outputs)
+    private function answer(array $step, $port, array $outputs, array $columns = [], ?callable $first = null)
     {
-        $won = $this->steps->settle($step['id'], [ActorStepStatus::PENDING], [
+        $won = $this->steps->settle($step['id'], [ActorStepStatus::PENDING], $columns + [
             'status' => ActorStepStatus::FINISHED,
             'outcome' => $port,
             'comment' => isset($outputs['reply']) ? $outputs['reply'] : null,
             'finishedAt' => RunJournal::now(),
-        ], function () use ($step, $port, $outputs) {
+        ], function () use ($step, $port, $outputs, $first) {
+            if ($first !== null) {
+                $first();
+            }
             if (!empty($step['finishBy'])) {
                 $this->jobs()->cancelLive(AgentStepTimers::key($step['id'], 'finish'));
             }

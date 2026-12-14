@@ -104,6 +104,17 @@ class WorkflowRecords
     }
 
     /**
+     * A model's secure fields (see ModelFieldTypes::secure).
+     *
+     * @param  string $model
+     * @return string[]
+     */
+    public function secureFields($model)
+    {
+        return (new ModelFieldTypes())->secure($model);
+    }
+
+    /**
      * The issue status with this id or name: the project's own status, else the system status
      * (the system statuses belong to no project).
      *

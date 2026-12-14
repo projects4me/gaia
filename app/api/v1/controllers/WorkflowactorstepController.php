@@ -7,18 +7,24 @@
 namespace  Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Workflows\AclRecordWriteGuard;
 use Gaia\Libraries\Workflows\ActorStepRefusal;
 use Gaia\Libraries\Workflows\ActorStepReports;
 use Gaia\Libraries\Workflows\ActorSteps;
+use Gaia\Libraries\Workflows\ProjectMembers;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
+use Gaia\Libraries\Workflows\UserReplies;
+use Gaia\Libraries\Workflows\UserTaskCompletion;
+use Gaia\Libraries\Workflows\WorkflowRecords;
 
 /**
  * Workflowactorstep Controller
  *
  * The workflow steps waiting for an actor. An agent's runtime reads its
  * step (GET), claims it (PATCH `status: claimed`) and reports its outcome
- * (PATCH `outcome`, `comment`); the workflow then goes on (ActorStepReports).
- * Both are fields on the standard PATCH (docs/dev/bundles.md C), not
+ * (PATCH `outcome`, `comment`); a user completes a user task (PATCH
+ * `outcome: done`, `values`: the form's record fields); the workflow then
+ * goes on (ActorStepReports). All are fields on the standard PATCH (docs/dev/bundles.md C), not
  * routes of their own; the domain checks the state change, so the update
  * does not go through the generic model save.
  *
@@ -62,7 +68,16 @@ class WorkflowactorstepController extends RestController
      */
     protected function reports()
     {
-        return new ActorStepReports(new ActorSteps(), new QueuedStepResumer());
+        $steps = new ActorSteps();
+        $resumer = new QueuedStepResumer();
+        $tasks = new UserTaskCompletion(
+            new UserReplies($steps, $resumer),
+            new WorkflowRecords(),
+            new ProjectMembers(),
+            new AclRecordWriteGuard($this->getDI()->has('acl') ? $this->getDI()->get('acl') : null)
+        );
+
+        return new ActorStepReports($steps, $resumer, $tasks);
     }
 
     /**

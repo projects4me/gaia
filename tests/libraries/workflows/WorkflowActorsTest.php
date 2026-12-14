@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Libraries\Workflows;
 
+use Gaia\Libraries\Workflows\AclRecordWriteGuard;
 use Gaia\Libraries\Workflows\ActorCatalog;
 use Gaia\Libraries\Workflows\ActorStepRefusal;
 use Gaia\Libraries\Workflows\ActorStepReports;
@@ -16,6 +17,7 @@ use Gaia\Libraries\Workflows\ProjectMembers;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\UserReplies;
 use Gaia\Libraries\Workflows\UserSelector;
+use Gaia\Libraries\Workflows\UserTaskCompletion;
 use Gaia\Libraries\Workflows\WaitingStepResumer;
 use Gaia\Libraries\Workflows\WorkflowRecords;
 use Gaia\Libraries\Workflows\WorkflowStepException;
@@ -206,7 +208,7 @@ class WorkflowActorsTest extends TestCase
     public function testTheAgentClaimsItsStepOnceThenReportsAndTheRunGoesOn()
     {
         $this->steps->rows['step-1'] = $this->agentStep('pending');
-        $reports = new ActorStepReports($this->steps, $this->resumer());
+        $reports = $this->reports();
 
         $reports->update('step-1', 'user-agent', ['id' => 'step-1', 'status' => 'claimed']);
         $this->assertSame('claimed', $this->steps->rows['step-1']['status']);
@@ -231,7 +233,7 @@ class WorkflowActorsTest extends TestCase
         $this->steps->rows['step-1'] = $this->agentStep('pending');
 
         $this->assertRefused(409, function () {
-            (new ActorStepReports($this->steps, $this->resumer()))->update('step-1', 'user-agent', ['outcome' => 'done']);
+            $this->reports()->update('step-1', 'user-agent', ['outcome' => 'done']);
         });
         $this->assertSame([], $this->resumed);
     }
@@ -245,7 +247,7 @@ class WorkflowActorsTest extends TestCase
         $this->steps->rows['step-ask'] = ['id' => 'step-ask', 'kind' => 'ask_user', 'actorUserId' => 'user-agent', 'status' => 'pending'];
 
         $this->assertRefused($code, function () use ($stepId, $userId, $update) {
-            (new ActorStepReports($this->steps, $this->resumer()))->update($stepId, $userId, $update);
+            $this->reports()->update($stepId, $userId, $update);
         });
         $this->assertSame('claimed', $this->steps->rows['step-1']['status']);
     }
@@ -502,6 +504,18 @@ class WorkflowActorsTest extends TestCase
     /**
      * @return WaitingStepResumer
      */
+    private function reports()
+    {
+        $resumer = $this->resumer();
+
+        return new ActorStepReports($this->steps, $resumer, new UserTaskCompletion(
+            new UserReplies($this->steps, $resumer),
+            new WorkflowRecords(),
+            new ProjectMembers(),
+            new AclRecordWriteGuard(null)
+        ));
+    }
+
     private function resumer()
     {
         $resumed = &$this->resumed;

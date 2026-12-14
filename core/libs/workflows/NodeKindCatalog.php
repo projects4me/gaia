@@ -112,6 +112,15 @@ class NodeKindCatalog
                 'ports' => [AskUserActor::REPLIED, AskUserActor::REASSIGNED],
                 'portsWhenSet' => ['deadline' => [AskUserActor::TIMEOUT]],
             ],
+            UserTaskActor::KIND => [
+                'effect' => SideEffectClass::INTERNAL_WRITE,
+                'config' => [
+                    'title' => ['string', true],
+                    'assignee' => ['ref:User', true],
+                    'fields' => ['formFields', true],
+                ],
+                'ports' => [UserTaskActor::DONE],
+            ],
         ],
         self::ACTION => [
             'assign' => ['effect' => SideEffectClass::INTERNAL_WRITE, 'config' => ['assigneeId' => ['ref:User', true]], 'ports' => ['next']],

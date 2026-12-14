@@ -35248,6 +35248,101 @@
       }
     },
     {
+      "id": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "case",
+      "key": "client/workflowactorstep-user-task-completed-by-role-member",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-user-task.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+        "resource": "workflowactorstep",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "userId",
+          "userTaskWorkflowactorstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "case",
+      "key": "client/workflowactorstep-user-task-completed-twice-conflict",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-user-task.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+        "resource": "workflowactorstep",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "userTaskWorkflowactorstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "case",
+      "key": "client/workflowactorstep-user-task-missing-required-field",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-user-task.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+        "resource": "workflowactorstep",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "userTaskWorkflowactorstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "case",
+      "key": "client/workflowactorstep-user-task-non-assignee-forbidden",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-user-task.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowactorstep/{otherUserTaskWorkflowactorstepId}",
+        "resource": "workflowactorstep",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherUserTaskWorkflowactorstepId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "case",
+      "key": "client/workflowactorstep-user-task-values-land-on-the-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-user-task.json",
+        "method": "GET",
+        "path": "/api/v1/issue/{backlogIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "backlogIssueId",
+          "runId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflowedge-create-rejects-taken-port",
       "type": "case",
       "key": "client/workflowedge-create-rejects-taken-port",
@@ -54641,6 +54736,17 @@
       }
     },
     {
+      "id": "field:Workflowactorstep.assigneeRole",
+      "type": "field",
+      "key": "Workflowactorstep.assigneeRole",
+      "attributes": {
+        "label": "LBL_WORKFLOW_ACTOR_STEPS_ASSIGNEE_ROLE",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowactorstep.claimBy",
       "type": "field",
       "key": "Workflowactorstep.claimBy",
@@ -54742,6 +54848,16 @@
       "attributes": {
         "label": "LBL_WORKFLOW_ACTOR_STEPS_FINISHED_AT",
         "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowactorstep.form",
+      "type": "field",
+      "key": "Workflowactorstep.form",
+      "attributes": {
+        "label": "LBL_WORKFLOW_ACTOR_STEPS_FORM",
+        "type": "text",
         "null": true
       }
     },
@@ -57021,6 +57137,14 @@
       }
     },
     {
+      "id": "fixture:otherUserTaskWorkflowactorstepId",
+      "type": "fixture",
+      "key": "otherUserTaskWorkflowactorstepId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherUseridentityId",
       "type": "fixture",
       "key": "otherUseridentityId",
@@ -57360,6 +57484,14 @@
       "id": "fixture:userId",
       "type": "fixture",
       "key": "userId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:userTaskWorkflowactorstepId",
+      "type": "fixture",
+      "key": "userTaskWorkflowactorstepId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -133210,6 +133342,176 @@
       "to": "fixture:workflowactorstepId"
     },
     {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "covers",
+      "to": "controller:workflowactorstep"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowactorstep/{id}"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-by-role-member",
+      "type": "uses_fixture",
+      "to": "fixture:userTaskWorkflowactorstepId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "covers",
+      "to": "controller:workflowactorstep"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowactorstep/{id}"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-completed-twice-conflict",
+      "type": "uses_fixture",
+      "to": "fixture:userTaskWorkflowactorstepId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "covers",
+      "to": "controller:workflowactorstep"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowactorstep/{id}"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-missing-required-field",
+      "type": "uses_fixture",
+      "to": "fixture:userTaskWorkflowactorstepId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "covers",
+      "to": "controller:workflowactorstep"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowactorstep/{id}"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-non-assignee-forbidden",
+      "type": "uses_fixture",
+      "to": "fixture:otherUserTaskWorkflowactorstepId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "uses_fixture",
+      "to": "fixture:backlogIssueId"
+    },
+    {
+      "from": "case:client/workflowactorstep-user-task-values-land-on-the-issue",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
       "from": "case:client/workflowedge-create-rejects-taken-port",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -156762,6 +157064,11 @@
     {
       "from": "model:Workflowactorstep",
       "type": "has_field",
+      "to": "field:Workflowactorstep.assigneeRole"
+    },
+    {
+      "from": "model:Workflowactorstep",
+      "type": "has_field",
       "to": "field:Workflowactorstep.claimBy"
     },
     {
@@ -156808,6 +157115,11 @@
       "from": "model:Workflowactorstep",
       "type": "has_field",
       "to": "field:Workflowactorstep.finishedAt"
+    },
+    {
+      "from": "model:Workflowactorstep",
+      "type": "has_field",
+      "to": "field:Workflowactorstep.form"
     },
     {
       "from": "model:Workflowactorstep",
