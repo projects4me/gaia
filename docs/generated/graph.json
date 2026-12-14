@@ -35553,6 +35553,60 @@
       }
     },
     {
+      "id": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "case",
+      "key": "client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/activity",
+        "resource": "activity",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.moveDstWsId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "case",
+      "key": "client/workspace-activity-moved-in-hidden-from-non-member",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/activity",
+        "resource": "activity",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.moveDstWsId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "case",
+      "key": "client/workspace-activity-moved-in-read-by-member",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/activity",
+        "resource": "activity",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.moveDstWsId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workspace-activity-project-added-recorded",
       "type": "case",
       "key": "client/workspace-activity-project-added-recorded",
@@ -35602,6 +35656,46 @@
         "source": null,
         "placeholders": [
           "runtime.moveSrcWsId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "case",
+      "key": "client/workspace-activity-reader-joins-moved-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/membership",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "aclMembersUserId",
+          "runtime.moveProjectId"
+        ],
+        "stores": [
+          "runtime.moveReaderMembershipId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "case",
+      "key": "client/workspace-activity-reader-leaves-moved-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "DELETE",
+        "path": "/api/v1/membership/{runtime.moveReaderMembershipId}",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.moveReaderMembershipId",
+          "userId"
         ],
         "stores": []
       }
@@ -132657,6 +132751,116 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "depends_on",
+      "to": "case:client/project-move-create-target-workspace"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-after-reader-leaves",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "depends_on",
+      "to": "case:client/project-move-create-target-workspace"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-hidden-from-non-member",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "covers",
+      "to": "controller:activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "depends_on",
+      "to": "case:client/project-move-create-target-workspace"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "exercises",
+      "to": "route:GET /api/v1/activity"
+    },
+    {
+      "from": "case:client/workspace-activity-moved-in-read-by-member",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
       "from": "case:client/workspace-activity-project-added-recorded",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -132775,6 +132979,76 @@
       "from": "case:client/workspace-activity-project-moved-out-recorded",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "depends_on",
+      "to": "case:client/project-move-create-project"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/membership"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-joins-moved-project",
+      "type": "uses_fixture",
+      "to": "fixture:aclMembersUserId"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "depends_on",
+      "to": "case:client/workspace-activity-reader-joins-moved-project"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/membership/{id}"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workspace-activity-reader-leaves-moved-project",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
     },
     {
       "from": "case:client/workspace-counts-detail",
