@@ -33,7 +33,8 @@ namespace Gaia\Libraries\Workflows;
  * that split as its mode says.
  *
  * An action (other than end) or an actor may also have error ports (errorPorts, ErrorPorts): optional ports a failed
- * step takes instead of failing the run.
+ * step takes instead of failing the run. An action other than end may have the optional `compensate` port
+ * (compensatePorts, CompensationPaths): the path that undoes the action when the run fails later.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -318,6 +319,20 @@ class NodeKindCatalog
     public function errorPorts($category, $kind)
     {
         return $this->has($category, $kind) && ErrorPorts::canFail($category, $kind) ? ErrorPorts::all() : [];
+    }
+
+    /**
+     * The optional compensate port of a node of this kind (CompensationPaths): `compensate` for an action other than
+     * end, none for any other. It is never required to be connected.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return string[]
+     */
+    public function compensatePorts($category, $kind)
+    {
+        return $this->has($category, $kind) && CompensationPaths::canCompensate($category, $kind)
+            ? [CompensationPaths::PORT] : [];
     }
 
     /**

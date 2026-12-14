@@ -169,7 +169,7 @@ $models['Workspace'] = array(
             'name' => 'runsInProgress',
             'label' => 'LBL_WORKSPACES_RUNS_IN_PROGRESS',
             'type' => 'int',
-            'expression' => "SELECT COUNT(CountedRun.id) FROM Gaia\\MVC\\Models\\Workflowrun CountedRun WHERE CountedRun.deleted = false AND CountedRun.status IN ('running', 'waiting') AND CountedRun.projectId IN (SELECT RunProject.id FROM Gaia\\MVC\\Models\\Project RunProject WHERE RunProject.workspaceId = Workspace.id AND RunProject.deleted = 0)",
+            'expression' => "SELECT COUNT(CountedRun.id) FROM Gaia\\MVC\\Models\\Workflowrun CountedRun WHERE CountedRun.deleted = false AND CountedRun.status IN ('running', 'waiting', 'compensating') AND CountedRun.projectId IN (SELECT RunProject.id FROM Gaia\\MVC\\Models\\Project RunProject WHERE RunProject.workspaceId = Workspace.id AND RunProject.deleted = 0)",
         ),
         // Cross-project link counts (D-017): live links between two different projects of this workspace.
         'crossProjectLinkCount' => array(

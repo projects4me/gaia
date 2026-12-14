@@ -85,10 +85,10 @@ class RunJournal
 
     /**
      * Records how a run ended, or that it waits for an actor, or (one of its tokens ended while another is active)
-     * that it is still running.
+     * that it is still running, or that it compensates (RunCompensation).
      *
      * @param  string      $runId
-     * @param  string      $status RunStatus::COMPLETED, FAILED, WAITING or RUNNING.
+     * @param  string      $status RunStatus::COMPLETED, FAILED, WAITING, RUNNING or COMPENSATING.
      * @param  string|null $error
      * @return void
      */
@@ -100,7 +100,8 @@ class RunJournal
         }
         $row->status = (string) $status;
         $row->error = self::textOrNull($error);
-        $row->finishedAt = $status === RunStatus::WAITING || $status === RunStatus::RUNNING ? null : self::now();
+        $live = [RunStatus::WAITING, RunStatus::RUNNING, RunStatus::COMPENSATING];
+        $row->finishedAt = in_array($status, $live, true) ? null : self::now();
         $this->save($row);
     }
 

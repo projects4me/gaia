@@ -17,7 +17,8 @@ use Phalcon\Db\Enum;
  * step budget (counted over the journal) still applies. The tokens the failure cancelled stay cancelled.
  *
  * The run's row is locked first, so a retry meets a step job or a cancel in order. The chain's budget (ChainBudget) is
- * checked again: a chain that used its budget is refused.
+ * checked again: a chain that used its budget is refused. A run that compensated (Workflows D-009) is refused: its
+ * completed steps were undone.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -57,7 +58,7 @@ class RunRetry
      *
      * @param  string $runId
      * @return void
-     * @throws RunRetryRefusal When the run is not failed, has no failed step, or its chain is out of budget.
+     * @throws RunRetryRefusal When the run is not failed, has no failed step, compensated, or its chain is out of budget.
      */
     public function retry(string $runId): void
     {
@@ -96,6 +97,9 @@ class RunRetry
         if ($node === null) {
             throw new RunRetryRefusal('The run has no failed step to retry.', 422);
         }
+        if ($this->compensated($runId, $versionId)) {
+            throw new RunRetryRefusal('A run whose steps were compensated cannot be retried.', 422);
+        }
         if ((new ChainBudget($this->db))->exhausted($run['chain'] ?? null)) {
             throw new RunRetryRefusal('The run\'s chain used its budget of runs.', 422);
         }
@@ -113,5 +117,29 @@ class RunRetry
         );
         $sequence = (new RunSequence($this->db))->next($runId);
         $this->steps->queue($node['kind'], $runId, $node['id'], $sequence, $sequence, null, $tokenId, $node['config'] ?? []);
+    }
+
+    /**
+     * Whether a compensation ran in the run (Workflows D-009): one of its steps is at a node a `compensate` edge
+     * leads to. Its completed steps were undone, so the run cannot go on from its failed step.
+     *
+     * @param  string $runId
+     * @param  string $versionId
+     * @return bool
+     */
+    private function compensated(string $runId, string $versionId): bool
+    {
+        $nodeIds = $this->db->fetchAll(
+            'SELECT DISTINCT "nodeId" FROM workflow_run_steps WHERE "runId" = ? AND deleted = false',
+            Enum::FETCH_ASSOC,
+            [$runId]
+        );
+        foreach (array_column($nodeIds, 'nodeId') as $nodeId) {
+            if ($this->walk->sources($versionId, (string) $nodeId, CompensationPaths::PORT) !== []) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

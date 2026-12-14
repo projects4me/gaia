@@ -129,6 +129,26 @@ class WorkflowWalk
     }
 
     /**
+     * The nodes whose port leads into a node, in edge order.
+     *
+     * @param  string $graphId
+     * @param  string $nodeId
+     * @param  string $port
+     * @return string[]
+     */
+    public function sources($graphId, $nodeId, $port)
+    {
+        $sources = [];
+        foreach ($this->graph->edges($graphId) as $edge) {
+            if ($edge['toNodeId'] === $nodeId && $edge['fromPort'] === $port) {
+                $sources[] = $edge['fromNodeId'];
+            }
+        }
+
+        return $sources;
+    }
+
+    /**
      * One node of a workflow.
      *
      * @param  string $graphId
