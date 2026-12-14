@@ -70,6 +70,9 @@ class NodeConfigRules
                 $errors[] = $error;
             }
         }
+        if ($errors === [] && $kind === UserTaskActor::KIND) {
+            $errors = UserTaskEscalation::errors($config);
+        }
         if ($errors === [] && NodeKindCatalog::joins($category, $kind)) {
             $error = JoinMode::error($config);
             if ($error !== null) {
@@ -97,6 +100,12 @@ class NodeConfigRules
         }
         if ($type === 'formFields') {
             return UserTaskForm::error($name, $value);
+        }
+        if ($type === 'escalation') {
+            return UserTaskEscalation::error($name, $value);
+        }
+        if ($type === 'userList') {
+            return $this->userListError($name, $value);
         }
         if ($type === 'cases') {
             return $this->casesError($name, $value);
@@ -196,6 +205,26 @@ class NodeConfigRules
             }
             $keys[] = $case['key'];
             $error = $this->conditionsError("config.{$name}[{$i}].conditions", isset($case['conditions']) ? $case['conditions'] : null);
+            if ($error !== null) {
+                return $error;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  string $name
+     * @param  mixed  $value
+     * @return string|null
+     */
+    private function userListError($name, $value)
+    {
+        if (!$this->isList($value) || $value === []) {
+            return "config.{$name} must be a non-empty list of users.";
+        }
+        foreach ($value as $i => $user) {
+            $error = $this->refError("{$name}[{$i}]", 'User', $user);
             if ($error !== null) {
                 return $error;
             }

@@ -6,8 +6,6 @@
 
 namespace Gaia\Libraries\Workflows;
 
-use Gaia\Libraries\Runtime\RuntimeConfig;
-
 /**
  * The `ask_user` actor: posts the question as a comment on the record the
  * event is about (on the commented record when the event is about a
@@ -82,7 +80,7 @@ class AskUserActor extends WorkflowAction
             'relatedId' => $relatedId,
         ], $context->actingUserId, $context);
 
-        $finishBy = $this->finishBy($config);
+        $finishBy = StepDeadline::end($config, $this->maxDays);
         $step = [
             'id' => $context->step['id'],
             'runId' => $context->runId,
@@ -106,27 +104,5 @@ class AskUserActor extends WorkflowAction
         $outputs = ['userId' => $userId, 'questionId' => $comment['entityId']];
 
         return $finishBy === null ? $outputs : $outputs + ['finishBy' => $finishBy];
-    }
-
-    /**
-     * When the user's time to reply ends (UTC), or null when the step has no deadline.
-     *
-     * @param  array $config
-     * @return string|null
-     * @throws WorkflowStepException When config.deadline is not a duration a delay may wait.
-     */
-    private function finishBy(array $config)
-    {
-        if (!isset($config['deadline']) || $config['deadline'] === '') {
-            return null;
-        }
-        $maxDays = $this->maxDays ?? RuntimeConfig::fromSettings()->timerMaxDays();
-        try {
-            $end = TimerDuration::end($config['deadline'], $maxDays, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
-        } catch (WorkflowStepException $e) {
-            throw new WorkflowStepException(str_replace('config.duration', 'config.deadline', $e->getMessage()));
-        }
-
-        return $end->format('Y-m-d H:i:s');
     }
 }

@@ -49,7 +49,7 @@ abstract class AgentStepDeadlineTimer implements JobHandler
             throw new NonRetryableJobError('A ' . $this->kind() . ' job needs a stepId.');
         }
 
-        $this->expire($this->timeouts(), $stepId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+        $this->expire($this->timeouts(), $stepId, new \DateTimeImmutable('now', new \DateTimeZone('UTC')), $job->payload());
     }
 
     /**
@@ -58,9 +58,10 @@ abstract class AgentStepDeadlineTimer implements JobHandler
      * @param  ActorStepTimeouts  $timeouts
      * @param  string             $stepId
      * @param  \DateTimeImmutable $at
+     * @param  array              $payload The job's payload.
      * @return void
      */
-    abstract protected function expire(ActorStepTimeouts $timeouts, string $stepId, \DateTimeImmutable $at): void;
+    abstract protected function expire(ActorStepTimeouts $timeouts, string $stepId, \DateTimeImmutable $at, array $payload): void;
 
     /**
      * @return ActorStepTimeouts
