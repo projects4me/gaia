@@ -72,6 +72,11 @@ class EventRunStarter
     private $guard;
 
     /**
+     * @var ChainBudget
+     */
+    private $budget;
+
+    /**
      * @var LoggerInterface|null
      */
     private $logger;
@@ -98,6 +103,7 @@ class EventRunStarter
         $this->chain = new OriginRunChain($db);
         $this->runs = new EventRuns($db);
         $this->guard = new LoopGuard();
+        $this->budget = new ChainBudget($db);
     }
 
     /**
@@ -123,6 +129,9 @@ class EventRunStarter
                 continue;
             }
             $refusal = $this->guard->refusal($workflow, $payload);
+            if ($refusal === null && $this->budget->exhausted(LoopGuard::root($payload))) {
+                $refusal = LoopGuard::CHAIN_BUDGET;
+            }
             if ($refusal !== null) {
                 $this->refused($refusal, $workflow['id'], $payload);
                 continue;

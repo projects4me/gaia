@@ -33,7 +33,7 @@ use Gaia\Libraries\Workflows\WorkflowStep;
 use Gaia\Libraries\Workflows\WorkflowStepException;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
 use Gaia\Libraries\Workflows\WorkflowVersionGraph;
-use Gaia\Libraries\Workflows\WorkflowWalk;
+use Gaia\Libraries\Workflows\CascadeLimits;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\Adapter\Stream as StreamAdapter;
 use Phalcon\Logger\Logger;
@@ -247,8 +247,8 @@ class WorkflowStepHandlerTest extends TestCase
     }
 
     /**
-     * The walk's step limit holds across jobs: the job past WorkflowWalk::MAX_STEPS from its walk's first step fails
-     * the run without taking its step.
+     * The walk's step limit holds across jobs: the job past CascadeLimits::maxRunSteps() fails the run
+     * without taking its step, even when its walk started late (a resumed run counts from the run's first step).
      *
      * @return void
      */
@@ -256,14 +256,14 @@ class WorkflowStepHandlerTest extends TestCase
     {
         $runId = $this->dispatchAndDrain();
         $this->db->execute('UPDATE workflow_runs SET status = ?, "finishedAt" = NULL WHERE id = ?', ['running', $runId]);
-        $sequence = 1 + WorkflowWalk::MAX_STEPS;
-        $this->enqueue(['runId' => $runId, 'nodeId' => 'set', 'sequence' => $sequence, 'first' => 1]);
+        $sequence = 1 + CascadeLimits::maxRunSteps();
+        $this->enqueue(['runId' => $runId, 'nodeId' => 'set', 'sequence' => $sequence, 'first' => 480]);
 
         $this->worker()->drain(['internal']);
 
         $run = $this->runRow($runId);
         $this->assertSame('failed', $run['status']);
-        $this->assertSame('The run took more than ' . WorkflowWalk::MAX_STEPS . ' steps.', $run['error']);
+        $this->assertSame('The run took more than ' . CascadeLimits::maxRunSteps() . ' steps.', $run['error']);
         $this->assertNull($this->stepAt($runId, $sequence));
         $this->assertSame(['set_field:Ready', 'add_comment:Done'], $this->writes($runId));
     }

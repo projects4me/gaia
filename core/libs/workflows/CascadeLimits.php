@@ -28,6 +28,21 @@ class CascadeLimits
     public const SYSTEM_MAX_DEPTH = 10;
 
     /**
+     * The runs a chain may create within the window when none is configured.
+     */
+    public const DEFAULT_CHAIN_BUDGET = 20;
+
+    /**
+     * The window, in minutes, of the chain budget when none is configured.
+     */
+    public const DEFAULT_CHAIN_WINDOW_MINUTES = 10;
+
+    /**
+     * The steps a run may take when none is configured.
+     */
+    public const DEFAULT_MAX_RUN_STEPS = 500;
+
+    /**
      * The configured maximum depth, between 0 and SYSTEM_MAX_DEPTH.
      *
      * @return int
@@ -56,5 +71,59 @@ class CascadeLimits
         }
 
         return min($depth, self::SYSTEM_MAX_DEPTH);
+    }
+
+    /**
+     * The runs a chain may create within the window.
+     *
+     * @return int
+     */
+    public static function chainBudget()
+    {
+        return self::positive(self::setting('chainBudget'), self::DEFAULT_CHAIN_BUDGET);
+    }
+
+    /**
+     * The window of the chain budget, in minutes.
+     *
+     * @return int
+     */
+    public static function chainWindowMinutes()
+    {
+        return self::positive(self::setting('chainWindowMinutes'), self::DEFAULT_CHAIN_WINDOW_MINUTES);
+    }
+
+    /**
+     * The most steps one run takes, across its jobs, resumes and timers.
+     *
+     * @return int
+     */
+    public static function maxRunSteps()
+    {
+        return self::positive(self::setting('maxRunSteps'), self::DEFAULT_MAX_RUN_STEPS);
+    }
+
+    /**
+     * @param  string $key
+     * @return mixed
+     */
+    private static function setting($key)
+    {
+        $di = \Phalcon\Di\Di::getDefault();
+        $workflows = $di !== null && $di->has('config') ? $di->get('config')->get('workflows') : null;
+
+        return $workflows !== null ? $workflows->get($key) : null;
+    }
+
+    /**
+     * @param  mixed $configured
+     * @param  int   $default
+     * @return int
+     */
+    private static function positive($configured, $default)
+    {
+        $value = filter_var($configured, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        return $value === false ? $default : $value;
     }
 }
