@@ -65,6 +65,17 @@ class Job
     }
 
     /**
+     * Whether the job may be attempted again after this attempt: its attempts are not used up. The retry window may
+     * still end the job sooner (JobFailurePolicy).
+     *
+     * @return bool
+     */
+    public function attemptsLeft(): bool
+    {
+        return $this->attempt() < (int) ($this->row['maxAttempts'] ?? 0);
+    }
+
+    /**
      * The payload, decoded from JSON; an empty array when the job has none.
      *
      * @return array

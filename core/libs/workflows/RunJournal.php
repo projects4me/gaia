@@ -227,26 +227,74 @@ class RunJournal
      */
     public function lastAnswer($runId, $before, $tokenId = null)
     {
-        $conditions = 'runId = :runId: AND sequence < :before: AND category = :category:'
-            . ' AND status = :status: AND deleted = false';
-        $bind = [
-            'runId' => (string) $runId,
-            'before' => (int) $before,
-            'category' => NodeKindCatalog::ACTOR,
-            'status' => RunStatus::COMPLETED,
-        ];
+        $step = $this->lastStep(
+            $runId,
+            $before,
+            $tokenId,
+            'category = :category: AND status = :status:',
+            ['category' => NodeKindCatalog::ACTOR, 'status' => RunStatus::COMPLETED]
+        );
+
+        return $step === null ? null : self::outputsOf($step);
+    }
+
+    /**
+     * The error of the step directly before a sequence, of the token's branch when a token is given, when that step
+     * failed: the `error` values (class, message) the step after an error port reads (Workflows D-008). Null when the
+     * step before did not fail, so a failure handled earlier on the branch is not read again. A run whose step failed
+     * without an error port ends there, so a failed step before a live step was routed.
+     *
+     * @param  string      $runId
+     * @param  int         $before
+     * @param  string|null $tokenId
+     * @return array|null
+     */
+    public function lastError($runId, $before, $tokenId = null)
+    {
+        $step = $this->lastStep($runId, $before, $tokenId);
+
+        return $step !== null && $step->status === RunStatus::FAILED ? self::outputsOf($step) : null;
+    }
+
+    /**
+     * The run's last step before a sequence that meets the conditions, of the token's branch when a token is given;
+     * null when there is none.
+     *
+     * @param  string      $runId
+     * @param  int         $before
+     * @param  string|null $tokenId
+     * @param  string|null $conditions PHQL over Workflowrunstep, with bound parameters; null for any step
+     * @param  array       $bind       The conditions' parameters
+     * @return Workflowrunstep|null
+     */
+    private function lastStep($runId, $before, $tokenId, $conditions = null, array $bind = [])
+    {
+        $where = 'runId = :runId: AND sequence < :before: AND deleted = false';
+        if ($conditions !== null) {
+            $where .= ' AND ' . $conditions;
+        }
+        $bind += ['runId' => (string) $runId, 'before' => (int) $before];
         if ($tokenId !== null && $tokenId !== '') {
-            $conditions .= ' AND tokenId = :tokenId:';
+            $where .= ' AND tokenId = :tokenId:';
             $bind['tokenId'] = (string) $tokenId;
         }
         $step = Workflowrunstep::findFirst([
-            'conditions' => $conditions,
+            'conditions' => $where,
             'bind' => $bind,
             'order' => 'sequence DESC',
         ]);
-        if (!$step) {
-            return null;
-        }
+
+        return $step ?: null;
+    }
+
+    /**
+     * A journal step's outputs, decoded; an empty array when they are not an object.
+     *
+     * @param  Workflowrunstep $step
+     * @return array
+     */
+    private static function outputsOf($step)
+    {
         $outputs = json_decode((string) $step->outputs, true);
 
         return is_array($outputs) ? $outputs : [];

@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobTimeBudgetExceeded;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\WorkerStopping;
@@ -17,7 +18,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * trigger goes on, a condition picks its port, an action makes its change,
  * an actor starts its wait and a timer waits until its due time (outputs
  * `dueAt`), or goes on by `done` at once when the time has passed. A step
- * that fails is described as failed; it never throws, except when the
+ * that fails is described as failed, with its error class and message as
+ * outputs (`class`, `message`; ErrorPorts); it never throws, except when the
  * worker interrupts it (time budget, shutdown), which the job must see. The inline WorkflowRunner and the durable step job
  * (WorkflowStepJob) both take their steps here.
  *
@@ -27,6 +29,11 @@ use function Gaia\Libraries\Utils\create_guid;
  */
 class WorkflowStep
 {
+    /**
+     * The `error.message` a step reads after a failure whose own message is not written for users (errorOutputs).
+     */
+    public const UNEXPECTED_MESSAGE = 'The step failed unexpectedly.';
+
     /**
      * @var ActionCatalog
      */
@@ -98,8 +105,10 @@ class WorkflowStep
             throw $interrupt;
         } catch (WorkflowStepException $e) {
             $error = $e->getMessage();
+            $outputs = self::errorOutputs($e);
         } catch (\Throwable $e) {
             $error = $e->getMessage();
+            $outputs = self::errorOutputs($e);
             $this->log('error', "Workflow {$context->workflow['id']} step {$node['id']} failed: {$error}");
         }
 
@@ -177,6 +186,23 @@ class WorkflowStep
         $outputs = ['dueAt' => $dueAt->format('Y-m-d H:i:s')];
 
         return [$dueAt > $now ? null : NodeKindCatalog::TIMER_PORT, $outputs];
+    }
+
+    /**
+     * What a failed step records as its outputs, and the next steps read as `error` (Workflows D-008): the error's
+     * class (ErrorPorts) and its message. Only a WorkflowStepException's or a JobError's message is written for the
+     * workflow's users; any other error's message may carry internals (SQL, hosts, paths), so it is kept to the log
+     * and the step reads UNEXPECTED_MESSAGE.
+     *
+     * @param  \Throwable $error
+     * @return array class, message
+     */
+    private static function errorOutputs(\Throwable $error)
+    {
+        $written = $error instanceof WorkflowStepException || $error instanceof JobError;
+        $message = $written ? $error->getMessage() : self::UNEXPECTED_MESSAGE;
+
+        return ['class' => ErrorPorts::classOf($error), 'message' => $message];
     }
 
     /**

@@ -15,6 +15,7 @@ use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
 use Gaia\Libraries\Runtime\LeaseReaper;
+use Gaia\Libraries\Runtime\NeedsAttentionJobError;
 use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
@@ -104,6 +105,11 @@ class DurableRunPathsTest extends TestCase
     private $versions;
 
     /**
+     * @var array[] The `error` values the stub add_comment action saw, one per step it took
+     */
+    public static $errorsSeen = [];
+
+    /**
      * @return void
      */
     protected function setUp(): void
@@ -115,6 +121,7 @@ class DurableRunPathsTest extends TestCase
         $this->workflows = [];
         $this->triggers = [];
         $this->versions = new InMemoryWorkflowVersions();
+        self::$errorsSeen = [];
     }
 
     /**
@@ -819,6 +826,173 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance (Workflows D-008): a step that fails non_retryable takes its node's `error:non_retryable` edge over
+     * the catch-all; the step is journaled failed with that port and its class and message as outputs, the run goes
+     * on and completes, and the next step reads the failure as `error`.
+     *
+     * @return void
+     */
+    public function testANonRetryableFailureTakesItsClassPortAndTheNextStepReadsTheError()
+    {
+        $runId = $this->failingRun('wf-err-class', 'notify', ['error:non_retryable' => 'handle', 'error' => 'other']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $boom = $this->stepAt($runId, 'boom');
+        $this->assertSame(['failed', 'error:non_retryable', 'The branch failed.'], [
+            $boom['status'], $boom['port'], $boom['error'],
+        ]);
+        $failure = ['class' => 'non_retryable', 'message' => 'The branch failed.'];
+        $this->assertSame($failure, json_decode($boom['outputs'], true));
+        $this->assertNull($this->stepAt($runId, 'other'), 'the specific port wins over the catch-all');
+        $this->assertSame([$failure], self::$errorsSeen);
+    }
+
+    /**
+     * Workflows D-008: only the step right after the error port reads `error`; a later step on the branch does not
+     * read the handled failure again.
+     *
+     * @return void
+     */
+    public function testOnlyTheStepAfterTheErrorPortReadsTheError()
+    {
+        $runId = $this->failingRun('wf-err-once', 'notify', ['error' => 'handle'], true);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $this->assertSame('completed', $this->stepAt($runId, 'later')['status']);
+        $this->assertSame([['class' => 'non_retryable', 'message' => 'The branch failed.'], null], self::$errorsSeen);
+    }
+
+    /**
+     * Acceptance (Workflows D-008): a failure of a class with no port of its own takes the catch-all `error`.
+     *
+     * @return void
+     */
+    public function testAFailureOfAnotherClassFallsBackToTheCatchAll()
+    {
+        $runId = $this->failingRun('wf-err-all', 'create_wiki', ['error:non_retryable' => 'other', 'error' => 'handle']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $boom = $this->stepAt($runId, 'boom');
+        $this->assertSame(['failed', 'error'], [$boom['status'], $boom['port']]);
+        $this->assertNull($this->stepAt($runId, 'other'));
+        $this->assertSame([['class' => 'needs_attention', 'message' => 'The token was revoked.']], self::$errorsSeen);
+    }
+
+    /**
+     * Acceptance (Workflows D-008): with no matching error edge the failed step fails the run, as before.
+     *
+     * @return void
+     */
+    public function testAFailureWithoutAnErrorEdgeFailsTheRun()
+    {
+        $runId = $this->failingRun('wf-err-none', 'notify', ['error:needs_attention' => 'handle']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('failed', $this->runRow($runId)['status']);
+        $this->assertSame('The branch failed.', $this->runRow($runId)['error']);
+        $this->assertNull($this->stepAt($runId, 'boom')['port']);
+        $this->assertSame([], self::$errorsSeen);
+    }
+
+    /**
+     * Acceptance (Workflows D-008, Runtime D-003): a retryable failure is retried by the runtime first, writing no
+     * step; once the job is on its last attempt the step fails with the class `retryable` and takes its error port.
+     *
+     * @return void
+     */
+    public function testARetryableFailureIsRetriedFirstAndTakesItsPortOnTheLastAttempt()
+    {
+        $runId = $this->failingRun('wf-err-retry', 'create_issue', ['error:retryable' => 'handle']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('running', $this->runRow($runId)['status']);
+        $this->assertNull($this->stepAt($runId, 'boom'), 'a retried attempt journals nothing');
+        $job = $this->jobsOf($runId)[0];
+        $this->assertSame(['queued', 1], [$job['status'], (int) $job['attempts']]);
+
+        // The job's next attempt is its last, and due now.
+        $this->db->execute(
+            'UPDATE jobs SET attempts = "maxAttempts" - 1, "dueAt" = NOW() - INTERVAL \'1 second\' WHERE id = ?',
+            [$job['id']]
+        );
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $boom = $this->stepAt($runId, 'boom');
+        $this->assertSame(['failed', 'error:retryable'], [$boom['status'], $boom['port']]);
+        $this->assertSame(
+            [['class' => 'retryable', 'message' => 'The step failed unexpectedly.']],
+            self::$errorsSeen,
+            'an unexpected error\'s own message stays in the log'
+        );
+    }
+
+    /**
+     * A run of a workflow started by its event: trigger, then `boom`, an action of the kind that fails (notify: not
+     * retryable; create_wiki: needs attention; create_issue: retryable), whose `next` ends the run and whose error
+     * ports lead to `handle` (add_comment, which records the `error` it reads) or `other` (set_field), each then
+     * ending.
+     *
+     * @param string $name
+     * @param string $kind   The failing action's kind
+     * @param array  $ports  error port => handle or other
+     * @param bool   $twice  Whether `handle` leads to `later`, a second add_comment, before ending
+     * @return string The run's id, with its first step job queued
+     */
+    private function failingRun(string $name, string $kind, array $ports, bool $twice = false): string
+    {
+        $eventName = 'issue.status.changed';
+        $nodes = [
+            $this->node('trigger', 'trigger', $eventName),
+            $this->node('boom', 'action', $kind),
+            $this->node('handle', 'action', 'add_comment'),
+            $this->node('other', 'action', 'set_field'),
+            $this->node('done', 'action', 'end'),
+        ];
+        $edges = [['trigger', 'next', 'boom'], ['boom', 'next', 'done'], ['other', 'next', 'done']];
+        if ($twice) {
+            $nodes[] = $this->node('later', 'action', 'add_comment');
+            $edges[] = ['handle', 'next', 'later'];
+            $edges[] = ['later', 'next', 'done'];
+        } else {
+            $edges[] = ['handle', 'next', 'done'];
+        }
+        foreach ($ports as $port => $to) {
+            $edges[] = ['boom', $port, $to];
+        }
+        $id = $this->workflow($name, $nodes, $edges);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+        $this->appendEvent($eventName, ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+
+        return $this->runsOf($name)[0]['id'];
+    }
+
+    /**
+     * @param string $runId
+     * @param string $nodeId
+     * @return array|null The run's step at the node, null when it took none
+     */
+    private function stepAt(string $runId, string $nodeId): ?array
+    {
+        foreach ($this->steps($runId) as $step) {
+            if ($step['nodeId'] === $nodeId) {
+                return $step;
+            }
+        }
+
+        return null;
+    }
+
+    /**
      * @param string $runId
      * @return int How often the run took its join on: arrivals that wait are journaled as `arrived`
      */
@@ -1285,7 +1459,9 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
-     * Actions whose `set_status` moves an issue of the run's project from New to Done, as a step's change.
+     * Actions whose `set_status` moves an issue of the run's project from New to Done, as a step's change. `notify`
+     * fails not retryable, `create_wiki` needs attention, `create_issue` fails retryable, and `add_comment` records
+     * the `error` it reads in $errorsSeen.
      *
      * @return ActionCatalog
      */
@@ -1298,15 +1474,28 @@ class DurableRunPathsTest extends TestCase
 
             public function action($kind)
             {
-                if ($kind === 'notify') {
-                    return new class extends WorkflowAction {
-                        public function __construct()
+                if (in_array($kind, ['notify', 'create_wiki', 'create_issue', 'add_comment'], true)) {
+                    return new class ($kind) extends WorkflowAction {
+                        private $kind;
+
+                        public function __construct(string $kind)
                         {
+                            $this->kind = $kind;
                         }
 
                         public function run(array $config, RunContext $context)
                         {
-                            throw new WorkflowStepException('The branch failed.');
+                            switch ($this->kind) {
+                                case 'notify':
+                                    throw new WorkflowStepException('The branch failed.');
+                                case 'create_wiki':
+                                    throw new NeedsAttentionJobError('The token was revoked.');
+                                case 'create_issue':
+                                    throw new \RuntimeException('The connection was reset.');
+                            }
+                            DurableRunPathsTest::$errorsSeen[] = $context->values()['error'] ?? null;
+
+                            return [];
                         }
                     };
                 }
