@@ -55423,6 +55423,17 @@
       }
     },
     {
+      "id": "field:Workflowrun.lastSequence",
+      "type": "field",
+      "key": "Workflowrun.lastSequence",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_LAST_SEQUENCE",
+        "type": "int",
+        "null": true,
+        "default": 0
+      }
+    },
+    {
       "id": "field:Workflowrun.parentRunId",
       "type": "field",
       "key": "Workflowrun.parentRunId",
@@ -157226,6 +157237,11 @@
       "from": "model:Workflowrun",
       "type": "has_field",
       "to": "field:Workflowrun.inputs"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.lastSequence"
     },
     {
       "from": "model:Workflowrun",

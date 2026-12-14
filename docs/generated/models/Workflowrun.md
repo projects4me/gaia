@@ -14,6 +14,7 @@
 - eventName varchar(50)
 - finishedAt datetime
 - inputs text
+- lastSequence int
 - parentRunId varchar(36)
 - projectId varchar(36)
 - startedAt datetime

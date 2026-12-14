@@ -17,7 +17,8 @@ use Phalcon\Logger\LoggerInterface;
  * trigger node, such as a schedule's slot) of an Active workflow that
  * LoopGuard lets through, it records the run once per (workflow, event,
  * trigger node), in the chain of the run that caused the event or in its own,
- * and queues the run's first step, the trigger node, as a workflow.step job
+ * opens the run's first token at the trigger node (RunTokens) and queues the
+ * run's first step, the trigger node, as a workflow.step job for that token
  * on the lane of the node's side-effect class (Runtime D-005).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
@@ -72,6 +73,11 @@ class EventRunStarter
     private $guard;
 
     /**
+     * @var RunTokens
+     */
+    private $tokens;
+
+    /**
      * @var ChainBudget
      */
     private $budget;
@@ -103,6 +109,7 @@ class EventRunStarter
         $this->chain = new OriginRunChain($db);
         $this->runs = new EventRuns($db);
         $this->guard = new LoopGuard();
+        $this->tokens = new RunTokens($db);
         $this->budget = new ChainBudget($db);
     }
 
@@ -156,14 +163,16 @@ class EventRunStarter
             if ($runId === null) {
                 continue;
             }
+            $tokenId = $this->tokens->open($runId, $node['nodeId']);
             $this->jobs->enqueue(new NewJob(
                 // The matched node's kind is the event name (TriggerMatcher matches nodes of that kind).
                 $this->kinds->laneOf($eventName),
                 self::STEP_KIND,
-                ['runId' => $runId, 'nodeId' => $node['nodeId'], 'sequence' => 1],
+                ['runId' => $runId, 'tokenId' => $tokenId, 'nodeId' => $node['nodeId'], 'sequence' => 1],
                 [
                     'idempotencyKey' => $runId . ':1',
                     'runId' => $runId,
+                    'concurrencyKey' => WorkflowStepQueue::concurrencyKey($runId),
                     'traceparent' => isset($event['traceparent']) && $event['traceparent'] !== ''
                         ? (string) $event['traceparent'] : null,
                 ]

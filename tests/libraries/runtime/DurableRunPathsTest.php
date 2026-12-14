@@ -28,10 +28,16 @@ use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
+use Gaia\Libraries\Workflows\RunCancellation;
+use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\RunRefusals;
+use Gaia\Libraries\Workflows\RunSequence;
+use Gaia\Libraries\Workflows\RunTokenBackfill;
+use Gaia\Libraries\Workflows\RunTokens;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
+use Gaia\Libraries\Workflows\TokenStatus;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\UserReplies;
@@ -128,6 +134,7 @@ class DurableRunPathsTest extends TestCase
             );
             $this->db->execute('DELETE FROM workflow_actor_steps WHERE "workflowId" = ?', [$workflowId]);
             $this->db->execute('DELETE FROM workflow_run_steps WHERE "runId" IN (' . $runs . ')', [$workflowId]);
+            $this->db->execute('DELETE FROM run_tokens WHERE "runId" IN (' . $runs . ')', [$workflowId]);
             $this->db->execute('DELETE FROM workflow_runs WHERE "workflowId" = ?', [$workflowId]);
         }
         $this->db->execute('DELETE FROM outbox WHERE "projectId" = ?', [$this->project]);
@@ -475,6 +482,222 @@ class DurableRunPathsTest extends TestCase
             $this->recovered($recovery->recover($later), $runId)
         );
         $this->assertSame('The job of step 2 is dead: boom', $this->runRow($runId)['error']);
+    }
+
+    /**
+     * Acceptance (Workflows D-004): a dispatched run's steps advance its one token; every journal row carries it, the
+     * token ends with the run's last step and the run completes because no token remains. Its step jobs share the
+     * run's concurrency key.
+     *
+     * @return void
+     */
+    public function testARunsStepsAdvanceItsTokenAndTheRunCompletesWhenNoTokenRemains()
+    {
+        $this->endsAt('wf-token', 'issue.status.changed');
+        $this->appendEvent('issue.status.changed', ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+        $runId = $this->runsOf('wf-token')[0]['id'];
+        $tokens = $this->tokensOf($runId);
+        $this->assertSame([['trigger', 'active']], array_map(function (array $token) {
+            return [$token['nodeId'], $token['status']];
+        }, $tokens));
+        $this->assertSame('run:' . $runId, $this->jobsOf($runId)[0]['concurrencyKey']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $this->assertSame(2, (int) $this->runRow($runId)['lastSequence']);
+        $this->assertSame(
+            [$tokens[0]['id'], $tokens[0]['id']],
+            array_column($this->steps($runId), 'tokenId'),
+            'every journal row carries the token'
+        );
+        $this->assertSame(['done', 'done'], [$this->tokensOf($runId)[0]['nodeId'], $this->tokensOf($runId)[0]['status']]);
+    }
+
+    /**
+     * Acceptance (Workflows D-004): a run left waiting before tokens is given its token at worker start, waiting at
+     * its waiting step, with its journal rows stamped; a reply then resumes that token and the run completes.
+     *
+     * @return void
+     */
+    public function testABackfilledWaitingRunResumes()
+    {
+        list($runId, $stepId) = $this->waitingRun($this->askThenEnd('wf-backfill'));
+
+        $backfilled = (new RunTokenBackfill($this->control))->run();
+        $this->assertContains($runId, $backfilled);
+        $this->assertNotContains($runId, (new RunTokenBackfill($this->control))->run(), 'a run with a token is left alone');
+        $tokens = $this->tokensOf($runId);
+        $this->assertCount(1, $tokens);
+        $this->assertSame(['ask', 'waiting'], [$tokens[0]['nodeId'], $tokens[0]['status']]);
+        $this->assertSame([$tokens[0]['id'], $tokens[0]['id']], array_column($this->steps($runId), 'tokenId'));
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'go']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $this->assertSame(['trigger', 'ask', 'done'], array_column($this->steps($runId), 'nodeId'));
+        $this->assertSame(array_fill(0, 3, $tokens[0]['id']), array_column($this->steps($runId), 'tokenId'));
+        $this->assertSame('done', $this->tokensOf($runId)[0]['status']);
+    }
+
+    /**
+     * A run started before tokens and never backfilled is adopted by the resume that takes it on.
+     *
+     * @return void
+     */
+    public function testAWaitingRunWithoutATokenIsAdoptedByItsResume()
+    {
+        list($runId, $stepId) = $this->waitingRun($this->askThenEnd('wf-adopt'));
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'go']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $tokens = $this->tokensOf($runId);
+        $this->assertCount(1, $tokens);
+        $this->assertSame('done', $tokens[0]['status']);
+        $this->assertSame(array_fill(0, 3, $tokens[0]['id']), array_column($this->steps($runId), 'tokenId'));
+    }
+
+    /**
+     * A resume whose token does not wait is refused before it answers the step: nothing is written.
+     *
+     * @return void
+     */
+    public function testAResumeWhoseTokenDoesNotWaitWritesNothing()
+    {
+        list($runId, $stepId) = $this->waitingRun($this->askThenEnd('wf-refused'));
+        $token = (new RunTokens($this->db))->open($runId, 'ask', TokenStatus::ACTIVE);
+        $this->db->execute('UPDATE workflow_run_steps SET "tokenId" = ? WHERE "runId" = ?', [$token, $runId]);
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'go']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('waiting', $this->runRow($runId)['status']);
+        $steps = $this->steps($runId);
+        $this->assertSame(['trigger', 'ask'], array_column($steps, 'nodeId'), 'no step was queued');
+        $this->assertSame('waiting', end($steps)['status'], 'the step was not answered');
+        $this->assertSame([['nodeId' => 'ask', 'status' => 'active']], array_map(function ($t) {
+            return ['nodeId' => $t['nodeId'], 'status' => $t['status']];
+        }, $this->tokensOf($runId)));
+    }
+
+    /**
+     * A running run whose tokens all ended is settled from them by recovery, not given a new token.
+     *
+     * @return void
+     */
+    public function testARunningRunWhoseTokensEndedIsSettledNotAdopted()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-settle'), 'running');
+        $tokens = new RunTokens($this->db);
+        $tokens->end($tokens->open($runId, 'done'));
+        $recovery = new StuckRunRecovery($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->versions);
+
+        $later = new \DateTimeImmutable('+' . (StuckRunRecovery::QUIET_SECONDS + 60) . ' seconds');
+        $this->assertSame(
+            [['id' => $runId, 'status' => StuckRunRecovery::SETTLED]],
+            $this->recovered($recovery->recover($later), $runId)
+        );
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $this->assertCount(1, $this->tokensOf($runId), 'no token was opened');
+        $this->assertSame([], $this->jobsOf($runId));
+    }
+
+    /**
+     * Cancelling a run cancels every live token of it.
+     *
+     * @return void
+     */
+    public function testCancellingARunCancelsEveryToken()
+    {
+        list($runId) = $this->waitingRun($this->askThenEnd('wf-cancel'));
+        $tokens = new RunTokens($this->db);
+        $tokens->open($runId, 'ask', TokenStatus::WAITING);
+        $tokens->open($runId, 'done', TokenStatus::ACTIVE);
+        $ended = $tokens->open($runId, 'trigger', TokenStatus::ACTIVE);
+        $tokens->end($ended);
+
+        $this->assertTrue((new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig())))->cancel($runId));
+
+        $statuses = array_column($this->tokensOf($runId), 'status');
+        sort($statuses);
+        $this->assertSame(['cancelled', 'cancelled', 'done'], $statuses);
+    }
+
+    /**
+     * A run stands where its tokens put it, and with several live tokens its step sequences come from its counter.
+     *
+     * @return void
+     */
+    public function testARunStandsWhereItsTokensPutItAndItsSequencesStayUnique()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-status'), 'running');
+        $tokens = new RunTokens($this->db);
+        $sequences = new RunSequence($this->db);
+        $this->assertSame('completed', $tokens->runStatus($runId), 'no token remains');
+
+        $waiting = $tokens->open($runId, 'ask', TokenStatus::WAITING);
+        $active = $tokens->open($runId, 'done');
+        $this->assertSame(['running', 2], [$tokens->runStatus($runId), $tokens->liveCount($runId)]);
+        $this->assertSame([1, 2, 3], [$sequences->next($runId), $sequences->next($runId), $sequences->after($runId, 2)]);
+        $this->assertSame(4, $sequences->next($runId), 'a sequence handed out is never handed out again');
+
+        $tokens->end($active);
+        $this->assertSame('waiting', $tokens->runStatus($runId), 'every live token waits');
+        $tokens->move($waiting, 'done', TokenStatus::ACTIVE);
+        $this->assertSame('running', $tokens->runStatus($runId));
+        $tokens->endAll($runId, TokenStatus::FAILED);
+        $statuses = array_column($this->tokensOf($runId), 'status');
+        sort($statuses);
+        $this->assertSame(['done', 'failed'], $statuses);
+        $this->assertSame('completed', $tokens->runStatus($runId));
+    }
+
+    /**
+     * A run whose tokens all ended is never adopted again, stands as its tokens ended, and its only live token skips a
+     * sequence an ended branch journaled.
+     *
+     * @return void
+     */
+    public function testARunWhoseTokensEndedIsNotAdoptedAndKeepsItsSequencesUnique()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-ended'), 'running');
+        $tokens = new RunTokens($this->db);
+        $sequences = new RunSequence($this->db);
+        $failed = $tokens->open($runId, 'ask');
+        $tokens->end($failed, TokenStatus::FAILED);
+        $this->assertSame('failed', $tokens->runStatus($runId), 'every token failed');
+        $this->assertNull($tokens->adopt($runId, null, 'ask'), 'a run that had tokens is not adopted again');
+        $this->assertCount(1, $this->tokensOf($runId));
+
+        $ended = $tokens->open($runId, 'done');
+        $live = $tokens->open($runId, 'ask');
+        $now = RunJournal::now();
+        $this->db->execute(
+            'INSERT INTO workflow_run_steps (id, "runId", sequence, "nodeId", category, kind, status, port, inputs,'
+            . ' outputs, "tokenId", "startedAt", "dateCreated", "dateModified", deleted) VALUES'
+            . ' (?, ?, 6, \'done\', \'end\', \'end\', \'completed\', NULL, \'{}\', \'{}\', ?, ?, ?, ?, false)',
+            [create_guid(), $runId, $ended, $now, $now, $now]
+        );
+        $tokens->end($ended);
+        $this->assertSame(7, $sequences->after($runId, 5, $live), 'sequence 6 is the ended branch\'s');
+        $this->assertSame(8, $sequences->after($runId, 7, $live));
+    }
+
+    /**
+     * @param string $runId
+     * @return array[] The run's tokens, oldest first
+     */
+    private function tokensOf(string $runId): array
+    {
+        return $this->db->fetchAll(
+            'SELECT * FROM run_tokens WHERE "runId" = ? ORDER BY "dateCreated", id',
+            Enum::FETCH_ASSOC,
+            [$runId]
+        );
     }
 
     /**

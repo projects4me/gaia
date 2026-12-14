@@ -11,6 +11,7 @@ use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Telemetry\CurrentTrace;
+use Gaia\MVC\Models\Workflowrunstep;
 
 /**
  * Resumes a waiting run by queueing a workflow.resume job (Runtime D-008) in
@@ -18,7 +19,8 @@ use Gaia\Libraries\Telemetry\CurrentTrace;
  * run goes on in a worker (WorkflowResumeJob), never in the caller's request.
  * The job is keyed by the step id: a second answer while the first is queued
  * queues nothing, and one queued later finds the step answered and does
- * nothing.
+ * nothing. It shares the run's concurrency key (WorkflowStepQueue), so it
+ * takes its turn with the run's step jobs.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -59,6 +61,7 @@ class QueuedStepResumer implements WaitingStepResumer
             [
                 'idempotencyKey' => (string) $stepId,
                 'stepId' => (string) $stepId,
+                'concurrencyKey' => self::concurrencyKey($stepId),
                 'traceparent' => self::traceparent(),
             ]
         );
@@ -75,6 +78,23 @@ class QueuedStepResumer implements WaitingStepResumer
             $db->rollback();
             throw $e;
         }
+    }
+
+    /**
+     * The concurrency key of the step's run; null when the step is not journaled.
+     *
+     * @param  string $stepId
+     * @return string|null
+     */
+    private static function concurrencyKey($stepId)
+    {
+        $step = Workflowrunstep::findFirst([
+            'columns' => 'runId',
+            'conditions' => 'id = :id:',
+            'bind' => ['id' => (string) $stepId],
+        ]);
+
+        return $step ? WorkflowStepQueue::concurrencyKey((string) $step->runId) : null;
     }
 
     /**

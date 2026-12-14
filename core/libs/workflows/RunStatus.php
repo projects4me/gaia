@@ -7,8 +7,10 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * The states of a workflow run and of each of its steps. A run waits while
- * one of its actor steps waits for its actor (see ActorStepStatus). An operator
+ * The states of a workflow run and of each of its steps. A run stands where
+ * its tokens put it (RunTokens::runStatus): running while one is active,
+ * waiting while every live token waits for an actor or a timer (see
+ * ActorStepStatus), completed when no token remains. An operator
  * cancels a running or waiting run (RunCancellation); its waiting steps are
  * cancelled with it.
  *

@@ -17,17 +17,28 @@ use Phalcon\Db\Enum;
  * (or where the run ends) are written together, so they commit with the job's
  * success or roll back with its failure.
  *
- * A job is the payload {runId, nodeId, sequence, first}: the node to carry out,
- * the step's sequence and the sequence its walk started at (1, or after an
+ * A job is the payload {runId, tokenId, nodeId, sequence, first}: the token it
+ * advances (RunTokens; a job queued before tokens advances the run's live
+ * token), the node to carry out, the step's sequence and the sequence its walk started at (1, or after an
  * actor's answer the step after it), which no longer bounds the walk: the whole run is bounded at
- * CascadeLimits::maxRunSteps() steps across its jobs, resumes and timers. The step key is runId:sequence: a
+ * CascadeLimits::maxRunSteps() steps across its tokens, jobs, resumes and timers. Sequences are handed out
+ * from the run's counter under its row lock (RunSequence), so they stay unique across tokens; a run's only live
+ * token goes on at the sequence after its step's. The step key is
+ * runId:sequence: a
  * job run again finds its step in the journal and goes on from it without
  * carrying the node out again. The run's context is rebuilt from its row and
  * the journal for each job. Every step is read from the Workflowversion the
  * run is pinned to (PP-015): a workflow disabled, or published again, while
  * the run is in flight does not change the run's path.
  *
- * A step that fails is journaled as failed and fails the run; the change it
+ * The step's journal row carries its token. A step that waits leaves its token
+ * waiting, a step whose port leads nowhere ends its token, any other moves it
+ * on to the next node; the run then stands where its tokens put it
+ * (RunTokens::runStatus): running while one is active, waiting while every
+ * live token waits, completed when none remains. A job whose token is no
+ * longer active does nothing.
+ *
+ * A step that fails is journaled as failed and fails the run (and ends every token); the change it
  * made before failing is rolled back to a savepoint, so the journal row can
  * still be written. A failure to write (the journal, the next job) throws, and
  * the worker rolls the whole step back and retries the job.
@@ -114,6 +125,16 @@ class WorkflowStepJob
     private $guard;
 
     /**
+     * @var RunTokens
+     */
+    private $tokens;
+
+    /**
+     * @var RunSequence
+     */
+    private $sequences;
+
+    /**
      * @param AdapterInterface          $db      The connection of the job's transaction (Gaia's shared `db`).
      * @param JobQueue                  $jobs    Queues on the same connection.
      * @param WorkflowStep|null         $steps
@@ -142,30 +163,37 @@ class WorkflowStepJob
         $this->journal = $journal ?: new RunJournal();
         $this->events = $events;
         $this->guard = new LoopGuard();
+        $this->tokens = new RunTokens($db);
+        $this->sequences = new RunSequence($db);
     }
 
     /**
      * Takes the job's step and records where it leaves the run.
      *
-     * @param  array       $payload     runId, nodeId, sequence, first (1 when missing).
+     * @param  array       $payload     runId, tokenId (the run's live token when missing), nodeId, sequence, first
+     *                                  (1 when missing).
      * @param  string|null $traceparent Carried to the next step's job.
      * @return array|null [RunContext, run status] for RunNotices once the job commits; null when the run was not
-     *                    running (it ended, waits or is gone) and nothing was done.
+     *                    running (it ended, waits or is gone) or the token is not active, and nothing was done.
      * @throws NonRetryableJobError When the payload is out of shape.
      */
     public function take(array $payload, $traceparent = null)
     {
-        list($runId, $nodeId, $sequence, $first) = self::parsed($payload);
+        list($runId, $tokenId, $nodeId, $sequence, $first) = self::parsed($payload);
 
         $run = $this->lockedRun($runId);
         if ($run === null || $run['status'] !== RunStatus::RUNNING) {
             return null;
         }
+        $token = $this->tokens->adopt($runId, $tokenId, $nodeId);
+        if ($token === null || $token['status'] !== TokenStatus::ACTIVE) {
+            return null;
+        }
         $workflow = $this->graph->workflow($run['workflowId']);
-        $context = $this->context($run, $workflow, $sequence);
+        $context = $this->context($run, $workflow, $sequence, $token['id']);
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($versionId === '') {
-            return $this->finish($context, RunStatus::FAILED, RunRefusals::NOT_PINNED);
+            return $this->fail($context, RunRefusals::NOT_PINNED);
         }
 
         $step = $this->journal->stepAt($runId, $sequence);
@@ -173,33 +201,50 @@ class WorkflowStepJob
             $node = $this->walk->node($versionId, $nodeId);
             $refusal = $this->refusal($workflow, $node, $nodeId, $sequence);
             if ($refusal !== null) {
-                return $this->finish($context, RunStatus::FAILED, $refusal);
+                return $this->fail($context, $refusal);
             }
             $step = $this->carryOut($node, $context, $sequence, $traceparent);
+            $step['tokenId'] = $token['id'];
             $this->journal->step($runId, $step);
         }
 
         if ($step['status'] === RunStatus::FAILED) {
-            return $this->finish($context, RunStatus::FAILED, $step['error']);
+            return $this->fail($context, $step['error']);
         }
         if ($step['status'] === RunStatus::WAITING) {
-            return $this->finish($context, RunStatus::WAITING);
+            $this->tokens->move($token['id'], $step['nodeId'], TokenStatus::WAITING);
+
+            return $this->finish($context, $this->tokens->runStatus($runId));
         }
         $next = $step['port'] === null || $step['port'] === ''
             ? null
             : $this->walk->next($versionId, $step['nodeId'], $step['port']);
         if ($next === null) {
-            return $this->finish($context, RunStatus::COMPLETED);
+            $this->tokens->end($token['id']);
+
+            return $this->finish($context, $this->tokens->runStatus($runId));
         }
         $node = $this->walk->node($versionId, $next);
         if ($node === null) {
-            return $this->finish($context, RunStatus::FAILED, "Node {$next} is not in the workflow.");
+            return $this->fail($context, "Node {$next} is not in the workflow.");
         }
+        $nextSequence = $this->tokens->liveCount($runId) > 1
+            ? $this->sequences->next($runId)
+            : $this->sequences->after($runId, $sequence, $token['id']);
         try {
-            $this->jobs->queue($node['kind'], $runId, $next, $sequence + 1, $first, $traceparent);
+            $this->jobs->queue(
+                $node['kind'],
+                $runId,
+                $next,
+                $nextSequence,
+                $first,
+                $traceparent,
+                $token['id']
+            );
         } catch (\InvalidArgumentException $unknown) {
-            return $this->finish($context, RunStatus::FAILED, $unknown->getMessage());
+            return $this->fail($context, $unknown->getMessage());
         }
+        $this->tokens->move($token['id'], $next, TokenStatus::ACTIVE);
 
         return [$context, RunStatus::RUNNING];
     }
@@ -288,6 +333,20 @@ class WorkflowStepJob
     }
 
     /**
+     * Fails the run and ends every token of it.
+     *
+     * @param  RunContext $context
+     * @param  string     $error
+     * @return array [RunContext, run status]
+     */
+    private function fail(RunContext $context, $error)
+    {
+        $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+
+        return $this->finish($context, RunStatus::FAILED, $error);
+    }
+
+    /**
      * Records where the run ends, or that it waits.
      *
      * @param  RunContext  $context
@@ -323,18 +382,19 @@ class WorkflowStepJob
 
     /**
      * The run as its steps see it, from its row and the journal: its inputs,
-     * and after an actor's answer what the actor answered (`step`).
+     * and after an actor's answer on the token's branch what the actor answered (`step`).
      *
      * @param  array      $run
      * @param  array|null $workflow
      * @param  int        $sequence
+     * @param  string     $tokenId
      * @return RunContext
      */
-    private function context(array $run, $workflow, $sequence)
+    private function context(array $run, $workflow, $sequence, $tokenId)
     {
         $payload = json_decode((string) $run['inputs'], true);
         $payload = is_array($payload) ? $payload : [];
-        $answer = $this->journal->lastAnswer($run['id'], $sequence);
+        $answer = $this->journal->lastAnswer($run['id'], $sequence, $tokenId);
         if ($answer !== null) {
             $payload['step'] = $answer;
         }
@@ -344,12 +404,14 @@ class WorkflowStepJob
 
     /**
      * @param  array $payload
-     * @return array [runId, nodeId, sequence, first]
+     * @return array [runId, tokenId (null when missing), nodeId, sequence, first]
      * @throws NonRetryableJobError
      */
     private static function parsed(array $payload)
     {
         $runId = isset($payload['runId']) ? (string) $payload['runId'] : '';
+        $tokenId = isset($payload['tokenId']) && is_scalar($payload['tokenId']) && $payload['tokenId'] !== ''
+            ? (string) $payload['tokenId'] : null;
         $nodeId = isset($payload['nodeId']) ? (string) $payload['nodeId'] : '';
         $sequence = isset($payload['sequence']) ? (int) $payload['sequence'] : 0;
         $first = isset($payload['first']) ? (int) $payload['first'] : 1;
@@ -357,6 +419,6 @@ class WorkflowStepJob
             throw new NonRetryableJobError('A workflow.step job needs a runId, a nodeId and a sequence from 1.');
         }
 
-        return [$runId, $nodeId, $sequence, $first];
+        return [$runId, $tokenId, $nodeId, $sequence, $first];
     }
 }

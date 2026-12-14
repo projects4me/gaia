@@ -11,7 +11,8 @@ use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
  * Cancels a workflow run (Runtime D-008): a running or waiting run becomes cancelled, its waiting steps are cancelled
- * so no actor's answer carries it on, and its jobs are cancelled (queued) or flagged (leased), all in one transaction.
+ * so no actor's answer carries it on, every live token of it is cancelled (RunTokens), and its jobs are cancelled
+ * (queued) or flagged (leased), all in one transaction.
  *
  * The run's row is updated first, which waits for a step job holding the run's lock (WorkflowStepJob) and then sees
  * where that step left the run: a run the step finished is not cancelled, and the job the step queued is.
@@ -68,6 +69,7 @@ class RunCancellation
                 . ' WHERE "runId" = ? AND status = ?',
                 [RunStatus::CANCELLED, $now, $now, $runId, RunStatus::WAITING]
             );
+            (new RunTokens($this->db))->endAll($runId, TokenStatus::CANCELLED);
             $this->queue->cancelRunJobs($runId);
             $this->db->commit();
         } catch (\Throwable $e) {

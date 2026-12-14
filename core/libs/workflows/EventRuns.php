@@ -52,8 +52,9 @@ class EventRuns
         $row = $this->db->fetchOne(
             'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
             . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", chain, depth, status,'
-            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted)'
-            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false)'
+            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted, "lastSequence")'
+            // The first step's sequence, 1, is handed out with the run (RunSequence).
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false, 1)'
             . ' ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
