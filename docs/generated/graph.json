@@ -34960,6 +34960,26 @@
       }
     },
     {
+      "id": "case:client/workflownode-create-allowed-while-active",
+      "type": "case",
+      "key": "client/workflownode-create-allowed-while-active",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": [
+          "runtime.flowActiveNodeId"
+        ]
+      }
+    },
+    {
       "id": "case:client/workflownode-create-end",
       "type": "case",
       "key": "client/workflownode-create-end",
@@ -35109,6 +35129,24 @@
         "stores": [
           "runtime.flowTriggerId"
         ]
+      }
+    },
+    {
+      "id": "case:client/workflownode-delete-allowed-while-active",
+      "type": "case",
+      "key": "client/workflownode-delete-allowed-while-active",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflownode/{runtime.flowActiveNodeId}",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowActiveNodeId"
+        ],
+        "stores": []
       }
     },
     {
@@ -131966,6 +132004,41 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/workflownode-create-end",
       "type": "asserts",
       "to": "assertion:shape"
@@ -132247,6 +132320,36 @@
     },
     {
       "from": "case:client/workflownode-create-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
+      "type": "depends_on",
+      "to": "case:client/workflownode-create-allowed-while-active"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflownode/{id}"
+    },
+    {
+      "from": "case:client/workflownode-delete-allowed-while-active",
       "type": "runs_as",
       "to": "profile:default"
     },
