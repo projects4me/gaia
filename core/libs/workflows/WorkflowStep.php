@@ -7,16 +7,18 @@
 namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Runtime\JobTimeBudgetExceeded;
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\WorkerStopping;
 
 use function Gaia\Libraries\Utils\create_guid;
 
 /**
  * Carries out one node of a run and describes the step for the journal: a
- * trigger goes on, a condition picks its port, an action makes its change and
- * an actor starts its wait. A step that fails is described as failed; it never
- * throws, except when the worker interrupts it (time budget, shutdown), which
- * the job must see. The inline WorkflowRunner and the durable step job
+ * trigger goes on, a condition picks its port, an action makes its change,
+ * an actor starts its wait and a timer waits until its due time (outputs
+ * `dueAt`), or goes on by `done` at once when the time has passed. A step
+ * that fails is described as failed; it never throws, except when the
+ * worker interrupts it (time budget, shutdown), which the job must see. The inline WorkflowRunner and the durable step job
  * (WorkflowStepJob) both take their steps here.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
@@ -46,18 +48,29 @@ class WorkflowStep
     private $expressions;
 
     /**
+     * @var WorkflowTimer
+     */
+    private $timers;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
+     * @param WorkflowTimer|null $timers
      */
-    public function __construct(?ActionCatalog $actions = null, ?ActorCatalog $actors = null, ?UserSelector $users = null)
-    {
+    public function __construct(
+        ?ActionCatalog $actions = null,
+        ?ActorCatalog $actors = null,
+        ?UserSelector $users = null,
+        ?WorkflowTimer $timers = null
+    ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
         $this->conditions = new ConditionEvaluator($this->expressions);
         $this->actions = $actions ?: new ActionCatalog(new WorkflowRecords(), $users, $this->expressions);
         $this->actors = $actors
             ?: new ActorCatalog(new WorkflowRecords(), $users, $this->expressions, new ActorSteps());
+        $this->timers = $timers ?: new WorkflowTimer($this->expressions, RuntimeConfig::fromSettings()->timerMaxDays());
     }
 
     /**
@@ -92,8 +105,11 @@ class WorkflowStep
 
         if ($error !== null) {
             $status = RunStatus::FAILED;
+        } elseif ($node['category'] === NodeKindCatalog::ACTOR
+            || ($node['category'] === NodeKindCatalog::TIMER && $port === null)) {
+            $status = RunStatus::WAITING;
         } else {
-            $status = $node['category'] === NodeKindCatalog::ACTOR ? RunStatus::WAITING : RunStatus::COMPLETED;
+            $status = RunStatus::COMPLETED;
         }
 
         return [
@@ -116,7 +132,7 @@ class WorkflowStep
     /**
      * @param  array      $node
      * @param  RunContext $context
-     * @return array [port taken (null ends the run, or for an actor waits), outputs]
+     * @return array [port taken (null ends the run, or for an actor or a timer waits), outputs]
      * @throws WorkflowStepException
      */
     private function carryOut(array $node, RunContext $context)
@@ -131,6 +147,8 @@ class WorkflowStep
                 return [$port, []];
             case NodeKindCatalog::ACTOR:
                 return [null, $this->actors->actor($node['kind'])->run($node['config'], $context)];
+            case NodeKindCatalog::TIMER:
+                return $this->timer($node, $context);
             case NodeKindCatalog::ACTION:
                 if ($node['kind'] === NodeKindCatalog::END) {
                     return [null, []];
@@ -139,6 +157,23 @@ class WorkflowStep
         }
 
         throw new WorkflowStepException("{$node['category']} step {$node['kind']} cannot run yet.");
+    }
+
+    /**
+     * A timer waits (no port) until its due time, or goes on by `done` when the time has passed.
+     *
+     * @param  array      $node
+     * @param  RunContext $context
+     * @return array [port, outputs]
+     * @throws WorkflowStepException
+     */
+    private function timer(array $node, RunContext $context)
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $dueAt = $this->timers->dueAt($node['kind'], $node['config'], $context->values(), $now);
+        $outputs = ['dueAt' => $dueAt->format('Y-m-d H:i:s')];
+
+        return [$dueAt > $now ? null : NodeKindCatalog::TIMER_PORT, $outputs];
     }
 
     /**

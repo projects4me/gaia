@@ -16,7 +16,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * saved to the run history.
  *
  * A simulated actor step goes on by the port the caller names for its node,
- * or else by its first port.
+ * or else by its first port. A simulated timer step does not wait: it goes on
+ * by `done`.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -200,6 +201,11 @@ class WorkflowTestRun
                 case NodeKindCatalog::ACTOR:
                     $step['status'] = self::SIMULATED;
                     $step['port'] = $this->actorPort($node, $actorPorts);
+                    break;
+                case NodeKindCatalog::TIMER:
+                    // A test run does not wait: the timer's time is taken to have come.
+                    $step['status'] = self::SIMULATED;
+                    $step['port'] = NodeKindCatalog::TIMER_PORT;
                     break;
                 default:
                     $step['status'] = self::SIMULATED;

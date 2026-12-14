@@ -33,6 +33,7 @@ class RuntimeConfig
     public const DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
     public const DEFAULT_HEARTBEAT_DEADLINE_SECONDS = 120;
     public const DEFAULT_OVERDUE_GRACE_SECONDS = 60;
+    public const DEFAULT_TIMER_MAX_DAYS = 365;
 
     /**
      * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
@@ -118,6 +119,11 @@ class RuntimeConfig
     private $overdueLeaseGraceSeconds;
 
     /**
+     * @var int
+     */
+    private $timerMaxDays;
+
+    /**
      * @var string
      */
     private $misfirePolicy;
@@ -188,6 +194,8 @@ class RuntimeConfig
             $overdue['leaseGraceSeconds'] ?? null,
             self::DEFAULT_OVERDUE_GRACE_SECONDS
         );
+        $timers = is_array($config['timers'] ?? null) ? $config['timers'] : [];
+        $this->timerMaxDays = self::positive($timers['maxDays'] ?? null, self::DEFAULT_TIMER_MAX_DAYS);
         $schedules = is_array($config['schedules'] ?? null) ? $config['schedules'] : [];
         $policy = $schedules['misfirePolicy'] ?? null;
         $this->misfirePolicy = in_array($policy, MisfirePolicy::POLICIES, true) ? $policy : MisfirePolicy::FIRE_ONCE;
@@ -373,6 +381,16 @@ class RuntimeConfig
     public function overdueLeaseGraceSeconds(): int
     {
         return $this->overdueLeaseGraceSeconds;
+    }
+
+    /**
+     * The longest a workflow's delay step may wait, in days: a longer duration is refused.
+     *
+     * @return int
+     */
+    public function timerMaxDays(): int
+    {
+        return $this->timerMaxDays;
     }
 
     /**

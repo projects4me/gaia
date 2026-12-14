@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Clock\MisfirePolicy;
+use Gaia\Libraries\Runtime\RuntimeConfig;
 
 /**
  * Checks a workflow node's config against the fields its kind takes (see
@@ -98,6 +99,11 @@ class NodeConfigRules
             return is_string($value) && in_array($value, MisfirePolicy::POLICIES, true)
                 ? null
                 : "config.{$name} must be one of " . implode(', ', MisfirePolicy::POLICIES) . '.';
+        }
+        if ($type === 'duration') {
+            $error = TimerDuration::error($value, $this->timerMaxDays());
+
+            return $error === null ? null : "config.{$name} {$error}";
         }
         if ($type === 'cron') {
             $error = CronExpression::error($value);
@@ -204,6 +210,16 @@ class NodeConfigRules
     private function isList($value)
     {
         return is_array($value) && ($value === [] || array_keys($value) === range(0, count($value) - 1));
+    }
+
+    /**
+     * The longest a delay may wait, in days.
+     *
+     * @return int
+     */
+    protected function timerMaxDays()
+    {
+        return RuntimeConfig::fromSettings()->timerMaxDays();
     }
 
     /**

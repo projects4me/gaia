@@ -15,8 +15,9 @@ use Phalcon\Db\Enum;
 /**
  * Finds runs stuck in running and takes them on again (Runtime D-008): a run
  * is stuck when it is running, has no queued or leased job, has no waiting
- * step, and neither it nor any of its steps changed for QUIET_SECONDS (so an
- * inline walk in progress is left alone). Its last step in the journal is
+ * step (a run waiting on an actor or a timer is not running at all), and
+ * neither it nor any of its steps changed for QUIET_SECONDS (so an inline
+ * walk in progress is left alone). Its last step in the journal is
  * queued again as a workflow.step job with the step's own key (runId:sequence):
  * WorkflowStepJob finds the step journaled and goes on from it without
  * carrying it out again. A run with no step yet gets its trigger node at
@@ -168,8 +169,10 @@ class StuckRunRecovery implements ClockRecovery
 
     /**
      * The sequence the walk that took the step started at (see
-     * WorkflowStepJob): the step itself when it is an answered actor step,
-     * the one after the last answered actor step before it, or 1.
+     * WorkflowStepJob): the step itself when it is an answered actor step or
+     * a timer step its timer fired (outputs `firedAt`; a resume starts a new
+     * walk after it, WorkflowResumeJob), the one after the last such step
+     * before it, or 1. A timer whose time had passed went on in the same walk.
      *
      * @param  string $runId
      * @param  int    $sequence
@@ -178,9 +181,16 @@ class StuckRunRecovery implements ClockRecovery
     private function walkStart($runId, $sequence)
     {
         $answered = $this->db->fetchColumn(
-            'SELECT MAX(sequence) FROM workflow_run_steps WHERE "runId" = ? AND sequence <= ? AND category = ?'
-            . ' AND status = ? AND deleted = false',
-            [(string) $runId, (int) $sequence, NodeKindCatalog::ACTOR, RunStatus::COMPLETED]
+            'SELECT MAX(sequence) FROM workflow_run_steps WHERE "runId" = ? AND sequence <= ?'
+            . ' AND (category = ? OR (category = ? AND "outputs"::text LIKE ?)) AND status = ? AND deleted = false',
+            [
+                (string) $runId,
+                (int) $sequence,
+                NodeKindCatalog::ACTOR,
+                NodeKindCatalog::TIMER,
+                '%"firedAt"%',
+                RunStatus::COMPLETED,
+            ]
         );
         if ($answered === null || $answered === false) {
             return 1;

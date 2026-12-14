@@ -9,7 +9,9 @@ namespace Gaia\Libraries\Workflows;
 /**
  * What a workflow step does to the world, which decides the lane the durable
  * runtime runs it on: pure and internal writes on the internal lane, external
- * reads and writes on the external lane, agent steps on the agent lane.
+ * reads and writes on the external lane, agent steps on the agent lane. A
+ * timer step only waits: it is taken on the internal lane and its timer job
+ * runs there too.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -22,6 +24,7 @@ class SideEffectClass
     public const EXTERNAL_READ = 'external_read';
     public const EXTERNAL_WRITE = 'external_write';
     public const AGENT = 'agent';
+    public const WAIT = 'wait';
 
     public const LANE_INTERNAL = 'internal';
     public const LANE_EXTERNAL = 'external';
@@ -33,6 +36,7 @@ class SideEffectClass
         self::EXTERNAL_READ => self::LANE_EXTERNAL,
         self::EXTERNAL_WRITE => self::LANE_EXTERNAL,
         self::AGENT => self::LANE_AGENT,
+        self::WAIT => self::LANE_INTERNAL,
     ];
 
     /**
