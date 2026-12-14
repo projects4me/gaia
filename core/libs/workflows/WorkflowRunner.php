@@ -29,11 +29,6 @@ namespace Gaia\Libraries\Workflows;
 class WorkflowRunner implements WorkflowEngine
 {
     /**
-     * The most steps one run takes, so a cycle in the graph ends.
-     */
-    public const MAX_STEPS = WorkflowWalk::MAX_STEPS;
-
-    /**
      * @var WorkflowGraphReader
      */
     private $graph;

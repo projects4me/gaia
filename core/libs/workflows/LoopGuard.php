@@ -47,6 +47,11 @@ class LoopGuard
     public const DEPTH = 'depth';
 
     /**
+     * Refused: the chain already created its budget of runs within the window (ChainBudget).
+     */
+    public const CHAIN_BUDGET = 'chain_budget';
+
+    /**
      * @var int
      */
     private $maxDepth;

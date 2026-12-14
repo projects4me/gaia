@@ -359,6 +359,40 @@ class OutboxDispatcherTest extends TestCase
     }
 
     /**
+     * A chain that already created its budget of runs within the window refuses the next one (reason chain_budget);
+     * once the chain's runs are older than the window it starts again.
+     *
+     * @return void
+     */
+    public function testAChainOverItsBudgetIsRefusedUntilTheWindowPasses()
+    {
+        $rootRunId = create_guid();
+        $budget = CascadeLimits::chainBudget();
+        $now = gmdate('Y-m-d H:i:s');
+        for ($i = 0; $i < $budget; $i++) {
+            $this->db->execute(
+                'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
+                . ' "eventId", chain, depth, status, inputs, "startedAt", "dateCreated", "dateModified", deleted)'
+                . ' VALUES (?, ?, 1, ?, ?, ?, ?, 1, \'completed\', \'{}\', ?, ?, ?, false)',
+                [create_guid(), create_guid(), create_guid(), 'trigger', create_guid(), $rootRunId, $now, $now, $now]
+            );
+        }
+        $this->outbox(['type' => 'run', 'id' => $rootRunId, 'chain' => [], 'depth' => 1]);
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame([], $this->runs());
+        $this->assertContains(LoopGuard::CHAIN_BUDGET, array_column($this->refusals(), 'reason'));
+
+        $old = gmdate('Y-m-d H:i:s', time() - (CascadeLimits::chainWindowMinutes() + 1) * 60);
+        $this->db->execute('UPDATE workflow_runs SET "dateCreated" = ? WHERE chain = ?', [$old, $rootRunId]);
+        $this->outbox(['type' => 'run', 'id' => $rootRunId, 'chain' => [], 'depth' => 1]);
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertNotSame([], $this->runs());
+    }
+
+    /**
      * A row another dispatcher holds is passed over, not waited for.
      *
      * @return void

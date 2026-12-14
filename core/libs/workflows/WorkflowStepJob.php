@@ -19,8 +19,8 @@ use Phalcon\Db\Enum;
  *
  * A job is the payload {runId, nodeId, sequence, first}: the node to carry out,
  * the step's sequence and the sequence its walk started at (1, or after an
- * actor's answer the step after it), which bounds the walk at
- * WorkflowWalk::MAX_STEPS across its jobs. The step key is runId:sequence: a
+ * actor's answer the step after it), which no longer bounds the walk: the whole run is bounded at
+ * CascadeLimits::maxRunSteps() steps across its jobs, resumes and timers. The step key is runId:sequence: a
  * job run again finds its step in the journal and goes on from it without
  * carrying the node out again. The run's context is rebuilt from its row and
  * the journal for each job. Every step is read from the Workflowversion the
@@ -171,7 +171,7 @@ class WorkflowStepJob
         $step = $this->journal->stepAt($runId, $sequence);
         if ($step === null) {
             $node = $this->walk->node($versionId, $nodeId);
-            $refusal = $this->refusal($workflow, $node, $nodeId, $sequence, $first);
+            $refusal = $this->refusal($workflow, $node, $nodeId, $sequence);
             if ($refusal !== null) {
                 return $this->finish($context, RunStatus::FAILED, $refusal);
             }
@@ -213,16 +213,15 @@ class WorkflowStepJob
      * @param  array|null $node
      * @param  string     $nodeId
      * @param  int        $sequence
-     * @param  int        $first
      * @return string|null
      */
-    private function refusal($workflow, $node, $nodeId, $sequence, $first)
+    private function refusal($workflow, $node, $nodeId, $sequence)
     {
         if ($workflow === null) {
             return RunRefusals::WORKFLOW_GONE;
         }
-        if ($sequence >= $first + WorkflowWalk::MAX_STEPS) {
-            return 'The run took more than ' . WorkflowWalk::MAX_STEPS . ' steps.';
+        if ($sequence > CascadeLimits::maxRunSteps()) {
+            return 'The run took more than ' . CascadeLimits::maxRunSteps() . ' steps.';
         }
         if ($node === null) {
             return "Node {$nodeId} is not in the workflow.";

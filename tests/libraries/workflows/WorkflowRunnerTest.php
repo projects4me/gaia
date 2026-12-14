@@ -222,7 +222,7 @@ class WorkflowRunnerTest extends TestCase
             ]]),
         ], [['trigger', 'next', 'filter'], ['filter', 'pass', 'filter']]))->start('wf-1', 'trigger', self::PAYLOAD);
 
-        $this->assertCount(WorkflowRunner::MAX_STEPS, $this->journal['steps']);
+        $this->assertCount(CascadeLimits::maxRunSteps(), $this->journal['steps']);
         $this->assertSame('failed', $this->journal['finished'][0][1]);
     }
 

@@ -19,11 +19,6 @@ namespace Gaia\Libraries\Workflows;
 class WorkflowWalk
 {
     /**
-     * The most steps a run takes before it is failed as a loop.
-     */
-    public const MAX_STEPS = 100;
-
-    /**
      * @var WorkflowGraphSource
      */
     private $graph;
@@ -50,7 +45,9 @@ class WorkflowWalk
     {
         list($nodes, $next) = $this->graphOf($graphId);
 
-        for ($sequence = $first; $sequence < $first + self::MAX_STEPS; $sequence++) {
+        $max = CascadeLimits::maxRunSteps();
+        // Sequence numbers count from 1 over the whole run, so the limit holds across resumes and timers.
+        for ($sequence = $first; $sequence <= $max; $sequence++) {
             if (!isset($nodes[$nodeId])) {
                 return [RunStatus::FAILED, "Node {$nodeId} is not in the workflow."];
             }
@@ -69,7 +66,7 @@ class WorkflowWalk
             $nodeId = $next[$nodeId][$step['port']];
         }
 
-        return [RunStatus::FAILED, 'The run took more than ' . self::MAX_STEPS . ' steps.'];
+        return [RunStatus::FAILED, 'The run took more than ' . $max . ' steps.'];
     }
 
     /**
