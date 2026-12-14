@@ -6,10 +6,8 @@
 
 namespace Gaia\Libraries\Docs;
 
-use Gaia\Libraries\Schedules\ScheduleHandler;
-
 /**
- * The docs.reconcile schedule (Docs D-010): applies version retention doc by
+ * The docs.reconcile work (Docs D-010), called by DocsReconcileJobHandler: applies version retention doc by
  * doc and removes orphan states until the deadline. Thinning is safe to
  * repeat and docs already thinned are not selected again, so no progress is
  * stored; the next tick finds the work left.
@@ -18,7 +16,7 @@ use Gaia\Libraries\Schedules\ScheduleHandler;
  * @package Gaia\Libraries\Docs
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class DocsReconcileHandler implements ScheduleHandler
+class DocsReconcileHandler
 {
     public const BATCH = 50;
     public const ORPHAN_AGE_SECONDS = 3600;
@@ -44,7 +42,11 @@ class DocsReconcileHandler implements ScheduleHandler
     }
 
     /**
-     * {@inheritdoc}
+     * Runs one reconcile pass.
+     *
+     * @param  \DateTimeImmutable $slot
+     * @param  \DateTimeImmutable $deadline when the work must have stopped
+     * @return array counts, e.g. ['thinned' => 12]
      */
     public function run(\DateTimeImmutable $slot, \DateTimeImmutable $deadline): array
     {

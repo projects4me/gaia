@@ -7,7 +7,7 @@
 /**
  * The system schedule registry (Clock D-001): the schedules Gaia itself needs, keyed by name. ScheduleSync makes them
  * Schedule rows when a worker starts: new ones are activated, changed ones updated, and system schedules no longer
- * listed here are disabled. Separate from schedules.php, which the Hermes ticker reads until it is retired.
+ * listed here are disabled.
  *
  * Each entry takes the ScheduleDefinition fields (the name is the key, the owner type is always system):
  * expression or intervalSeconds, timezone, jobKind, lane, payload and misfirePolicy.

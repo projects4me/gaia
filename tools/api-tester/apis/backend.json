@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 295,
+        "total": 294,
         "enabled": 261,
-        "disabled": 34,
-        "routeResources": 89,
+        "disabled": 33,
+        "routeResources": 88,
         "withMetadata": 64,
-        "skippedResources": 23
+        "skippedResources": 22
     },
     "apis": [
         {
@@ -4537,20 +4537,6 @@
             },
             "enabled": false,
             "skipReason": "Service only: the observability service reads the overdue view and users are denied (Clock D-004); acl and client cases cover it",
-            "source": "backend-metadata"
-        },
-        {
-            "id": "get-scheduletick-api-v1-scheduletick",
-            "method": "GET",
-            "path": "/api/v1/scheduletick",
-            "resource": "scheduletick",
-            "auth": true,
-            "expects": {
-                "status": 200,
-                "shape": "json"
-            },
-            "enabled": false,
-            "skipReason": "Service only: Hermes posts ticks and users are denied (Schedules D-001); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {
