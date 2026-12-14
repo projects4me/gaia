@@ -208,6 +208,35 @@ class WorkflowScheduleTriggersTest extends TestCase
     }
 
     /**
+     * Deleting a schedule trigger from the draft of an Active workflow changes nothing live until the draft is
+     * published; publishing the draft without it disables its schedule, and publishing it back restores the schedule.
+     *
+     * @return void
+     */
+    public function testDeletingTheTriggerFromTheDraftDisablesTheScheduleOnPublishAndRepublishingRestoresIt()
+    {
+        $workflowId = $this->workflow('Active');
+        $nodeId = $this->scheduleNode($workflowId, ['cron' => '*/5 * * * *']);
+        $this->published($workflowId);
+
+        $this->db->execute('UPDATE workflow_nodes SET deleted = true WHERE id = ?', [$nodeId]);
+        $this->saved($workflowId);
+        $this->assertSame('active', $this->schedule($workflowId, $nodeId)['status'], 'the draft is not live');
+
+        $this->published($workflowId);
+        $row = $this->schedule($workflowId, $nodeId);
+        $this->assertSame('disabled', $row['status']);
+        $this->assertSame([], $this->liveFireJobs($row['id']));
+
+        $this->db->execute('UPDATE workflow_nodes SET deleted = false WHERE id = ?', [$nodeId]);
+        $this->published($workflowId);
+        $row = $this->schedule($workflowId, $nodeId);
+        $this->assertSame('active', $row['status']);
+        $this->assertNotNull($row['nextDueAt']);
+        $this->assertCount(1, $this->liveFireJobs($row['id']));
+    }
+
+    /**
      * ActiveTriggerNodes reads the latest live version of each Active workflow: a draft-only node is not a trigger, a
      * soft-deleted latest version falls back to the one before it, and the workflow filter keeps other workflows out.
      *

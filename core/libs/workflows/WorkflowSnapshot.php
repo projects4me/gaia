@@ -12,7 +12,7 @@ namespace Gaia\Libraries\Workflows;
  * "positionX","positionY"}],"edges":[{"id","fromNodeId","fromPort","toNodeId"}]}`, nodes and edges ordered by id,
  * config as an object. The hash is the SHA-256 of the JSON without the canvas positions and with every object's keys
  * sorted, so the same graph always hashes the same, whatever order its rows or config keys were read in, and moving a
- * node (allowed while a workflow is active) is not a change to publish.
+ * node is not a change to publish.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows

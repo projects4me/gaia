@@ -16,7 +16,8 @@ use Phalcon\Mvc\Model\Behavior;
 
 /**
  * This behavior checks a workflow edge as it is saved: its workflow exists
- * and is not active, `workflowId` never changes, and the edge fits the
+ * (its status does not matter: the draft graph can be edited while a version
+ * is active), `workflowId` never changes, and the edge fits the
  * workflow's graph (see `WorkflowGraph::edgeErrors`: both nodes in the
  * workflow, a free port of the source node, not into the trigger, no loop).
  *

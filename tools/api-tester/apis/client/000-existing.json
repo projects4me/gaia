@@ -7434,6 +7434,49 @@
       }
     },
     {
+      "id": "workflownode-create-allowed-while-active",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.flowId}",
+            "category": "action",
+            "kind": "add_comment",
+            "name": "Comment while active",
+            "config": {
+              "body": "Added to the draft"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "add_comment",
+          "config": "{\"body\":\"Added to the draft\"}"
+        }
+      },
+      "store": {
+        "runtime.flowActiveNodeId": "data.id"
+      }
+    },
+    {
+      "id": "workflownode-delete-allowed-while-active",
+      "method": "DELETE",
+      "path": "/api/v1/workflownode/{runtime.flowActiveNodeId}",
+      "resource": "workflownode",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
       "id": "workflow-delete",
       "method": "DELETE",
       "path": "/api/v1/workflow/{runtime.flowId}",

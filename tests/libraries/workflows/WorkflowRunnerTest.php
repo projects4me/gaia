@@ -116,6 +116,32 @@ class WorkflowRunnerTest extends TestCase
         $this->assertSame(['type' => 'run', 'id' => 'run-1', 'chain' => [], 'depth' => 1], $this->raised[0][2]);
     }
 
+    /**
+     * The draft can be edited while a version is active; a run is pinned to its version and executes that graph.
+     *
+     * @return void
+     */
+    public function testARunPinnedToAVersionKeepsExecutingItWhileTheDraftIsEdited()
+    {
+        $published = $this->graph([
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('comment', 'action', 'add_comment', ['body' => 'version one']),
+        ], [['trigger', 'next', 'comment']]);
+        $edited = $this->graph([
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('comment', 'action', 'add_comment', ['body' => 'edited draft']),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'comment'], ['comment', 'next', 'end']]);
+
+        $this->runner($published, ['id' => 'version-1', 'number' => 1], $edited)
+            ->start('wf-1', 'trigger', self::PAYLOAD);
+
+        $this->assertSame('version-1', $this->journal['runs'][0]['workflowVersionId']);
+        $this->assertSame([['add_comment', ['body' => 'version one'], 'user-owner']], $this->carriedOut);
+        $this->assertSame(['trigger', 'comment'], array_column($this->journal['steps'], 'nodeId'));
+        $this->assertSame([['run-1', 'completed', null]], $this->journal['finished']);
+    }
+
     public function testAPortWithNoEdgeCompletesTheRun()
     {
         $this->runner($this->graph([
@@ -375,9 +401,14 @@ class WorkflowRunnerTest extends TestCase
     /**
      * @param  WorkflowGraphReader $graph
      * @param  array|null          $version The workflow's latest published version (id, number); none when null.
+     * @param  WorkflowGraphReader|null $draft The draft the workflow's rows hold now; the published graph when null.
      * @return WorkflowRunner
      */
-    private function runner(WorkflowGraphReader $graph, ?array $version = ['id' => 'version-1', 'number' => 4])
+    private function runner(
+        WorkflowGraphReader $graph,
+        ?array $version = ['id' => 'version-1', 'number' => 4],
+        ?WorkflowGraphReader $draft = null
+    )
     {
         $journal = new class ($this->journal) extends RunJournal {
             private $written;
@@ -555,7 +586,7 @@ class WorkflowRunnerTest extends TestCase
 
         return new WorkflowRunner(
             $events,
-            $graph,
+            $draft ?? $graph,
             $journal,
             $actions,
             null,
