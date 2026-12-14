@@ -67,15 +67,18 @@ class ScheduleStore
      * The names of an owner type's schedules that are not disabled.
      *
      * @param  string $ownerType
+     * @param  string $prefix    Only the names that start with it; all of them when empty
      * @return string[]
      */
-    public function liveNamesOf(string $ownerType): array
+    public function liveNamesOf(string $ownerType, string $prefix = ''): array
     {
-        $rows = $this->db->fetchAll(
-            'SELECT name FROM schedules WHERE "ownerType" = ? AND status <> ? ORDER BY name',
-            Enum::FETCH_ASSOC,
-            [$ownerType, 'disabled']
-        );
+        $sql = 'SELECT name FROM schedules WHERE "ownerType" = ? AND status <> ?';
+        $bind = [$ownerType, 'disabled'];
+        if ($prefix !== '') {
+            $sql .= ' AND starts_with(name, ?)';
+            $bind[] = $prefix;
+        }
+        $rows = $this->db->fetchAll($sql . ' ORDER BY name', Enum::FETCH_ASSOC, $bind);
 
         return array_column($rows, 'name');
     }

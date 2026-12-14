@@ -156,7 +156,11 @@ class EventRegistryTest extends TestCase
     {
         $registry = new EventRegistry();
         $catalog = new TriggerEventCatalog();
-        $workflow = $registry->names(EventRegistry::CHANNEL_WORKFLOW);
+        // The schedule trigger's slots are workflow events too, but no write raises them: they have no source.
+        $workflow = array_values(array_diff(
+            $registry->names(EventRegistry::CHANNEL_WORKFLOW),
+            [TriggerEventCatalog::SCHEDULE]
+        ));
         $triggers = $catalog->names();
         sort($workflow);
         sort($triggers);
@@ -175,7 +179,7 @@ class EventRegistryTest extends TestCase
             $registry->names(EventRegistry::CHANNEL_WORKFLOW)
         ));
 
-        $this->assertCount(39, $everyName);
+        $this->assertCount(40, $everyName);
         foreach ($everyName as $name) {
             $definition = $registry->definition($name);
             $this->assertNotEmpty($definition['description'], $name);

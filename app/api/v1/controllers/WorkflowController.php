@@ -18,4 +18,10 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
  */
 class WorkflowController extends RestController
 {
+    /**
+     * The components this controller uses.
+     *
+     * @var array
+     */
+    public $uses = array('WorkflowSchedules');
 }

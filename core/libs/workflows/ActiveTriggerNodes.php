@@ -22,17 +22,19 @@ class ActiveTriggerNodes
     /**
      * The trigger nodes of this kind in Active workflows.
      *
-     * @param  string $kind A trigger kind, e.g. `issue.created` or `schedule`.
-     * @return array[] Each: workflowId, nodeId, config (array), scope (project ids).
+     * @param  string      $kind       A trigger kind, e.g. `issue.created` or `schedule`.
+     * @param  string|null $workflowId Only this workflow's nodes; every Active workflow's when null
+     * @return array[] Each: workflowId, nodeId, config (array), scope (project ids), workspaceId.
      */
-    public function ofKind($kind)
+    public function ofKind($kind, ?string $workflowId = null)
     {
-        $rows = \Phalcon\Di\Di::getDefault()->get('modelsManager')->createBuilder()
+        $builder = \Phalcon\Di\Di::getDefault()->get('modelsManager')->createBuilder()
             ->columns([
                 'Node.id as nodeId',
                 'Node.workflowId as workflowId',
                 'Node.config as config',
                 'Workflow.scope as scope',
+                'Workflow.workspaceId as workspaceId',
             ])
             ->from(['Node' => Workflownode::class])
             ->innerJoin(Workflow::class, 'Workflow.id = Node.workflowId', 'Workflow')
@@ -40,9 +42,11 @@ class ActiveTriggerNodes
             ->andWhere('Node.kind = :kind:', ['kind' => (string) $kind])
             ->andWhere('Node.deleted = false')
             ->andWhere('Workflow.deleted = false')
-            ->andWhere('Workflow.status = :status:', ['status' => WorkflowStatus::ACTIVE])
-            ->getQuery()
-            ->execute();
+            ->andWhere('Workflow.status = :status:', ['status' => WorkflowStatus::ACTIVE]);
+        if ($workflowId !== null) {
+            $builder->andWhere('Node.workflowId = :workflowId:', ['workflowId' => $workflowId]);
+        }
+        $rows = $builder->getQuery()->execute();
 
         $nodes = [];
         foreach ($rows as $row) {
@@ -52,6 +56,7 @@ class ActiveTriggerNodes
                 'nodeId' => (string) $row->nodeId,
                 'config' => is_array($config) ? $config : [],
                 'scope' => WorkflowScope::decode($row->scope),
+                'workspaceId' => $row->workspaceId === null ? null : (string) $row->workspaceId,
             ];
         }
 

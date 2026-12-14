@@ -26,6 +26,13 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame([], $this->rules()->errors('actor', 'run_agent', ['agentId' => 'agent-1', 'prompt' => 'Plan it']));
         $this->assertSame([], $this->rules()->errors('actor', 'ask_user', ['userId' => '{issue.assigneeId}', 'question' => 'OK?']));
         $this->assertSame([], $this->rules()->errors('trigger', 'issue.created', []));
+        $this->assertSame([], $this->rules()->errors('trigger', 'schedule', ['cron' => '*/5 * * * *']));
+        $this->assertSame([], $this->rules()->errors('trigger', 'schedule', [
+            'cron' => '0 9 * * 1-5', 'timezone' => 'Europe/Berlin', 'misfirePolicy' => 'fire_all',
+        ]));
+        $this->assertSame([], $this->rules()->errors('trigger', 'schedule', [
+            'cron' => '0 9 * * *', 'timezone' => '', 'misfirePolicy' => '',
+        ]), 'empty settings take the defaults');
         $this->assertSame([], $this->rules()->errors('condition', 'filter', [
             'conditions' => [['field' => 'issue.priority', 'operator' => 'equals', 'value' => 'High']],
         ]));
@@ -58,6 +65,12 @@ class NodeConfigRulesTest extends TestCase
                 "config.cases[1].key must be unique and not 'default'."],
             'default case' => ['condition', 'switch', ['cases' => [$case('default')]],
                 "config.cases[0].key must be unique and not 'default'."],
+            'unknown timezone' => ['trigger', 'schedule', ['cron' => '* * * * *', 'timezone' => 'Mars/Olympus'],
+                'config.timezone must be an IANA timezone name, such as Europe/Berlin.'],
+            'timezone not a string' => ['trigger', 'schedule', ['cron' => '* * * * *', 'timezone' => 1],
+                'config.timezone must be an IANA timezone name, such as Europe/Berlin.'],
+            'unknown misfire policy' => ['trigger', 'schedule', ['cron' => '* * * * *', 'misfirePolicy' => 'later'],
+                'config.misfirePolicy must be one of fire_once, fire_all, skip.'],
         ];
     }
 
