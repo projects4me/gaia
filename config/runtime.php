@@ -33,6 +33,8 @@
  *   may be; leaseGraceSeconds is how long an expired lease may stay unreclaimed. The view is rebuilt with these values
  *   at every migrate, so a change to schedule, lease or heartbeat graces takes effect at the next migrate.
  * - timers (Clock D-007): maxDays is the longest a workflow's delay step may wait; a longer duration is refused.
+ * - loops (Workflows D-012): maxItems is the most items one loop step may run (at most 10000; more fails the step
+ *   before any child run starts); maxParallel is the most child runs a parallel loop keeps in flight.
  * - schedules (Clock D-002): misfirePolicy is the policy of a schedule defined without one (fire_once, fire_all or skip;
  *   fire_once when unknown); fireAllMax is the most missed slots one fire of a fire_all schedule runs, the rest stay
  *   due.
@@ -69,6 +71,10 @@ $config['runtime'] = array(
     ),
     'timers' => array(
         'maxDays' => $runtimePositiveInt('RUNTIME_TIMER_MAX_DAYS', 365),
+    ),
+    'loops' => array(
+        'maxItems' => $runtimePositiveInt('RUNTIME_LOOP_MAX_ITEMS', 1000),
+        'maxParallel' => $runtimePositiveInt('RUNTIME_LOOP_MAX_PARALLEL', 10),
     ),
     'schedules' => array(
         'misfirePolicy' => getenv('RUNTIME_SCHEDULE_MISFIRE_POLICY') ?: 'fire_once',

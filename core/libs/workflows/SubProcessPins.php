@@ -7,8 +7,8 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * The versions a run's sub-processes call (Workflows D-011): for each workflow a sub-process node of the run's
- * version names, the latest version of that workflow when it is Active, as the run starts. They are recorded on the
+ * The versions a run's sub-processes and loops call (Workflows D-011, D-012): for each workflow a sub-process or loop
+ * node of the run's version names, the latest version of that workflow when it is Active, as the run starts. They are recorded on the
  * run (`Workflowrun.pins`), so publishing a new version of a called workflow does not change a run in flight.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -47,7 +47,7 @@ class SubProcessPins
     {
         $pins = [];
         foreach ($this->versions->nodes((string) $versionId) as $node) {
-            if (!NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
+            if (!NodeKindCatalog::callsWorkflow($node['category'], $node['kind'])) {
                 continue;
             }
             $workflowId = isset($node['config']['workflowId']) ? (string) $node['config']['workflowId'] : '';

@@ -112,6 +112,9 @@ class NodeConfigRules
 
             return $error;
         }
+        if (in_array($type, LoopOverConfig::TYPES, true)) {
+            return LoopOverConfig::error($name, $type, $value);
+        }
         if ($type === 'userList') {
             return $this->userListError($name, $value);
         }

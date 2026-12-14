@@ -38,6 +38,10 @@ use Gaia\Libraries\Workflows\RunRefusals;
 use Gaia\Libraries\Workflows\RunRetry;
 use Gaia\Libraries\Workflows\RunRetryRefusal;
 use Gaia\Libraries\Workflows\RunSequence;
+use Gaia\Libraries\Workflows\LoopOver;
+use Gaia\Libraries\Workflows\LoopProgress;
+use Gaia\Libraries\Workflows\RunLauncher;
+use Gaia\Libraries\Workflows\ExpressionResolver;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
 use Gaia\Libraries\Workflows\RunTokens;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
@@ -1387,6 +1391,327 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance (Workflows D-012): a sequential loop runs the called workflow once per item, one at a time, each
+     * child receiving `item` and `index`, and goes on by `done` with the children's outputs in item order.
+     *
+     * @return void
+     */
+    public function testASequentialLoopRunsOneChildPerItemInOrder()
+    {
+        $child = $this->eachWorkflow([$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'sequential']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $loop = $this->stepAt($runId, 'loop');
+        $this->assertSame('done', $loop['port']);
+        $outputs = json_decode($loop['outputs'], true);
+        $this->assertSame([['got' => 'a@0'], ['got' => 'b@1'], ['got' => 'c@2']], $outputs['outputs']);
+        $this->assertSame(3, $outputs['loop']['count']);
+        $this->assertArrayNotHasKey('items', $outputs['loop']);
+        $children = $this->runsOf($child);
+        $this->assertCount(3, $children);
+        $this->assertSame(['completed'], array_values(array_unique(array_column($children, 'status'))));
+        $this->assertSame([$runId], array_values(array_unique(array_column($children, 'parentRunId'))));
+        $this->assertNotNull($this->stepAt($runId, 'ok'));
+        $this->assertNull($this->stepAt($runId, 'bad'));
+    }
+
+    /**
+     * Acceptance: a parallel loop runs every item and goes on by `done` with the outputs in item order.
+     *
+     * @return void
+     */
+    public function testAParallelLoopRunsEveryItem()
+    {
+        $child = $this->eachWorkflow([$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'parallel']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $loop = $this->stepAt($runId, 'loop');
+        $this->assertSame('done', $loop['port']);
+        $this->assertSame(
+            [['got' => 'a@0'], ['got' => 'b@1'], ['got' => 'c@2']],
+            json_decode($loop['outputs'], true)['outputs']
+        );
+        $this->assertCount(3, $this->runsOf($child));
+    }
+
+    /**
+     * Sequential keeps one child run in flight; parallel keeps up to maxParallel, capped by the configured maximum.
+     *
+     * @return void
+     */
+    public function testALoopKeepsItsBoundOfChildRunsInFlight()
+    {
+        $child = $this->eachWorkflow([
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'end'], ['ask', 'reassigned', 'end']]);
+        $sequential = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'sequential']);
+        $this->worker(true)->drain(['internal']);
+        $this->assertSame('waiting', $this->runRow($sequential)['status']);
+        $this->assertCount(1, $this->runsOf($child));
+
+        $parallel = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'parallel', 'maxParallel' => 5]);
+        $this->worker(true)->drain(['internal']);
+        $this->assertSame('waiting', $this->runRow($parallel)['status']);
+        // Two more: the worker's maximum in flight is 2.
+        $this->assertCount(3, $this->runsOf($child));
+    }
+
+    /**
+     * Acceptance: a loop over an empty list goes straight on by `done`, starting no child run.
+     *
+     * @return void
+     */
+    public function testALoopOverAnEmptyListGoesStraightToDone()
+    {
+        $child = $this->eachWorkflow([$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->loopRun($child, [], ['mode' => 'parallel']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $loop = $this->stepAt($runId, 'loop');
+        $this->assertSame('done', $loop['port']);
+        $this->assertSame([], json_decode($loop['outputs'], true)['outputs']);
+        $this->assertSame([], $this->runsOf($child));
+        $this->assertNotNull($this->stepAt($runId, 'ok'));
+    }
+
+    /**
+     * Acceptance: more items than the configured limit fail the step before any child run starts.
+     *
+     * @return void
+     */
+    public function testALoopOverTheItemLimitFailsBeforeAnyChildStarts()
+    {
+        $child = $this->eachWorkflow([$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->loopRun($child, ['a', 'b', 'c', 'd'], ['mode' => 'sequential']);
+
+        $this->worker(false, 3)->drain(['internal']);
+
+        $run = $this->runRow($runId);
+        $this->assertSame('failed', $run['status']);
+        $this->assertStringContainsString('at most 3 may run', (string) $run['error']);
+        $this->assertSame([], $this->runsOf($child));
+    }
+
+    /**
+     * Acceptance: one failed child takes the loop's `failed` port once the others finished, with their outputs.
+     *
+     * @return void
+     */
+    public function testOneFailedChildTakesTheFailedPortAfterTheOthersFinish()
+    {
+        $filter = ['config' => ['conditions' => [['field' => 'inputs.item', 'operator' => 'equals', 'value' => 'b']]]]
+            + $this->node('pick', 'condition', 'filter');
+        $child = $this->eachWorkflow([
+            $filter,
+            $this->node('boom', 'action', 'notify'),
+            $this->node('end', 'action', 'end'),
+            $this->node('fine', 'action', 'end'),
+        ], [['trigger', 'next', 'pick'], ['pick', 'pass', 'boom'], ['boom', 'next', 'end'], ['pick', 'fail', 'fine']]);
+        foreach (['sequential', 'parallel'] as $mode) {
+            $runId = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => $mode]);
+
+            $this->worker()->drain(['internal']);
+
+            $loop = $this->stepAt($runId, 'loop');
+            $this->assertSame('failed', $loop['port'], $mode);
+            $outputs = json_decode($loop['outputs'], true);
+            $this->assertSame([['got' => 'a@0'], null, ['got' => 'c@2']], $outputs['outputs'], $mode);
+            $this->assertStringStartsWith('1 of 3 items failed; item 1:', $outputs['error']['message'], $mode);
+            $this->assertNotNull($this->stepAt($runId, 'bad'), $mode);
+        }
+        $this->assertCount(6, $this->runsOf($child));
+    }
+
+    /**
+     * Cancelling the run of a loop cancels its child runs in flight.
+     *
+     * @return void
+     */
+    public function testCancellingALoopRunCancelsItsChildren()
+    {
+        $child = $this->eachWorkflow([
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'end'], ['ask', 'reassigned', 'end']]);
+        $runId = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'parallel']);
+        $this->worker(true)->drain(['internal']);
+
+        $this->assertTrue((new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig())))->cancel($runId));
+
+        $this->assertSame('cancelled', $this->runRow($runId)['status']);
+        $this->assertSame(['cancelled'], array_values(array_unique(array_column($this->runsOf($child), 'status'))));
+    }
+
+    /**
+     * A child's end delivered twice is recorded once: the second delivery launches no other child and leaves the
+     * loop's results and next item as they were.
+     *
+     * @return void
+     */
+    public function testALoopRecordsAChildsEndOnce()
+    {
+        $runId = $this->waitingSequentialLoop();
+        $stepId = $this->stepAt($runId, 'loop')['id'];
+        $launched = [];
+        $progress = new LoopProgress($this->db, $this->stubLauncher($launched));
+
+        $this->db->begin();
+        $this->assertNull($progress->childEnded($stepId, 0, true, ['got' => 'a@0'], ''));
+        $after = json_decode($this->stepAt($runId, 'loop')['outputs'], true)['loop'];
+        $this->assertNull($progress->childEnded($stepId, 0, false, [], 'late'));
+
+        $this->assertSame([1], $launched);
+        $loop = json_decode($this->stepAt($runId, 'loop')['outputs'], true)['loop'];
+        $this->assertSame($after['results'], $loop['results']);
+        $this->assertSame(['outputs' => ['got' => 'a@0']], $loop['results'][0]);
+        $this->assertSame(2, $loop['next']);
+    }
+
+    /**
+     * A next child that cannot be launched counts as a failed item and the loop tries the following one, so a loop
+     * whose launches all fail still ends by `failed` rather than waiting forever.
+     *
+     * @return void
+     */
+    public function testALoopWhoseNextChildCannotStartStillEnds()
+    {
+        $runId = $this->waitingSequentialLoop();
+        $stepId = $this->stepAt($runId, 'loop')['id'];
+        $launched = [];
+        $progress = new LoopProgress($this->db, $this->stubLauncher($launched, true));
+
+        $this->db->begin();
+        $answer = $progress->childEnded($stepId, 0, true, ['got' => 'a@0'], '');
+
+        $this->assertSame([1, 2], $launched);
+        $this->assertSame('failed', $answer[0]);
+        $this->assertSame([['got' => 'a@0'], null, null], $answer[1]['outputs']);
+        $this->assertStringStartsWith(
+            "2 of 3 items failed; item 1: The item's run could not be started: refused",
+            $answer[1]['error']['message']
+        );
+        $this->assertArrayNotHasKey('call', json_decode($this->stepAt($runId, 'loop')['outputs'], true)['loop']);
+    }
+
+    /**
+     * A sequential loop over a, b and c whose first child waits on an ask_user step.
+     *
+     * @return string The loop run's id
+     */
+    private function waitingSequentialLoop(): string
+    {
+        $child = $this->eachWorkflow([
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'end'], ['ask', 'reassigned', 'end']]);
+        $runId = $this->loopRun($child, ['a', 'b', 'c'], ['mode' => 'sequential']);
+        $this->worker(true)->drain(['internal']);
+        $this->assertSame('waiting', $this->runRow($runId)['status']);
+
+        return $runId;
+    }
+
+    /**
+     * A launcher that records the index of each child it is asked to call, and refuses them when told to.
+     *
+     * @param  int[] $launched
+     * @param  bool  $refuses
+     * @return RunLauncher
+     */
+    private function stubLauncher(array &$launched, bool $refuses = false): RunLauncher
+    {
+        return new class ($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $launched, $refuses) extends RunLauncher {
+            /** @var int[] */
+            private $launched;
+            /** @var bool */
+            private $refuses;
+
+            public function __construct($db, $jobs, array &$launched, bool $refuses)
+            {
+                parent::__construct($db, $jobs);
+                $this->launched = &$launched;
+                $this->refuses = $refuses;
+            }
+
+            public function call(array $run, $traceparent = null)
+            {
+                $this->launched[] = $run['inputs'][SubProcessCall::KEY]['index'] ?? null;
+                if ($this->refuses) {
+                    throw new \RuntimeException('refused');
+                }
+
+                return 'stub-run';
+            }
+        };
+    }
+
+    /**
+     * Publish a workflow that starts with a called trigger taking `item` and `index` and handing back
+     * `got` (`<item>@<index>`), in this test's project.
+     *
+     * @param array[] $nodes The nodes after the trigger
+     * @param array[] $edges
+     * @return string The workflow's id
+     */
+    private function eachWorkflow(array $nodes, array $edges): string
+    {
+        $trigger = ['config' => ['inputs' => ['item', 'index'], 'outputs' => ['got' => '{inputs.item}@{inputs.index}']]]
+            + $this->node('trigger', 'trigger', 'called');
+        $id = $this->workflow('wf-each', array_merge([$trigger], $nodes), $edges);
+        $this->workflows[$id]['scope'] = [$this->project];
+
+        return $id;
+    }
+
+    /**
+     * Start a run of a workflow that loops over the event's `resource.items` (`loop`), calling the given workflow,
+     * going on to `ok` when it is done and `bad` when it failed. Only the dispatcher lane is drained.
+     *
+     * @param string $calledId
+     * @param array  $items
+     * @param array  $config The loop's mode and maxParallel
+     * @return string The calling run's id
+     */
+    private function loopRun(string $calledId, array $items, array $config): string
+    {
+        $eventName = 'issue.status.changed';
+        $loop = ['config' => ['items' => '{resource.items}', 'workflowId' => $calledId] + $config]
+            + $this->node('loop', 'flow', 'loop_over');
+        $before = count($this->runsOf('wf-looper'));
+        if (!isset($this->workflows['wf-looper' . $this->suffix()])) {
+            $id = $this->workflow('wf-looper', [
+                $this->node('trigger', 'trigger', $eventName),
+                $loop,
+                $this->node('ok', 'action', 'end'),
+                $this->node('bad', 'action', 'end'),
+            ], [['trigger', 'next', 'loop'], ['loop', 'done', 'ok'], ['loop', 'failed', 'bad']]);
+            $this->triggers[$eventName][] = [$id, 'trigger'];
+        } else {
+            $id = 'wf-looper' . $this->suffix();
+            $this->publish($id, [
+                $this->node('trigger', 'trigger', $eventName),
+                $loop,
+                $this->node('ok', 'action', 'end'),
+                $this->node('bad', 'action', 'end'),
+            ], [['trigger', 'next', 'loop'], ['loop', 'done', 'ok'], ['loop', 'failed', 'bad']]);
+        }
+        $person = ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0];
+        $this->appendEvent($eventName, $person, ['items' => $items]);
+        $this->worker()->drain(['dispatcher']);
+
+        return $this->runsOf('wf-looper')[$before]['id'];
+    }
+
+    /**
      * A run of a workflow started by its event: trigger, `a` and `b` (assign, outputs `assigned` first and second),
      * `c` (set_status, no compensation), then `boom` (notify, fails with no error port) and its end. `a` and `b` have
      * compensation paths `undoA` (assign) and `undoB` (of the kind given), each to its own end.
@@ -1815,9 +2140,10 @@ class DurableRunPathsTest extends TestCase
      *
      * @param string $eventName
      * @param array  $origin
+     * @param array  $resource More of the issue's fields in the payload
      * @return void
      */
-    private function appendEvent(string $eventName, array $origin): void
+    private function appendEvent(string $eventName, array $origin, array $resource = []): void
     {
         $resourceId = create_guid();
         $this->db->execute(
@@ -1830,7 +2156,10 @@ class DurableRunPathsTest extends TestCase
                 $eventName,
                 $this->project,
                 $resourceId,
-                json_encode(['projectId' => $this->project, 'resource' => ['type' => 'Issue', 'id' => $resourceId]]),
+                json_encode([
+                    'projectId' => $this->project,
+                    'resource' => ['type' => 'Issue', 'id' => $resourceId] + $resource,
+                ]),
                 json_encode($origin),
                 gmdate('Y-m-d H:i:s'),
             ]
@@ -1838,14 +2167,16 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
-     * @param bool $askWaits Whether ask_user steps wait without writing anything (a stub actor)
+     * @param bool $askWaits     Whether ask_user steps wait without writing anything (a stub actor)
+     * @param int  $loopMaxItems The most items a loop may run; a loop keeps at most 2 child runs in flight
      * @return Worker
      */
-    private function worker(bool $askWaits = false): Worker
+    private function worker(bool $askWaits = false, int $loopMaxItems = 1000): Worker
     {
         $config = new RuntimeConfig();
         $logger = new Logger('test', ['local' => new StreamAdapter('php://memory')]);
         $work = new PostgresJobQueue($this->db, $config);
+        $calls = new SubProcessCall($this->graph(), $this->versions);
         $steps = new WorkflowStepJob(
             $this->db,
             $work,
@@ -1854,7 +2185,8 @@ class DurableRunPathsTest extends TestCase
                 $askWaits ? $this->waitingActors() : null,
                 null,
                 null,
-                new SubProcessCall($this->graph(), $this->versions)
+                $calls,
+                new LoopOver($calls, new ExpressionResolver(), $loopMaxItems, 2)
             ),
             $this->graph(),
             null,

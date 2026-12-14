@@ -51,7 +51,7 @@ final class ErrorPorts
 
     /**
      * Whether a node of this kind can fail and so may have error ports: an action other than end, an actor, or a
-     * sub-process (a call that cannot start).
+     * sub-process or loop over items (a call that cannot start).
      *
      * @param  string $category
      * @param  string $kind
@@ -61,7 +61,7 @@ final class ErrorPorts
     {
         return $category === NodeKindCatalog::ACTOR
             || ($category === NodeKindCatalog::ACTION && $kind !== NodeKindCatalog::END)
-            || NodeKindCatalog::callsSubProcess($category, $kind);
+            || NodeKindCatalog::callsWorkflow($category, $kind);
     }
 
     /**

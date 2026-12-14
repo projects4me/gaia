@@ -50,7 +50,11 @@ class RunCancellation
     {
         $this->db = $db;
         $this->queue = $queue;
-        $this->returns = $returns ?: new SubProcessReturn(new QueuedStepResumer($queue));
+        $this->returns = $returns ?: new SubProcessReturn(
+            new QueuedStepResumer($queue),
+            null,
+            new LoopProgress($db, new RunLauncher($db, $queue))
+        );
     }
 
     /**

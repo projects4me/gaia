@@ -263,11 +263,13 @@ class RunJournal
             $before,
             $tokenId,
             // A sub-process answers with its called run's outputs (SubProcessReturn).
-            '(category = :category: OR (category = :flow: AND kind = :call:)) AND status = :status:',
+            // A loop answers with its child runs' outputs (LoopProgress).
+            '(category = :category: OR (category = :flow: AND (kind = :call: OR kind = :loop:))) AND status = :status:',
             [
                 'category' => NodeKindCatalog::ACTOR,
                 'flow' => NodeKindCatalog::FLOW,
                 'call' => NodeKindCatalog::SUB_PROCESS,
+                'loop' => NodeKindCatalog::LOOP_OVER,
                 'status' => RunStatus::COMPLETED,
             ]
         );

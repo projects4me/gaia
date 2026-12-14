@@ -94,6 +94,26 @@ class SubProcessCall
     public function prepare(array $config, RunContext $context)
     {
         $workflowId = isset($config['workflowId']) ? (string) $config['workflowId'] : '';
+        list($pin, $trigger, $workflow) = $this->target($workflowId, $context);
+        $inputs = $this->inputs($config, $trigger, $context);
+        $context->requestCall($this->run($workflowId, $workflow, $pin, $trigger, $inputs, $context));
+
+        return [
+            self::KEY => ['workflowId' => $workflowId, 'versionId' => (string) $pin['id'], 'version' => (int) $pin['number']],
+        ];
+    }
+
+    /**
+     * Checks the workflow a step calls: pinned when the run started, still there, Active, covering the run's project
+     * and, at the pinned version, starting with a called trigger.
+     *
+     * @param  string     $workflowId
+     * @param  RunContext $context    The calling run.
+     * @return array [pin {id, number}, the called trigger node, the workflow as WorkflowGraphReader::workflow reads it]
+     * @throws WorkflowStepException When the workflow cannot be called.
+     */
+    public function target($workflowId, RunContext $context)
+    {
         $pin = $context->pins[$workflowId] ?? null;
         if (!is_array($pin) || empty($pin['id'])) {
             throw new WorkflowStepException('The called workflow had no active version when this run started.');
@@ -108,9 +128,43 @@ class SubProcessCall
         if (!WorkflowScope::covers($workflow['scope'], $context->projectId())) {
             throw new WorkflowStepException('The called workflow does not cover the project of this run.');
         }
-        $trigger = $this->trigger((string) $pin['id']);
-        $inputs = $this->inputs($config, $trigger, $context);
 
+        return [$pin, $this->trigger((string) $pin['id']), $workflow];
+    }
+
+    /**
+     * Checks that the trigger declares exactly the given input names.
+     *
+     * @param  array    $trigger The called trigger node.
+     * @param  string[] $names   The inputs the step passes.
+     * @return void
+     * @throws WorkflowStepException When they are not the declared ones.
+     */
+    public function checkInputs(array $trigger, array $names)
+    {
+        $declared = SubProcessConfig::names($trigger['config']['inputs'] ?? []);
+        if (!SubProcessConfig::inputsMatch($declared, $names)) {
+            throw new WorkflowStepException(
+                'The inputs do not match the called workflow\'s: it takes '
+                . ($declared === [] ? 'none' : implode(', ', $declared)) . '.'
+            );
+        }
+    }
+
+    /**
+     * The called run of the step, as RunLauncher::call takes it, once the D-003 rules allow it.
+     *
+     * @param  string     $workflowId
+     * @param  array      $workflow   As target returns it.
+     * @param  array      $pin        {id, number}
+     * @param  array      $trigger    The called trigger node.
+     * @param  array      $inputs     name => value
+     * @param  RunContext $context    The calling run, at the step.
+     * @return array
+     * @throws WorkflowStepException When the D-003 rules refuse the call.
+     */
+    public function run($workflowId, array $workflow, array $pin, array $trigger, array $inputs, RunContext $context)
+    {
         $carried = (new OriginRunChain($this->db()))->carried($this->guard->origin($context)->toArray());
         $refusal = $this->guard->refusal(['allowWorkflowTriggers' => true] + $workflow, [LoopGuard::KEY => $carried]);
         $chain = LoopGuard::root([LoopGuard::KEY => $carried]);
@@ -137,7 +191,8 @@ class SubProcessCall
         if (isset($context->payload['resource']) && is_array($context->payload['resource'])) {
             $payload['resource'] = $context->payload['resource'];
         }
-        $context->requestCall([
+
+        return [
             'workflowId' => $workflowId,
             'workflowVersion' => (int) $pin['number'],
             'workflowVersionId' => (string) $pin['id'],
@@ -151,10 +206,6 @@ class SubProcessCall
             'chain' => $chain,
             'depth' => (int) ($carried['depth'] ?? 0),
             'inputs' => $payload,
-        ]);
-
-        return [
-            self::KEY => ['workflowId' => $workflowId, 'versionId' => (string) $pin['id'], 'version' => (int) $pin['number']],
         ];
     }
 
@@ -162,7 +213,8 @@ class SubProcessCall
      * The caller a called run names in its payload.
      *
      * @param  array $payload The run's inputs.
-     * @return array|null runId, stepId, outputs (name => setting); null when no sub-process called the run.
+     * @return array|null runId, stepId, outputs (name => setting), index (a loop child's, else null); null when no
+     *                    sub-process or loop called the run.
      */
     public static function callOf(array $payload)
     {
@@ -176,6 +228,8 @@ class SubProcessCall
             'runId' => (string) ($call['runId'] ?? ''),
             'stepId' => (string) $call['stepId'],
             'outputs' => self::map($call['outputs'] ?? []),
+            // A loop's child run names its item's index (LoopOver).
+            'index' => isset($call['index']) && is_int($call['index']) ? $call['index'] : null,
         ];
     }
 
@@ -208,13 +262,7 @@ class SubProcessCall
     private function inputs(array $config, array $trigger, RunContext $context)
     {
         $given = self::map($config['inputs'] ?? []);
-        $declared = SubProcessConfig::names($trigger['config']['inputs'] ?? []);
-        if (!SubProcessConfig::inputsMatch($declared, array_keys($given))) {
-            throw new WorkflowStepException(
-                'The inputs do not match the called workflow\'s: it takes '
-                . ($declared === [] ? 'none' : implode(', ', $declared)) . '.'
-            );
-        }
+        $this->checkInputs($trigger, array_keys($given));
         $inputs = [];
         foreach ($given as $name => $setting) {
             $inputs[$name] = $this->expressions->resolve($setting, $context->values());
