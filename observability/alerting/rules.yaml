@@ -180,3 +180,96 @@ groups:
               expression: B
               conditions:
                 - evaluator: { type: gt, params: [{{ .Values.alerting.gaiaWebP95.seconds }}] }
+
+  # The clock watchdog (README: Clock watchdog): Gaia's runtimeoverdue resource (Clock D-003, D-004) through the Gaia
+  # Infinity datasource, as an observability service client. Each query reads meta.count of the kind's rows (limit 1),
+  # so a healthy kind gives 0 rather than an empty frame; No data and Error therefore mean Gaia could not be read
+  # (down, unreachable, or the client's token refused), and both are Alerting.
+  - orgId: 1
+    name: Runtime clock
+    folder: Observability
+    interval: 1m
+    rules:
+      - uid: p4m-clock-stalled
+        title: Clock stalled
+        condition: C
+        for: {{ .Values.alerting.clockStalled.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: critical
+          kind: clock.tick
+        annotations:
+          summary: A clock has missed its ticks (last tick older than 3 times its interval) for {{ .Values.alerting.clockStalled.for }}; schedules and timers are not firing.
+          description: Check Hermes (the clock) and its logs. The Platform health dashboard shows the clock and the overdue expectations by kind.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/runtimeoverdue
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Runtimeoverdue.kind : clock.tick))" }
+              root_selector: meta
+              columns:
+                - { selector: count, text: overdue, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+{{- range .Values.alerting.overdue.kinds }}
+
+      - uid: p4m-overdue-{{ . | replace "." "-" }}
+        title: "Expectations overdue: {{ . }}"
+        condition: C
+        for: {{ $.Values.alerting.overdue.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+          kind: {{ . }}
+        annotations:
+          summary: The runtime has overdue {{ . }} expectations for {{ $.Values.alerting.overdue.for }}.
+          description: "List them with GET /api/v1/runtimeoverdue?query=((Runtimeoverdue.kind : {{ . }})) (observability service token); each row names its subject and detail. The Platform health dashboard shows the counts by kind."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/runtimeoverdue
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Runtimeoverdue.kind : {{ . }}))" }
+              root_selector: meta
+              columns:
+                - { selector: count, text: overdue, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+{{- end }}

@@ -21,6 +21,12 @@ global:
       enabled: false
       # cert-manager ClusterIssuer that issues the certificate.
       issuer: letsencrypt
+  # The clock watchdog (README: Clock watchdog). It sits under `global` so the Grafana subchart can build the Gaia
+  # datasource from it.
+  watchdog:
+    # The Gaia whose overdue expectations Grafana reads, in-cluster, without a trailing slash, e.g.
+    # http://gaia-dev.gaia-dev.svc.cluster.local. Required: set it in values-<env>.yaml or with --set.
+    gaiaUrl: ""
 
 # ---------------------------------------------------------------------------------------------------
 # Alert rules and contact point (alerting/*.yaml, rendered by templates/alerting-configmap.yaml and loaded
@@ -53,6 +59,19 @@ alerting:
   gaiaWebP95:
     seconds: 1
     for: 5m
+  # Clock watchdog (Gaia's runtimeoverdue resource, README: Clock watchdog). One rule per kind fires when that kind has
+  # overdue expectations for `for`. clock.tick has its own rule, Clock stalled. The Platform health dashboard's
+  # "Overdue expectations by kind" panel lists the same kinds: change both together.
+  overdue:
+    kinds:
+      - schedule.fire
+      - timer.fire
+      - job.lease
+      - worker.heartbeat
+    for: 2m
+  # The clock (Hermes) has missed ticks for `for`; long enough that a Hermes rollout does not page.
+  clockStalled:
+    for: 2m
 
 # ---------------------------------------------------------------------------------------------------
 # Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
@@ -258,10 +277,15 @@ grafana:
     userKey: admin-user
     passwordKey: admin-password
 
-  # SMTP settings (GF_SMTP_* variables) from a secret created on the server. Optional: without it
-  # Grafana runs with email off.
   envFromSecrets:
+    # SMTP settings (GF_SMTP_* variables) from a secret created on the server. Optional: without it
+    # Grafana runs with email off.
     - name: grafana-smtp
+      optional: true
+    # The Gaia datasource's observability client (GAIA_WATCHDOG_CLIENT_ID, GAIA_WATCHDOG_CLIENT_SECRET) from a secret
+    # created on the server (README: Clock watchdog). Optional so Grafana still starts without it; the watchdog rules
+    # then fail to read Gaia and alarm.
+    - name: grafana-gaia-watchdog
       optional: true
 
   service:
@@ -304,6 +328,10 @@ grafana:
     analytics:
       check_for_updates: false
       reporting_enabled: false
+    plugins:
+      # Installed (or moved to this version) on every start, before provisioning. The Infinity datasource (Grafana Labs,
+      # Apache-2.0) reads Gaia's REST API for the clock watchdog.
+      preinstall_sync: yesoreyeram-infinity-datasource@4.1.9
 
   datasources:
     datasources.yaml:
@@ -322,6 +350,28 @@ grafana:
           access: proxy
           url: http://loki:3100
           editable: false
+        # Gaia's REST API through the Infinity plugin, for the clock watchdog: an OAuth2 client-credentials token of an
+        # observability service client, so Gaia authorizes every read (Clock D-004). Grafana fills $GAIA_WATCHDOG_* from
+        # the grafana-gaia-watchdog secret (envFromSecrets above); the URL from global.watchdog.gaiaUrl.
+        - name: Gaia
+          uid: gaia
+          type: yesoreyeram-infinity-datasource
+          access: proxy
+          url: '{{ required "global.watchdog.gaiaUrl is required (README: Clock watchdog)" .Values.global.watchdog.gaiaUrl | trimSuffix "/" }}'
+          editable: false
+          jsonData:
+            auth_method: oauth2
+            oauth2:
+              oauth2_type: client_credentials
+              client_id: $GAIA_WATCHDOG_CLIENT_ID
+              token_url: '{{ .Values.global.watchdog.gaiaUrl | trimSuffix "/" }}/api/v1/token'
+              # Client id and secret in the token request's form body, as Gaia's token endpoint reads them.
+              authStyle: 1
+            # Infinity sends the token only to these hosts.
+            allowedHosts:
+              - '{{ .Values.global.watchdog.gaiaUrl | trimSuffix "/" }}'
+          secureJsonData:
+            oauth2ClientSecret: $GAIA_WATCHDOG_CLIENT_SECRET
 
   persistence:
     enabled: true
