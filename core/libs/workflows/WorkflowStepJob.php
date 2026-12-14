@@ -53,6 +53,13 @@ use Phalcon\Db\Enum;
  * run: its token fails and its sibling tokens are cancelled (RunTokens::failBranch). A failure to write (the journal,
  * the next job) throws, and the worker rolls the whole step back and retries the job.
  *
+ * Compensation (Workflows D-009, RunCompensation): a step failure no error port catches puts the run in
+ * `compensating` instead, when a completed action step of the run has a `compensate` edge: the compensation path of
+ * the latest one runs as step jobs of a token of its own, and each compensation, once its token ends, starts the next
+ * one before the step it undid. A compensation step reads the step it undoes as `compensated` (its outputs); it takes
+ * no error port and is not counted against the run's step limit. A failing compensation step is journaled, its token
+ * fails and the next compensation goes on. With none left the run is failed with the error that started it.
+ *
  * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) and its claim and
  * finish deadline timers (AgentStepTimers) in the same transaction; the job publishes the request to the agent's
  * runtime, the timers time the step out when it is still waiting at its deadlines. A timer step that leaves the run
@@ -150,6 +157,11 @@ class WorkflowStepJob
     private $joins;
 
     /**
+     * @var RunCompensation
+     */
+    private $compensation;
+
+    /**
      * @param AdapterInterface          $db      The connection of the job's transaction (Gaia's shared `db`).
      * @param JobQueue                  $jobs    Queues on the same connection.
      * @param WorkflowStep|null         $steps
@@ -181,6 +193,7 @@ class WorkflowStepJob
         $this->tokens = new RunTokens($db);
         $this->sequences = new RunSequence($db);
         $this->joins = new RunJoin($this->tokens, $this->journal);
+        $this->compensation = new RunCompensation($db, $this->walk, $this->tokens, $this->sequences, $this->jobs);
     }
 
     /**
@@ -192,7 +205,8 @@ class WorkflowStepJob
      * @param  bool        $retriesLeft Whether the job has attempts left: a step failing with a class the runtime
      *                                  retries then throws instead of failing or taking an error port.
      * @return array|null [RunContext, run status] for RunNotices once the job commits; null when the run was not
-     *                    running (it ended, waits or is gone) or the token is not active, and nothing was done.
+     *                    running or compensating (it ended, waits or is gone) or the token is not active, and nothing
+     *                    was done.
      * @throws NonRetryableJobError When the payload is out of shape.
      * @throws RetryableJobError When the step failed with a retried class and the job has attempts left.
      */
@@ -201,7 +215,7 @@ class WorkflowStepJob
         list($runId, $tokenId, $nodeId, $sequence, $first) = self::parsed($payload);
 
         $run = $this->lockedRun($runId);
-        if ($run === null || $run['status'] !== RunStatus::RUNNING) {
+        if ($run === null || !in_array($run['status'], [RunStatus::RUNNING, RunStatus::COMPENSATING], true)) {
             return null;
         }
         $token = $this->tokens->adopt($runId, $tokenId, $nodeId);
@@ -209,18 +223,22 @@ class WorkflowStepJob
             return null;
         }
         $workflow = $this->graph->workflow($run['workflowId']);
-        $context = $this->context($run, $workflow, $sequence, $token['id']);
         $versionId = (string) ($run['workflowVersionId'] ?? '');
+        $compensation = $run['status'] === RunStatus::COMPENSATING
+            ? $this->compensation($run, $versionId, $token['id'], $nodeId, $traceparent)
+            : null;
+        $context = $this->context($run, $workflow, $sequence, $token['id'], $compensation);
         if ($versionId === '') {
-            return $this->fail($context, RunRefusals::NOT_PINNED, $token['id']);
+            return $this->stop($context, RunRefusals::NOT_PINNED, $token['id'], $compensation);
         }
 
         $step = $this->journal->stepAt($runId, $sequence);
         if ($step === null) {
             $node = $this->walk->node($versionId, $nodeId);
-            $refusal = $this->refusal($workflow, $node, $nodeId, $sequence);
+            // A compensation is bounded by the steps it undoes, so the run's step limit does not stop it.
+            $refusal = $this->refusal($workflow, $node, $nodeId, $compensation === null ? $sequence : 0);
             if ($refusal !== null) {
-                return $this->fail($context, $refusal, $token['id']);
+                return $this->stop($context, $refusal, $token['id'], $compensation);
             }
             if (NodeKindCatalog::joins($node['category'], $node['kind'])) {
                 $incoming = $this->walk->incoming($versionId, $nodeId);
@@ -235,14 +253,16 @@ class WorkflowStepJob
                 if ($retriesLeft && ErrorPorts::retried($class)) {
                     throw new RetryableJobError((string) $step['error']);
                 }
-                $step['port'] = $this->errorPort($versionId, $step['nodeId'], $class);
+                $step['port'] = $compensation === null ? $this->errorPort($versionId, $step['nodeId'], $class) : null;
             }
             $step['tokenId'] = $token['id'];
             $this->journal->step($runId, $step);
         }
 
         if ($step['status'] === RunStatus::FAILED && ($step['port'] === null || $step['port'] === '')) {
-            return $this->fail($context, $step['error'], $token['id']);
+            return $compensation === null
+                ? $this->compensateOrFail($context, $versionId, $step['error'], $token['id'], $traceparent)
+                : $this->compensationEnded($context, $token['id'], TokenStatus::FAILED, $compensation);
         }
         if ($step['status'] === RunStatus::WAITING) {
             $this->tokens->move($token['id'], $step['nodeId'], TokenStatus::WAITING);
@@ -255,6 +275,9 @@ class WorkflowStepJob
         $next = $step['port'] === null || $step['port'] === ''
             ? null
             : $this->walk->next($versionId, $step['nodeId'], $step['port']);
+        if ($next === null && $compensation !== null) {
+            return $this->compensationEnded($context, $token['id'], TokenStatus::DONE, $compensation);
+        }
         if ($next === null) {
             $this->tokens->end($token['id']);
 
@@ -262,7 +285,7 @@ class WorkflowStepJob
         }
         $node = $this->walk->node($versionId, $next);
         if ($node === null) {
-            return $this->fail($context, "Node {$next} is not in the workflow.", $token['id']);
+            return $this->stop($context, "Node {$next} is not in the workflow.", $token['id'], $compensation);
         }
         $nextSequence = $this->tokens->liveCount($runId) > 1
             ? $this->sequences->next($runId)
@@ -279,11 +302,107 @@ class WorkflowStepJob
                 $node['config']
             );
         } catch (\InvalidArgumentException $unknown) {
-            return $this->fail($context, $unknown->getMessage(), $token['id']);
+            return $this->stop($context, $unknown->getMessage(), $token['id'], $compensation);
         }
         $this->tokens->move($token['id'], $next, TokenStatus::ACTIVE);
 
-        return [$context, RunStatus::RUNNING];
+        return [$context, $compensation === null ? RunStatus::RUNNING : RunStatus::COMPENSATING];
+    }
+
+    /**
+     * What a step of a compensating run needs: the version, the sequence of the step its token undoes (0 when none
+     * is found, so no compensation follows), the error that started the compensation and the undone step's outputs.
+     *
+     * @param  array       $run
+     * @param  string      $versionId
+     * @param  string      $tokenId
+     * @param  string      $nodeId
+     * @param  string|null $traceparent
+     * @return array versionId, before, error, outputs, traceparent
+     */
+    private function compensation(array $run, $versionId, $tokenId, $nodeId, $traceparent)
+    {
+        $undone = $versionId === ''
+            ? null
+            : $this->compensation->compensatedStep($run['id'], $versionId, $tokenId, $nodeId);
+        $outputs = $undone === null ? null : json_decode((string) $undone['outputs'], true);
+
+        return [
+            'versionId' => $versionId,
+            'before' => $undone === null ? 0 : (int) $undone['sequence'],
+            'error' => $run['error'],
+            'outputs' => is_array($outputs) ? $outputs : [],
+            'traceparent' => $traceparent,
+        ];
+    }
+
+    /**
+     * A failure no error port catches: the token's branch fails, and the run compensates when one of its completed
+     * steps has a compensation path, else it fails.
+     *
+     * @param  RunContext  $context
+     * @param  string      $versionId
+     * @param  string      $error
+     * @param  string      $tokenId
+     * @param  string|null $traceparent
+     * @return array [RunContext, run status]
+     */
+    private function compensateOrFail(RunContext $context, $versionId, $error, $tokenId, $traceparent)
+    {
+        $this->tokens->failBranch($context->runId, $tokenId);
+        $compensating = $this->compensation->startNext(
+            $context->runId,
+            $versionId,
+            RunCompensation::ALL_STEPS,
+            $traceparent
+        );
+
+        return $this->finish($context, $compensating ? RunStatus::COMPENSATING : RunStatus::FAILED, $error);
+    }
+
+    /**
+     * A compensation ended (its path reached end, or a step of it failed): its token ends so, and the next
+     * compensation starts; with none left the run fails with the error that started the compensation.
+     *
+     * @param  RunContext $context
+     * @param  string     $tokenId
+     * @param  string     $tokenStatus TokenStatus::DONE or FAILED.
+     * @param  array      $compensation
+     * @return array [RunContext, run status]
+     */
+    private function compensationEnded(RunContext $context, $tokenId, $tokenStatus, array $compensation)
+    {
+        $this->tokens->end($tokenId, $tokenStatus);
+        if ($compensation['before'] > 0 && $this->compensation->startNext(
+            $context->runId,
+            $compensation['versionId'],
+            $compensation['before'],
+            $compensation['traceparent']
+        )) {
+            return $this->finish($context, RunStatus::COMPENSATING, $compensation['error']);
+        }
+        $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+
+        return $this->finish($context, RunStatus::FAILED, $compensation['error']);
+    }
+
+    /**
+     * Stops the step's token on an error that is not the step's own (a refusal, a node or kind the graph cannot run):
+     * a compensation ends failed and the next goes on; any other step fails the run.
+     *
+     * @param  RunContext  $context
+     * @param  string      $error
+     * @param  string      $tokenId
+     * @param  array|null  $compensation Null when the run is not compensating.
+     * @return array [RunContext, run status]
+     */
+    private function stop(RunContext $context, $error, $tokenId, $compensation)
+    {
+        if ($compensation === null) {
+            return $this->fail($context, $error, $tokenId);
+        }
+
+        return $this->compensationEnded($context, $tokenId, TokenStatus::FAILED, $compensation);
     }
 
     /**
@@ -355,7 +474,7 @@ class WorkflowStepJob
      * @param  array|null $workflow
      * @param  array|null $node
      * @param  string     $nodeId
-     * @param  int        $sequence
+     * @param  int        $sequence The step's sequence, counted against the run's step limit (0: not counted).
      * @return string|null
      */
     private function refusal($workflow, $node, $nodeId, $sequence)
@@ -474,7 +593,7 @@ class WorkflowStepJob
     private function lockedRun($runId)
     {
         $row = $this->db->fetchOne(
-            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, inputs FROM workflow_runs'
+            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, error, inputs FROM workflow_runs'
             . ' WHERE id = ? AND deleted = false FOR UPDATE',
             Enum::FETCH_ASSOC,
             [(string) $runId]
@@ -486,15 +605,17 @@ class WorkflowStepJob
     /**
      * The run as its steps see it, from its row and the journal: its inputs,
      * after an actor's answer on the token's branch what the actor answered (`step`), and after a step on the
-     * token's branch that took an error port its failure (`error`: class, message).
+     * token's branch that took an error port its failure (`error`: class, message), and in a compensation the
+     * outputs of the step it undoes (`compensated`).
      *
      * @param  array      $run
      * @param  array|null $workflow
      * @param  int        $sequence
      * @param  string     $tokenId
+     * @param  array|null $compensation The run's compensation (see compensation()); null when not compensating.
      * @return RunContext
      */
-    private function context(array $run, $workflow, $sequence, $tokenId)
+    private function context(array $run, $workflow, $sequence, $tokenId, $compensation = null)
     {
         $payload = json_decode((string) $run['inputs'], true);
         $payload = is_array($payload) ? $payload : [];
@@ -505,6 +626,9 @@ class WorkflowStepJob
         $error = $this->journal->lastError($run['id'], $sequence, $tokenId);
         if ($error !== null) {
             $payload['error'] = $error;
+        }
+        if ($compensation !== null) {
+            $payload['compensated'] = $compensation['outputs'];
         }
 
         return RunContext::forRun($run, $workflow, $payload);

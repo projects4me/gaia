@@ -14,7 +14,7 @@ use Phalcon\Db\Enum;
 
 /**
  * Finds runs stuck in running and takes them on again (Runtime D-008): a run
- * is stuck when it is running, has no queued or leased job, has an active
+ * is stuck when it is running or compensating (Workflows D-009), has no queued or leased job, has an active
  * token (RunTokens) or no waiting step,
  * and neither it nor any of its steps changed for QUIET_SECONDS (so an inline
  * walk in progress is left alone). A run without tokens is adopted first. For
@@ -24,8 +24,10 @@ use Phalcon\Db\Enum;
  * A token with no step yet gets its node: the trigger node at sequence 1 for a
  * run with no step at all, else at the run's next sequence. A run whose newest
  * step job is dead fails instead (and ends its tokens), with the job's last
- * error, rather than being retried without end. A run left running with no
- * active token is set where its tokens put it (SETTLED).
+ * error, rather than being retried without end; in a compensating run that
+ * compensation fails and the next one starts (Workflows D-009). A run left running with no
+ * active token is set where its tokens put it (SETTLED); a compensating run with no active token has no compensation
+ * left to take, so it is failed with the error that started its compensation.
  *
  * Called on clock ticks after the lease reap. Each pass is one transaction
  * holding the transaction-scoped advisory try-lock p4m_jobs.run_recovery, so
@@ -152,7 +154,7 @@ class StuckRunRecovery implements ClockRecovery
     /**
      * Queues the last step of each of the run's active tokens again, or its first, or fails the run.
      *
-     * @param  array $run id, workflowId, workflowVersionId, triggerNodeId.
+     * @param  array $run id, workflowId, workflowVersionId, triggerNodeId, status, error.
      * @return string QUEUED, FAILED or SETTLED.
      */
     private function takeOn(array $run)
@@ -181,8 +183,16 @@ class StuckRunRecovery implements ClockRecovery
         }
 
         $dead = $this->deadLastJob($run['id']);
+        if ($dead !== null && $run['status'] === RunStatus::COMPENSATING) {
+            return $this->compensationDied($run, $versionId);
+        }
         if ($dead !== null) {
             return $this->fail($run['id'], "The job of step {$dead['sequence']} is dead: {$dead['lastError']}");
+        }
+        if ($steps === [] && $run['status'] === RunStatus::COMPENSATING) {
+            $this->journal->finish($run['id'], RunStatus::FAILED, $run['error']);
+
+            return self::SETTLED;
         }
         if ($steps === []) {
             $this->journal->finish($run['id'], $this->tokens->runStatus($run['id']));
@@ -198,6 +208,31 @@ class StuckRunRecovery implements ClockRecovery
         }
 
         return self::QUEUED;
+    }
+
+    /**
+     * A compensating run whose newest step job is dead: that compensation failed, so its token fails and the next
+     * compensation starts; with none left the run fails with the error that started the compensation (Workflows D-009).
+     *
+     * @param  array  $run
+     * @param  string $versionId
+     * @return string QUEUED or FAILED.
+     */
+    private function compensationDied(array $run, $versionId)
+    {
+        $compensation = new RunCompensation($this->db, $this->walk, $this->tokens, $this->sequences, $this->steps);
+        $before = 0;
+        foreach ($this->tokens->active($run['id']) as $token) {
+            $undone = $compensation->compensatedStep($run['id'], $versionId, $token['id'], $token['nodeId']);
+            $before = $undone === null ? $before : (int) $undone['sequence'];
+            $this->tokens->end($token['id'], TokenStatus::FAILED);
+        }
+        if ($before > 0 && $compensation->startNext($run['id'], $versionId, $before)) {
+            return self::QUEUED;
+        }
+        $this->journal->finish($run['id'], RunStatus::FAILED, $run['error']);
+
+        return self::FAILED;
     }
 
     /**
@@ -320,13 +355,13 @@ class StuckRunRecovery implements ClockRecovery
      * The stuck runs, oldest first, locked for this transaction.
      *
      * @param  string $cutoff Runs and steps changed after it are not stuck.
-     * @return array[] id, workflowId, workflowVersionId, triggerNodeId.
+     * @return array[] id, workflowId, workflowVersionId, triggerNodeId, status, error.
      */
     private function stuck($cutoff)
     {
         return $this->db->fetchAll(
-            'SELECT r.id, r."workflowId", r."workflowVersionId", r."triggerNodeId" FROM workflow_runs r'
-            . ' WHERE r.status = ? AND r.deleted = false AND COALESCE(r."dateModified", r."dateCreated") < ?'
+            'SELECT r.id, r."workflowId", r."workflowVersionId", r."triggerNodeId", r.status, r.error'
+            . ' FROM workflow_runs r WHERE r.status IN (?, ?) AND r.deleted = false AND COALESCE(r."dateModified", r."dateCreated") < ?'
             . ' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j."runId" = r.id AND j.status IN (\'queued\', \'leased\'))'
             . ' AND NOT EXISTS (SELECT 1 FROM workflow_run_steps s WHERE s."runId" = r.id AND s.deleted = false'
             . ' AND COALESCE(s."dateModified", s."dateCreated") >= ?)'
@@ -338,7 +373,7 @@ class StuckRunRecovery implements ClockRecovery
             . ' ORDER BY r."dateCreated", r.id LIMIT ' . self::BATCH_SIZE
             . ' FOR UPDATE OF r SKIP LOCKED',
             Enum::FETCH_ASSOC,
-            [RunStatus::RUNNING, $cutoff, $cutoff, TokenStatus::ACTIVE, RunStatus::WAITING]
+            [RunStatus::RUNNING, RunStatus::COMPENSATING, $cutoff, $cutoff, TokenStatus::ACTIVE, RunStatus::WAITING]
         );
     }
 }

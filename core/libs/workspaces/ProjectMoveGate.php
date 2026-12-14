@@ -127,7 +127,7 @@ class ProjectMoveGate
     }
 
     /**
-     * Runs of the project that are still running or waiting.
+     * Runs of the project that are still running, waiting or compensating.
      *
      * @param  string      $projectId
      * @param  string|null $fromWorkspaceId
@@ -138,7 +138,7 @@ class ProjectMoveGate
     {
         $count = Workflowrun::count([
             'conditions' => 'projectId = :projectId: AND deleted = false AND status IN ({statuses:array})',
-            'bind' => ['projectId' => $projectId, 'statuses' => [RunStatus::RUNNING, RunStatus::WAITING]],
+            'bind' => ['projectId' => $projectId, 'statuses' => [RunStatus::RUNNING, RunStatus::WAITING, RunStatus::COMPENSATING]],
         ]);
         if ($count > 0) {
             throw new Conflict(

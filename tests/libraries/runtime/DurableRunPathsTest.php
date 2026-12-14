@@ -52,6 +52,7 @@ use Gaia\Libraries\Workflows\WorkflowStatus;
 use Gaia\Libraries\Workflows\WorkflowStep;
 use Gaia\Libraries\Workflows\WorkflowStepException;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
+use Gaia\Libraries\Workflows\WorkflowStepQueue;
 use Gaia\MVC\Models\Issue;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
 use Gaia\Tests\Libraries\Workflows\InMemoryWorkflowVersions;
@@ -117,6 +118,16 @@ class DurableRunPathsTest extends TestCase
     public static $notifyFails = true;
 
     /**
+     * @var array[] The `compensated` values the stub assign action saw, one per step it took
+     */
+    public static $compensatedSeen = [];
+
+    /**
+     * @var array[] The run's status, error and finishedAt as the stub assign action saw them, one per step it took
+     */
+    public static $runsSeen = [];
+
+    /**
      * @return void
      */
     protected function setUp(): void
@@ -130,6 +141,8 @@ class DurableRunPathsTest extends TestCase
         $this->versions = new InMemoryWorkflowVersions();
         self::$errorsSeen = [];
         self::$notifyFails = true;
+        self::$compensatedSeen = [];
+        self::$runsSeen = [];
     }
 
     /**
@@ -989,6 +1002,226 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance (Workflows D-009): two completed steps with compensation, then a failure no error port catches: the
+     * run compensates, the two compensations run in reverse order, each reading the outputs of the step it undoes as
+     * `compensated`; a step without compensation is skipped, and the run ends failed with the error that started it.
+     *
+     * @return void
+     */
+    public function testCompensationsRunInReverseOrderAndTheRunEndsFailed()
+    {
+        $runId = $this->compensatedRun('wf-saga', 'assign');
+        $this->worker()->drain(['internal']);
+
+        $run = $this->runRow($runId);
+        $this->assertSame(['failed', 'The branch failed.'], [$run['status'], $run['error']]);
+        $this->assertNotNull($run['finishedAt']);
+        $this->assertSame(
+            [null, null, ['assigned' => 'second'], ['assigned' => 'first']],
+            self::$compensatedSeen,
+            'the steps ran, then their compensations latest first'
+        );
+        $compensating = ['status' => 'compensating', 'error' => 'The branch failed.', 'finishedAt' => null];
+        $this->assertSame(
+            [$compensating, $compensating],
+            array_slice(self::$runsSeen, 2),
+            'the run compensates, unfinished, while the compensations run'
+        );
+        $order = array_column(array_filter($this->steps($runId), function (array $step) {
+            return in_array($step['nodeId'], ['boom', 'undoB', 'undoBEnd', 'undoA', 'undoAEnd'], true);
+        }), 'nodeId');
+        $this->assertSame(['boom', 'undoB', 'undoBEnd', 'undoA', 'undoAEnd'], array_values($order));
+        $this->assertSame('completed', $this->stepAt($runId, 'undoA')['status']);
+        $this->assertSame([], $this->jobsOf($runId));
+        $statuses = array_count_values(array_column($this->tokensOf($runId), 'status'));
+        $this->assertSame(['done' => 2, 'failed' => 1], [
+            'done' => $statuses['done'] ?? 0,
+            'failed' => $statuses['failed'] ?? 0,
+        ], 'each compensation\'s token is done; the failed step\'s token failed');
+    }
+
+    /**
+     * Acceptance (Workflows D-009): a failing compensation is journaled and the next compensation still runs.
+     *
+     * @return void
+     */
+    public function testAFailingCompensationDoesNotStopTheOthers()
+    {
+        $runId = $this->compensatedRun('wf-saga-fail', 'notify');
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame(['failed', 'The branch failed.'], [
+            $this->runRow($runId)['status'],
+            $this->runRow($runId)['error'],
+        ]);
+        $this->assertSame('failed', $this->stepAt($runId, 'undoB')['status']);
+        $this->assertNull($this->stepAt($runId, 'undoBEnd'));
+        $this->assertSame('completed', $this->stepAt($runId, 'undoA')['status']);
+        $this->assertSame([null, null, ['assigned' => 'first']], self::$compensatedSeen);
+    }
+
+    /**
+     * Workflows D-009: recovery takes on a compensating run like a running one; with no active token it has no
+     * compensation left, so it is failed with the error that started it.
+     *
+     * @return void
+     */
+    public function testACompensatingRunWithNoActiveTokenIsFailedByRecovery()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-saga-settle'), 'compensating');
+        $this->db->execute('UPDATE workflow_runs SET error = ? WHERE id = ?', ['The branch failed.', $runId]);
+        $tokens = new RunTokens($this->db);
+        $tokens->end($tokens->open($runId, 'done'));
+        $recovery = new StuckRunRecovery($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->versions);
+
+        $later = new \DateTimeImmutable('+' . (StuckRunRecovery::QUIET_SECONDS + 60) . ' seconds');
+        $this->assertSame(
+            [['id' => $runId, 'status' => StuckRunRecovery::SETTLED]],
+            $this->recovered($recovery->recover($later), $runId)
+        );
+        $this->assertSame(['failed', 'The branch failed.'], [
+            $this->runRow($runId)['status'],
+            $this->runRow($runId)['error'],
+        ]);
+    }
+
+    /**
+     * Workflows D-009: when the job of a compensation is dead, recovery fails that compensation's token and starts
+     * the next one; the run then fails with the error that started the compensation, not the dead job's.
+     *
+     * @return void
+     */
+    public function testADeadCompensationJobStartsTheNextCompensation()
+    {
+        $runId = $this->compensatedRun('wf-saga-dead', 'assign');
+        $this->worker()->drain(['internal']);
+        // Set the run back to where the job of undoB died before journaling: undoA not started yet.
+        $undoBToken = $this->stepAt($runId, 'undoB')['tokenId'];
+        $undoAToken = $this->stepAt($runId, 'undoA')['tokenId'];
+        $this->db->execute(
+            'DELETE FROM workflow_run_steps WHERE "tokenId" IN (?, ?)',
+            [$undoAToken, $undoBToken]
+        );
+        $this->db->execute('DELETE FROM run_tokens WHERE id = ?', [$undoAToken]);
+        $this->db->execute(
+            'UPDATE run_tokens SET status = ?, "nodeId" = ? WHERE id = ?',
+            [TokenStatus::ACTIVE, 'undoB', $undoBToken]
+        );
+        $this->db->execute(
+            'UPDATE workflow_runs SET status = ?, "finishedAt" = NULL WHERE id = ?',
+            ['compensating', $runId]
+        );
+        $queue = new PostgresJobQueue($this->db, new RuntimeConfig());
+        $sequence = (new RunSequence($this->db))->next($runId);
+        $this->db->begin();
+        (new WorkflowStepQueue($queue))->queue('assign', $runId, 'undoB', $sequence, $sequence, null, $undoBToken);
+        $this->db->commit();
+        $this->db->execute(
+            'UPDATE jobs SET status = ?, "lastError" = ? WHERE "runId" = ? AND "idempotencyKey" = ?',
+            ['dead', 'boom', $runId, $runId . ':' . $sequence]
+        );
+        self::$compensatedSeen = [];
+
+        $later = new \DateTimeImmutable('+' . (StuckRunRecovery::QUIET_SECONDS + 60) . ' seconds');
+        $this->assertSame(
+            [['id' => $runId, 'status' => StuckRunRecovery::QUEUED]],
+            $this->recovered((new StuckRunRecovery($this->db, $queue, $this->versions))->recover($later), $runId)
+        );
+        $undoB = array_values(array_filter($this->tokensOf($runId), function (array $token) use ($undoBToken) {
+            return $token['id'] === $undoBToken;
+        }));
+        $this->assertSame(TokenStatus::FAILED, $undoB[0]['status']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame(['failed', 'The branch failed.'], [
+            $this->runRow($runId)['status'],
+            $this->runRow($runId)['error'],
+        ]);
+        $this->assertSame('completed', $this->stepAt($runId, 'undoA')['status']);
+        $this->assertNull($this->stepAt($runId, 'undoB'));
+        $this->assertSame([['assigned' => 'first']], self::$compensatedSeen);
+    }
+
+    /**
+     * Workflows D-009: a failed run that compensated is refused a retry with 422, since its steps were undone.
+     *
+     * @return void
+     */
+    public function testARunThatCompensatedCannotBeRetried()
+    {
+        $runId = $this->compensatedRun('wf-saga-retry', 'assign');
+        $this->worker()->drain(['internal']);
+        $this->assertSame('failed', $this->runRow($runId)['status']);
+
+        $this->expectException(RunRetryRefusal::class);
+        $this->expectExceptionCode(422);
+        $this->retrier()->retry($runId);
+    }
+
+    /**
+     * Workflows D-009: a compensating run can be cancelled; cancelling never compensates.
+     *
+     * @return void
+     */
+    public function testACompensatingRunCanBeCancelled()
+    {
+        $runId = $this->runRowFor($this->askThenEnd('wf-saga-cancel'), 'compensating');
+        (new RunTokens($this->db))->open($runId, 'done', TokenStatus::ACTIVE);
+
+        $this->assertTrue((new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig())))->cancel($runId));
+
+        $this->assertSame('cancelled', $this->runRow($runId)['status']);
+        $this->assertSame(['cancelled'], array_column($this->tokensOf($runId), 'status'));
+    }
+
+    /**
+     * A run of a workflow started by its event: trigger, `a` and `b` (assign, outputs `assigned` first and second),
+     * `c` (set_status, no compensation), then `boom` (notify, fails with no error port) and its end. `a` and `b` have
+     * compensation paths `undoA` (assign) and `undoB` (of the kind given), each to its own end.
+     *
+     * @param string $name
+     * @param string $undoBKind The kind of b's compensation: assign, or notify to fail it
+     * @return string The run's id, with its first step job queued
+     */
+    private function compensatedRun(string $name, string $undoBKind): string
+    {
+        $eventName = 'issue.status.changed';
+        $assign = function (string $id, string $assignee): array {
+            return ['config' => ['assigneeId' => $assignee]] + $this->node($id, 'action', 'assign');
+        };
+        $nodes = [
+            $this->node('trigger', 'trigger', $eventName),
+            $assign('a', 'first'),
+            $assign('b', 'second'),
+            $this->node('c', 'action', 'set_status'),
+            $this->node('boom', 'action', 'notify'),
+            $this->node('done', 'action', 'end'),
+            $this->node('undoA', 'action', 'assign'),
+            $this->node('undoAEnd', 'action', 'end'),
+            $this->node('undoB', 'action', $undoBKind),
+            $this->node('undoBEnd', 'action', 'end'),
+        ];
+        $edges = [
+            ['trigger', 'next', 'a'],
+            ['a', 'next', 'b'],
+            ['b', 'next', 'c'],
+            ['c', 'next', 'boom'],
+            ['boom', 'next', 'done'],
+            ['a', 'compensate', 'undoA'],
+            ['undoA', 'next', 'undoAEnd'],
+            ['b', 'compensate', 'undoB'],
+            ['undoB', 'next', 'undoBEnd'],
+        ];
+        $id = $this->workflow($name, $nodes, $edges);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+        $this->appendEvent($eventName, ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+
+        return $this->runsOf($name)[0]['id'];
+    }
+
+    /**
      * A run of a workflow started by its event: trigger, then `boom`, an action of the kind that fails (notify: not
      * retryable; create_wiki: needs attention; create_issue: retryable), whose `next` ends the run and whose error
      * ports lead to `handle` (add_comment, which records the `error` it reads) or `other` (set_field), each then
@@ -1513,8 +1746,9 @@ class DurableRunPathsTest extends TestCase
 
     /**
      * Actions whose `set_status` moves an issue of the run's project from New to Done, as a step's change. `notify`
-     * fails not retryable, `create_wiki` needs attention, `create_issue` fails retryable, and `add_comment` records
-     * the `error` it reads in $errorsSeen.
+     * fails not retryable, `create_wiki` needs attention, `create_issue` fails retryable, `add_comment` records
+     * the `error` it reads in $errorsSeen, and `assign` records the `compensated` it reads in $compensatedSeen and
+     * outputs its config's assigneeId as `assigned`.
      *
      * @return ActionCatalog
      */
@@ -1527,6 +1761,26 @@ class DurableRunPathsTest extends TestCase
 
             public function action($kind)
             {
+                if ($kind === 'assign') {
+                    return new class extends WorkflowAction {
+                        public function __construct()
+                        {
+                        }
+
+                        public function run(array $config, RunContext $context)
+                        {
+                            DurableRunPathsTest::$compensatedSeen[] = $context->values()['compensated'] ?? null;
+                            $db = \Phalcon\Di\Di::getDefault()->getShared('db');
+                            DurableRunPathsTest::$runsSeen[] = $db->fetchOne(
+                                'SELECT status, error, "finishedAt" FROM workflow_runs WHERE id = ?',
+                                Enum::FETCH_ASSOC,
+                                [$context->runId]
+                            );
+
+                            return ['assigned' => $config['assigneeId'] ?? null];
+                        }
+                    };
+                }
                 if (in_array($kind, ['notify', 'create_wiki', 'create_issue', 'add_comment'], true)) {
                     return new class ($kind) extends WorkflowAction {
                         private $kind;

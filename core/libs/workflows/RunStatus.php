@@ -12,7 +12,9 @@ namespace Gaia\Libraries\Workflows;
  * waiting while every live token waits for an actor or a timer (see
  * ActorStepStatus), completed when no token remains. An operator
  * cancels a running or waiting run (RunCancellation); its waiting steps are
- * cancelled with it.
+ * cancelled with it. A run whose step fails with no error port to catch it is
+ * compensating while the compensation paths of its completed steps run
+ * (RunCompensation), and failed once they are done.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -25,4 +27,5 @@ class RunStatus
     public const FAILED = 'failed';
     public const WAITING = 'waiting';
     public const CANCELLED = 'cancelled';
+    public const COMPENSATING = 'compensating';
 }

@@ -12,10 +12,11 @@ namespace Gaia\Libraries\Workflows;
  * `['id', 'fromNodeId', 'fromPort', 'toNodeId']`.
  *
  * `edgeErrors` checks one edge as it is saved: both ends exist, the port is
- * one of the source node's (its error ports included), the port is free, the target is not the trigger
- * and the edge closes no cycle. `errors` checks a whole graph before it runs:
+ * one of the source node's (its error and compensate ports included), the port is free, the target is not the
+ * trigger and the edge closes no cycle. `errors` checks a whole graph before it runs:
  * exactly one trigger, every edge valid, every port connected (a path ends
- * explicitly at an `end` node; error ports are optional), every other node reached, and no cycles.
+ * explicitly at an `end` node; error and compensate ports are optional), every other node reached, no cycles, and
+ * compensation paths that hold only actions and are reached only from their compensate port (CompensationPaths).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -84,6 +85,12 @@ class WorkflowGraph
             $errors[] = $error;
         }
 
+        foreach ((new CompensationPaths())->errors($byId, $edges, function (array $node) {
+            return $this->label($node);
+        }) as $error) {
+            $errors[] = $error;
+        }
+
         if ($this->hasCycle($edges)) {
             $errors[] = 'A workflow cannot loop back on itself.';
         } else {
@@ -148,7 +155,11 @@ class WorkflowGraph
         }
 
         $errors = [];
-        $ports = array_merge($this->ports($from), $this->errorPorts($from));
+        $ports = array_merge(
+            $this->ports($from),
+            $this->errorPorts($from),
+            $this->catalog->compensatePorts($from['category'], $from['kind'])
+        );
         if (!in_array($edge['fromPort'], $ports, true)) {
             $errors[] = "'{$edge['fromPort']}' is not a port of {$this->label($from)}"
                 . ($ports === [] ? '; it has none.' : ' (' . implode(', ', $ports) . ').');

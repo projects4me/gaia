@@ -47,7 +47,8 @@ class RunCancellation
      * Cancel the run.
      *
      * @param  string $runId
-     * @return bool False when the run is not running or waiting (it ended, or is gone); nothing changes then
+     * @return bool False when the run is not running, waiting or compensating (it ended, or is gone); nothing changes
+     *              then. Cancelling never compensates: a compensating run stops its compensation.
      */
     public function cancel(string $runId): bool
     {
@@ -56,8 +57,8 @@ class RunCancellation
         try {
             $this->db->execute(
                 'UPDATE workflow_runs SET status = ?, "finishedAt" = ?, "dateModified" = ?'
-                . ' WHERE id = ? AND deleted = false AND status IN (?, ?)',
-                [RunStatus::CANCELLED, $now, $now, $runId, RunStatus::RUNNING, RunStatus::WAITING]
+                . ' WHERE id = ? AND deleted = false AND status IN (?, ?, ?)',
+                [RunStatus::CANCELLED, $now, $now, $runId, RunStatus::RUNNING, RunStatus::WAITING, RunStatus::COMPENSATING]
             );
             if ($this->db->affectedRows() !== 1) {
                 $this->db->rollback();

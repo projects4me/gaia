@@ -216,7 +216,7 @@ $models['Project'] = array(
             'name' => 'runsInProgress',
             'label' => 'LBL_PROJECTS_RUNS_IN_PROGRESS',
             'type' => 'int',
-            'expression' => "SELECT COUNT(ProgressRun.id) FROM Gaia\\MVC\\Models\\Workflowrun ProgressRun WHERE ProgressRun.projectId = Project.id AND ProgressRun.deleted = false AND ProgressRun.status IN ('running', 'waiting')",
+            'expression' => "SELECT COUNT(ProgressRun.id) FROM Gaia\\MVC\\Models\\Workflowrun ProgressRun WHERE ProgressRun.projectId = Project.id AND ProgressRun.deleted = false AND ProgressRun.status IN ('running', 'waiting', 'compensating')",
         ),
     ),
     'indexes' => array(
