@@ -17,7 +17,9 @@
  * - retry: how a failed job is retried (Runtime D-003): backoff base in seconds, factor and ceiling in seconds (full
  *   jitter), maxAttempts for a job queued without its own, and the window in seconds from the first attempt after
  *   which a job is dead. byKind overrides any of them for a kind, as JSON, e.g.
- *   {"integration.poll": {"maxAttempts": 3}}. These are passed through unchecked: RetrySettings validates them and
+ *   {"integration.poll": {"maxAttempts": 3}}. limits are the most a workflow step may set its own retry policy to
+ *   (maxAttempts 20, backoff base 3600 s, backoff ceiling 86400 s; Reliability §3): a node's `retry` config above
+ *   them is refused at publish. These are passed through unchecked: RetrySettings validates them and
  *   owns their defaults (2, 2, 900, 8, 86400).
  * - shutdownGraceSeconds: how long a worker told to stop (SIGTERM) lets its current job finish before it gives the
  *   job back to the queue (Runtime D-004).
@@ -79,6 +81,11 @@ $config['runtime'] = array(
         'maxAttempts' => getenv('RUNTIME_RETRY_MAX_ATTEMPTS'),
         'windowSeconds' => getenv('RUNTIME_RETRY_WINDOW_SECONDS'),
         'byKind' => $runtimeJsonMap('RUNTIME_RETRY_BY_KIND'),
+        'limits' => array(
+            'maxAttempts' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_MAX_ATTEMPTS', 20),
+            'baseSeconds' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_BASE_SECONDS', 3600),
+            'maxBackoffSeconds' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_MAX_BACKOFF_SECONDS', 86400),
+        ),
     ),
 );
 

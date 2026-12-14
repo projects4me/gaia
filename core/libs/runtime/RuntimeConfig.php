@@ -148,6 +148,13 @@ class RuntimeConfig
     private $retryByKind;
 
     /**
+     * The most a step may set its own retry policy to: maxAttempts, baseSeconds, maxBackoffSeconds.
+     *
+     * @var int[]
+     */
+    private $retryLimits;
+
+    /**
      * @param array $config The `runtime` entry of the settings (see config/runtime.php)
      */
     public function __construct(array $config = [])
@@ -208,6 +215,13 @@ class RuntimeConfig
         $retry = is_array($config['retry'] ?? null) ? $config['retry'] : [];
         $this->retryByKind = array_filter(is_array($retry['byKind'] ?? null) ? $retry['byKind'] : [], 'is_array');
         unset($retry['byKind']);
+        $limits = is_array($retry['limits'] ?? null) ? $retry['limits'] : [];
+        unset($retry['limits']);
+        $this->retryLimits = [
+            'maxAttempts' => self::positive($limits['maxAttempts'] ?? null, RetrySettings::LIMIT_MAX_ATTEMPTS),
+            'baseSeconds' => self::positive($limits['baseSeconds'] ?? null, RetrySettings::LIMIT_BASE_SECONDS),
+            'maxBackoffSeconds' => self::positive($limits['maxBackoffSeconds'] ?? null, RetrySettings::LIMIT_MAX_BACKOFF_SECONDS),
+        ];
         $this->retry = new RetrySettings($retry);
     }
 
@@ -423,6 +437,17 @@ class RuntimeConfig
     public function retry(string $kind): RetrySettings
     {
         return new RetrySettings($this->retryByKind[$kind] ?? [], $this->retry);
+    }
+
+    /**
+     * The most a workflow step may set its own retry policy to (Reliability §3, PP-013): maxAttempts, baseSeconds and
+     * maxBackoffSeconds.
+     *
+     * @return int[]
+     */
+    public function retryLimits(): array
+    {
+        return $this->retryLimits;
     }
 
     /**

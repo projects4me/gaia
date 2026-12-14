@@ -24,6 +24,13 @@ class RetrySettings
     public const DEFAULT_WINDOW_SECONDS = 86400;
 
     /**
+     * The most a step's own retry policy may ask for when config/runtime.php sets no limit (Reliability §3).
+     */
+    public const LIMIT_MAX_ATTEMPTS = 20;
+    public const LIMIT_BASE_SECONDS = 3600;
+    public const LIMIT_MAX_BACKOFF_SECONDS = 86400;
+
+    /**
      * @var int
      */
     private $baseSeconds;

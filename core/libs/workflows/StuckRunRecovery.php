@@ -164,7 +164,8 @@ class StuckRunRecovery implements ClockRecovery
             $sequence = $this->tokenSequence($token['id']);
             $step = $sequence > 0 ? $this->journal->stepAt($run['id'], $sequence) : null;
             if ($step !== null) {
-                $steps[] = [$step['kind'], $step['nodeId'], $sequence, $this->walkStart($run['id'], $sequence), $token['id']];
+                $node = $versionId === '' ? null : $this->walk->node($versionId, (string) $step['nodeId']);
+                $steps[] = [$step['kind'], $step['nodeId'], $sequence, $this->walkStart($run['id'], $sequence), $token['id'], $node['config'] ?? []];
                 continue;
             }
             if ($versionId === '') {
@@ -176,7 +177,7 @@ class StuckRunRecovery implements ClockRecovery
                 return $this->fail($run['id'], "Node {$token['nodeId']} is not in the workflow.");
             }
             $sequence = $this->journal->lastSequence($run['id']) === 0 ? 1 : $this->sequences->next($run['id']);
-            $steps[] = [$node['kind'], $node['id'], $sequence, $sequence, $token['id']];
+            $steps[] = [$node['kind'], $node['id'], $sequence, $sequence, $token['id'], $node['config']];
         }
 
         $dead = $this->deadLastJob($run['id']);
@@ -188,9 +189,9 @@ class StuckRunRecovery implements ClockRecovery
 
             return self::SETTLED;
         }
-        foreach ($steps as list($kind, $nodeId, $sequence, $first, $tokenId)) {
+        foreach ($steps as list($kind, $nodeId, $sequence, $first, $tokenId, $config)) {
             try {
-                $this->steps->queue($kind, $run['id'], $nodeId, $sequence, $first, null, $tokenId);
+                $this->steps->queue($kind, $run['id'], $nodeId, $sequence, $first, null, $tokenId, $config);
             } catch (\InvalidArgumentException $unknown) {
                 return $this->fail($run['id'], $unknown->getMessage());
             }

@@ -162,7 +162,7 @@ class LeaseReaper
     private function expired(): array
     {
         return $this->db->fetchAll(
-            'SELECT id, lane, kind, attempts, "maxAttempts", "leaseOwner", "leaseExpiresAt", ' . self::NOW . ' AS now,'
+            'SELECT id, lane, kind, attempts, "maxAttempts", payload, "leaseOwner", "leaseExpiresAt", ' . self::NOW . ' AS now,'
             . ' "leaseExpiresAt" - make_interval(secs => CAST(? AS int)) AS "startedAt",'
             . ' CASE WHEN attempts <= 1 THEN "leaseExpiresAt" - make_interval(secs => CAST(? AS int))'
             . ' ELSE LEAST("leaseExpiresAt" - make_interval(secs => CAST(? AS int)), (SELECT MAX(a."startedAt")'
@@ -215,7 +215,8 @@ class LeaseReaper
             new RetryableJobError(
                 "The lease of worker '{$job['leaseOwner']}' expired at {$job['leaseExpiresAt']} UTC before the job"
                 . ' finished: the worker died or hung.'
-            )
+            ),
+            NewJob::retryOf((string) $job['payload'])
         );
         $dueAt = $failure->dueAt() === null ? null : $failure->dueAt()->setTimezone($utc)->format('Y-m-d H:i:s.u');
 

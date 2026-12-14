@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Libraries\Workflows;
 
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\NodeConfigRules;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
 use PHPUnit\Framework\TestCase;
@@ -46,6 +47,9 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'P30D']), 'the maximum itself');
         $this->assertSame([], $this->rules()->errors('timer', 'wait_until', ['until' => '{issue.endDate}']));
         $this->assertSame(['done'], (new NodeKindCatalog())->ports('timer', 'delay', ['duration' => 'P2D']));
+        $this->assertSame([], $this->rules()->errors('action', 'notify', [
+            'userId' => 'u', 'message' => 'Hi', 'retry' => ['maxAttempts' => '20', 'backoffBase' => '5', 'backoffMax' => '86400'],
+        ]), 'the maxima themselves');
         $this->assertSame([], $this->rules()->errors('flow', 'parallel_split', []));
         $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'all']));
         $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'any']));
@@ -107,6 +111,24 @@ class NodeConfigRulesTest extends TestCase
             'join in mode n without count' => ['flow', 'join', ['mode' => 'n'], 'config.count is required for a join in mode n.'],
             'join count outside mode n' => ['flow', 'join', ['mode' => 'all', 'count' => '2'],
                 'config.count is a setting of a join in mode n only.'],
+            'retry attempts over the maximum' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['maxAttempts' => '21']],
+                'config.retry.maxAttempts must be at most 20, the system maximum.'],
+            'retry backoff over the maximum' => ['actor', 'ask_user', ['userId' => 'u', 'question' => 'q', 'retry' => ['backoffMax' => '86401']],
+                'config.retry.backoffMax must be at most 86400, the system maximum.'],
+            'retry attempts of zero' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['maxAttempts' => '0']],
+                'config.retry.maxAttempts must be a whole number from 1.'],
+            'retry base above max' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['backoffBase' => '60', 'backoffMax' => '5']],
+                'config.retry.backoffBase must not exceed backoffMax.'],
+            'retry attempts true' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['maxAttempts' => true]],
+                'config.retry.maxAttempts must be a whole number from 1.'],
+            'retry attempts padded' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['maxAttempts' => ' 5']],
+                'config.retry.maxAttempts must be a whole number from 1.'],
+            'retry unknown setting' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => ['window' => '5']],
+                'config.retry.window is not a retry setting; use maxAttempts, backoffBase, backoffMax.'],
+            'retry not an object' => ['action', 'notify', ['userId' => 'u', 'message' => 'm', 'retry' => '3'],
+                'config.retry must be an object with maxAttempts, backoffBase, backoffMax.'],
+            'retry on a node that cannot fail' => ['condition', 'filter', ['conditions' => [['field' => 'a', 'operator' => 'empty']], 'retry' => ['maxAttempts' => '2']],
+                'config.retry is not a setting of filter.'],
             'split takes no settings' => ['flow', 'parallel_split', ['mode' => 'all'],
                 'config.mode is not a setting of parallel_split.'],
         ];
@@ -138,6 +160,11 @@ class NodeConfigRulesTest extends TestCase
             protected function timerMaxDays()
             {
                 return 30;
+            }
+
+            protected function runtimeConfig()
+            {
+                return new RuntimeConfig();
             }
         };
     }

@@ -58,25 +58,34 @@ class WorkflowStepQueue
      * @param  int         $first       The sequence the walk started at (see WorkflowStepJob).
      * @param  string|null $traceparent
      * @param  string|null $tokenId     The token the step advances.
+     * @param  array       $config      The node's config, whose `retry` sets the job's own retry policy (StepRetryPolicy).
      * @return void
      * @throws \InvalidArgumentException When the kind is unknown.
      */
-    public function queue($kind, $runId, $nodeId, $sequence, $first, $traceparent = null, $tokenId = null)
+    public function queue($kind, $runId, $nodeId, $sequence, $first, $traceparent = null, $tokenId = null, array $config = [])
     {
         $payload = ['runId' => (string) $runId, 'nodeId' => (string) $nodeId, 'sequence' => (int) $sequence, 'first' => (int) $first];
         if ($tokenId !== null && $tokenId !== '') {
             $payload['tokenId'] = (string) $tokenId;
         }
+        $retry = StepRetryPolicy::forJob($config);
+        if ($retry['retry'] !== []) {
+            $payload['retry'] = $retry['retry'];
+        }
+        $options = [
+            'idempotencyKey' => $runId . ':' . $sequence,
+            'runId' => (string) $runId,
+            'concurrencyKey' => self::concurrencyKey($runId),
+            'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
+        ];
+        if ($retry['maxAttempts'] !== null) {
+            $options['maxAttempts'] = $retry['maxAttempts'];
+        }
         $this->jobs->enqueue(new NewJob(
             $this->kinds->laneOf((string) $kind),
             WorkflowStepJob::KIND,
             $payload,
-            [
-                'idempotencyKey' => $runId . ':' . $sequence,
-                'runId' => (string) $runId,
-                'concurrencyKey' => self::concurrencyKey($runId),
-                'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
-            ]
+            $options
         ));
     }
 

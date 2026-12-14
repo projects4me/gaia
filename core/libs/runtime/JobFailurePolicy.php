@@ -59,6 +59,7 @@ class JobFailurePolicy
      * @param \DateTimeImmutable $firstAttemptAt When the job's first attempt started
      * @param \DateTimeImmutable $now
      * @param \Throwable $error What the handler threw
+     * @param array $retry The job's own backoffs (baseSeconds, maxBackoffSeconds), from its payload's `retry` entry
      * @return JobFailure
      */
     public function decide(
@@ -67,9 +68,10 @@ class JobFailurePolicy
         int $maxAttempts,
         \DateTimeImmutable $firstAttemptAt,
         \DateTimeImmutable $now,
-        \Throwable $error
+        \Throwable $error,
+        array $retry = []
     ): JobFailure {
-        $settings = $this->config->retry($kind);
+        $settings = new RetrySettings($retry, $this->config->retry($kind));
         $class = $error instanceof JobError ? $error->errorClass() : JobError::RETRYABLE;
         $message = self::message($error);
         $windowEnd = $firstAttemptAt->modify('+' . $settings->windowSeconds() . ' seconds');

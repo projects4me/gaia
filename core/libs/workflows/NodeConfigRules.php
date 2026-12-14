@@ -121,6 +121,9 @@ class NodeConfigRules
 
             return $error === null ? null : "config.{$name} {$error}";
         }
+        if ($type === StepRetryPolicy::FIELD) {
+            return StepRetryPolicy::error($name, $value, $this->runtimeConfig());
+        }
         if ($type === 'cron') {
             $error = CronExpression::error($value);
 
@@ -226,6 +229,14 @@ class NodeConfigRules
     private function isList($value)
     {
         return is_array($value) && ($value === [] || array_keys($value) === range(0, count($value) - 1));
+    }
+
+    /**
+     * @return RuntimeConfig
+     */
+    protected function runtimeConfig()
+    {
+        return RuntimeConfig::fromSettings();
     }
 
     /**

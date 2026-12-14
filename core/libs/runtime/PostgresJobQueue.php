@@ -353,7 +353,7 @@ class PostgresJobQueue implements JobQueue
     private function recordFailure(string $jobId, string $worker, string $started, \Throwable $error): ?JobFailure
     {
         $job = $this->db->fetchOne(
-            'SELECT lane, kind, attempts, "maxAttempts", ' . self::NOW . ' AS now,'
+            'SELECT lane, kind, attempts, "maxAttempts", payload, ' . self::NOW . ' AS now,'
             . ' ' . self::FIRST_ATTEMPT_AT . ' AS "firstAttemptAt"'
             . ' FROM jobs WHERE id = ? AND status = \'leased\' AND "leaseOwner" = ? FOR UPDATE',
             Enum::FETCH_ASSOC,
@@ -370,7 +370,8 @@ class PostgresJobQueue implements JobQueue
             (int) $job['maxAttempts'],
             new \DateTimeImmutable($job['firstAttemptAt'], $utc),
             $now,
-            $error
+            $error,
+            NewJob::retryOf((string) $job['payload'])
         );
         $dueAt = $failure->dueAt() === null ? null : $failure->dueAt()->setTimezone($utc)->format('Y-m-d H:i:s.u');
 
