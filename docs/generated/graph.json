@@ -14045,6 +14045,24 @@
       }
     },
     {
+      "id": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "case",
+      "key": "acl/acl-workflowrun-retry-denied-acl-no-project",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{workflowrunId}",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowrunId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflowrun-test-run-denied-acl-members",
       "type": "case",
       "key": "acl/acl-workflowrun-test-run-denied-acl-members",
@@ -35779,6 +35797,24 @@
         "placeholders": [
           "workflowId",
           "workflownodeId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "case",
+      "key": "client/workflowrun-retry-ended-run-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowrun/{endedRunId}",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "endedRunId"
         ],
         "stores": []
       }
@@ -93924,6 +93960,41 @@
       "to": "profile:aclNoProject"
     },
     {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowrun/{id}"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
+      "type": "uses_fixture",
+      "to": "fixture:workflowrunId"
+    },
+    {
       "from": "case:acl/acl-workflowrun-test-run-denied-acl-members",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -134257,6 +134328,31 @@
       "from": "case:client/workflowrun-post-without-test-is-refused",
       "type": "uses_fixture",
       "to": "fixture:workflownodeId"
+    },
+    {
+      "from": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflowrun/{id}"
+    },
+    {
+      "from": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-retry-ended-run-refused",
+      "type": "uses_fixture",
+      "to": "fixture:endedRunId"
     },
     {
       "from": "case:client/workflowrun-runs-come-with-their-steps",

@@ -10,6 +10,8 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\RunCancellation;
+use Gaia\Libraries\Workflows\RunRetry;
+use Gaia\Libraries\Workflows\RunRetryRefusal;
 use Gaia\Libraries\Workflows\RunStatus;
 use Gaia\Libraries\Workflows\TestRunPayload;
 use Gaia\Libraries\Workflows\TestRunRefusal;
@@ -24,10 +26,12 @@ use function Gaia\Libraries\Utils\create_guid;
  *
  * The run history is read with the standard GET (list, filter by `workflowId`
  * or `entityType` and `entityId`, include `steps`); the engine writes it, so
- * there is no PUT or DELETE. A PATCH only cancels one run: `status:
+ * there is no PUT or DELETE. A PATCH only moves a run's status: `status:
  * cancelled` on a running or waiting run (RunCancellation, Runtime D-008)
- * also cancels its waiting steps and its jobs; any other change is a 400 and
- * a run that already ended a 409. A POST with `test: true` is a test run:
+ * also cancels its waiting steps and its jobs, and a run that already ended
+ * is a 409; `status: running` retries a failed run from its failed step
+ * (RunRetry), and any other run is a 422; any other change is a 400. A POST
+ * with `test: true` is a test run:
  * the workflow runs against the chosen `entityId` with its actions simulated
  * (nothing is written, no agent runs) and the response is the run, with the
  * path taken and each step's resolved inputs, without saving it. A POST
@@ -62,8 +66,10 @@ class WorkflowrunController extends RestController
     public function patchAction()
     {
         $attributes = $this->authorizeRecordUpdate($this->statusPatch());
-        if ($attributes['status'] !== RunStatus::CANCELLED) {
-            throw new \Gaia\Exception\BadRequest("A run's status can only be set to '" . RunStatus::CANCELLED . "'.");
+        if (!in_array($attributes['status'], [RunStatus::CANCELLED, RunStatus::RUNNING], true)) {
+            throw new \Gaia\Exception\BadRequest(
+                "A run's status can only be set to '" . RunStatus::CANCELLED . "' or '" . RunStatus::RUNNING . "'."
+            );
         }
         if (!\Gaia\MVC\Models\Workflowrun::findFirst([
             'conditions' => 'id = :id: AND deleted = false',
@@ -73,6 +79,15 @@ class WorkflowrunController extends RestController
         }
 
         $db = $this->getDI()->getShared('db');
+        if ($attributes['status'] === RunStatus::RUNNING) {
+            try {
+                (new RunRetry($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings())))->retry($this->id);
+            } catch (RunRetryRefusal $refusal) {
+                return $this->refuse($refusal);
+            }
+
+            return $this->getAction();
+        }
         $cancellation = new RunCancellation($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
         if (!$cancellation->cancel($this->id)) {
             throw new \Gaia\Exception\Conflict('Only a running or waiting run can be cancelled.');
@@ -197,10 +212,10 @@ class WorkflowrunController extends RestController
     }
 
     /**
-     * @param  TestRunRefusal $refusal
+     * @param  \RuntimeException $refusal A TestRunRefusal or a RunRetryRefusal
      * @return \Phalcon\Http\Response
      */
-    private function refuse(TestRunRefusal $refusal)
+    private function refuse(\RuntimeException $refusal)
     {
         $this->response->setStatusCode($refusal->getCode());
         $this->response->setJsonContent(['status' => 'ERROR', 'messages' => [$refusal->getMessage()]]);

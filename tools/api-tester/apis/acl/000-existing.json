@@ -2490,6 +2490,21 @@
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
     },
     {
+      "id": "acl-workflowrun-retry-denied-acl-no-project",
+      "method": "PATCH",
+      "path": "/api/v1/workflowrun/{workflowrunId}",
+      "resource": "workflowrun",
+      "auth": "aclNoProject",
+      "body": {
+        "data": {
+          "type": "workflowrun",
+          "id": "{workflowrunId}",
+          "attributes": { "status": "running" }
+        }
+      },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
       "id": "acl-scoped-token-issue-get-allowed",
       "method": "GET",
       "path": "/api/v1/issue/{issueId}",

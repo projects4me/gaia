@@ -11,12 +11,12 @@
 - aclFields role ACL Field Restricted | allow 8, members 0, deny 7 | cases 29 | issue field ACL matrix for api-tester
 - aclMembers role ACL Project Members | allow 31, members 8, deny 13 | cases 182 | project.get=2 members scope
 - aclNoConversation role ACL No Conversation | allow 3, members 0, deny 1 | cases 4 | project+comment allowed, conversationroom.get denied
-- aclNoProject role ACL No Project | allow 3, members 0, deny 3 | cases 32 | issue/comment allowed, project.get denied
+- aclNoProject role ACL No Project | allow 3, members 0, deny 3 | cases 33 | issue/comment allowed, project.get denied
 - aclNoSetting role ACL No Setting | allow 23, members 0, deny 30 | cases 71 | issuestatus/issuetype allowed, setting.* denied
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 26 | project allowed, issue.get denied
 - aclScopedToken role ACL Agent | allow 35, members 0, deny 1 | cases 10 | ACL Agent
 - anonymous no login | allow 0, members 0, deny 0 | cases 56
-- default role Admin | allow 268, members 0, deny 0 | cases 1372 | Admin role of the seeded main user
+- default role Admin | allow 268, members 0, deny 0 | cases 1373 | Admin role of the seeded main user
 - serviceAres no login | allow 0, members 0, deny 0 | cases 31
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 21
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 14

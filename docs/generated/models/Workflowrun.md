@@ -43,4 +43,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowrunController
 - routes: GET /api/v1/workflowrun, GET /api/v1/workflowrun/{id}, GET /api/v1/workflowrun/{id}/{relation}, OPTIONS /api/v1/workflowrun, PATCH /api/v1/workflowrun, PATCH /api/v1/workflowrun/{id}, POST /api/v1/workflowrun
 - components: -
-- cases: 23 (acl 8, backend 3, client 12); gaia-dev cases workflowrun
+- cases: 25 (acl 9, backend 3, client 13); gaia-dev cases workflowrun
