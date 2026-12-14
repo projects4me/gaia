@@ -36,6 +36,10 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame([], $this->rules()->errors('condition', 'filter', [
             'conditions' => [['field' => 'issue.priority', 'operator' => 'equals', 'value' => 'High']],
         ]));
+        $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'PT15M']));
+        $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'P30D']), 'the maximum itself');
+        $this->assertSame([], $this->rules()->errors('timer', 'wait_until', ['until' => '{issue.endDate}']));
+        $this->assertSame(['done'], (new NodeKindCatalog())->ports('timer', 'delay', ['duration' => 'P2D']));
     }
 
     /**
@@ -71,6 +75,14 @@ class NodeConfigRulesTest extends TestCase
                 'config.timezone must be an IANA timezone name, such as Europe/Berlin.'],
             'unknown misfire policy' => ['trigger', 'schedule', ['cron' => '* * * * *', 'misfirePolicy' => 'later'],
                 'config.misfirePolicy must be one of fire_once, fire_all, skip.'],
+            'duration not ISO-8601' => ['timer', 'delay', ['duration' => '15 minutes'],
+                'config.duration must be an ISO-8601 duration such as PT15M or P2D.'],
+            'duration not a string' => ['timer', 'delay', ['duration' => 900],
+                'config.duration must be an ISO-8601 duration such as PT15M or P2D.'],
+            'duration of zero' => ['timer', 'delay', ['duration' => 'PT0S'], 'config.duration must be longer than zero.'],
+            'duration over the maximum' => ['timer', 'delay', ['duration' => 'P31D'],
+                'config.duration must not be longer than 30 days.'],
+            'missing until' => ['timer', 'wait_until', [], 'config.until is required for wait_until.'],
         ];
     }
 
@@ -95,6 +107,11 @@ class NodeConfigRulesTest extends TestCase
             protected function exists($model, $id)
             {
                 return $id !== 'gone';
+            }
+
+            protected function timerMaxDays()
+            {
+                return 30;
             }
         };
     }

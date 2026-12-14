@@ -34,7 +34,9 @@ use Phalcon\Db\Enum;
  *
  * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) and its claim and
  * finish deadline timers (AgentStepTimers) in the same transaction; the job publishes the request to the agent's
- * runtime, the timers time the step out when it is still waiting at its deadlines.
+ * runtime, the timers time the step out when it is still waiting at its deadlines. A timer step that leaves the run
+ * waiting queues its workflow.timer job due at the step's dueAt (WorkflowTimerJobs) in the same transaction; the
+ * timer resumes the run by the step's `done` port (TimerStepFiring).
  *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
@@ -75,6 +77,11 @@ class WorkflowStepJob
      * @var AgentStepTimers
      */
     private $agentTimers;
+
+    /**
+     * @var WorkflowTimerJobs
+     */
+    private $timers;
 
     /**
      * @var WorkflowStep
@@ -128,6 +135,7 @@ class WorkflowStepJob
         $this->jobs = new WorkflowStepQueue($jobs);
         $this->agentJobs = new AgentStepQueue($jobs);
         $this->agentTimers = new AgentStepTimers($jobs);
+        $this->timers = new WorkflowTimerJobs($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
@@ -251,6 +259,9 @@ class WorkflowStepJob
             foreach ($requests as $request) {
                 $this->agentJobs->queue($request, $traceparent);
                 $this->agentTimers->queue($request);
+            }
+            if ($step['category'] === NodeKindCatalog::TIMER) {
+                $this->timers->queue($context->runId, $step['id'], $step['outputs']['dueAt']);
             }
         }
 

@@ -17,6 +17,8 @@ namespace Gaia\Libraries\Workflows;
  * - `cron`: a five-field cron expression (see CronExpression);
  * - `timezone`: an IANA timezone name, e.g. `Europe/Berlin`;
  * - `misfire`: a misfire policy, `fire_once`, `fire_all` or `skip` (see MisfirePolicy);
+ * - `duration`: an ISO-8601 duration such as `PT15M` or `P2D`, above zero and
+ *   not over the configured maximum (see TimerDuration);
  * - `ref:<Model>`: the id of a live row of that model (`User`, `Agent`), or
  *   an expression over the event such as `{issue.assigneeId}`;
  * - `conditions`: a non-empty list of `{field, operator, value}` objects;
@@ -32,6 +34,12 @@ class NodeKindCatalog
     public const CONDITION = 'condition';
     public const ACTOR = 'actor';
     public const ACTION = 'action';
+    public const TIMER = 'timer';
+
+    /**
+     * The port a timer step takes once its time has come.
+     */
+    public const TIMER_PORT = 'done';
 
     /**
      * The port a switch takes when no case matches.
@@ -108,6 +116,18 @@ class NodeKindCatalog
             ],
             'call_tool' => ['effect' => SideEffectClass::EXTERNAL_WRITE, 'config' => ['toolId' => ['string', true]], 'ports' => ['next']],
             self::END => ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => []],
+        ],
+        self::TIMER => [
+            WorkflowTimer::DELAY => [
+                'effect' => SideEffectClass::WAIT,
+                'config' => ['duration' => ['duration', true]],
+                'ports' => [self::TIMER_PORT],
+            ],
+            WorkflowTimer::WAIT_UNTIL => [
+                'effect' => SideEffectClass::WAIT,
+                'config' => ['until' => ['string', true]],
+                'ports' => [self::TIMER_PORT],
+            ],
         ],
     ];
 

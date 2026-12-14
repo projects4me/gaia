@@ -28,6 +28,7 @@
  *   to an expected timer's dueAt to set its expectBy; scheduleGraceSeconds is how late an active schedule's nextDueAt
  *   may be; leaseGraceSeconds is how long an expired lease may stay unreclaimed. The view is rebuilt with these values
  *   at every migrate, so a change to schedule, lease or heartbeat graces takes effect at the next migrate.
+ * - timers (Clock D-007): maxDays is the longest a workflow's delay step may wait; a longer duration is refused.
  * - schedules (Clock D-002): misfirePolicy is the policy of a schedule defined without one (fire_once, fire_all or skip;
  *   fire_once when unknown); fireAllMax is the most missed slots one fire of a fire_all schedule runs, the rest stay
  *   due.
@@ -61,6 +62,9 @@ $config['runtime'] = array(
         'timerGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_TIMER_GRACE_SECONDS', 60),
         'scheduleGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_SCHEDULE_GRACE_SECONDS', 60),
         'leaseGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_LEASE_GRACE_SECONDS', 60),
+    ),
+    'timers' => array(
+        'maxDays' => $runtimePositiveInt('RUNTIME_TIMER_MAX_DAYS', 365),
     ),
     'schedules' => array(
         'misfirePolicy' => getenv('RUNTIME_SCHEDULE_MISFIRE_POLICY') ?: 'fire_once',

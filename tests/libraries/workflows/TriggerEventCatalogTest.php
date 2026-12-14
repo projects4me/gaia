@@ -155,7 +155,7 @@ class TriggerEventCatalogTest extends TestCase
             ],
             $kinds->configFields(NodeKindCatalog::TRIGGER, TriggerEventCatalog::SCHEDULE)
         );
-        $this->assertSame(['condition', 'actor', 'action'], array_slice($kinds->categories(), 1));
+        $this->assertSame(['condition', 'actor', 'action', 'timer'], array_slice($kinds->categories(), 1));
     }
 
     public function testAScheduleNeedsAValidCron()

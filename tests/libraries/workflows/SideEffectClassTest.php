@@ -62,6 +62,8 @@ class SideEffectClassTest extends TestCase
         $this->assertSame(SideEffectClass::AGENT, $catalog->sideEffectOf('run_agent'));
         $this->assertSame(SideEffectClass::INTERNAL_WRITE, $catalog->sideEffectOf('notify'));
         $this->assertSame(SideEffectClass::EXTERNAL_WRITE, $catalog->sideEffectOf('call_tool'));
+        $this->assertSame(SideEffectClass::WAIT, $catalog->sideEffectOf('delay'));
+        $this->assertSame(SideEffectClass::WAIT, $catalog->sideEffectOf('wait_until'));
     }
 
     public function testLaneMapping()
@@ -75,6 +77,8 @@ class SideEffectClassTest extends TestCase
         $this->assertSame('internal', (new NodeKindCatalog())->laneOf('issue.created'));
         $this->assertSame('internal', (new NodeKindCatalog())->laneOf('set_field'));
         $this->assertSame('external', (new NodeKindCatalog())->laneOf('call_tool'));
+        $this->assertSame('internal', SideEffectClass::lane(SideEffectClass::WAIT));
+        $this->assertSame('internal', (new NodeKindCatalog())->laneOf('delay'));
     }
 
     public function testUnknownClassAndKindAreRefused()
