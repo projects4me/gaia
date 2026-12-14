@@ -12,7 +12,8 @@ use Phalcon\Db\Enum;
 /**
  * Turns an outbox row's origin (type, id, chain of run ids, depth; see
  * EventOrigin) into what LoopGuard reads from a payload: the run that caused
- * the event, the workflows of the runs that led to it and its depth.
+ * the event, the runs that led to it (the first is the chain's root), the
+ * workflow of each of those runs and its depth.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -37,7 +38,8 @@ class OriginRunChain
      * The LoopGuard::KEY entry for an event of the origin.
      *
      * @param  array $origin The stored origin: type, id, chain, depth.
-     * @return array id, chain (the run ids, oldest first), workflowIds and depth; empty when no run led to the event.
+     * @return array id, chain (the run ids, oldest first), workflowIds (one per run in the chain) and depth; empty
+     *               when no run led to the event.
      */
     public function carried(array $origin)
     {
@@ -61,7 +63,7 @@ class OriginRunChain
     }
 
     /**
-     * The workflows of the runs.
+     * The workflow of each run, so a workflow with two runs in the chain is listed twice.
      *
      * @param  string[] $runIds
      * @return string[]
@@ -72,7 +74,7 @@ class OriginRunChain
             return [];
         }
         $rows = $this->db->fetchAll(
-            'SELECT DISTINCT "workflowId" FROM workflow_runs WHERE id IN ('
+            'SELECT "workflowId" FROM workflow_runs WHERE id IN ('
             . implode(', ', array_fill(0, count($runIds), '?')) . ')',
             Enum::FETCH_ASSOC,
             $runIds

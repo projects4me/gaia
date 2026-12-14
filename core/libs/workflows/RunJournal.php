@@ -44,6 +44,8 @@ class RunJournal
         $row->entityId = self::textOrNull(isset($run['entityId']) ? $run['entityId'] : null);
         $row->projectId = self::textOrNull($run['projectId']);
         $row->parentRunId = self::textOrNull($run['parentRunId']);
+        // A run no other run caused starts its own chain.
+        $row->chain = self::textOrNull(isset($run['chain']) ? $run['chain'] : null) ?? $row->id;
         $row->depth = (int) $run['depth'];
         $row->status = RunStatus::RUNNING;
         $row->inputs = json_encode($run['inputs']);

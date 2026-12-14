@@ -10,6 +10,7 @@ use Gaia\Libraries\Runtime\EventOrigin;
 use Gaia\Libraries\Workflows\ActionCatalog;
 use Gaia\Libraries\Workflows\ActorCatalog;
 use Gaia\Libraries\Workflows\AgentRunRequests;
+use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunJournal;
@@ -285,31 +286,90 @@ class WorkflowRunnerTest extends TestCase
     public function testAWorkflowIsNotTriggeredByItsOwnRun()
     {
         $graph = $this->graph([$this->node('trigger', 'trigger', 'issue.status.changed')], []);
-        $ownChange = self::PAYLOAD + [LoopGuard::KEY => ['id' => 'run-0', 'workflowIds' => ['wf-0', 'wf-1'], 'depth' => 2]];
+        $ownChange = self::PAYLOAD + [LoopGuard::KEY => [
+            'id' => 'run-1', 'chain' => ['run-0', 'run-1'], 'workflowIds' => ['wf-0', 'wf-1'], 'depth' => 2,
+        ]];
 
         $this->runner($graph)->start('wf-1', 'trigger', $ownChange);
         $this->assertSame([], $this->journal['runs']);
 
         $this->runner($graph)->start('wf-2', 'trigger', $ownChange);
-        $this->assertSame(['run-0', 2], [$this->journal['runs'][0]['parentRunId'], $this->journal['runs'][0]['depth']]);
+        $run = $this->journal['runs'][0];
+        $this->assertSame(['run-1', 'run-0', 2], [$run['parentRunId'], $run['chain'], $run['depth']]);
+    }
+
+    public function testARunNoRunCausedStartsItsOwnChain()
+    {
+        $this->runner($this->commentGraph())->start('wf-1', 'trigger', self::PAYLOAD);
+
+        $this->assertNull($this->journal['runs'][0]['chain'], 'the journal makes the run its own root');
+        $this->assertNull(LoopGuard::root(self::PAYLOAD));
+    }
+
+    public function testOnlyAWorkflowThatAllowsItIsTriggeredByAnotherRun()
+    {
+        $guard = new LoopGuard(5);
+        $byRun = [LoopGuard::KEY => ['id' => 'run-0', 'chain' => ['run-0'], 'workflowIds' => ['wf-0'], 'depth' => 1]];
+        $closed = ['id' => 'wf-1', 'allowWorkflowTriggers' => false, 'selfTriggerLimit' => 3];
+
+        $this->assertSame(LoopGuard::CASCADE_DISABLED, $guard->refusal($closed, $byRun));
+        $this->assertNull($guard->refusal($closed, self::PAYLOAD), 'a person or a schedule always starts it');
+        $this->assertNull($guard->refusal(['allowWorkflowTriggers' => true] + $closed, $byRun));
+    }
+
+    public function testAWorkflowStartsAgainInItsChainOnlyUpToItsSelfTriggerLimit()
+    {
+        $guard = new LoopGuard(5);
+        $workflow = ['id' => 'wf-1', 'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0];
+        $once = [LoopGuard::KEY => ['id' => 'run-0', 'chain' => ['run-0'], 'workflowIds' => ['wf-1'], 'depth' => 1]];
+        $twice = [LoopGuard::KEY => [
+            'id' => 'run-1', 'chain' => ['run-0', 'run-1'], 'workflowIds' => ['wf-1', 'wf-1'], 'depth' => 2,
+        ]];
+
+        $this->assertSame(LoopGuard::SELF_TRIGGER, $guard->refusal($workflow, $once), '0 refuses any self-trigger');
+        $workflow['selfTriggerLimit'] = 1;
+        $this->assertNull($guard->refusal($workflow, $once));
+        $this->assertSame(LoopGuard::SELF_TRIGGER, $guard->refusal($workflow, $twice));
+        $workflow['selfTriggerLimit'] = 2;
+        $this->assertNull($guard->refusal($workflow, $twice));
     }
 
     public function testRunsNestOnlyToTheDepthLimit()
     {
-        $guard = new LoopGuard();
-        $deep = [LoopGuard::KEY => ['id' => 'run-0', 'workflowIds' => ['wf-0'], 'depth' => LoopGuard::MAX_DEPTH]];
+        $guard = new LoopGuard(4);
+        $workflow = ['id' => 'wf-1', 'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0];
+        $deep = [LoopGuard::KEY => ['id' => 'run-0', 'chain' => ['run-0'], 'workflowIds' => ['wf-0'], 'depth' => 4]];
 
-        $this->assertNull($guard->refusal('wf-1', []));
-        $this->assertNull($guard->refusal('wf-1', $deep));
+        $this->assertNull($guard->refusal($workflow, []));
+        $this->assertNull($guard->refusal($workflow, $deep));
 
         $deep[LoopGuard::KEY]['depth']++;
-        $this->assertSame('runs nest deeper than ' . LoopGuard::MAX_DEPTH, $guard->refusal('wf-1', $deep));
+        $this->assertSame(LoopGuard::DEPTH, $guard->refusal($workflow, $deep));
+        $this->assertSame(
+            ['reason' => LoopGuard::DEPTH, 'workflowId' => 'wf-1', 'chain' => 'run-0'],
+            LoopGuard::refusalContext(LoopGuard::DEPTH, 'wf-1', $deep)
+        );
 
         $context = new RunContext('run-1', ['id' => 'wf-1'], 'user-owner', $deep);
         $this->assertSame(
-            ['type' => 'run', 'id' => 'run-1', 'chain' => ['run-0'], 'depth' => LoopGuard::MAX_DEPTH + 2],
+            ['type' => 'run', 'id' => 'run-1', 'chain' => ['run-0'], 'depth' => 6],
             $guard->origin($context)->toArray()
         );
+    }
+
+    public function testTheDepthLimitIsConfiguredUpToTheSystemMaximum()
+    {
+        $this->assertSame(CascadeLimits::DEFAULT_MAX_DEPTH, CascadeLimits::capped(null));
+        $this->assertSame(CascadeLimits::DEFAULT_MAX_DEPTH, CascadeLimits::capped('deep'));
+        $this->assertSame(7, CascadeLimits::capped('7'));
+        $this->assertSame(CascadeLimits::SYSTEM_MAX_DEPTH, CascadeLimits::capped(50));
+        $this->assertSame(CascadeLimits::DEFAULT_MAX_DEPTH, CascadeLimits::capped('-1'));
+        $this->assertSame(CascadeLimits::SYSTEM_MAX_DEPTH, CascadeLimits::capped('11'));
+        $this->assertSame(0, CascadeLimits::capped('0'));
+
+        $workflow = ['id' => 'wf-1', 'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0];
+        $atSystemMax = [LoopGuard::KEY => ['id' => 'run-0', 'workflowIds' => [], 'depth' => CascadeLimits::SYSTEM_MAX_DEPTH + 1]];
+        $this->assertSame(LoopGuard::DEPTH, (new LoopGuard(50))->refusal($workflow, $atSystemMax));
     }
 
     /**
@@ -547,6 +607,7 @@ class WorkflowRunnerTest extends TestCase
         $workflow = $status === null ? null : [
             'id' => 'wf-1', 'name' => 'Triage', 'status' => $status, 'version' => 4,
             'ownerId' => $ownerId, 'createdUser' => 'user-creator',
+            'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0,
         ];
         $edges = array_map(function ($edge) {
             return ['id' => implode('-', $edge), 'fromNodeId' => $edge[0], 'fromPort' => $edge[1], 'toNodeId' => $edge[2]];

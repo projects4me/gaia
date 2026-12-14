@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Libraries\Workflows\LiveRecords;
+use Gaia\Libraries\Workflows\WorkflowCascade;
 use Gaia\Libraries\Workflows\WorkflowPublication;
 use Gaia\Libraries\Workflows\WorkflowPublisher;
 use Gaia\Libraries\Workflows\WorkflowScope;
@@ -21,7 +22,9 @@ use Phalcon\Mvc\Model\Behavior;
  * or Disabled, `scope` is a JSON list of existing project ids (a list sent
  * as JSON is stored as its JSON text; an Active workflow needs at least one
  * project, as there are no workflows outside projects) and `ownerId` names
- * an existing user. Activating a workflow publishes it (WorkflowPublisher,
+ * an existing user, `allowWorkflowTriggers` is a boolean (false for a new
+ * workflow) and `selfTriggerLimit` a whole number (0 for a new workflow;
+ * Workflows D-003). Activating a workflow publishes it (WorkflowPublisher,
  * Workflows D-001): its whole graph must run (`WorkflowGraph::errors`); a
  * graph that differs from the latest Workflowversion becomes the next
  * version, written in the update's transaction, and an unchanged one
@@ -62,6 +65,13 @@ class workflowBehavior extends Behavior implements BehaviorInterface
             $model->writeAttribute('status', WorkflowStatus::DRAFT);
         }
         $model->writeAttribute('version', 0);
+        // A new workflow opts in to triggers from workflows; the column default (true) is for those from before.
+        if (self::isUnset($model->readAttribute('allowWorkflowTriggers'))) {
+            $model->writeAttribute('allowWorkflowTriggers', WorkflowCascade::NEW_ALLOWS_WORKFLOW_TRIGGERS);
+        }
+        if (self::isUnset($model->readAttribute('selfTriggerLimit'))) {
+            $model->writeAttribute('selfTriggerLimit', WorkflowCascade::NEW_SELF_TRIGGER_LIMIT);
+        }
 
         if (!$this->checkFields($model)) {
             return false;
@@ -154,13 +164,42 @@ class workflowBehavior extends Behavior implements BehaviorInterface
             return $this->reject($model, 'status', 'status must be one of ' . implode(', ', WorkflowStatus::ALL) . '.');
         }
 
-        if (!$this->checkScope($model) || !$this->checkOwner($model)) {
+        if (!$this->checkScope($model) || !$this->checkOwner($model) || !$this->checkCascade($model)) {
             return false;
         }
 
         return $model->readAttribute('status') !== WorkflowStatus::ACTIVE
             || WorkflowScope::decode($model->readAttribute('scope')) !== []
             || $this->reject($model, 'scope', 'An active workflow must belong to at least one project.');
+    }
+
+    /**
+     * `allowWorkflowTriggers` is a boolean and `selfTriggerLimit` a whole
+     * number of 0 or more; both are stored normalized. A field the save
+     * leaves unset keeps its stored value (a create sets both first).
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    protected function checkCascade($model)
+    {
+        $allows = $model->readAttribute('allowWorkflowTriggers');
+        if (!self::isUnset($allows)) {
+            if (!WorkflowCascade::isFlag($allows)) {
+                return $this->reject($model, 'allowWorkflowTriggers', 'allowWorkflowTriggers must be true or false.');
+            }
+            $model->writeAttribute('allowWorkflowTriggers', WorkflowCascade::allows($allows));
+        }
+
+        $limit = $model->readAttribute('selfTriggerLimit');
+        if (!self::isUnset($limit)) {
+            if (!WorkflowCascade::isLimit($limit)) {
+                return $this->reject($model, 'selfTriggerLimit', 'selfTriggerLimit must be a whole number of 0 or more.');
+            }
+            $model->writeAttribute('selfTriggerLimit', (int) $limit);
+        }
+
+        return true;
     }
 
     /**
@@ -222,6 +261,15 @@ class workflowBehavior extends Behavior implements BehaviorInterface
     protected function exists($model, $id)
     {
         return (new LiveRecords())->exists($model, $id);
+    }
+
+    /**
+     * @param  mixed $value
+     * @return bool
+     */
+    private static function isUnset($value)
+    {
+        return $value === null || $value === '';
     }
 
     /**

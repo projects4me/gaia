@@ -12,6 +12,7 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\EventRuns;
+use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
@@ -66,6 +67,12 @@ class OutboxDispatcherTest extends TestCase
      * @var string
      */
     private $logFile;
+
+    /**
+     * @var array[] workflowId => allowWorkflowTriggers and selfTriggerLimit, the cascade settings the stub graph
+     *              reports; a workflow not listed allows triggers from workflows with limit 0
+     */
+    private $cascade = [];
 
     /**
      * @return void
@@ -230,67 +237,125 @@ class OutboxDispatcherTest extends TestCase
     }
 
     /**
-     * LoopGuard reads the row's origin: a workflow whose own run caused the event is not started again and the
-     * refusal is logged as the inline path does; the other workflow starts as a child of that run.
+     * LoopGuard reads the row's origin: a workflow whose own run caused the event is not started again (its
+     * self-trigger limit is 0) and the refusal is logged as one structured line; the other workflow starts as a child
+     * of that run, in its chain. A run no run caused is the root of its own chain.
      *
      * @return void
      */
     public function testLoopGuardRefusesAWorkflowInItsOwnChainAndLogsIt()
     {
         list($workflowA, $workflowB) = array_keys($this->triggers);
-        $parentRunId = (new EventRuns($this->db))->start([
-            'workflowId' => $workflowA,
-            'workflowVersion' => 7,
-            'workflowVersionId' => $workflowA . '-v7',
-            'triggerNodeId' => $this->triggers[$workflowA],
-            'eventName' => 'issue.status.changed',
-            'eventId' => create_guid(),
-            'projectId' => $this->project,
-            'depth' => 0,
-            'inputs' => [],
-        ]);
+        $parentRunId = $this->parentRun($workflowA);
         $this->outbox(['type' => 'run', 'id' => $parentRunId, 'chain' => [], 'depth' => 1]);
 
         $this->dispatcher()->dispatchBatch(100);
 
-        $children = array_values(array_filter($this->runs(), function ($run) use ($parentRunId) {
-            return $run['parentRunId'] === $parentRunId;
-        }));
+        $parent = $this->runRow($parentRunId);
+        $this->assertSame($parentRunId, $parent['chain']);
+        $children = $this->children($parentRunId);
         $this->assertCount(1, $children);
         $this->assertSame($workflowB, $children[0]['workflowId']);
         $this->assertSame(1, (int) $children[0]['depth']);
+        $this->assertSame($parentRunId, $children[0]['chain']);
         $this->assertSame(
             ['id' => $parentRunId, 'chain' => [$parentRunId], 'workflowIds' => [$workflowA], 'depth' => 1],
             json_decode($children[0]['inputs'], true)[LoopGuard::KEY]
         );
-        $this->assertStringContainsString(
-            "Workflow {$workflowA} not started: workflow {$workflowA} changed this record itself.",
-            (string) file_get_contents($this->logFile)
+        $this->assertSame(
+            [['reason' => LoopGuard::SELF_TRIGGER, 'workflowId' => $workflowA, 'chain' => $parentRunId]],
+            $this->refusals()
         );
     }
 
     /**
-     * An event deeper than LoopGuard allows starts nothing, and the row is still dispatched.
+     * A grandchild run stays in the root's chain, and a workflow already in it starts again only up to its
+     * self-trigger limit: once in the chain with limit 1 it starts, twice it is refused.
+     *
+     * @return void
+     */
+    public function testASelfTriggerLimitLetsAWorkflowStartAgainThatOftenInItsChain()
+    {
+        list($workflowA, $workflowB) = array_keys($this->triggers);
+        $this->cascade[$workflowA] = ['allowWorkflowTriggers' => true, 'selfTriggerLimit' => 1];
+        $this->cascade[$workflowB] = ['allowWorkflowTriggers' => false, 'selfTriggerLimit' => 0];
+        $rootRunId = $this->parentRun($workflowA);
+        $this->outbox(['type' => 'run', 'id' => $rootRunId, 'chain' => [], 'depth' => 1]);
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $children = $this->children($rootRunId);
+        $this->assertCount(1, $children);
+        $this->assertSame($workflowA, $children[0]['workflowId']);
+        $this->assertSame($rootRunId, $children[0]['chain']);
+
+        $childRunId = $children[0]['id'];
+        $this->outbox(['type' => 'run', 'id' => $childRunId, 'chain' => [$rootRunId], 'depth' => 2]);
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame([], $this->children($childRunId));
+        $reasons = array_column($this->refusals(), 'reason', 'workflowId');
+        $this->assertSame(LoopGuard::SELF_TRIGGER, $reasons[$workflowA]);
+        $this->assertSame(LoopGuard::CASCADE_DISABLED, $reasons[$workflowB]);
+        $this->assertSame([$rootRunId], array_values(array_unique(array_column($this->refusals(), 'chain'))));
+    }
+
+    /**
+     * A workflow that does not allow triggers from workflows is not started by a run's change, but a person's change
+     * still starts it.
+     *
+     * @return void
+     */
+    public function testAWorkflowThatDoesNotAllowTriggersFromWorkflowsStartsOnlyForPeople()
+    {
+        list($workflowA, $workflowB) = array_keys($this->triggers);
+        $this->cascade[$workflowB] = ['allowWorkflowTriggers' => false, 'selfTriggerLimit' => 3];
+        $parentRunId = $this->parentRun($workflowA);
+        $this->outbox(['type' => 'run', 'id' => $parentRunId, 'chain' => [], 'depth' => 1]);
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame([], $this->children($parentRunId));
+        $this->assertContains(
+            ['reason' => LoopGuard::CASCADE_DISABLED, 'workflowId' => $workflowB, 'chain' => $parentRunId],
+            $this->refusals()
+        );
+
+        $eventId = $this->outbox();
+        $this->dispatcher()->dispatchBatch(100);
+        $byPerson = array_filter($this->runs(), function ($run) use ($eventId) {
+            return $run['eventId'] === $eventId;
+        });
+        $this->assertSame([$workflowA, $workflowB], array_values(array_column($byPerson, 'workflowId')));
+        foreach ($byPerson as $run) {
+            $this->assertSame($run['id'], $run['chain']);
+        }
+    }
+
+    /**
+     * An event deeper than the configured depth starts nothing, and the row is still dispatched; at the configured
+     * depth it starts.
      *
      * @return void
      */
     public function testLoopGuardRefusesAnEventNestedTooDeep()
     {
-        $eventId = $this->outbox([
-            'type' => 'run',
-            'id' => create_guid(),
-            'chain' => [],
-            'depth' => LoopGuard::MAX_DEPTH + 1,
-        ]);
+        $max = CascadeLimits::maxDepth();
+        $rootRunId = create_guid();
+        $eventId = $this->outbox(['type' => 'run', 'id' => $rootRunId, 'chain' => [], 'depth' => $max + 1]);
 
         $this->dispatcher()->dispatchBatch(100);
 
         $this->assertNotNull($this->outboxRow($eventId)['dispatchedAt']);
         $this->assertSame([], $this->runs());
-        $this->assertStringContainsString(
-            'not started: runs nest deeper than ' . LoopGuard::MAX_DEPTH,
-            (string) file_get_contents($this->logFile)
+        $this->assertSame(
+            [LoopGuard::DEPTH],
+            array_values(array_unique(array_column($this->refusals(), 'reason')))
         );
+        $this->assertSame([$rootRunId], array_values(array_unique(array_column($this->refusals(), 'chain'))));
+
+        $this->outbox(['type' => 'run', 'id' => $rootRunId, 'chain' => [], 'depth' => $max]);
+        $this->dispatcher()->dispatchBatch(100);
+        $this->assertCount(2, $this->runs());
     }
 
     /**
@@ -353,12 +418,14 @@ class OutboxDispatcherTest extends TestCase
                 return $nodes;
             }
         };
-        $graph = new class ($triggers) extends WorkflowGraphReader {
+        $graph = new class ($triggers, $this->cascade) extends WorkflowGraphReader {
             private $triggers;
+            private $cascade;
 
-            public function __construct(array $triggers)
+            public function __construct(array $triggers, array $cascade)
             {
                 $this->triggers = $triggers;
+                $this->cascade = $cascade;
             }
 
             public function workflow($workflowId)
@@ -375,7 +442,7 @@ class OutboxDispatcherTest extends TestCase
                     'ownerId' => null,
                     'createdUser' => '1',
                     'scope' => [],
-                ];
+                ] + ($this->cascade[$workflowId] ?? ['allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0]);
             }
         };
         $jobs = $jobs ?? new PostgresJobQueue($this->db, new RuntimeConfig());
@@ -440,6 +507,65 @@ class OutboxDispatcherTest extends TestCase
             Enum::FETCH_ASSOC,
             array_merge(array_keys($this->triggers), [$this->project])
         );
+    }
+
+    /**
+     * A run of the workflow no run caused, as the dispatcher records it.
+     *
+     * @param string $workflowId
+     * @return string The run id
+     */
+    private function parentRun(string $workflowId): string
+    {
+        return (new EventRuns($this->db))->start([
+            'workflowId' => $workflowId,
+            'workflowVersion' => 7,
+            'workflowVersionId' => $workflowId . '-v7',
+            'triggerNodeId' => $this->triggers[$workflowId],
+            'eventName' => 'issue.status.changed',
+            'eventId' => create_guid(),
+            'projectId' => $this->project,
+            'depth' => 0,
+            'inputs' => [],
+        ]);
+    }
+
+    /**
+     * @param string $runId
+     * @return array
+     */
+    private function runRow(string $runId): array
+    {
+        return $this->db->fetchOne('SELECT * FROM workflow_runs WHERE id = ?', Enum::FETCH_ASSOC, [$runId]);
+    }
+
+    /**
+     * @param string $parentRunId
+     * @return array[]
+     */
+    private function children(string $parentRunId): array
+    {
+        return array_values(array_filter($this->runs(), function ($run) use ($parentRunId) {
+            return $run['parentRunId'] === $parentRunId;
+        }));
+    }
+
+    /**
+     * The refusals logged so far: reason, workflowId and chain of each `workflow run refused` line.
+     *
+     * @return array[]
+     */
+    private function refusals(): array
+    {
+        $refusals = [];
+        foreach (file($this->logFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) as $line) {
+            $entry = json_decode($line, true);
+            if (is_array($entry) && ($entry['msg'] ?? null) === 'workflow run refused') {
+                $refusals[] = ['reason' => $entry['reason'], 'workflowId' => $entry['workflowId'], 'chain' => $entry['chain']];
+            }
+        }
+
+        return $refusals;
     }
 
     /**

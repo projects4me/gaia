@@ -48,16 +48,17 @@ class EventRuns
             throw new \InvalidArgumentException('A run started by an event needs the event id.');
         }
         $now = RunJournal::now();
+        $id = create_guid();
         $row = $this->db->fetchOne(
             'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
-            . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", depth, status, inputs,'
-            . ' "startedAt", "dateCreated", "dateModified", deleted)'
-            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false)'
+            . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", chain, depth, status,'
+            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false)'
             . ' ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
             [
-                create_guid(),
+                $id,
                 (string) $run['workflowId'],
                 (int) $run['workflowVersion'],
                 (string) $run['workflowVersionId'],
@@ -68,6 +69,8 @@ class EventRuns
                 self::textOrNull($run['entityId'] ?? null),
                 self::textOrNull($run['projectId'] ?? null),
                 self::textOrNull($run['parentRunId'] ?? null),
+                // A run no other run caused starts its own chain.
+                self::textOrNull($run['chain'] ?? null) ?? $id,
                 (int) ($run['depth'] ?? 0),
                 RunStatus::RUNNING,
                 json_encode($run['inputs'] ?? []),

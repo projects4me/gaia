@@ -14,11 +14,11 @@ use Phalcon\Logger\LoggerInterface;
 /**
  * Starts the runs an outbox event triggers, inside the caller's transaction:
  * for each matching trigger node (only the node itself for an event about a
- * trigger node, such as a schedule's slot) that LoopGuard lets through, it
- * records the run once per (workflow, event, trigger node) and queues the
- * run's first
- * step, the trigger node, as a workflow.step job on the lane of the node's
- * side-effect class (Runtime D-005).
+ * trigger node, such as a schedule's slot) of an Active workflow that
+ * LoopGuard lets through, it records the run once per (workflow, event,
+ * trigger node), in the chain of the run that caused the event or in its own,
+ * and queues the run's first step, the trigger node, as a workflow.step job
+ * on the lane of the node's side-effect class (Runtime D-005).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -118,13 +118,13 @@ class EventRunStarter
             if ($target !== null && $node['nodeId'] !== $target) {
                 continue;
             }
-            $refusal = $this->guard->refusal($node['workflowId'], $payload);
-            if ($refusal !== null) {
-                $this->log("Workflow {$node['workflowId']} not started: {$refusal}.");
-                continue;
-            }
             $workflow = $this->graph->workflow($node['workflowId']);
             if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
+                continue;
+            }
+            $refusal = $this->guard->refusal($workflow, $payload);
+            if ($refusal !== null) {
+                $this->refused($refusal, $workflow['id'], $payload);
                 continue;
             }
             $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
@@ -140,6 +140,7 @@ class EventRunStarter
                 'entityId' => $resource['id'] ?? ($event['resourceId'] ?? null),
                 'projectId' => $projectId,
                 'parentRunId' => LoopGuard::parentRunId($payload),
+                'chain' => LoopGuard::root($payload),
                 'depth' => LoopGuard::depth($payload),
                 'inputs' => $payload,
             ]);
@@ -217,13 +218,17 @@ class EventRunStarter
     }
 
     /**
-     * @param  string $message
+     * Logs a start LoopGuard refused, as one structured line.
+     *
+     * @param  string $refusal
+     * @param  string $workflowId
+     * @param  array  $payload
      * @return void
      */
-    private function log($message)
+    private function refused($refusal, $workflowId, array $payload)
     {
         if ($this->logger !== null) {
-            $this->logger->info($message);
+            $this->logger->info('workflow run refused', LoopGuard::refusalContext($refusal, $workflowId, $payload));
         }
     }
 }

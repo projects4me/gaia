@@ -6710,7 +6710,9 @@
           "status": "Draft",
           "version": 0,
           "scope": "[\"api-test-project-001\"]",
-          "workspaceId": "api-test-workspace-000001"
+          "workspaceId": "api-test-workspace-000001",
+          "allowWorkflowTriggers": false,
+          "selfTriggerLimit": 0
         }
       },
       "store": {
@@ -6834,6 +6836,77 @@
         "shape": "json",
         "jsonEqual": {
           "messages.0": "scope lists projects outside the workflow's workspace: api-test-project-002."
+        }
+      }
+    },
+    {
+      "id": "workflow-patch-allows-triggers-from-workflows",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.flowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.flowId}",
+          "attributes": {
+            "allowWorkflowTriggers": true,
+            "selfTriggerLimit": 2
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "allowWorkflowTriggers": true,
+          "selfTriggerLimit": 2
+        }
+      }
+    },
+    {
+      "id": "workflow-patch-rejects-negative-self-trigger-limit",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.flowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.flowId}",
+          "attributes": {
+            "selfTriggerLimit": -1
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "selfTriggerLimit must be a whole number of 0 or more."
+        }
+      }
+    },
+    {
+      "id": "workflow-patch-rejects-non-boolean-workflow-triggers",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.flowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.flowId}",
+          "attributes": {
+            "allowWorkflowTriggers": "maybe"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "allowWorkflowTriggers must be true or false."
         }
       }
     },

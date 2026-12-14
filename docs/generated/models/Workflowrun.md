@@ -5,6 +5,7 @@
 <a id="fields"></a>
 ## Fields
 
+- chain varchar(36)
 - depth int required
 - entityId varchar(36)
 - entityType varchar(50)
