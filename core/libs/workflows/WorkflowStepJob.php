@@ -255,10 +255,14 @@ class WorkflowStepJob
         // A run that waits for an agent has its request queued on the agent lane and its deadline timers queued,
         // in this transaction.
         $requests = $context->takeAgentRequests();
+        $deadlines = $context->takeDeadlines();
         if ($step['status'] === RunStatus::WAITING) {
             foreach ($requests as $request) {
                 $this->agentJobs->queue($request, $traceparent);
                 $this->agentTimers->queue($request);
+            }
+            foreach ($deadlines as $deadline) {
+                $this->agentTimers->queueFinish($deadline);
             }
             if ($step['category'] === NodeKindCatalog::TIMER) {
                 $this->timers->queue($context->runId, $step['id'], $step['outputs']['dueAt']);

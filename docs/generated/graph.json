@@ -40605,6 +40605,7 @@
         "extends": null,
         "implements": [],
         "hooks": [
+          "beforeCreate",
           "afterCreate",
           "afterUpdate"
         ]

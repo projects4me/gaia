@@ -36,6 +36,31 @@ class WorkflowRepliesComponent
     }
 
     /**
+     * A comment by a user whose question on the record timed out is refused (409). Not fail-open: the refusal is the
+     * answer to the user's write.
+     *
+     * @param  Event  $event
+     * @param  object $controller
+     * @param  object $model
+     * @return void
+     * @throws \Gaia\Exception\Conflict
+     */
+    public function beforeCreate(Event $event, $controller, $model)
+    {
+        global $currentUser;
+
+        if (
+            !is_object($model)
+            || (new \ReflectionClass($model))->getShortName() !== 'Comment'
+            || !self::filled($model, ['relatedTo', 'relatedId'])
+            || empty($currentUser->id)
+        ) {
+            return;
+        }
+        $this->replies()->refuseLate((string) $model->relatedTo, (string) $model->relatedId, (string) $currentUser->id);
+    }
+
+    /**
      * A comment answers the steps that asked its author on the commented record.
      *
      * @param  Event  $event

@@ -88,6 +88,28 @@ class WorkflowGraphTest extends TestCase
         );
     }
 
+    public function testAskUserHasATimeoutPortOnlyWithADeadline()
+    {
+        $nodes = function (array $config) {
+            return [
+                $this->node('t', 'trigger', 'issue.created'),
+                $this->node('ask', 'actor', 'ask_user', ['userId' => 'u', 'question' => 'OK?'] + $config),
+                $this->node('end', 'action', 'end'),
+            ];
+        };
+        $edges = [
+            $this->edge('t', 'next', 'ask'), $this->edge('ask', 'replied', 'end'), $this->edge('ask', 'reassigned', 'end'),
+        ];
+
+        $this->assertSame([], $this->graph()->errors($nodes([]), $edges), 'without a deadline the ports are unchanged');
+        $this->assertSame(
+            ["Port 'timeout' of node 'ask' is not connected; connect it or end it with an end node."],
+            $this->graph()->errors($nodes(['deadline' => 'PT1H']), $edges)
+        );
+        $edges[] = $this->edge('ask', 'timeout', 'end');
+        $this->assertSame([], $this->graph()->errors($nodes(['deadline' => 'PT1H']), $edges));
+    }
+
     /**
      * @dataProvider invalidEdges
      */

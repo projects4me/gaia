@@ -18,6 +18,14 @@ namespace Gaia\Libraries\Workflows;
 class ActorStepTimeouts
 {
     /**
+     * The port a timed-out step takes, by actor kind.
+     */
+    private const PORTS = [
+        RunAgentActor::KIND => RunAgentActor::TIMEOUT_OUTCOME,
+        AskUserActor::KIND => AskUserActor::TIMEOUT,
+    ];
+
+    /**
      * @var ActorSteps
      */
     private $steps;
@@ -76,7 +84,9 @@ class ActorStepTimeouts
         // is the step's last one.
         do {
             $step = $this->steps->find($stepId);
-            if ($step === null || $step['kind'] !== RunAgentActor::KIND || !in_array($step['status'], $from, true)) {
+            if ($step === null || !isset(self::PORTS[$step['kind']]) || !in_array($step['status'], $from, true)
+                || ($step['kind'] === AskUserActor::KIND && empty($step['finishBy']))
+            ) {
                 return false;
             }
             if ($this->settle($step, $at)) {
@@ -95,22 +105,25 @@ class ActorStepTimeouts
      */
     private function settle(array $step, \DateTimeInterface $at)
     {
-        $comment = $step['status'] === ActorStepStatus::PENDING
+        $port = self::PORTS[$step['kind']];
+        $comment = $step['kind'] === AskUserActor::KIND
+            ? "The user did not reply by {$step['finishBy']} UTC."
+            : ($step['status'] === ActorStepStatus::PENDING
             ? "The agent's runtime did not claim the step by {$step['claimBy']} UTC."
-            : "The agent did not report by {$step['finishBy']} UTC.";
+            : "The agent did not report by {$step['finishBy']} UTC.");
 
         return $this->steps->settle(
             $step['id'],
             [$step['status']],
             [
                 'status' => ActorStepStatus::TIMED_OUT,
-                'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
+                'outcome' => $port,
                 'comment' => $comment,
                 'finishedAt' => gmdate('Y-m-d H:i:s', $at->getTimestamp()),
             ],
-            function () use ($step, $comment) {
-                $this->resumer->resume($step['id'], RunAgentActor::TIMEOUT_OUTCOME, [
-                    'outcome' => RunAgentActor::TIMEOUT_OUTCOME,
+            function () use ($step, $comment, $port) {
+                $this->resumer->resume($step['id'], $port, [
+                    'outcome' => $port,
                     'comment' => $comment,
                     'timedOut' => true,
                 ]);
