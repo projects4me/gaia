@@ -7,6 +7,7 @@
 
 - actorUserId varchar(36) required
 - agentId varchar(36)
+- assigneeRole varchar(36)
 - claimBy datetime
 - claimedAt datetime
 - comment text
@@ -14,6 +15,7 @@
 - entityType varchar(50)
 - finishBy datetime
 - finishedAt datetime
+- form text
 - kind varchar(50) required
 - maxTurns int
 - model varchar(100)
@@ -42,4 +44,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowactorstepController
 - routes: GET /api/v1/workflowactorstep, GET /api/v1/workflowactorstep/{id}, GET /api/v1/workflowactorstep/{id}/{relation}, OPTIONS /api/v1/workflowactorstep, PATCH /api/v1/workflowactorstep, PATCH /api/v1/workflowactorstep/{id}
 - components: -
-- cases: 13 (acl 2, backend 3, client 8); gaia-dev cases workflowactorstep
+- cases: 17 (acl 2, backend 3, client 12); gaia-dev cases workflowactorstep

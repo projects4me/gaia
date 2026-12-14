@@ -62,6 +62,42 @@ class ProjectMembers
     }
 
     /**
+     * The id of a live role, named by its id or its name.
+     *
+     * @param  string $role
+     * @return string|null
+     */
+    public function roleId($role)
+    {
+        $row = Role::findFirst([
+            'conditions' => '(id = :role: OR name = :role:) AND deleted = false',
+            'bind' => ['role' => (string) $role],
+        ]);
+
+        return $row ? (string) $row->id : null;
+    }
+
+    /**
+     * Whether the user is a member of the project and holds the role.
+     *
+     * @param  string $projectId
+     * @param  string $userId
+     * @param  string $roleId
+     * @return bool
+     */
+    public function holdsRole($projectId, $userId, $roleId)
+    {
+        if (!$this->isMember($projectId, $userId)) {
+            return false;
+        }
+
+        return Userrole::findFirst([
+            'conditions' => 'userId = :userId: AND roleId = :roleId: AND deleted = false',
+            'bind' => ['userId' => (string) $userId, 'roleId' => (string) $roleId],
+        ]) !== false;
+    }
+
+    /**
      * The sponsor of the agent that acts as the user.
      *
      * @param  string $userId The agent's user id.

@@ -53,6 +53,24 @@ class ModelFieldTypes
     }
 
     /**
+     * The model's secure fields (metadata `secure`), which no workflow form may ask for.
+     *
+     * @param  string $model Model name, e.g. `Issue`.
+     * @return string[]
+     */
+    public function secure($model)
+    {
+        $secure = [];
+        foreach ($this->metadataFields($model) as $name => $field) {
+            if (is_array($field) && !empty($field['secure'])) {
+                $secure[] = (string) $name;
+            }
+        }
+
+        return $secure;
+    }
+
+    /**
      * Editor types for metadata field definitions. Columns of a type the
      * editor has no use for are left out.
      *

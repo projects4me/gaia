@@ -1517,6 +1517,25 @@ INSERT INTO workflow_actor_steps (
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'pending', outcome = NULL, comment = NULL,
   "claimedAt" = NULL, "finishedAt" = NULL;
 
+-- Workflowactorstep: two 'User task' steps on the backlog issue, both assigned to api-test-user-0002. The
+-- first is assigned by the Admin role ('1'), which api-test-user-0001 holds in api-test-project-001, so that
+-- user completes it as a member of the role; the second has no role, so api-test-user-0001 is refused.
+INSERT INTO workflow_actor_steps (
+  id, "runId", "workflowId", "nodeId", kind, "actorUserId", "assigneeRole", "projectId", "entityType", "entityId",
+  status, prompt, form, deleted, "dateCreated", "dateModified"
+) VALUES
+  ('api-test-workflowactorstep-000003', 'api-test-workflowrun-000001', 'api-test-workflow-000001',
+   'api-test-workflownode-000002', 'user_task', 'api-test-user-0002', '1', 'api-test-project-001', 'issue',
+   'api-test-issue-000002', 'pending', 'Describe the issue', '[{"field":"description","required":true}]',
+   FALSE, NOW(), NOW()),
+  ('api-test-workflowactorstep-000004', 'api-test-workflowrun-000001', 'api-test-workflow-000001',
+   'api-test-workflownode-000002', 'user_task', 'api-test-user-0002', NULL, 'api-test-project-001', 'issue',
+   'api-test-issue-000002', 'pending', 'Describe the issue', '[{"field":"description","required":true}]',
+   FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'pending', outcome = NULL, comment = NULL,
+  "claimedAt" = NULL, "finishedAt" = NULL, "actorUserId" = EXCLUDED."actorUserId",
+  "assigneeRole" = EXCLUDED."assigneeRole", prompt = EXCLUDED.prompt, form = EXCLUDED.form;
+
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
 VALUES
   ('atp-acl-mem-workflowactorstep-get', 'api-test-role-acl-mem', 'workflowactorstep.get', 0, NOW(), NOW());
@@ -2347,6 +2366,8 @@ data = {
     "otherProjectRuntokenId": "api-test-runtoken-000002",
     "workflowactorstepId": "api-test-workflowactorstep-000001",
     "otherWorkflowactorstepId": "api-test-workflowactorstep-000002",
+    "userTaskWorkflowactorstepId": "api-test-workflowactorstep-000003",
+    "otherUserTaskWorkflowactorstepId": "api-test-workflowactorstep-000004",
     "workspaceId": "api-test-workspace-000001",
     "memberWorkspaceId": "api-test-workspace-000003",
     "staleRuntimeWorkspaceId": "api-test-workspace-000004",

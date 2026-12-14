@@ -1,0 +1,116 @@
+{
+  "apis": [
+    {
+      "id": "workflowactorstep-user-task-missing-required-field",
+      "method": "PATCH",
+      "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+      "resource": "workflowactorstep",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowactorstep",
+          "id": "{userTaskWorkflowactorstepId}",
+          "attributes": {
+            "outcome": "done",
+            "values": {
+              "description": " "
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "workflowactorstep-user-task-completed-by-role-member",
+      "method": "PATCH",
+      "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+      "resource": "workflowactorstep",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowactorstep",
+          "id": "{userTaskWorkflowactorstepId}",
+          "attributes": {
+            "outcome": "done",
+            "values": {
+              "description": "Filled in by a reviewer {runId}"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "finished",
+          "outcome": "done",
+          "actorUserId": "{userId}"
+        }
+      }
+    },
+    {
+      "id": "workflowactorstep-user-task-values-land-on-the-issue",
+      "method": "GET",
+      "path": "/api/v1/issue/{backlogIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "description": "Filled in by a reviewer {runId}",
+          "modifiedUser": "{userId}"
+        }
+      }
+    },
+    {
+      "id": "workflowactorstep-user-task-completed-twice-conflict",
+      "method": "PATCH",
+      "path": "/api/v1/workflowactorstep/{userTaskWorkflowactorstepId}",
+      "resource": "workflowactorstep",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowactorstep",
+          "id": "{userTaskWorkflowactorstepId}",
+          "attributes": {
+            "outcome": "done",
+            "values": {
+              "description": "Second try {runId}"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 409,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "workflowactorstep-user-task-non-assignee-forbidden",
+      "method": "PATCH",
+      "path": "/api/v1/workflowactorstep/{otherUserTaskWorkflowactorstepId}",
+      "resource": "workflowactorstep",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowactorstep",
+          "id": "{otherUserTaskWorkflowactorstepId}",
+          "attributes": {
+            "outcome": "done",
+            "values": {
+              "description": "Not mine"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error"
+      }
+    }
+  ]
+}

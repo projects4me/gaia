@@ -95,6 +95,9 @@ class NodeConfigRules
         if ($type === 'conditions') {
             return $this->conditionsError("config.{$name}", $value);
         }
+        if ($type === 'formFields') {
+            return UserTaskForm::error($name, $value);
+        }
         if ($type === 'cases') {
             return $this->casesError($name, $value);
         }

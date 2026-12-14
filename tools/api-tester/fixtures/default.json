@@ -199,6 +199,8 @@
     "otherProjectRuntokenId": "api-test-runtoken-000002",
     "workflowactorstepId": "api-test-workflowactorstep-000001",
     "otherWorkflowactorstepId": "api-test-workflowactorstep-000002",
+    "userTaskWorkflowactorstepId": "api-test-workflowactorstep-000003",
+    "otherUserTaskWorkflowactorstepId": "api-test-workflowactorstep-000004",
     "workspaceId": "api-test-workspace-000001",
     "memberWorkspaceId": "api-test-workspace-000003",
     "staleRuntimeWorkspaceId": "api-test-workspace-000004",

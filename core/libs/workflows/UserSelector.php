@@ -57,6 +57,44 @@ class UserSelector
     }
 
     /**
+     * The role a setting names as a whole (`{role:Developer}` names Developer), or null when it names a user
+     * some other way.
+     *
+     * @param  mixed $setting
+     * @return string|null
+     */
+    public static function roleOf($setting)
+    {
+        if (!is_string($setting) || !preg_match('/^\{\s*role\s*:\s*([^{}]+?)\s*\}$/', trim($setting), $match)) {
+            return null;
+        }
+
+        return $match[1];
+    }
+
+    /**
+     * The id of the role a setting names as a whole, or null when it names a user some other way.
+     *
+     * @param  string $name    The setting's name, for the error.
+     * @param  mixed  $setting
+     * @return string|null
+     * @throws WorkflowStepException When it names a role that does not exist.
+     */
+    public function selectRole($name, $setting)
+    {
+        $role = self::roleOf($setting);
+        if ($role === null) {
+            return null;
+        }
+        $roleId = $this->members->roleId($role);
+        if ($roleId === null) {
+            throw new WorkflowStepException("config.{$name} names role {$role}, which does not exist.");
+        }
+
+        return $roleId;
+    }
+
+    /**
      * The id of the project member a setting names.
      *
      * @param  string             $name    The setting's name, for the error.
