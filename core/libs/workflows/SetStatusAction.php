@@ -14,12 +14,12 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class SetStatusAction extends WorkflowAction
+class SetStatusAction extends InternalWriteAction
 {
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         $status = self::text($this->setting($config, 'status', $context), 'status');
         $record = $this->subject($context);
@@ -32,6 +32,6 @@ class SetStatusAction extends WorkflowAction
             throw new WorkflowStepException("The project has no issue status {$status}.");
         }
 
-        return $this->updateSubject($record, ['statusId' => $row['id'], 'status' => $row['name']], $context);
+        return $this->updatePlan($record, ['statusId' => $row['id'], 'status' => $row['name']]);
     }
 }

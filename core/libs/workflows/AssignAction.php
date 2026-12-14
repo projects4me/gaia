@@ -14,18 +14,18 @@ namespace Gaia\Libraries\Workflows;
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class AssignAction extends WorkflowAction
+class AssignAction extends InternalWriteAction
 {
     /**
      * {@inheritdoc}
      */
-    public function run(array $config, RunContext $context)
+    protected function plan(array $config, RunContext $context)
     {
         $record = $this->subject($context);
         if (!array_key_exists('assignee', $this->fields($record))) {
             throw new WorkflowStepException('A ' . $this->describe($record)['entityType'] . ' has no assignee.');
         }
 
-        return $this->updateSubject($record, ['assignee' => $this->user($config, 'assigneeId', $context)], $context);
+        return $this->updatePlan($record, ['assignee' => $this->user($config, 'assigneeId', $context)]);
     }
 }
