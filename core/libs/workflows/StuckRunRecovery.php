@@ -82,18 +82,18 @@ class StuckRunRecovery implements ClockRecovery
     /**
      * @param AdapterInterface         $db      Gaia's shared `db` (the worker's work connection), outside any transaction.
      * @param JobQueue                 $jobs    Queues on the same connection.
-     * @param WorkflowGraphReader|null $graph
+     * @param WorkflowGraphSource|null $versions The graphs of the versions runs are pinned to.
      * @param RunJournal|null          $journal
      */
     public function __construct(
         AdapterInterface $db,
         JobQueue $jobs,
-        ?WorkflowGraphReader $graph = null,
+        ?WorkflowGraphSource $versions = null,
         ?RunJournal $journal = null
     ) {
         $this->db = $db;
         $this->steps = new WorkflowStepQueue($jobs);
-        $this->walk = new WorkflowWalk($graph ?: new WorkflowGraphReader());
+        $this->walk = new WorkflowWalk($versions ?: new WorkflowVersionGraph());
         $this->journal = $journal ?: new RunJournal();
     }
 
@@ -131,7 +131,7 @@ class StuckRunRecovery implements ClockRecovery
     /**
      * Queues the run's last step again, or its first, or fails it.
      *
-     * @param  array $run id, workflowId, triggerNodeId.
+     * @param  array $run id, workflowId, workflowVersionId, triggerNodeId.
      * @return string QUEUED or FAILED.
      */
     private function takeOn(array $run)
@@ -139,7 +139,12 @@ class StuckRunRecovery implements ClockRecovery
         $sequence = $this->journal->lastSequence($run['id']);
         $step = $sequence > 0 ? $this->journal->stepAt($run['id'], $sequence) : null;
         if ($step === null) {
-            $node = $this->walk->node($run['workflowId'], (string) $run['triggerNodeId']);
+            $versionId = (string) ($run['workflowVersionId'] ?? '');
+            if ($versionId === '') {
+                return $this->fail($run['id'], RunRefusals::NOT_PINNED);
+            }
+            // The first step is the trigger node of the version the run is pinned to.
+            $node = $this->walk->node($versionId, (string) $run['triggerNodeId']);
             if ($node === null) {
                 return $this->fail($run['id'], "Node {$run['triggerNodeId']} is not in the workflow.");
             }
@@ -240,12 +245,12 @@ class StuckRunRecovery implements ClockRecovery
      * The stuck runs, oldest first, locked for this transaction.
      *
      * @param  string $cutoff Runs and steps changed after it are not stuck.
-     * @return array[] id, workflowId, triggerNodeId.
+     * @return array[] id, workflowId, workflowVersionId, triggerNodeId.
      */
     private function stuck($cutoff)
     {
         return $this->db->fetchAll(
-            'SELECT r.id, r."workflowId", r."triggerNodeId" FROM workflow_runs r'
+            'SELECT r.id, r."workflowId", r."workflowVersionId", r."triggerNodeId" FROM workflow_runs r'
             . ' WHERE r.status = ? AND r.deleted = false AND COALESCE(r."dateModified", r."dateCreated") < ?'
             . ' AND NOT EXISTS (SELECT 1 FROM jobs j WHERE j."runId" = r.id AND j.status IN (\'queued\', \'leased\'))'
             . ' AND NOT EXISTS (SELECT 1 FROM workflow_run_steps s WHERE s."runId" = r.id AND s.deleted = false'

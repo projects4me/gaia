@@ -11,14 +11,16 @@ use Gaia\MVC\Models\Workflowedge;
 use Gaia\MVC\Models\Workflownode;
 
 /**
- * Reads a stored workflow's status and its live nodes and edges in the
- * shape `WorkflowGraph` checks.
+ * Reads a stored workflow's status and its live (draft) nodes and edges in the
+ * shape `WorkflowGraph` checks; the graph id is the workflow's id. The editor,
+ * test runs, publishing and reference sync read the draft; runs read their
+ * pinned version through WorkflowVersionGraph (PP-015).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class WorkflowGraphReader
+class WorkflowGraphReader implements WorkflowGraphSource
 {
     /**
      * The workflow's status, or null when there is no live workflow with this id.

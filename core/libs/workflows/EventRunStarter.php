@@ -128,9 +128,11 @@ class EventRunStarter
                 continue;
             }
             $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
+            // The run is pinned to the version its trigger node was matched in, and takes every step from it.
             $runId = $this->runs->start([
                 'workflowId' => $workflow['id'],
-                'workflowVersion' => $workflow['version'],
+                'workflowVersion' => $node['versionNumber'],
+                'workflowVersionId' => $node['versionId'],
                 'triggerNodeId' => $node['nodeId'],
                 'eventName' => $eventName,
                 'eventId' => (string) $event['eventId'],

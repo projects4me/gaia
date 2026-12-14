@@ -122,6 +122,7 @@ class OutboxDispatcherTest extends TestCase
             $this->assertSame('issue.status.changed', $run['eventName']);
             $this->assertSame($this->triggers[$run['workflowId']], $run['triggerNodeId']);
             $this->assertSame(7, (int) $run['workflowVersion']);
+            $this->assertSame($run['workflowId'] . '-v7', $run['workflowVersionId'], 'pinned to the matched version');
             $this->assertSame('running', $run['status']);
             $this->assertSame('Issue', $run['entityType']);
             $this->assertSame($this->project, $run['projectId']);
@@ -240,6 +241,7 @@ class OutboxDispatcherTest extends TestCase
         $parentRunId = (new EventRuns($this->db))->start([
             'workflowId' => $workflowA,
             'workflowVersion' => 7,
+            'workflowVersionId' => $workflowA . '-v7',
             'triggerNodeId' => $this->triggers[$workflowA],
             'eventName' => 'issue.status.changed',
             'eventId' => create_guid(),
@@ -342,7 +344,10 @@ class OutboxDispatcherTest extends TestCase
                 }
                 $nodes = [];
                 foreach ($this->triggers as $workflowId => $nodeId) {
-                    $nodes[] = ['workflowId' => $workflowId, 'nodeId' => $nodeId, 'config' => [], 'scope' => []];
+                    $nodes[] = [
+                        'workflowId' => $workflowId, 'nodeId' => $nodeId, 'config' => [], 'scope' => [],
+                        'versionId' => $workflowId . '-v7', 'versionNumber' => 7,
+                    ];
                 }
 
                 return $nodes;

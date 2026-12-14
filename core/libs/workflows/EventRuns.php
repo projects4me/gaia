@@ -38,8 +38,8 @@ class EventRuns
     /**
      * Records the run as running unless the event already started it.
      *
-     * @param  array $run workflowId, workflowVersion, triggerNodeId, eventName, eventId, entityType, entityId,
-     *                    projectId, parentRunId, depth, inputs
+     * @param  array $run workflowId, workflowVersion, workflowVersionId, triggerNodeId, eventName, eventId,
+     *                    entityType, entityId, projectId, parentRunId, depth, inputs
      * @return string|null The new run's id; null when the event already started this workflow at this trigger.
      */
     public function start(array $run)
@@ -49,10 +49,10 @@ class EventRuns
         }
         $now = RunJournal::now();
         $row = $this->db->fetchOne(
-            'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "triggerNodeId", "eventName", "eventId",'
-            . ' "entityType", "entityId", "projectId", "parentRunId", depth, status, inputs, "startedAt",'
-            . ' "dateCreated", "dateModified", deleted)'
-            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false)'
+            'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
+            . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", depth, status, inputs,'
+            . ' "startedAt", "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false)'
             . ' ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
@@ -60,6 +60,7 @@ class EventRuns
                 create_guid(),
                 (string) $run['workflowId'],
                 (int) $run['workflowVersion'],
+                (string) $run['workflowVersionId'],
                 (string) $run['triggerNodeId'],
                 self::textOrNull($run['eventName'] ?? null),
                 (string) $run['eventId'],

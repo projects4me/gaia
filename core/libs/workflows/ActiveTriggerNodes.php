@@ -6,12 +6,13 @@
 
 namespace Gaia\Libraries\Workflows;
 
-use Gaia\MVC\Models\Workflow;
-use Gaia\MVC\Models\Workflownode;
+use Gaia\MVC\Models\Workflowversion;
+use Phalcon\Db\Enum;
 
 /**
- * Reads the trigger nodes of Active workflows: for a trigger kind, each
- * live node of that kind with its config and its workflow's scope.
+ * Reads the trigger nodes of Active workflows: for a trigger kind, each node of that kind in the workflow's latest
+ * published version (PP-015), with its config, the version it belongs to and its workflow's scope. A run started
+ * from one of them is pinned to that version; the draft's trigger nodes start nothing until they are published.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -20,46 +21,60 @@ use Gaia\MVC\Models\Workflownode;
 class ActiveTriggerNodes
 {
     /**
-     * The trigger nodes of this kind in Active workflows.
+     * The trigger nodes of this kind in Active workflows' latest versions.
      *
      * @param  string      $kind       A trigger kind, e.g. `issue.created` or `schedule`.
      * @param  string|null $workflowId Only this workflow's nodes; every Active workflow's when null
-     * @return array[] Each: workflowId, nodeId, config (array), scope (project ids), workspaceId.
+     * @return array[] Each: workflowId, nodeId, config (array), scope (project ids), workspaceId, versionId,
+     *                 versionNumber.
      */
     public function ofKind($kind, ?string $workflowId = null)
     {
-        $builder = \Phalcon\Di\Di::getDefault()->get('modelsManager')->createBuilder()
-            ->columns([
-                'Node.id as nodeId',
-                'Node.workflowId as workflowId',
-                'Node.config as config',
-                'Workflow.scope as scope',
-                'Workflow.workspaceId as workspaceId',
-            ])
-            ->from(['Node' => Workflownode::class])
-            ->innerJoin(Workflow::class, 'Workflow.id = Node.workflowId', 'Workflow')
-            ->where('Node.category = :category:', ['category' => NodeKindCatalog::TRIGGER])
-            ->andWhere('Node.kind = :kind:', ['kind' => (string) $kind])
-            ->andWhere('Node.deleted = false')
-            ->andWhere('Workflow.deleted = false')
-            ->andWhere('Workflow.status = :status:', ['status' => WorkflowStatus::ACTIVE]);
-        if ($workflowId !== null) {
-            $builder->andWhere('Node.workflowId = :workflowId:', ['workflowId' => $workflowId]);
-        }
-        $rows = $builder->getQuery()->execute();
-
         $nodes = [];
-        foreach ($rows as $row) {
-            $config = WorkflowGraphReader::decodeConfig($row->config);
-            $nodes[] = [
-                'workflowId' => (string) $row->workflowId,
-                'nodeId' => (string) $row->nodeId,
-                'config' => is_array($config) ? $config : [],
-                'scope' => WorkflowScope::decode($row->scope),
-                'workspaceId' => $row->workspaceId === null ? null : (string) $row->workspaceId,
-            ];
+        foreach ($this->latestVersions($workflowId) as $row) {
+            $graph = WorkflowVersionGraph::decode($row['graph']);
+            foreach ($graph['nodes'] as $node) {
+                if ($node['category'] !== NodeKindCatalog::TRIGGER || $node['kind'] !== (string) $kind) {
+                    continue;
+                }
+                $nodes[] = [
+                    'workflowId' => (string) $row['workflowId'],
+                    'nodeId' => $node['id'],
+                    'config' => $node['config'],
+                    'scope' => WorkflowScope::decode($row['scope']),
+                    'workspaceId' => $row['workspaceId'] === null ? null : (string) $row['workspaceId'],
+                    'versionId' => (string) $row['versionId'],
+                    'versionNumber' => (int) $row['versionNumber'],
+                ];
+            }
         }
 
         return $nodes;
+    }
+
+    /**
+     * The latest version of each Active workflow (or of the one asked for), with the workflow's scope and workspace.
+     *
+     * @param  string|null $workflowId
+     * @return array[] versionId, versionNumber, graph, workflowId, scope, workspaceId
+     */
+    protected function latestVersions(?string $workflowId): array
+    {
+        $bind = [WorkflowStatus::ACTIVE];
+        $only = '';
+        if ($workflowId !== null) {
+            $only = ' AND w.id = ?';
+            $bind[] = $workflowId;
+        }
+
+        return (new Workflowversion())->getReadConnection()->fetchAll(
+            'SELECT DISTINCT ON (v."workflowId") v.id AS "versionId", v.number AS "versionNumber", v.graph,'
+            . ' w.id AS "workflowId", w.scope, w."workspaceId"'
+            . ' FROM workflow_versions v JOIN workflows w ON w.id = v."workflowId"'
+            . ' WHERE v.deleted = false AND w.deleted = false AND w.status = ?' . $only
+            . ' ORDER BY v."workflowId", v.number DESC',
+            Enum::FETCH_ASSOC,
+            $bind
+        );
     }
 }

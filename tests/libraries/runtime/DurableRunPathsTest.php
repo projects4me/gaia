@@ -29,6 +29,7 @@ use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunNotices;
+use Gaia\Libraries\Workflows\RunRefusals;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
@@ -41,6 +42,7 @@ use Gaia\Libraries\Workflows\WorkflowStep;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
 use Gaia\MVC\Models\Issue;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
+use Gaia\Tests\Libraries\Workflows\InMemoryWorkflowVersions;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\Adapter\Stream as StreamAdapter;
 use Phalcon\Logger\Logger;
@@ -78,7 +80,7 @@ class DurableRunPathsTest extends TestCase
     private $project;
 
     /**
-     * @var array[] workflowId => {status, nodes, edges}
+     * @var array[] workflowId => {status, nodes, edges}: the draft
      */
     private $workflows = [];
 
@@ -86,6 +88,11 @@ class DurableRunPathsTest extends TestCase
      * @var array eventName => [workflowId, trigger node id]
      */
     private $triggers = [];
+
+    /**
+     * @var InMemoryWorkflowVersions The published versions of this test's workflows, which runs are pinned to
+     */
+    private $versions;
 
     /**
      * @return void
@@ -98,6 +105,7 @@ class DurableRunPathsTest extends TestCase
         $this->project = 'drp-project-' . substr(md5(uniqid('', true)), 0, 12);
         $this->workflows = [];
         $this->triggers = [];
+        $this->versions = new InMemoryWorkflowVersions();
     }
 
     /**
@@ -158,11 +166,12 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
-     * A resume job for a step that no longer waits does nothing, and an answer to an inactive workflow fails the run.
+     * Disabling a workflow stops new runs only (PP-015): an answer to a run waiting in a disabled workflow takes it on
+     * to the end, and a resume job for a step that no longer waits does nothing.
      *
      * @return void
      */
-    public function testAResumeOfAnAnsweredStepDoesNothingAndAnInactiveWorkflowFails()
+    public function testADisabledWorkflowLetsAWaitingRunFinishAndAnAnsweredStepIsNotResumedAgain()
     {
         $workflowId = $this->askThenEnd('wf-a');
         list($runId, $stepId) = $this->waitingRun($workflowId);
@@ -171,15 +180,83 @@ class DurableRunPathsTest extends TestCase
         (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'first']);
         $this->worker()->drain(['internal']);
 
-        $this->assertSame(['failed', 'The workflow is no longer active.'], [
-            $this->runRow($runId)['status'], $this->runRow($runId)['error'],
-        ]);
+        $this->assertSame(['completed', null], [$this->runRow($runId)['status'], $this->runRow($runId)['error']]);
+        $this->assertSame(['trigger', 'ask', 'done'], array_column($this->steps($runId), 'nodeId'));
 
         (new QueuedStepResumer())->resume($stepId, 'reassigned', ['assigneeId' => 'user-bob']);
         $this->worker()->drain(['internal']);
 
         $this->assertSame('replied', $this->steps($runId)[1]['port']);
-        $this->assertCount(2, $this->steps($runId));
+        $this->assertCount(3, $this->steps($runId));
+    }
+
+    /**
+     * Acceptance (PP-015): a run waiting on ask_user resumes on the version it started on, after a newer version
+     * changed the step its answer leads to; every step it journals is one of that version's nodes.
+     *
+     * @return void
+     */
+    public function testAWaitingRunResumesOnItsOwnVersionAfterANewerVersionChangedTheNextStep()
+    {
+        $workflowId = $this->askThenEnd('wf-pin');
+        list($runId, $stepId) = $this->waitingRun($workflowId);
+        $pinned = $this->runRow($runId)['workflowVersionId'];
+        $this->publish($workflowId, [
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('v2-done', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'v2-done']]);
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'yes']);
+        $this->worker()->drain(['internal']);
+
+        $run = $this->runRow($runId);
+        $this->assertSame(
+            ['completed', $pinned, '1'],
+            [$run['status'], $run['workflowVersionId'], (string) $run['workflowVersion']]
+        );
+        $this->assertSame(['trigger', 'ask', 'done'], array_column($this->steps($runId), 'nodeId'), 'v1\'s path');
+    }
+
+    /**
+     * Acceptance (PP-015): an event after a new version is published starts its run on that version, and the run
+     * takes its steps from it.
+     *
+     * @return void
+     */
+    public function testANewEventAfterPublishingStartsTheRunOnTheNewVersion()
+    {
+        $workflowId = $this->endsAt('wf-next', 'issue.status.changed');
+        $second = $this->publish($workflowId, [
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('v2-done', 'action', 'end'),
+        ], [['trigger', 'next', 'v2-done']]);
+
+        $this->appendEvent('issue.status.changed', ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+        $this->worker()->drain(['internal']);
+
+        $run = $this->runsOf($workflowId)[0];
+        $this->assertSame([$second['id'], '2'], [$run['workflowVersionId'], (string) $run['workflowVersion']]);
+        $this->assertSame('completed', $this->runRow($run['id'])['status']);
+        $this->assertSame(['trigger', 'v2-done'], array_column($this->steps($run['id']), 'nodeId'));
+    }
+
+    /**
+     * A run with no version to take its steps from is failed with a clear error, not walked on the draft.
+     *
+     * @return void
+     */
+    public function testARunNotPinnedToAVersionIsRefused()
+    {
+        list($runId, $stepId) = $this->waitingRun($this->askThenEnd('wf-unpinned'), false);
+
+        (new QueuedStepResumer())->resume($stepId, 'replied', ['reply' => 'yes']);
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame(['failed', RunRefusals::NOT_PINNED], [
+            $this->runRow($runId)['status'], $this->runRow($runId)['error'],
+        ]);
     }
 
     /**
@@ -365,7 +442,8 @@ class DurableRunPathsTest extends TestCase
         $this->appendEvent('issue.status.changed', ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
         $this->worker()->drain(['dispatcher']);
         $runId = $this->runsOf('wf-lost')[0]['id'];
-        $recovery = new StuckRunRecovery($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->graph());
+        $queue = new PostgresJobQueue($this->db, new RuntimeConfig());
+        $recovery = new StuckRunRecovery($this->db, $queue, $this->versions);
 
         $later = new \DateTimeImmutable('+' . (StuckRunRecovery::QUIET_SECONDS + 60) . ' seconds');
         $this->assertSame([], $this->recovered($recovery->recover($later), $runId), 'a run with a live job is not stuck');
@@ -400,11 +478,12 @@ class DurableRunPathsTest extends TestCase
      * A waiting run: trigger and ask journaled, the ask step waiting for user-ada on an issue.
      *
      * @param string $workflowId
+     * @param bool   $pinned     Whether the run is pinned to the workflow's latest version
      * @return string[] [runId, the ask step's id]
      */
-    private function waitingRun(string $workflowId): array
+    private function waitingRun(string $workflowId, bool $pinned = true): array
     {
-        $runId = $this->runRowFor($workflowId, 'waiting');
+        $runId = $this->runRowFor($workflowId, 'waiting', $pinned);
         $stepId = create_guid();
         $now = gmdate('Y-m-d H:i:s');
         $this->db->execute(
@@ -521,16 +600,22 @@ class DurableRunPathsTest extends TestCase
     /**
      * @param string $workflowId
      * @param string $status
+     * @param bool   $pinned     Whether the run is pinned to the workflow's latest version
      * @return string The run's id
      */
-    private function runRowFor(string $workflowId, string $status): string
+    private function runRowFor(string $workflowId, string $status, bool $pinned = true): string
     {
         $runId = create_guid();
         $now = gmdate('Y-m-d H:i:s');
+        $version = $this->versions->latest($workflowId);
         $this->db->execute(
-            'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "triggerNodeId", "projectId", depth, status,'
-            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted) VALUES (?, ?, 1, \'trigger\', ?, 0, ?, ?, ?, ?, ?, false)',
-            [$runId, $workflowId, $this->project, $status, json_encode(['projectId' => $this->project]), $now, $now, $now]
+            'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
+            . ' "projectId", depth, status, inputs, "startedAt", "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, ?, ?, \'trigger\', ?, 0, ?, ?, ?, ?, ?, false)',
+            [
+                $runId, $workflowId, $version['number'], $pinned ? $version['id'] : null, $this->project, $status,
+                json_encode(['projectId' => $this->project]), $now, $now, $now,
+            ]
         );
 
         return $runId;
@@ -597,15 +682,29 @@ class DurableRunPathsTest extends TestCase
     private function workflow(string $name, array $nodes, array $edges): string
     {
         $id = $name . $this->suffix();
-        $this->workflows[$id] = [
-            'status' => WorkflowStatus::ACTIVE,
-            'nodes' => $nodes,
-            'edges' => array_map(function (array $edge, $i) {
-                return ['id' => 'e' . $i, 'fromNodeId' => $edge[0], 'fromPort' => $edge[1], 'toNodeId' => $edge[2]];
-            }, $edges, array_keys($edges)),
-        ];
+        $this->workflows[$id] = ['status' => WorkflowStatus::ACTIVE];
+        $this->publish($id, $nodes, $edges);
 
         return $id;
+    }
+
+    /**
+     * Publish a graph as the workflow's next version; the draft is the same graph.
+     *
+     * @param string  $workflowId
+     * @param array[] $nodes
+     * @param array[] $edges [from, port, to]
+     * @return array The version: id, number
+     */
+    private function publish(string $workflowId, array $nodes, array $edges): array
+    {
+        $edges = array_map(function (array $edge, $i) {
+            return ['id' => 'e' . $i, 'fromNodeId' => $edge[0], 'fromPort' => $edge[1], 'toNodeId' => $edge[2]];
+        }, $edges, array_keys($edges));
+        $this->workflows[$workflowId]['nodes'] = $nodes;
+        $this->workflows[$workflowId]['edges'] = $edges;
+
+        return $this->versions->publish($workflowId, $nodes, $edges);
     }
 
     /**
@@ -668,7 +767,8 @@ class DurableRunPathsTest extends TestCase
             new WorkflowStep($this->actions()),
             $this->graph(),
             null,
-            new WorkflowChangeOutbox()
+            new WorkflowChangeOutbox(),
+            $this->versions
         );
         $timeouts = new ActorStepTimeouts(new ActorSteps(), new QueuedStepResumer($work));
 
@@ -679,7 +779,10 @@ class DurableRunPathsTest extends TestCase
             new JobNotifications($this->control),
             new JobHandlers([
                 new WorkflowStepHandler($steps, new RunNotices()),
-                new WorkflowResumeHandler(new WorkflowResumeJob($this->db, $work, $this->graph()), new RunNotices()),
+                new WorkflowResumeHandler(
+                    new WorkflowResumeJob($this->db, $work, $this->graph(), null, $this->versions),
+                    new RunNotices()
+                ),
                 new AgentStepClaimTimeoutHandler($timeouts),
                 new AgentStepFinishTimeoutHandler($timeouts),
             ]),
@@ -735,14 +838,16 @@ class DurableRunPathsTest extends TestCase
         $triggers = &$this->triggers;
         $project = $this->project;
 
-        return new class ($triggers, $project) extends TriggerMatcher {
+        return new class ($triggers, $project, $this->versions) extends TriggerMatcher {
             private $triggers;
             private $project;
+            private $versions;
 
-            public function __construct(array &$triggers, $project)
+            public function __construct(array &$triggers, $project, InMemoryWorkflowVersions $versions)
             {
                 $this->triggers = &$triggers;
                 $this->project = $project;
+                $this->versions = $versions;
             }
 
             public function matches($eventName, $projectId)
@@ -752,7 +857,12 @@ class DurableRunPathsTest extends TestCase
                 }
 
                 return array_map(function (array $trigger) {
-                    return ['workflowId' => $trigger[0], 'nodeId' => $trigger[1], 'config' => [], 'scope' => []];
+                    $version = $this->versions->latest($trigger[0]);
+
+                    return [
+                        'workflowId' => $trigger[0], 'nodeId' => $trigger[1], 'config' => [], 'scope' => [],
+                        'versionId' => $version['id'], 'versionNumber' => $version['number'],
+                    ];
                 }, $this->triggers[$eventName]);
             }
         };

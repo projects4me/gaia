@@ -39,6 +39,11 @@ class WorkflowRunner implements WorkflowEngine
     private $graph;
 
     /**
+     * @var WorkflowVersionGraph
+     */
+    private $versions;
+
+    /**
      * @var WorkflowWalk
      */
     private $walk;
@@ -77,6 +82,7 @@ class WorkflowRunner implements WorkflowEngine
      * @param ActorCatalog|null         $actors
      * @param AgentRunRequests|null     $requests Tells agents' runtimes about their steps; none when null.
      * @param WorkflowRunEvents|null    $runEvents Told when a run completes or fails; none when null.
+     * @param WorkflowVersionGraph|null $versions  The published versions a run is pinned to and takes its steps from.
      */
     public function __construct(
         ?WorkflowChangeEvents $events = null,
@@ -86,11 +92,13 @@ class WorkflowRunner implements WorkflowEngine
         ?UserSelector $users = null,
         ?ActorCatalog $actors = null,
         ?AgentRunRequests $requests = null,
-        ?WorkflowRunEvents $runEvents = null
+        ?WorkflowRunEvents $runEvents = null,
+        ?WorkflowVersionGraph $versions = null
     ) {
         $this->events = $events;
         $this->graph = $graph ?: new WorkflowGraphReader();
-        $this->walk = new WorkflowWalk($this->graph);
+        $this->versions = $versions ?: new WorkflowVersionGraph();
+        $this->walk = new WorkflowWalk($this->versions);
         $this->journal = $journal ?: new RunJournal();
         $this->steps = new WorkflowStep($actions, $actors, $users);
         $this->notices = new RunNotices($requests, $runEvents);
@@ -112,12 +120,19 @@ class WorkflowRunner implements WorkflowEngine
         if ($workflow === null || $workflow['status'] !== WorkflowStatus::ACTIVE) {
             return;
         }
+        // The run is pinned to the latest published version and takes every step from it.
+        $version = $this->versions->latest($workflowId);
+        if ($version === null) {
+            $this->log('error', "Workflow {$workflowId} not started: " . RunRefusals::NOT_PINNED);
+            return;
+        }
 
         $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
         try {
             $runId = $this->journal->start([
                 'workflowId' => $workflow['id'],
-                'workflowVersion' => $workflow['version'],
+                'workflowVersion' => $version['number'],
+                'workflowVersionId' => $version['id'],
                 'triggerNodeId' => $triggerNodeId,
                 'eventName' => isset($payload['eventName']) ? $payload['eventName'] : null,
                 'eventId' => isset($payload['eventId']) ? $payload['eventId'] : null,
@@ -136,13 +151,13 @@ class WorkflowRunner implements WorkflowEngine
         }
         $context = new RunContext(
             $runId,
-            ['id' => $workflow['id'], 'name' => $workflow['name'], 'version' => $workflow['version']],
+            ['id' => $workflow['id'], 'name' => $workflow['name'], 'version' => $version['number']],
             $workflow['ownerId'] ?: $workflow['createdUser'],
             $payload
         );
 
-        $this->carryOn($context, function () use ($triggerNodeId, $context) {
-            return $this->walk((string) $triggerNodeId, $context, 1);
+        $this->carryOn($context, function () use ($version, $triggerNodeId, $context) {
+            return $this->walk($version['id'], (string) $triggerNodeId, $context, 1);
         });
     }
 
@@ -176,14 +191,15 @@ class WorkflowRunner implements WorkflowEngine
     /**
      * Takes the steps from a node on, carrying each one out and journaling it.
      *
+     * @param  string     $versionId The version the run is pinned to.
      * @param  string     $nodeId
      * @param  RunContext $context
      * @param  int        $first   The sequence number of the first step.
      * @return array [run status, error]
      */
-    private function walk($nodeId, RunContext $context, $first)
+    private function walk($versionId, $nodeId, RunContext $context, $first)
     {
-        return $this->walk->from($context->workflow['id'], $nodeId, $first, function (array $node, $sequence) use ($context) {
+        return $this->walk->from($versionId, $nodeId, $first, function (array $node, $sequence) use ($context) {
             $step = $this->steps->take($node, $context, $sequence);
             try {
                 $this->journal->step($context->runId, $step);
