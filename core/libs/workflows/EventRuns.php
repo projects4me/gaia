@@ -39,7 +39,8 @@ class EventRuns
      * Records the run as running unless the event already started it.
      *
      * @param  array $run workflowId, workflowVersion, workflowVersionId, triggerNodeId, eventName, eventId,
-     *                    entityType, entityId, projectId, parentRunId, depth, inputs
+     *                    entityType, entityId, projectId, parentRunId, chain, depth, inputs,
+     *                    pins (optional; SubProcessPins)
      * @return string|null The new run's id; null when the event already started this workflow at this trigger.
      */
     public function start(array $run)
@@ -52,9 +53,9 @@ class EventRuns
         $row = $this->db->fetchOne(
             'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
             . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", chain, depth, status,'
-            . ' inputs, "startedAt", "dateCreated", "dateModified", deleted, "lastSequence")'
+            . ' inputs, pins, "startedAt", "dateCreated", "dateModified", deleted, "lastSequence")'
             // The first step's sequence, 1, is handed out with the run (RunSequence).
-            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, false, 1)'
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, false, 1)'
             . ' ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
@@ -75,10 +76,30 @@ class EventRuns
                 (int) ($run['depth'] ?? 0),
                 RunStatus::RUNNING,
                 json_encode($run['inputs'] ?? []),
+                empty($run['pins']) ? null : json_encode($run['pins']),
                 $now,
                 $now,
                 $now,
             ]
+        );
+
+        return $row ? (string) $row['id'] : null;
+    }
+
+    /**
+     * The run the event already started at the trigger node, if any.
+     *
+     * @param  string $workflowId
+     * @param  string $eventId
+     * @param  string $triggerNodeId
+     * @return string|null
+     */
+    public function startedBy($workflowId, $eventId, $triggerNodeId)
+    {
+        $row = $this->db->fetchOne(
+            'SELECT id FROM workflow_runs WHERE "workflowId" = ? AND "eventId" = ? AND "triggerNodeId" = ?',
+            Enum::FETCH_ASSOC,
+            [(string) $workflowId, (string) $eventId, (string) $triggerNodeId]
         );
 
         return $row ? (string) $row['id'] : null;

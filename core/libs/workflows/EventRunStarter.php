@@ -7,7 +7,6 @@
 namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Runtime\JobQueue;
-use Gaia\Libraries\Runtime\NewJob;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Logger\LoggerInterface;
 
@@ -15,11 +14,9 @@ use Phalcon\Logger\LoggerInterface;
  * Starts the runs an outbox event triggers, inside the caller's transaction:
  * for each matching trigger node (only the node itself for an event about a
  * trigger node, such as a schedule's slot) of an Active workflow that
- * LoopGuard lets through, it records the run once per (workflow, event,
- * trigger node), in the chain of the run that caused the event or in its own,
- * opens the run's first token at the trigger node (RunTokens) and queues the
- * run's first step, the trigger node, as a workflow.step job for that token
- * on the lane of the node's side-effect class (Runtime D-005).
+ * LoopGuard lets through, it launches the run once per (workflow, event,
+ * trigger node), in the chain of the run that caused the event or in its own
+ * (RunLauncher: the run, its first token and its first step job; Runtime D-005).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -38,11 +35,6 @@ class EventRunStarter
     private const TRIGGER_NODE = 'Workflownode';
 
     /**
-     * @var JobQueue
-     */
-    private $jobs;
-
-    /**
      * @var TriggerMatcher
      */
     private $matcher;
@@ -53,29 +45,19 @@ class EventRunStarter
     private $graph;
 
     /**
-     * @var NodeKindCatalog
-     */
-    private $kinds;
-
-    /**
      * @var OriginRunChain
      */
     private $chain;
 
     /**
-     * @var EventRuns
+     * @var RunLauncher
      */
-    private $runs;
+    private $launcher;
 
     /**
      * @var LoopGuard
      */
     private $guard;
-
-    /**
-     * @var RunTokens
-     */
-    private $tokens;
 
     /**
      * @var ChainBudget
@@ -93,23 +75,22 @@ class EventRunStarter
      * @param LoggerInterface|null     $logger  Where refusals are logged; the global logger when null.
      * @param TriggerMatcher|null      $matcher
      * @param WorkflowGraphReader|null $graph
+     * @param WorkflowVersionGraph|null $versions The published versions, which the runs' sub-processes are pinned to.
      */
     public function __construct(
         AdapterInterface $db,
         JobQueue $jobs,
         ?LoggerInterface $logger = null,
         ?TriggerMatcher $matcher = null,
-        ?WorkflowGraphReader $graph = null
+        ?WorkflowGraphReader $graph = null,
+        ?WorkflowVersionGraph $versions = null
     ) {
-        $this->jobs = $jobs;
         $this->logger = $logger ?? (($GLOBALS['logger'] ?? null) instanceof LoggerInterface ? $GLOBALS['logger'] : null);
         $this->matcher = $matcher ?: new TriggerMatcher();
         $this->graph = $graph ?: new WorkflowGraphReader();
-        $this->kinds = new NodeKindCatalog();
         $this->chain = new OriginRunChain($db);
-        $this->runs = new EventRuns($db);
+        $this->launcher = new RunLauncher($db, $jobs, new SubProcessPins($this->graph, $versions));
         $this->guard = new LoopGuard();
-        $this->tokens = new RunTokens($db);
         $this->budget = new ChainBudget($db);
     }
 
@@ -145,7 +126,7 @@ class EventRunStarter
             }
             $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
             // The run is pinned to the version its trigger node was matched in, and takes every step from it.
-            $runId = $this->runs->start([
+            $runId = $this->launcher->launch([
                 'workflowId' => $workflow['id'],
                 'workflowVersion' => $node['versionNumber'],
                 'workflowVersionId' => $node['versionId'],
@@ -159,24 +140,11 @@ class EventRunStarter
                 'chain' => LoopGuard::root($payload),
                 'depth' => LoopGuard::depth($payload),
                 'inputs' => $payload,
-            ]);
+            // The matched node's kind is the event name (TriggerMatcher matches nodes of that kind).
+            ], $eventName, $event['traceparent'] ?? null);
             if ($runId === null) {
                 continue;
             }
-            $tokenId = $this->tokens->open($runId, $node['nodeId']);
-            $this->jobs->enqueue(new NewJob(
-                // The matched node's kind is the event name (TriggerMatcher matches nodes of that kind).
-                $this->kinds->laneOf($eventName),
-                self::STEP_KIND,
-                ['runId' => $runId, 'tokenId' => $tokenId, 'nodeId' => $node['nodeId'], 'sequence' => 1],
-                [
-                    'idempotencyKey' => $runId . ':1',
-                    'runId' => $runId,
-                    'concurrencyKey' => WorkflowStepQueue::concurrencyKey($runId),
-                    'traceparent' => isset($event['traceparent']) && $event['traceparent'] !== ''
-                        ? (string) $event['traceparent'] : null,
-                ]
-            ));
             $started[] = $runId;
         }
 

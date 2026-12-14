@@ -16,7 +16,8 @@ use function Gaia\Libraries\Utils\create_guid;
 /**
  * Carries out one node of a run and describes the step for the journal: a
  * trigger goes on, a condition picks its port, an action makes its change,
- * an actor starts its wait and a timer waits until its due time (outputs
+ * an actor starts its wait, a sub-process asks for the run it calls and waits
+ * for it (SubProcessCall) and a timer waits until its due time (outputs
  * `dueAt`), or goes on by `done` at once when the time has passed. A step
  * that fails is described as failed, with its error class and message as
  * outputs (`class`, `message`; ErrorPorts); it never throws, except when the
@@ -60,16 +61,23 @@ class WorkflowStep
     private $timers;
 
     /**
+     * @var SubProcessCall
+     */
+    private $calls;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
      * @param WorkflowTimer|null $timers
+     * @param SubProcessCall|null $calls
      */
     public function __construct(
         ?ActionCatalog $actions = null,
         ?ActorCatalog $actors = null,
         ?UserSelector $users = null,
-        ?WorkflowTimer $timers = null
+        ?WorkflowTimer $timers = null,
+        ?SubProcessCall $calls = null
     ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
@@ -78,6 +86,7 @@ class WorkflowStep
         $this->actors = $actors
             ?: new ActorCatalog(new WorkflowRecords(), $users, $this->expressions, new ActorSteps());
         $this->timers = $timers ?: new WorkflowTimer($this->expressions, RuntimeConfig::fromSettings()->timerMaxDays());
+        $this->calls = $calls ?: new SubProcessCall(null, null, $this->expressions);
     }
 
     /**
@@ -115,7 +124,8 @@ class WorkflowStep
         if ($error !== null) {
             $status = RunStatus::FAILED;
         } elseif ($node['category'] === NodeKindCatalog::ACTOR
-            || ($node['category'] === NodeKindCatalog::TIMER && $port === null)) {
+            || ($node['category'] === NodeKindCatalog::TIMER && $port === null)
+            || NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
             $status = RunStatus::WAITING;
         } else {
             $status = RunStatus::COMPLETED;
@@ -141,7 +151,7 @@ class WorkflowStep
     /**
      * @param  array      $node
      * @param  RunContext $context
-     * @return array [port taken (null ends the run, or for an actor or a timer waits), outputs]
+     * @return array [port taken (null ends the run, or for an actor, a sub-process or a timer waits), outputs]
      * @throws WorkflowStepException
      */
     private function carryOut(array $node, RunContext $context)
@@ -159,6 +169,10 @@ class WorkflowStep
             case NodeKindCatalog::TIMER:
                 return $this->timer($node, $context);
             case NodeKindCatalog::FLOW:
+                if (NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
+                    // A sub-process waits for the run it calls (SubProcessCall, SubProcessReturn).
+                    return [null, $this->calls->prepare($node['config'], $context)];
+                }
                 // A split goes on by its port into every branch, a join (once its branches arrived) by `done`.
                 return [NodeKindCatalog::flowPort($node['kind']), []];
             case NodeKindCatalog::ACTION:

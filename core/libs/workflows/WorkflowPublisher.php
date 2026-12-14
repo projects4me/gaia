@@ -65,7 +65,7 @@ class WorkflowPublisher
         return new WorkflowPublication(
             $snapshot,
             $this->snapshots->hash($snapshot),
-            $this->graph->errors($nodes, $edges),
+            array_merge($this->graph->errors($nodes, $edges), $this->targetErrors($workflowId, $nodes)),
             $this->latest($workflowId),
             $this->currentVersion($workflowId)
         );
@@ -164,6 +164,18 @@ class WorkflowPublisher
             \Phalcon\Db\Enum::FETCH_NUM,
             [self::LOCK_PREFIX . $workflowId]
         );
+    }
+
+    /**
+     * The problems with the workflows the draft's sub-processes call (SubProcessTargets).
+     *
+     * @param  string  $workflowId
+     * @param  array[] $nodes
+     * @return string[]
+     */
+    protected function targetErrors(string $workflowId, array $nodes): array
+    {
+        return (new SubProcessTargets())->errors($workflowId, $nodes);
     }
 
     /**

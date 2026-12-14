@@ -208,6 +208,12 @@ class WorkflowTestRun
                     $step['port'] = NodeKindCatalog::TIMER_PORT;
                     break;
                 case NodeKindCatalog::FLOW:
+                    if (NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])) {
+                        // A test run calls no workflow: the call is taken to have ended by the named port, else done.
+                        $step['status'] = self::SIMULATED;
+                        $step['port'] = $this->actorPort($node, $actorPorts);
+                        break;
+                    }
                     $step['port'] = NodeKindCatalog::flowPort($node['kind']);
                     break;
                 default:

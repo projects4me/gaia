@@ -41,6 +41,8 @@ use Gaia\Libraries\Workflows\RunSequence;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
 use Gaia\Libraries\Workflows\RunTokens;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
+use Gaia\Libraries\Workflows\SubProcessCall;
+use Gaia\Libraries\Workflows\SubProcessReturn;
 use Gaia\Libraries\Workflows\TokenStatus;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
@@ -1176,6 +1178,215 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance (Workflows D-011): a sub-process launches a run of the called workflow, in the calling run's chain
+     * one level deeper, waits for it, and goes on by `done` with the outputs the called trigger declares.
+     *
+     * @return void
+     */
+    public function testASubProcessRunsTheCalledWorkflowAndMapsItsOutputsBack()
+    {
+        $child = $this->calledWorkflow('wf-called', [$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->callingRun($child);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $sub = $this->stepAt($runId, 'sub');
+        $this->assertSame('done', $sub['port']);
+        $outputs = json_decode($sub['outputs'], true);
+        $this->assertSame('Hi Bug Issue', $outputs['greeting']);
+        $children = $this->runsOf($child);
+        $this->assertCount(1, $children);
+        $this->assertSame($children[0]['id'], $outputs['call']['runId']);
+        $this->assertSame('completed', $children[0]['status']);
+        $this->assertSame('called', $children[0]['eventName']);
+        $this->assertSame($sub['id'], $children[0]['eventId']);
+        $this->assertSame($runId, $children[0]['parentRunId']);
+        $this->assertSame($runId, $children[0]['chain']);
+        $this->assertSame(1, (int) $children[0]['depth']);
+        $this->assertSame(['title' => 'Bug Issue'], json_decode($children[0]['inputs'], true)['inputs']);
+        $this->assertNotNull($this->stepAt($runId, 'ok'));
+        $this->assertNull($this->stepAt($runId, 'bad'));
+    }
+
+    /**
+     * Acceptance: a called run that fails takes the sub-process's `failed` port, with the failure as `error.message`.
+     *
+     * @return void
+     */
+    public function testAFailedCalledRunTakesTheFailedPort()
+    {
+        $child = $this->calledWorkflow('wf-called', [
+            $this->node('boom', 'action', 'notify'),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'boom'], ['boom', 'next', 'end']]);
+        $runId = $this->callingRun($child);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('failed', $this->runsOf($child)[0]['status']);
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $sub = $this->stepAt($runId, 'sub');
+        $this->assertSame('failed', $sub['port']);
+        $this->assertSame('The branch failed.', json_decode($sub['outputs'], true)['error']['message']);
+        $this->assertNotNull($this->stepAt($runId, 'bad'));
+        $this->assertNull($this->stepAt($runId, 'ok'));
+    }
+
+    /**
+     * Acceptance: the called workflow runs the version that was active when the calling run started, recorded in
+     * `pins`; publishing a new version while the caller is in flight does not change it.
+     *
+     * @return void
+     */
+    public function testPublishingANewCalledVersionDoesNotChangeARunInFlight()
+    {
+        $child = $this->calledWorkflow('wf-called', [$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $first = $this->versions->latest($child);
+        $runId = $this->callingRun($child);
+        $this->publish($child, [
+            $this->calledTrigger(['greeting' => 'Version two']),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'end']]);
+
+        $this->worker()->drain(['internal']);
+
+        $pins = json_decode($this->runRow($runId)['pins'], true);
+        $this->assertSame($first['id'], $pins[$child]['id']);
+        $this->assertSame($first['id'], $this->runsOf($child)[0]['workflowVersionId']);
+        $this->assertSame('Hi Bug Issue', json_decode($this->stepAt($runId, 'sub')['outputs'], true)['greeting']);
+    }
+
+    /**
+     * Acceptance: the depth rule of D-003 counts the called run; a call deeper than the configured depth fails the
+     * sub-process step (no error port: the run fails) and starts nothing.
+     *
+     * @return void
+     */
+    public function testACallDeeperThanTheConfiguredDepthIsRefused()
+    {
+        $child = $this->calledWorkflow('wf-called', [$this->node('end', 'action', 'end')], [['trigger', 'next', 'end']]);
+        $runId = $this->callingRun(
+            $child,
+            ['type' => 'run', 'id' => create_guid(), 'chain' => [], 'depth' => CascadeLimits::maxDepth()]
+        );
+
+        $this->worker()->drain(['internal']);
+
+        $run = $this->runRow($runId);
+        $this->assertSame('failed', $run['status']);
+        $this->assertStringContainsString('(depth)', (string) $run['error']);
+        $this->assertSame([], $this->runsOf($child));
+    }
+
+    /**
+     * Acceptance: cancelling the calling run cancels the run it waits for, and that run's tokens.
+     *
+     * @return void
+     */
+    public function testCancellingTheCallerCancelsTheCalledRun()
+    {
+        $runId = $this->waitingCall();
+        $childId = $this->runsOf('wf-called')[0]['id'];
+
+        $this->assertTrue((new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig())))->cancel($runId));
+
+        $this->assertSame('cancelled', $this->runRow($runId)['status']);
+        $this->assertSame('cancelled', $this->runRow($childId)['status']);
+        $this->assertSame(['cancelled'], array_values(array_unique(array_column($this->tokensOf($childId), 'status'))));
+    }
+
+    /**
+     * A called run cancelled on its own resumes its caller by `failed`.
+     *
+     * @return void
+     */
+    public function testCancellingTheCalledRunFailsTheSubProcess()
+    {
+        $runId = $this->waitingCall();
+        $childId = $this->runsOf('wf-called')[0]['id'];
+
+        $this->assertTrue((new RunCancellation($this->db, new PostgresJobQueue($this->db, new RuntimeConfig())))->cancel($childId));
+        $this->worker(true)->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $sub = $this->stepAt($runId, 'sub');
+        $this->assertSame('failed', $sub['port']);
+        $this->assertSame(SubProcessReturn::CANCELLED_MESSAGE, json_decode($sub['outputs'], true)['error']['message']);
+    }
+
+    /**
+     * A calling run waiting for a called run that waits at an ask_user step.
+     *
+     * @return string The calling run's id
+     */
+    private function waitingCall(): string
+    {
+        $child = $this->calledWorkflow('wf-called', [
+            $this->node('ask', 'actor', 'ask_user'),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'ask'], ['ask', 'replied', 'end'], ['ask', 'reassigned', 'end']]);
+        $runId = $this->callingRun($child);
+        $this->worker(true)->drain(['internal']);
+        $this->assertSame('waiting', $this->runRow($runId)['status']);
+        $this->assertSame('waiting', $this->runsOf($child)[0]['status']);
+
+        return $runId;
+    }
+
+    /**
+     * Publish a workflow that starts with a called trigger taking `title` and handing back `greeting`, in this
+     * test's project.
+     *
+     * @param string  $name
+     * @param array[] $nodes The nodes after the trigger
+     * @param array[] $edges
+     * @return string The workflow's id
+     */
+    private function calledWorkflow(string $name, array $nodes, array $edges): string
+    {
+        $id = $this->workflow($name, array_merge([$this->calledTrigger(['greeting' => 'Hi {inputs.title}'])], $nodes), $edges);
+        $this->workflows[$id]['scope'] = [$this->project];
+
+        return $id;
+    }
+
+    /**
+     * @param array $outputs
+     * @return array A called trigger node taking `title`
+     */
+    private function calledTrigger(array $outputs): array
+    {
+        return ['config' => ['inputs' => ['title'], 'outputs' => $outputs]] + $this->node('trigger', 'trigger', 'called');
+    }
+
+    /**
+     * Start a run of a workflow that calls the given one (`sub`, passing title `Bug {resource.type}`), going on to
+     * `ok` when it is done and `bad` when it failed. Only the dispatcher lane is drained.
+     *
+     * @param string     $calledId
+     * @param array|null $origin The event's origin; a person's when null
+     * @return string The calling run's id
+     */
+    private function callingRun(string $calledId, ?array $origin = null): string
+    {
+        $eventName = 'issue.status.changed';
+        $sub = ['config' => ['workflowId' => $calledId, 'inputs' => ['title' => 'Bug {resource.type}']]]
+            + $this->node('sub', 'flow', 'sub_process');
+        $id = $this->workflow('wf-caller', [
+            $this->node('trigger', 'trigger', $eventName),
+            $sub,
+            $this->node('ok', 'action', 'end'),
+            $this->node('bad', 'action', 'end'),
+        ], [['trigger', 'next', 'sub'], ['sub', 'done', 'ok'], ['sub', 'failed', 'bad']]);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+        $this->appendEvent($eventName, $origin ?? ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+
+        return $this->runsOf('wf-caller')[0]['id'];
+    }
+
+    /**
      * A run of a workflow started by its event: trigger, `a` and `b` (assign, outputs `assigned` first and second),
      * `c` (set_status, no compensation), then `boom` (notify, fails with no error port) and its end. `a` and `b` have
      * compensation paths `undoA` (assign) and `undoB` (of the kind given), each to its own end.
@@ -1638,7 +1849,13 @@ class DurableRunPathsTest extends TestCase
         $steps = new WorkflowStepJob(
             $this->db,
             $work,
-            new WorkflowStep($this->actions(), $askWaits ? $this->waitingActors() : null),
+            new WorkflowStep(
+                $this->actions(),
+                $askWaits ? $this->waitingActors() : null,
+                null,
+                null,
+                new SubProcessCall($this->graph(), $this->versions)
+            ),
             $this->graph(),
             null,
             new WorkflowChangeOutbox(),
@@ -1665,7 +1882,14 @@ class DurableRunPathsTest extends TestCase
             new LeaseReaper($this->control, $config, new JobFailurePolicy($config)),
             $logger,
             'test-worker',
-            new OutboxDispatcher($this->db, new EventRunStarter($this->db, $work, $logger, $this->matcher(), $this->graph()), $logger)
+            new OutboxDispatcher($this->db, new EventRunStarter(
+                $this->db,
+                $work,
+                $logger,
+                $this->matcher(),
+                $this->graph(),
+                $this->versions
+            ), $logger)
         );
     }
 
@@ -1688,7 +1912,8 @@ class DurableRunPathsTest extends TestCase
             {
                 return isset($this->workflows[$workflowId]) ? [
                     'id' => $workflowId, 'name' => $workflowId, 'status' => $this->workflows[$workflowId]['status'],
-                    'version' => 1, 'ownerId' => null, 'createdUser' => '1', 'scope' => [],
+                    'version' => 1, 'ownerId' => null, 'createdUser' => '1',
+                    'scope' => $this->workflows[$workflowId]['scope'] ?? [],
                     // As a workflow from before the cascade settings has them (Workflows D-003).
                     'allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0,
                 ] : null;

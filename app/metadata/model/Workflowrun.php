@@ -48,6 +48,14 @@ $models['Workflowrun'] = array(
             'null' => true,
             'relatedIdentifier' => true,
         ),
+        // The version each workflow the run calls as a sub-process runs, fixed when the run starts: a JSON object of
+        // workflowId => {id, number} (Workflows D-011).
+        'pins' => array(
+            'name' => 'pins',
+            'label' => 'LBL_WORKFLOW_RUNS_PINS',
+            'type' => 'text',
+            'null' => true,
+        ),
         'triggerNodeId' => array(
             'name' => 'triggerNodeId',
             'label' => 'LBL_WORKFLOW_RUNS_TRIGGER_NODE_ID',
