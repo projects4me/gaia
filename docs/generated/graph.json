@@ -46770,6 +46770,16 @@
       }
     },
     {
+      "id": "field:Job.expectBy",
+      "type": "field",
+      "key": "Job.expectBy",
+      "attributes": {
+        "label": "LBL_JOB_EXPECT_BY",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
       "id": "field:Job.finishedAt",
       "type": "field",
       "key": "Job.finishedAt",
@@ -48728,6 +48738,84 @@
         "length": "50",
         "null": false,
         "linkedTo": "id"
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.detail",
+      "type": "field",
+      "key": "Runtimeoverdue.detail",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_DETAIL",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.expectedBy",
+      "type": "field",
+      "key": "Runtimeoverdue.expectedBy",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_EXPECTED_BY",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.id",
+      "type": "field",
+      "key": "Runtimeoverdue.id",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.kind",
+      "type": "field",
+      "key": "Runtimeoverdue.kind",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_KIND",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.subjectId",
+      "type": "field",
+      "key": "Runtimeoverdue.subjectId",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_SUBJECT_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.subjectType",
+      "type": "field",
+      "key": "Runtimeoverdue.subjectType",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_SUBJECT_TYPE",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimeoverdue.workspaceId",
+      "type": "field",
+      "key": "Runtimeoverdue.workspaceId",
+      "attributes": {
+        "label": "LBL_RUNTIME_OVERDUE_WORKSPACE",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
       }
     },
     {
@@ -57314,6 +57402,19 @@
         "file": "app/metadata/model/Role.php",
         "tableName": "roles",
         "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
+      "id": "model:Runtimeoverdue",
+      "type": "model",
+      "key": "Runtimeoverdue",
+      "attributes": {
+        "file": "app/metadata/model/Runtimeoverdue.php",
+        "tableName": "runtime_overdue",
+        "isView": true,
         "registered": true,
         "hasMetadata": true,
         "acl": null
@@ -148394,6 +148495,11 @@
     {
       "from": "model:Job",
       "type": "has_field",
+      "to": "field:Job.expectBy"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
       "to": "field:Job.finishedAt"
     },
     {
@@ -149700,6 +149806,41 @@
       "from": "model:Role",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.detail"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.expectedBy"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.id"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.kind"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.subjectId"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.subjectType"
+    },
+    {
+      "from": "model:Runtimeoverdue",
+      "type": "has_field",
+      "to": "field:Runtimeoverdue.workspaceId"
     },
     {
       "from": "model:Savedsearch",

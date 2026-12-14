@@ -10,6 +10,7 @@
 - concurrencyKey varchar(255)
 - createdAt datetime required
 - dueAt datetime required
+- expectBy datetime
 - finishedAt datetime
 - idempotencyKey varchar(255)
 - kind varchar(60) required

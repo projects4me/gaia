@@ -12,7 +12,8 @@ namespace Gaia\Libraries\Runtime;
  *
  * Options: priority (lower first, default 100), dueAt (not before, default now), maxAttempts (default: the kind's
  * maxAttempts in config/runtime.php), idempotencyKey (unique among live jobs), concurrencyKey (capped leases per
- * key), runId, stepId, traceparent.
+ * key), runId, stepId, traceparent, expected (true for a timer with business meaning: the queue sets its expectBy to
+ * dueAt plus the configured timer grace, so the overdue view reports it when it has not run by then; Clock D-003).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -89,6 +90,11 @@ class NewJob
      * @var string|null
      */
     private $traceparent;
+
+    /**
+     * @var bool
+     */
+    private $expected = false;
 
     /**
      * @param string $lane
@@ -201,6 +207,14 @@ class NewJob
     }
 
     /**
+     * @return bool True when the job is a timer the overdue view checks (its expectBy is set)
+     */
+    public function expected(): bool
+    {
+        return $this->expected;
+    }
+
+    /**
      * @param string $name
      * @param mixed $value
      * @return void
@@ -220,6 +234,12 @@ class NewJob
                     throw new \InvalidArgumentException('The job option dueAt must be a date and time.');
                 }
                 $this->dueAt = $value === null ? null : gmdate('Y-m-d H:i:s', $value->getTimestamp());
+                return;
+            case 'expected':
+                if (!is_bool($value)) {
+                    throw new \InvalidArgumentException('The job option expected must be true or false.');
+                }
+                $this->expected = $value;
                 return;
             case 'idempotencyKey':
             case 'concurrencyKey':

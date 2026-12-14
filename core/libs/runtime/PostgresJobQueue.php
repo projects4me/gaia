@@ -376,7 +376,7 @@ class PostgresJobQueue implements JobQueue
 
         $this->db->execute(
             'UPDATE jobs SET status = ?, "dueAt" = COALESCE(CAST(? AS timestamp), "dueAt"), "lastError" = ?,'
-            . ' attempts = attempts - CAST(? AS int), "leaseExpiresAt" = NULL,'
+            . ' attempts = attempts - CAST(? AS int), "leaseExpiresAt" = NULL, "expectBy" = NULL,'
             . ' "leaseOwner" = CASE WHEN CAST(? AS boolean) THEN "leaseOwner" ELSE NULL END,'
             . ' "finishedAt" = CASE WHEN CAST(? AS boolean) THEN ' . self::NOW . ' ELSE NULL END'
             . ' WHERE id = ?',
@@ -413,7 +413,8 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
-     * Insert the job unless a live job has its idempotency key.
+     * Insert the job unless a live job has its idempotency key. An expected timer gets its expectBy, dueAt plus the
+     * timer grace (Clock D-003).
      *
      * @param NewJob $job
      * @return array|null The inserted row plus `dueNow`, or null when the key is taken
@@ -421,19 +422,23 @@ class PostgresJobQueue implements JobQueue
     private function insert(NewJob $job): ?array
     {
         $row = $this->db->fetchOne(
-            'INSERT INTO jobs (id, lane, kind, priority, status, "dueAt", attempts, "maxAttempts", "idempotencyKey",'
-            . ' "concurrencyKey", "runId", "stepId", payload, traceparent, "createdAt")'
-            . ' VALUES (?, ?, ?, CAST(? AS int), \'queued\', COALESCE(CAST(? AS timestamp), ' . self::NOW . '), 0,'
-            . ' CAST(? AS int), ?, ?, ?, ?, ?, ?, ' . self::NOW . ')'
+            'WITH due AS (SELECT COALESCE(CAST(? AS timestamp), ' . self::NOW . ') AS at)'
+            . ' INSERT INTO jobs (id, lane, kind, priority, status, "dueAt", "expectBy", attempts, "maxAttempts",'
+            . ' "idempotencyKey", "concurrencyKey", "runId", "stepId", payload, traceparent, "createdAt")'
+            . ' SELECT ?, ?, ?, CAST(? AS int), \'queued\', due.at,'
+            . ' due.at + make_interval(secs => CAST(? AS int)), 0,'
+            . ' CAST(? AS int), ?, ?, ?, ?, ?, ?, ' . self::NOW . ' FROM due'
             . ' ON CONFLICT ("idempotencyKey") WHERE status IN (\'queued\', \'leased\') DO NOTHING'
             . ' RETURNING *, "dueAt" <= ' . self::NOW . ' AS "dueNow"',
             Enum::FETCH_ASSOC,
             [
+                $job->dueAt(),
                 create_guid(),
                 $job->lane(),
                 $job->kind(),
                 $job->priority(),
-                $job->dueAt(),
+                // A NULL grace leaves expectBy empty: only an expected timer is checked by the overdue view.
+                $job->expected() ? $this->config->overdueTimerGraceSeconds() : null,
                 $job->maxAttempts() ?? $this->config->retry($job->kind())->maxAttempts(),
                 $job->idempotencyKey(),
                 $job->concurrencyKey(),

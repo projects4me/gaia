@@ -12,7 +12,7 @@ use Gaia\Libraries\Clock\MisfirePolicy;
  * The durable runtime's limits, read from `config/runtime.php` (Runtime D-001, PP-013): the lanes a job can be queued
  * on, the lease, the claim batch, the concurrency caps by key prefix, the time budgets by kind, the retry settings,
  * with overrides by kind (Runtime D-003), the worker's shutdown grace and connection limit (Runtime D-004), and the
- * schedules' default misfire policy and fire_all cap (Clock D-002).
+ * schedules' default misfire policy and fire_all cap (Clock D-002), and the graces of the overdue view (Clock D-003).
  * Values that are missing or not positive fall back to the defaults, so a bad environment variable never stops the
  * queue.
  *
@@ -32,6 +32,7 @@ class RuntimeConfig
     public const DEFAULT_WORKER_CONNECTIONS = 2;
     public const DEFAULT_HEARTBEAT_INTERVAL_SECONDS = 30;
     public const DEFAULT_HEARTBEAT_DEADLINE_SECONDS = 120;
+    public const DEFAULT_OVERDUE_GRACE_SECONDS = 60;
 
     /**
      * A worker needs a control connection (LISTEN, claim, lease renewal, failure) and a work connection (the
@@ -102,6 +103,21 @@ class RuntimeConfig
     private $heartbeatDeadlineSeconds;
 
     /**
+     * @var int
+     */
+    private $overdueTimerGraceSeconds;
+
+    /**
+     * @var int
+     */
+    private $overdueScheduleGraceSeconds;
+
+    /**
+     * @var int
+     */
+    private $overdueLeaseGraceSeconds;
+
+    /**
      * @var string
      */
     private $misfirePolicy;
@@ -158,6 +174,19 @@ class RuntimeConfig
         $this->heartbeatDeadlineSeconds = max(
             2 * $this->heartbeatIntervalSeconds,
             self::positive($config['heartbeatDeadlineSeconds'] ?? null, self::DEFAULT_HEARTBEAT_DEADLINE_SECONDS)
+        );
+        $overdue = is_array($config['overdue'] ?? null) ? $config['overdue'] : [];
+        $this->overdueTimerGraceSeconds = self::positive(
+            $overdue['timerGraceSeconds'] ?? null,
+            self::DEFAULT_OVERDUE_GRACE_SECONDS
+        );
+        $this->overdueScheduleGraceSeconds = self::positive(
+            $overdue['scheduleGraceSeconds'] ?? null,
+            self::DEFAULT_OVERDUE_GRACE_SECONDS
+        );
+        $this->overdueLeaseGraceSeconds = self::positive(
+            $overdue['leaseGraceSeconds'] ?? null,
+            self::DEFAULT_OVERDUE_GRACE_SECONDS
         );
         $schedules = is_array($config['schedules'] ?? null) ? $config['schedules'] : [];
         $policy = $schedules['misfirePolicy'] ?? null;
@@ -311,6 +340,39 @@ class RuntimeConfig
     public function heartbeatDeadlineSeconds(): int
     {
         return $this->heartbeatDeadlineSeconds;
+    }
+
+    /**
+     * How long after its dueAt an expected timer may still be unrun before the overdue view reports it, in seconds:
+     * the queue adds it to dueAt to set the job's expectBy (Clock D-003).
+     *
+     * @return int
+     */
+    public function overdueTimerGraceSeconds(): int
+    {
+        return $this->overdueTimerGraceSeconds;
+    }
+
+    /**
+     * How long after its nextDueAt an active schedule may still be unfired before the overdue view reports it, in
+     * seconds (Clock D-003).
+     *
+     * @return int
+     */
+    public function overdueScheduleGraceSeconds(): int
+    {
+        return $this->overdueScheduleGraceSeconds;
+    }
+
+    /**
+     * How long after its leaseExpiresAt a leased job may stay unreclaimed before the overdue view reports it, in
+     * seconds (Clock D-003).
+     *
+     * @return int
+     */
+    public function overdueLeaseGraceSeconds(): int
+    {
+        return $this->overdueLeaseGraceSeconds;
     }
 
     /**

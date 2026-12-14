@@ -99,7 +99,7 @@ class Migration
 
     /**
      * This function is responsible for migrating sql views according to the 
-     * meta data of model.
+     * meta data of model. The SQL's settings placeholders are filled by ViewSql.
      * 
      * @param $meta
      */
@@ -109,7 +109,7 @@ class Migration
 
         // Column shape changes need a full recreate; CREATE OR REPLACE cannot rename/drop view columns.
         $this->getConnection()->execute('DROP VIEW IF EXISTS "' . $tableName . '" CASCADE');
-        $this->getConnection()->execute($this->di->get('dialect')->createView($tableName, $meta[$model]['viewSql']));
+        $this->getConnection()->execute($this->di->get('dialect')->createView($tableName, ViewSql::of($meta[$model])));
     }
 
     /**
