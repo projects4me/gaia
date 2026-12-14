@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Runtime;
 
+use Gaia\Libraries\Clock\ScheduleSync;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Logger\LoggerInterface;
 
@@ -122,6 +123,11 @@ class Worker
     private $registry;
 
     /**
+     * @var ScheduleSync|null
+     */
+    private $scheduleSync;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -135,6 +141,7 @@ class Worker
      * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
      * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
      * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
+     * @param ScheduleSync|null $scheduleSync Syncs the system schedules when `run` starts; none when null
      */
     public function __construct(
         JobQueue $control,
@@ -149,7 +156,8 @@ class Worker
         string $name,
         ?OutboxDispatcher $dispatcher = null,
         ?ClockRecovery $recovery = null,
-        ?WorkerRegistry $registry = null
+        ?WorkerRegistry $registry = null,
+        ?ScheduleSync $scheduleSync = null
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -164,6 +172,7 @@ class Worker
         $this->dispatcher = $dispatcher;
         $this->recovery = $recovery;
         $this->registry = $registry;
+        $this->scheduleSync = $scheduleSync;
     }
 
     /**
@@ -181,6 +190,8 @@ class Worker
         $this->report('register', function () use ($lanes) {
             $this->registry->register((string) gethostname(), (int) getmypid(), $lanes);
         });
+
+        $this->syncSchedules();
 
         $due = $lanes;
         while (!$this->signals->stopRequested()) {
@@ -202,6 +213,24 @@ class Worker
             $this->registry->stop();
         });
         $this->logger->info('worker stopped', ['worker' => $this->name]);
+    }
+
+    /**
+     * Make the system schedules match the registry, failing open: a sync that fails is logged and the worker goes on,
+     * the next worker start tries again.
+     *
+     * @return void
+     */
+    private function syncSchedules(): void
+    {
+        if ($this->scheduleSync === null) {
+            return;
+        }
+        try {
+            $this->scheduleSync->syncSystem();
+        } catch (\Throwable $error) {
+            $this->logger->warning('schedule sync failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+        }
     }
 
     /**

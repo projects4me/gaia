@@ -12,6 +12,7 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerConnections;
+use Gaia\Libraries\Clock\ScheduleSync;
 use Gaia\Libraries\Runtime\WorkerRegistry;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\EventRunStarter;
@@ -121,7 +122,9 @@ class WorkerTask extends Task
                 ),
                 // Stuck runs are taken on with the same models and queue the step jobs use.
                 new StuckRunRecovery($connections->work(), $work),
-                $register ? new WorkerRegistry($connections->control(), $config->heartbeatIntervalSeconds()) : null
+                $register ? new WorkerRegistry($connections->control(), $config->heartbeatIntervalSeconds()) : null,
+                // Only a long-running worker syncs; `drain` is for tests and leaves the schedules as they are.
+                $register ? ScheduleSync::onConnection($connections->control(), $config) : null
             );
             $use($worker, $lanes);
         } finally {

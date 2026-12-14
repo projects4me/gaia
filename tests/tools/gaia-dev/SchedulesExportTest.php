@@ -35,7 +35,6 @@ class SchedulesExportTest extends TestCase
             $this->assertSame(['name', 'interval', 'description'], array_keys($schedule));
             $this->assertSame($registry[$schedule['name']]['interval'], $schedule['interval']);
         }
-        $this->assertContains('docs.reconcile', $names);
     }
 
     public function testItWritesNothingWithoutARegistry()

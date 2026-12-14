@@ -22,13 +22,13 @@ class ScheduleRegistryTest extends TestCase
     /**
      * @return void
      */
-    public function testTheRegistryFileListsDocsReconcileHourly()
+    public function testTheRegistryFileNoLongerListsDocsReconcile()
     {
+        // docs.reconcile is a system schedule now (Clock D-001), not a Hermes tick.
         $registry = new ScheduleRegistry();
 
-        $this->assertTrue($registry->has('docs.reconcile'));
-        $this->assertSame(3600, $registry->interval('docs.reconcile'));
-        $this->assertContains('docs.reconcile', $registry->names());
+        $this->assertFalse($registry->has('docs.reconcile'));
+        $this->assertNotContains('docs.reconcile', $registry->names());
     }
 
     /**

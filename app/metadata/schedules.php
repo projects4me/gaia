@@ -19,14 +19,8 @@
  * - consumers:   who acts on the tick, for documentation only.
  *
  * Hermes keeps its own allowlist of the schedules it ticks: every name there
- * must be here, with the same interval.
+ * must be here, with the same interval. The registry is empty while docs.reconcile
+ * runs from app/metadata/systemschedules.php; it goes with the Hermes ticker (ah-5677).
  */
 
-return [
-    'docs.reconcile' => [
-        'description' => 'Thin out the automatic versions of docs (Docs D-006).',
-        'interval' => 3600,
-        'handler' => \Gaia\Libraries\Docs\DocsReconcileHandler::class,
-        'consumers' => ['docs'],
-    ],
-];
+return [];

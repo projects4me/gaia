@@ -45,6 +45,10 @@ class ScheduletickSaveTest extends TestCase
     {
         global $settings;
         $this->settings = $settings;
+        if (!(new \Gaia\Libraries\Schedules\ScheduleRegistry())->has(self::NAME)) {
+            // The Hermes registry is empty until ah-5677 retires the Scheduletick resource (Clock D-001).
+            $this->markTestSkipped(self::NAME . ' is not in the Hermes schedule registry');
+        }
         $this->db = \Phalcon\Di\Di::getDefault()->getShared('db');
         $this->cleanUp();
     }
@@ -53,6 +57,9 @@ class ScheduletickSaveTest extends TestCase
     {
         global $settings;
         $settings = $this->settings;
+        if ($this->db === null) {
+            return;
+        }
         while ($this->db->isUnderTransaction()) {
             $this->db->rollback();
         }

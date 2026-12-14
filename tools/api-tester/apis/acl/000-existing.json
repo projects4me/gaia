@@ -4311,6 +4311,8 @@
     },
     {
       "id": "acl-service-token-hermes-scheduletick-create-allowed",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "POST",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
@@ -4322,6 +4324,8 @@
     },
     {
       "id": "acl-service-token-hermes-scheduletick-list-own-only",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "GET",
       "path": "/api/v1/scheduletick",
       "resource": "scheduletick",
@@ -4332,6 +4336,8 @@
     },
     {
       "id": "acl-service-token-hermes-scheduletick-detail-other-client-denied",
+      "enabled": false,
+      "skipReason": "The Hermes registry is empty until ah-5677 retires the Scheduletick resource (docs.reconcile is a system schedule now, Clock D-001)",
       "method": "GET",
       "path": "/api/v1/scheduletick/{otherClientScheduletickId}",
       "resource": "scheduletick",
