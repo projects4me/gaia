@@ -45,8 +45,20 @@ class SubProcessPins
      */
     public function of($versionId)
     {
+        return $this->forNodes($this->versions->nodes((string) $versionId));
+    }
+
+    /**
+     * The pins of a run of a graph with these nodes: the latest version of each Active workflow a node calls. A dry
+     * run of a draft pins its calls this way (WorkflowDryRun).
+     *
+     * @param  array[] $nodes
+     * @return array workflowId => {id, number}
+     */
+    public function forNodes(array $nodes)
+    {
         $pins = [];
-        foreach ($this->versions->nodes((string) $versionId) as $node) {
+        foreach ($nodes as $node) {
             if (!NodeKindCatalog::callsWorkflow($node['category'], $node['kind'])) {
                 continue;
             }
