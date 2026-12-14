@@ -6,6 +6,8 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Clock\MisfirePolicy;
+
 /**
  * Checks a workflow node's config against the fields its kind takes (see
  * `NodeKindCatalog`): required fields are present, each value has its
@@ -89,6 +91,14 @@ class NodeConfigRules
         if ($type === 'cases') {
             return $this->casesError($name, $value);
         }
+        if ($type === 'timezone') {
+            return $this->timezoneError($name, $value);
+        }
+        if ($type === 'misfire') {
+            return is_string($value) && in_array($value, MisfirePolicy::POLICIES, true)
+                ? null
+                : "config.{$name} must be one of " . implode(', ', MisfirePolicy::POLICIES) . '.';
+        }
         if ($type === 'cron') {
             $error = CronExpression::error($value);
 
@@ -164,6 +174,18 @@ class NodeConfigRules
         }
 
         return null;
+    }
+
+    /**
+     * @param  string $name
+     * @param  mixed  $value
+     * @return string|null
+     */
+    private function timezoneError($name, $value)
+    {
+        $names = \DateTimeZone::listIdentifiers(\DateTimeZone::ALL_WITH_BC);
+
+        return is_string($value) && in_array($value, $names, true) ? null : "config.{$name} must be an IANA timezone name, such as Europe/Berlin.";
     }
 
     /**

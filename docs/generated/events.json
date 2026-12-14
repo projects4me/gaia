@@ -376,6 +376,18 @@
         "description": "System notification created for a recipient; scoped to user:<recipientId>."
     },
     {
+        "name": "schedule",
+        "scopes": [
+            "project"
+        ],
+        "channels": [
+            "workflow"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "A workflow's schedule trigger fired for one slot and one project of the workflow's scope; about the trigger node, so only that node starts (Clock D-005)."
+    },
+    {
         "name": "search.semantic.changed",
         "scopes": [
             "service"

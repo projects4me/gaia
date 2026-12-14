@@ -284,6 +284,14 @@ return [
         'consumers' => ['prometheus'],
         'enabled' => true,
     ],
+    'schedule' => [
+        'description' => "A workflow's schedule trigger fired for one slot and one project of the workflow's scope; "
+            . 'about the trigger node, so only that node starts (Clock D-005).',
+        'scopes' => ['project'],
+        'channels' => ['workflow'],
+        'consumers' => ['workflows'],
+        'enabled' => true,
+    ],
     'workflow.agent.run.requested' => [
         'description' => "A workflow's 'Run agent' step waits for the agent's runtime; scoped to "
             . 'user:<agentUserId>, and also runtimes for a delegable agent; ids only (D-010, D-012).',

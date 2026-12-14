@@ -15,8 +15,9 @@ use Gaia\Libraries\Events\EventRegistry;
  * Hermes also publishes keep their names from EventNames, so a live update
  * and a workflow trigger mean the same thing.
  *
- * The `schedule` trigger is not a domain event: a task raises it from the
- * trigger's cron expression (see ScheduleTriggerRunner).
+ * The `schedule` trigger is not a domain event: each schedule trigger node
+ * owns a Schedule, whose slots raise it (see WorkflowSchedules and
+ * ScheduleTriggerEvents, Clock D-005).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -28,7 +29,7 @@ class TriggerEventCatalog
     public const ON_UPDATE = 'update';
 
     /**
-     * The trigger kind a task raises on a cron schedule.
+     * The trigger kind a node's schedule raises on its cron expression.
      */
     public const SCHEDULE = 'schedule';
 

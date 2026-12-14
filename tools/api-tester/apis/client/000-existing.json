@@ -6914,6 +6914,34 @@
       }
     },
     {
+      "id": "workflownode-create-schedule-rejects-unknown-timezone",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.flowId}",
+            "category": "trigger",
+            "kind": "schedule",
+            "config": {
+              "cron": "*/5 * * * *",
+              "timezone": "Mars/Olympus"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "config.timezone must be an IANA timezone name, such as Europe/Berlin."
+        }
+      }
+    },
+    {
       "id": "workflownode-create-trigger",
       "method": "POST",
       "path": "/api/v1/workflownode",

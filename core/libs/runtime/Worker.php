@@ -141,7 +141,7 @@ class Worker
      * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
      * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
      * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
-     * @param ScheduleSync|null $scheduleSync Syncs the system schedules when `run` starts; none when null
+     * @param ScheduleSync|null $scheduleSync Syncs the system and workflow schedules when `run` starts; none when null
      */
     public function __construct(
         JobQueue $control,
@@ -216,8 +216,8 @@ class Worker
     }
 
     /**
-     * Make the system schedules match the registry, failing open: a sync that fails is logged and the worker goes on,
-     * the next worker start tries again.
+     * Make the system and workflow schedules match their sources, failing open: a sync that fails is logged and the
+     * worker goes on, the next worker start tries again.
      *
      * @return void
      */
@@ -227,7 +227,7 @@ class Worker
             return;
         }
         try {
-            $this->scheduleSync->syncSystem();
+            $this->scheduleSync->syncAll();
         } catch (\Throwable $error) {
             $this->logger->warning('schedule sync failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
         }

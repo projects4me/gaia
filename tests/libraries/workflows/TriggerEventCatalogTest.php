@@ -148,7 +148,11 @@ class TriggerEventCatalogTest extends TestCase
         }
         $this->assertFalse($kinds->has(NodeKindCatalog::TRIGGER, 'milestone.created'));
         $this->assertSame(
-            ['cron' => ['type' => 'cron', 'required' => true]],
+            [
+                'cron' => ['type' => 'cron', 'required' => true],
+                'timezone' => ['type' => 'timezone', 'required' => false],
+                'misfirePolicy' => ['type' => 'misfire', 'required' => false],
+            ],
             $kinds->configFields(NodeKindCatalog::TRIGGER, TriggerEventCatalog::SCHEDULE)
         );
         $this->assertSame(['condition', 'actor', 'action'], array_slice($kinds->categories(), 1));

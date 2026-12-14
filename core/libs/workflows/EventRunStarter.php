@@ -13,8 +13,10 @@ use Phalcon\Logger\LoggerInterface;
 
 /**
  * Starts the runs an outbox event triggers, inside the caller's transaction:
- * for each matching trigger node that LoopGuard lets through, it records the
- * run once per (workflow, event, trigger node) and queues the run's first
+ * for each matching trigger node (only the node itself for an event about a
+ * trigger node, such as a schedule's slot) that LoopGuard lets through, it
+ * records the run once per (workflow, event, trigger node) and queues the
+ * run's first
  * step, the trigger node, as a workflow.step job on the lane of the node's
  * side-effect class (Runtime D-005).
  *
@@ -28,6 +30,11 @@ class EventRunStarter
      * The job kind of a workflow step.
      */
     public const STEP_KIND = 'workflow.step';
+
+    /**
+     * The resource type of an event about a trigger node.
+     */
+    private const TRIGGER_NODE = 'Workflownode';
 
     /**
      * @var JobQueue
@@ -106,7 +113,11 @@ class EventRunStarter
         $payload = $this->inputs($event, $eventName, $projectId);
 
         $started = [];
+        $target = self::targetNode($event);
         foreach ($this->matcher->matches($eventName, $projectId) as $node) {
+            if ($target !== null && $node['nodeId'] !== $target) {
+                continue;
+            }
             $refusal = $this->guard->refusal($node['workflowId'], $payload);
             if ($refusal !== null) {
                 $this->log("Workflow {$node['workflowId']} not started: {$refusal}.");
@@ -174,6 +185,20 @@ class EventRunStarter
         }
 
         return $payload;
+    }
+
+    /**
+     * The trigger node an event about a node (a schedule trigger's slot) is for: it starts that node only.
+     *
+     * @param  array $event
+     * @return string|null
+     */
+    private static function targetNode(array $event)
+    {
+        $about = isset($event['resourceType']) ? (string) $event['resourceType'] : '';
+        $id = isset($event['resourceId']) ? (string) $event['resourceId'] : '';
+
+        return $about === self::TRIGGER_NODE && $id !== '' ? $id : null;
     }
 
     /**

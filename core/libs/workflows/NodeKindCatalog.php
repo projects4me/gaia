@@ -15,6 +15,8 @@ namespace Gaia\Libraries\Workflows;
  * Config field types:
  * - `string`: a non-empty string;
  * - `cron`: a five-field cron expression (see CronExpression);
+ * - `timezone`: an IANA timezone name, e.g. `Europe/Berlin`;
+ * - `misfire`: a misfire policy, `fire_once`, `fire_all` or `skip` (see MisfirePolicy);
  * - `ref:<Model>`: the id of a live row of that model (`User`, `Agent`), or
  *   an expression over the event such as `{issue.assigneeId}`;
  * - `conditions`: a non-empty list of `{field, operator, value}` objects;
@@ -277,7 +279,15 @@ class NodeKindCatalog
             foreach ((new TriggerEventCatalog())->names() as $name) {
                 $triggers[$name] = ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => ['next']];
             }
-            $triggers[TriggerEventCatalog::SCHEDULE] = ['effect' => SideEffectClass::PURE, 'config' => ['cron' => ['cron', true]], 'ports' => ['next']];
+            $triggers[TriggerEventCatalog::SCHEDULE] = [
+                'effect' => SideEffectClass::PURE,
+                'config' => [
+                    'cron' => ['cron', true],
+                    'timezone' => ['timezone', false],
+                    'misfirePolicy' => ['misfire', false],
+                ],
+                'ports' => ['next'],
+            ];
             $kinds = [self::TRIGGER => $triggers] + self::KINDS;
         }
 

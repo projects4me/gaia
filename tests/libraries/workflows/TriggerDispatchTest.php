@@ -6,18 +6,18 @@
 
 namespace Gaia\Tests\Libraries\Workflows;
 
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\ActiveTriggerNodes;
-use Gaia\Libraries\Workflows\ScheduleTriggerRunner;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\TriggerPayload;
-use Gaia\Libraries\Workflows\WorkflowEngine;
+use Gaia\Libraries\Workflows\WorkflowSchedules;
 use Gaia\Libraries\Workflows\WorkflowScope;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests handing events and due schedules to the workflows they start, and
- * the payload a workflow starts with. Active trigger nodes and the engine
- * are stubbed, so no database is needed.
+ * Tests handing events to the workflows they start, the schedules schedule
+ * triggers declare, and the payload a workflow starts with. Active trigger
+ * nodes are stubbed, so no database is needed.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Gaia\Tests
@@ -26,11 +26,6 @@ use PHPUnit\Framework\TestCase;
  */
 class TriggerDispatchTest extends TestCase
 {
-    /**
-     * @var array[] Runs the engine was asked to start: [workflowId, nodeId, payload].
-     */
-    private $started = [];
-
     public function testAnEventMatchesTheTriggerNodesWhoseScopeCoversItsProject()
     {
         $matcher = new TriggerMatcher($this->nodes([
@@ -67,29 +62,54 @@ class TriggerDispatchTest extends TestCase
         $this->assertFalse(WorkflowScope::covers(['p1'], 'p2'));
     }
 
-    public function testADueScheduleStartsItsWorkflowOnceForEachProjectOfItsScope()
+    public function testEachScheduleTriggerOfAnActiveWorkflowDeclaresItsSchedule()
     {
-        $runner = new ScheduleTriggerRunner($this->nodes([
+        $schedules = new WorkflowSchedules(new RuntimeConfig(), $this->nodes([
             'schedule' => [
-                $this->node('wf-weekdays-9', ['project-1', 'project-2'], ['cron' => '0 9 * * 1-5']),
-                $this->node('wf-hourly-15', ['project-1'], ['cron' => '15 * * * *']),
-                $this->node('wf-no-scope', [], ['cron' => '0 9 * * 1-5']),
-                $this->node('wf-broken', [], ['cron' => 'nonsense']),
-                $this->node('wf-no-cron', [], []),
+                $this->node('wf-weekdays-9', ['project-1'], ['cron' => '0 9 * * 1-5'], 'ws-1'),
+                $this->node('wf-berlin', ['project-1'], [
+                    'cron' => '*/5 * * * *', 'timezone' => 'Europe/Berlin', 'misfirePolicy' => 'skip',
+                ]),
+                $this->node('wf-broken', ['project-1'], ['cron' => 'nonsense']),
+                $this->node('wf-no-cron', ['project-1'], []),
+                $this->node('wf-bad-zone', ['project-1'], ['cron' => '* * * * *', 'timezone' => 'Mars/Olympus']),
             ],
-        ]), $this->engine());
+        ]));
 
-        // Monday 2026-11-02 09:00:42 in UTC+5 is 04:00 UTC: neither is due
-        $this->assertSame(0, $runner->run(new \DateTimeImmutable('2026-11-02 09:00:42', new \DateTimeZone('+05:00'))));
+        $declared = $schedules->declared();
 
-        $this->assertSame(2, $runner->run(new \DateTimeImmutable('2026-11-02 09:00:42', new \DateTimeZone('UTC'))));
-        $this->assertSame(['wf-weekdays-9', 'wf-weekdays-9'], array_column($this->started, 0));
-        $this->assertSame(['project-1', 'project-2'], array_column(array_column($this->started, 2), 'projectId'));
-        $payload = $this->started[0][2];
-        $this->assertSame('schedule', $payload['eventName']);
-        $this->assertNotSame($payload['eventId'], $this->started[1][2]['eventId']);
-        $this->assertSame(['cron' => '0 9 * * 1-5', 'firedAt' => '2026-11-02T09:00:00Z'], $payload['schedule']);
-        $this->assertNotEmpty($payload['eventId']);
+        $this->assertSame(
+            ['workflow:wf-weekdays-9:node-wf-weekdays-9', 'workflow:wf-berlin:node-wf-berlin'],
+            array_keys($declared),
+            'a node whose settings make no schedule is left out'
+        );
+        $this->assertSame([
+            'ownerId' => 'node-wf-weekdays-9',
+            'workspaceId' => 'ws-1',
+            'expression' => '0 9 * * 1-5',
+            'timezone' => null,
+            'misfirePolicy' => null,
+            'jobKind' => 'workflow.schedule.start',
+            'lane' => 'internal',
+            'payload' => ['workflowId' => 'wf-weekdays-9', 'nodeId' => 'node-wf-weekdays-9'],
+        ], $declared['workflow:wf-weekdays-9:node-wf-weekdays-9']);
+        $berlin = $declared['workflow:wf-berlin:node-wf-berlin'];
+        $this->assertSame(['Europe/Berlin', 'skip'], [$berlin['timezone'], $berlin['misfirePolicy']]);
+        $this->assertSame('workflownode', $schedules->ownerType());
+    }
+
+    public function testAWorkflowDeclaresOnlyItsOwnSchedules()
+    {
+        $schedules = new WorkflowSchedules(new RuntimeConfig(), $this->nodes([
+            'schedule' => [
+                $this->node('wf-1', ['project-1'], ['cron' => '0 9 * * *']),
+                $this->node('wf-2', ['project-1'], ['cron' => '0 9 * * *']),
+            ],
+        ]));
+
+        $this->assertSame(['workflow:wf-2:node-wf-2'], array_keys($schedules->declaredFor('wf-2')));
+        $this->assertSame([], $schedules->declaredFor('wf-inactive'));
+        $this->assertSame('workflow:wf-2:', WorkflowSchedules::prefix('wf-2'));
     }
 
     public function testARecordPayloadCarriesTheRecordTheChangesAndTheActor()
@@ -121,11 +141,18 @@ class TriggerDispatchTest extends TestCase
      * @param  string $workflowId
      * @param  array  $scope
      * @param  array  $config
+     * @param  string|null $workspaceId
      * @return array
      */
-    private function node($workflowId, array $scope, array $config = [])
+    private function node($workflowId, array $scope, array $config = [], $workspaceId = null)
     {
-        return ['workflowId' => $workflowId, 'nodeId' => 'node-' . $workflowId, 'config' => $config, 'scope' => $scope];
+        return [
+            'workflowId' => $workflowId,
+            'nodeId' => 'node-' . $workflowId,
+            'config' => $config,
+            'scope' => $scope,
+            'workspaceId' => $workspaceId,
+        ];
     }
 
     /**
@@ -142,31 +169,13 @@ class TriggerDispatchTest extends TestCase
                 $this->byKind = $byKind;
             }
 
-            public function ofKind($kind)
+            public function ofKind($kind, ?string $workflowId = null)
             {
-                return isset($this->byKind[$kind]) ? $this->byKind[$kind] : [];
-            }
-        };
-    }
+                $nodes = isset($this->byKind[$kind]) ? $this->byKind[$kind] : [];
 
-    /**
-     * @return WorkflowEngine
-     */
-    private function engine()
-    {
-        $started = &$this->started;
-
-        return new class($started) implements WorkflowEngine {
-            private $started;
-
-            public function __construct(array &$started)
-            {
-                $this->started = &$started;
-            }
-
-            public function start($workflowId, $triggerNodeId, array $payload)
-            {
-                $this->started[] = [$workflowId, $triggerNodeId, $payload];
+                return array_values(array_filter($nodes, function ($node) use ($workflowId) {
+                    return $workflowId === null || $node['workflowId'] === $workflowId;
+                }));
             }
         };
     }

@@ -34910,6 +34910,24 @@
       }
     },
     {
+      "id": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "case",
+      "key": "client/workflownode-create-schedule-rejects-unknown-timezone",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflownode-create-trigger",
       "type": "case",
       "key": "client/workflownode-create-trigger",
@@ -40541,6 +40559,21 @@
           "afterCreate",
           "afterUpdate",
           "afterDelete"
+        ]
+      }
+    },
+    {
+      "id": "component:WorkflowSchedules",
+      "type": "component",
+      "key": "WorkflowSchedules",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\WorkflowSchedulesComponent",
+        "file": "app/api/v1/controllers/components/WorkflowSchedulesComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterUpdateInTransaction"
         ]
       }
     },
@@ -131099,6 +131132,41 @@
       "to": "fixture:agentId"
     },
     {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-schedule-rejects-unknown-timezone",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/workflownode-create-trigger",
       "type": "asserts",
       "to": "assertion:attributesEqual"
@@ -143557,6 +143625,11 @@
       "from": "controller:workflow",
       "type": "serves",
       "to": "model:Workflow"
+    },
+    {
+      "from": "controller:workflow",
+      "type": "uses_component",
+      "to": "component:WorkflowSchedules"
     },
     {
       "from": "controller:workflowactorstep",

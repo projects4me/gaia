@@ -7,6 +7,7 @@
 namespace Gaia\Tests\Libraries\Clock;
 
 use Gaia\Libraries\Clock\ScheduleFireJobs;
+use Gaia\Libraries\Clock\ScheduleSource;
 use Gaia\Libraries\Clock\Schedules;
 use Gaia\Libraries\Clock\ScheduleStore;
 use Gaia\Libraries\Clock\ScheduleSync;
@@ -169,6 +170,83 @@ class ScheduleSyncTest extends TestCase
     }
 
     /**
+     * Each sync of syncAll runs on its own: a failing registry or source does not stop the others, and the first
+     * failure is rethrown once all were tried.
+     *
+     * @return void
+     */
+    public function testSyncAllTriesEverySourceAndRethrowsTheFirstFailure()
+    {
+        $registry = tempnam(sys_get_temp_dir(), 'registry');
+        file_put_contents($registry, '<?php throw new \RuntimeException("registry broken");');
+        $failing = $this->source('failing', function () {
+            throw new \RuntimeException('source broken');
+        });
+        $declared = [$this->prefix . 'a' => $this->definition(3600)];
+        $working = $this->source('integration', function () use ($declared) {
+            return $declared;
+        });
+
+        try {
+            $this->sync([$failing, $working])->syncAll($registry);
+            $this->fail('syncAll rethrows the first failure');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('registry broken', $e->getMessage());
+        } finally {
+            unlink($registry);
+        }
+
+        $this->assertSame('active', $this->row('a')['status'], 'the working source synced after the failures');
+    }
+
+    /**
+     * syncWithin with a prefix only disables the owner type's schedules whose name starts with it.
+     *
+     * @return void
+     */
+    public function testSyncWithinAPrefixLeavesOtherNamesAlone()
+    {
+        $sync = $this->sync();
+        $sync->sync('integration', [$this->prefix . 'x.a' => $this->definition(3600), $this->prefix . 'y.b' => $this->definition(60)]);
+
+        $this->db->begin();
+        $sync->syncWithin('integration', [], $this->prefix . 'x.');
+        $this->db->commit();
+
+        $this->assertSame('disabled', $this->row('x.a')['status']);
+        $this->assertSame('active', $this->row('y.b')['status']);
+    }
+
+    /**
+     * @param  string   $ownerType
+     * @param  callable $declared
+     * @return ScheduleSource
+     */
+    private function source(string $ownerType, callable $declared): ScheduleSource
+    {
+        return new class($ownerType, $declared) implements ScheduleSource {
+            private $ownerType;
+            private $declared;
+
+            public function __construct(string $ownerType, callable $declared)
+            {
+                $this->ownerType = $ownerType;
+                $this->declared = $declared;
+            }
+
+            public function ownerType(): string
+            {
+                return $this->ownerType;
+            }
+
+            public function declared(): array
+            {
+                return ($this->declared)();
+            }
+        };
+    }
+
+    /**
      * @param  int $seconds
      * @return array
      */
@@ -178,9 +256,10 @@ class ScheduleSyncTest extends TestCase
     }
 
     /**
+     * @param  ScheduleSource[] $sources
      * @return ScheduleSync On the test's connection, with fire jobs on the test's lane
      */
-    private function sync(): ScheduleSync
+    private function sync(array $sources = []): ScheduleSync
     {
         $config = new RuntimeConfig(['lanes' => [$this->fireLane]]);
         $store = new ScheduleStore($this->db);
@@ -190,7 +269,7 @@ class ScheduleSyncTest extends TestCase
             $config
         );
 
-        return new ScheduleSync($this->db, $store, $schedules);
+        return new ScheduleSync($this->db, $store, $schedules, $sources);
     }
 
     /**

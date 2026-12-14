@@ -7,8 +7,8 @@
 namespace Gaia\Libraries\Runtime;
 
 /**
- * Who caused an event (PP-001): a person's request, a workflow run or a
- * connection, plus the chain of runs that led to it and its depth, so the
+ * Who caused an event (PP-001): a person's request, a workflow run, a
+ * connection or a schedule's slot, plus the chain of runs that led to it and its depth, so the
  * runtime can stop loops. Immutable; stored as the outbox row's `origin` JSON.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
@@ -20,8 +20,9 @@ final class EventOrigin
     public const TYPE_PERSON = 'person';
     public const TYPE_RUN = 'run';
     public const TYPE_CONNECTION = 'connection';
+    public const TYPE_SCHEDULE = 'schedule';
 
-    public const TYPES = [self::TYPE_PERSON, self::TYPE_RUN, self::TYPE_CONNECTION];
+    public const TYPES = [self::TYPE_PERSON, self::TYPE_RUN, self::TYPE_CONNECTION, self::TYPE_SCHEDULE];
 
     /**
      * @var string
@@ -45,7 +46,7 @@ final class EventOrigin
 
     /**
      * @param  string   $type  One of TYPES.
-     * @param  string   $id    The person's user id, the run id or the connection id.
+     * @param  string   $id    The person's user id, the run id, the connection id or the schedule's name.
      * @param  string[] $chain The run ids that led to the event, oldest first.
      * @param  int      $depth How many runs deep the event is; 0 for a person's write.
      * @throws \InvalidArgumentException when a value is out of shape
@@ -82,6 +83,16 @@ final class EventOrigin
     public static function person(string $userId): self
     {
         return new self(self::TYPE_PERSON, $userId);
+    }
+
+    /**
+     * A schedule's slot caused the event.
+     * @param  string $scheduleName
+     * @return self
+     */
+    public static function schedule(string $scheduleName): self
+    {
+        return new self(self::TYPE_SCHEDULE, $scheduleName);
     }
 
     /**
