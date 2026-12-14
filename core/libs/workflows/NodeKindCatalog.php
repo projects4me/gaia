@@ -30,6 +30,9 @@ namespace Gaia\Libraries\Workflows;
  * only node whose port may lead to several nodes (fanOut), one branch per target; a join waits for the branches of
  * that split as its mode says.
  *
+ * An action (other than end) or an actor may also have error ports (errorPorts, ErrorPorts): optional ports a failed
+ * step takes instead of failing the run.
+ *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
@@ -297,6 +300,19 @@ class NodeKindCatalog
         }
 
         return array_values(array_unique($ports));
+    }
+
+    /**
+     * The optional error ports of a node of this kind (ErrorPorts): `error` and `error:<class>` for a node that can
+     * fail, none for any other. They are never required to be connected.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return string[]
+     */
+    public function errorPorts($category, $kind)
+    {
+        return $this->has($category, $kind) && ErrorPorts::canFail($category, $kind) ? ErrorPorts::all() : [];
     }
 
     /**

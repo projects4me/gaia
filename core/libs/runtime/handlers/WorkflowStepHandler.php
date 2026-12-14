@@ -67,7 +67,8 @@ class WorkflowStepHandler implements JobHandler
         if ($context->cancelled()) {
             return;
         }
-        $taken = $this->steps()->take($job->payload(), $job->traceparent());
+        // A step failing with a class the runtime retries is retried while the job has attempts left (Workflows D-008).
+        $taken = $this->steps()->take($job->payload(), $job->traceparent(), $job->attemptsLeft());
         if ($taken === null) {
             return;
         }

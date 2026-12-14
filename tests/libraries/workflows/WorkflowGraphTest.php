@@ -10,8 +10,9 @@ use Gaia\Libraries\Workflows\WorkflowGraph;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the workflow graph checks: one trigger, valid and free ports, every
- * port connected, every node reached, and no loops.
+ * Tests the workflow graph checks: one trigger, valid and free ports (error
+ * ports included), every port connected (error ports optional), every node
+ * reached, and no loops.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Gaia\Tests
@@ -20,6 +21,12 @@ use PHPUnit\Framework\TestCase;
  */
 class WorkflowGraphTest extends TestCase
 {
+    /**
+     * The ports of the Run agent node `run`, as an unknown port's error lists them: its outcomes, then its error ports.
+     */
+    private const RUN_PORTS = '(done, needs_input, blocked, failed, limit, error, error:retryable, error:non_retryable,'
+        . ' error:needs_attention, error:timeout).';
+
     public function testAcceptsAGraphWhosePortsAllLeadSomewhere()
     {
         $this->assertSame([], $this->graph()->errors($this->nodes(), $this->edges()));
@@ -123,13 +130,49 @@ class WorkflowGraphTest extends TestCase
     public static function invalidEdges()
     {
         return [
-            'unknown port' => [self::edge('run', 'maybe', 'end'), "'maybe' is not a port of node 'run' (done, needs_input, blocked, failed, limit)."],
+            'unknown port' => [self::edge('run', 'maybe', 'end'), "'maybe' is not a port of node 'run' " . self::RUN_PORTS],
+            'unknown error class' => [self::edge('run', 'error:other', 'end'), "'error:other' is not a port of node 'run' " . self::RUN_PORTS],
+            'trigger has no error port' => [self::edge('t', 'error', 'end'), "'error' is not a port of node 't' (next)."],
             'end has no ports' => [self::edge('end', 'next', 'run'), "'next' is not a port of node 'end'; it has none."],
             'port in use' => [self::edge('t', 'next', 'end'), "Port 'next' of node 't' is already connected."],
             'into trigger' => [self::edge('run', 'done', 't'), 'An edge cannot lead into the trigger.'],
             'to itself' => [self::edge('run', 'done', 'run'), 'An edge cannot join a node to itself.'],
             'other workflow' => [self::edge('run', 'done', 'elsewhere'), 'An edge must join two nodes of the same workflow.'],
         ];
+    }
+
+    public function testAnActionOrActorMayHaveErrorPortsThatNeedNotBeConnected()
+    {
+        $nodes = array_merge($this->nodes(), [
+            $this->node('note', 'action', 'add_comment', ['body' => 'Failed']),
+            $this->node('note2', 'action', 'add_comment', ['body' => 'Failed again']),
+        ]);
+        $edges = array_merge($this->edges(), [
+            $this->edge('run', 'error:non_retryable', 'note'),
+            $this->edge('run', 'error', 'note2'),
+            $this->edge('note', 'next', 'end'),
+            $this->edge('note2', 'next', 'end'),
+        ]);
+
+        $this->assertSame([], $this->graph()->errors($nodes, $edges), 'error ports are taken and the others left free');
+        $this->assertContains(
+            "Port 'error' of node 'run' is already connected.",
+            $this->graph()->edgeErrors($nodes, $edges, $this->edge('run', 'error', 'end'))
+        );
+    }
+
+    public function testAConditionHasNoErrorPorts()
+    {
+        $nodes = [
+            $this->node('t', 'trigger', 'issue.created'),
+            $this->node('f', 'condition', 'filter', ['conditions' => [['field' => 'a', 'operator' => 'eq', 'value' => 'b']]]),
+            $this->node('end', 'action', 'end'),
+        ];
+
+        $this->assertContains(
+            "'error' is not a port of node 'f' (pass, fail).",
+            $this->graph()->edgeErrors($nodes, [], $this->edge('f', 'error', 'end'))
+        );
     }
 
     public function testRejectsAnEdgeThatClosesALoop()

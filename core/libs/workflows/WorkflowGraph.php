@@ -12,10 +12,10 @@ namespace Gaia\Libraries\Workflows;
  * `['id', 'fromNodeId', 'fromPort', 'toNodeId']`.
  *
  * `edgeErrors` checks one edge as it is saved: both ends exist, the port is
- * one of the source node's, the port is free, the target is not the trigger
+ * one of the source node's (its error ports included), the port is free, the target is not the trigger
  * and the edge closes no cycle. `errors` checks a whole graph before it runs:
  * exactly one trigger, every edge valid, every port connected (a path ends
- * explicitly at an `end` node), every other node reached, and no cycles.
+ * explicitly at an `end` node; error ports are optional), every other node reached, and no cycles.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -148,7 +148,7 @@ class WorkflowGraph
         }
 
         $errors = [];
-        $ports = $this->ports($from);
+        $ports = array_merge($this->ports($from), $this->errorPorts($from));
         if (!in_array($edge['fromPort'], $ports, true)) {
             $errors[] = "'{$edge['fromPort']}' is not a port of {$this->label($from)}"
                 . ($ports === [] ? '; it has none.' : ' (' . implode(', ', $ports) . ').');
@@ -262,6 +262,17 @@ class WorkflowGraph
         }
 
         return $this->catalog->ports($node['category'], $node['kind'], $node['config']);
+    }
+
+    /**
+     * The node's optional error ports.
+     *
+     * @param  array $node
+     * @return string[]
+     */
+    private function errorPorts(array $node)
+    {
+        return $this->catalog->errorPorts($node['category'], $node['kind']);
     }
 
     /**

@@ -8,6 +8,7 @@ namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\RetryableJobError;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
@@ -43,11 +44,14 @@ use Phalcon\Db\Enum;
  * arrives there (RunJoin); once the join's mode is satisfied one new token takes the join's step and goes on by
  * `done`, and tokens arriving later are absorbed.
  *
- * A step that fails is journaled as failed and fails the run: its token fails and its sibling tokens are cancelled
- * (RunTokens::failBranch); the change it
- * made before failing is rolled back to a savepoint, so the journal row can
- * still be written. A failure to write (the journal, the next job) throws, and
- * the worker rolls the whole step back and retries the job.
+ * A step that fails has the change it made before failing rolled back to a savepoint, so the journal row can still be
+ * written. Error ports (Workflows D-008, ErrorPorts): a failure the runtime retries (class `retryable` or `timeout`)
+ * while the job has attempts left is thrown as a RetryableJobError, rolling the whole step back for the runtime to
+ * try again (Runtime D-003). Otherwise the step is journaled as failed, its class and message as outputs; when its
+ * node has an edge from `error:<class>`, or else from `error`, the step records that port and its token goes on there,
+ * and the step after it reads the failure as `error` (RunJournal::lastError). With no such edge the step fails the
+ * run: its token fails and its sibling tokens are cancelled (RunTokens::failBranch). A failure to write (the journal,
+ * the next job) throws, and the worker rolls the whole step back and retries the job.
  *
  * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) and its claim and
  * finish deadline timers (AgentStepTimers) in the same transaction; the job publishes the request to the agent's
@@ -185,11 +189,14 @@ class WorkflowStepJob
      * @param  array       $payload     runId, tokenId (the run's live token when missing), nodeId, sequence, first
      *                                  (1 when missing).
      * @param  string|null $traceparent Carried to the next step's job.
+     * @param  bool        $retriesLeft Whether the job has attempts left: a step failing with a class the runtime
+     *                                  retries then throws instead of failing or taking an error port.
      * @return array|null [RunContext, run status] for RunNotices once the job commits; null when the run was not
      *                    running (it ended, waits or is gone) or the token is not active, and nothing was done.
      * @throws NonRetryableJobError When the payload is out of shape.
+     * @throws RetryableJobError When the step failed with a retried class and the job has attempts left.
      */
-    public function take(array $payload, $traceparent = null)
+    public function take(array $payload, $traceparent = null, $retriesLeft = false)
     {
         list($runId, $tokenId, $nodeId, $sequence, $first) = self::parsed($payload);
 
@@ -223,11 +230,18 @@ class WorkflowStepJob
                 }
             }
             $step = $this->carryOut($node, $context, $sequence, $traceparent);
+            if ($step['status'] === RunStatus::FAILED) {
+                $class = (string) ($step['outputs']['class'] ?? ErrorPorts::RETRYABLE);
+                if ($retriesLeft && ErrorPorts::retried($class)) {
+                    throw new RetryableJobError((string) $step['error']);
+                }
+                $step['port'] = $this->errorPort($versionId, $step['nodeId'], $class);
+            }
             $step['tokenId'] = $token['id'];
             $this->journal->step($runId, $step);
         }
 
-        if ($step['status'] === RunStatus::FAILED) {
+        if ($step['status'] === RunStatus::FAILED && ($step['port'] === null || $step['port'] === '')) {
             return $this->fail($context, $step['error'], $token['id']);
         }
         if ($step['status'] === RunStatus::WAITING) {
@@ -309,6 +323,26 @@ class WorkflowStepJob
         }
 
         return $this->finish($context, $this->tokens->runStatus($runId));
+    }
+
+    /**
+     * The error port a failure of this class takes from the node: its class's port when it has an edge, else the
+     * catch-all's; null when neither has one.
+     *
+     * @param  string $versionId
+     * @param  string $nodeId
+     * @param  string $class
+     * @return string|null
+     */
+    private function errorPort($versionId, $nodeId, $class)
+    {
+        foreach (ErrorPorts::forClass($class) as $port) {
+            if ($this->walk->next($versionId, $nodeId, $port) !== null) {
+                return $port;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -449,7 +483,8 @@ class WorkflowStepJob
 
     /**
      * The run as its steps see it, from its row and the journal: its inputs,
-     * and after an actor's answer on the token's branch what the actor answered (`step`).
+     * after an actor's answer on the token's branch what the actor answered (`step`), and after a step on the
+     * token's branch that took an error port its failure (`error`: class, message).
      *
      * @param  array      $run
      * @param  array|null $workflow
@@ -464,6 +499,10 @@ class WorkflowStepJob
         $answer = $this->journal->lastAnswer($run['id'], $sequence, $tokenId);
         if ($answer !== null) {
             $payload['step'] = $answer;
+        }
+        $error = $this->journal->lastError($run['id'], $sequence, $tokenId);
+        if ($error !== null) {
+            $payload['error'] = $error;
         }
 
         return RunContext::forRun($run, $workflow, $payload);
