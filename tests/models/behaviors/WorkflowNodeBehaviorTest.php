@@ -47,7 +47,7 @@ class WorkflowNodeBehaviorTest extends TestCase
     {
         return [
             'missing workflow' => [['category' => 'action', 'kind' => 'end'], 'workflowId must be an existing workflow.', null],
-            'category' => [['category' => 'step', 'kind' => 'end'], 'category must be one of trigger, condition, actor, action, timer.'],
+            'category' => [['category' => 'step', 'kind' => 'end'], 'category must be one of trigger, condition, actor, action, timer, flow.'],
             'kind' => [['category' => 'trigger', 'kind' => 'run_agent'], 'run_agent is not a kind of trigger node.'],
             'config not an object' => [['category' => 'action', 'kind' => 'end', 'config' => '[1]'], 'config must be a JSON object.'],
             'config' => [['category' => 'actor', 'kind' => 'run_agent', 'config' => '{}'], 'config.agentId is required for run_agent.'],

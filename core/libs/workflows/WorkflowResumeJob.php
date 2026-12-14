@@ -137,10 +137,10 @@ class WorkflowResumeJob
 
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($versionId === '') {
-            return $this->fail($context, RunRefusals::NOT_PINNED);
+            return $this->fail($context, RunRefusals::NOT_PINNED, $token['id']);
         }
         if ($workflow === null) {
-            return $this->fail($context, RunRefusals::WORKFLOW_GONE);
+            return $this->fail($context, RunRefusals::WORKFLOW_GONE, $token['id']);
         }
         $next = $this->walk->next($versionId, $step['nodeId'], $port);
         if ($next === null) {
@@ -150,13 +150,13 @@ class WorkflowResumeJob
         }
         $node = $this->walk->node($versionId, $next);
         if ($node === null) {
-            return $this->fail($context, "Node {$next} is not in the workflow.");
+            return $this->fail($context, "Node {$next} is not in the workflow.", $token['id']);
         }
         $sequence = $this->sequences->next($run['id']);
         try {
             $this->steps->queue($node['kind'], $run['id'], $next, $sequence, $sequence, $traceparent, $token['id']);
         } catch (\InvalidArgumentException $unknown) {
-            return $this->fail($context, $unknown->getMessage());
+            return $this->fail($context, $unknown->getMessage(), $token['id']);
         }
         $this->tokens->move($token['id'], $next, TokenStatus::ACTIVE);
 
@@ -182,15 +182,16 @@ class WorkflowResumeJob
     }
 
     /**
-     * Fails the run and ends every token of it.
+     * Fails the run: the resumed token fails and its siblings are cancelled.
      *
      * @param  RunContext $context
      * @param  string     $error
+     * @param  string     $tokenId
      * @return array [RunContext, run status]
      */
-    private function fail(RunContext $context, $error)
+    private function fail(RunContext $context, $error, $tokenId)
     {
-        $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+        $this->tokens->failBranch($context->runId, $tokenId);
 
         return $this->finish($context, RunStatus::FAILED, $error);
     }

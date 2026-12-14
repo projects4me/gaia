@@ -38,7 +38,13 @@ use Phalcon\Db\Enum;
  * live token waits, completed when none remains. A job whose token is no
  * longer active does nothing.
  *
- * A step that fails is journaled as failed and fails the run (and ends every token); the change it
+ * Parallel branches (Process Platform — Workflow and BPM engine §3.2): a parallel split's step ends its token and
+ * opens one child token per branch, each with its step job, in this transaction. A token whose job is at a join
+ * arrives there (RunJoin); once the join's mode is satisfied one new token takes the join's step and goes on by
+ * `done`, and tokens arriving later are absorbed.
+ *
+ * A step that fails is journaled as failed and fails the run: its token fails and its sibling tokens are cancelled
+ * (RunTokens::failBranch); the change it
  * made before failing is rolled back to a savepoint, so the journal row can
  * still be written. A failure to write (the journal, the next job) throws, and
  * the worker rolls the whole step back and retries the job.
@@ -135,6 +141,11 @@ class WorkflowStepJob
     private $sequences;
 
     /**
+     * @var RunJoin
+     */
+    private $joins;
+
+    /**
      * @param AdapterInterface          $db      The connection of the job's transaction (Gaia's shared `db`).
      * @param JobQueue                  $jobs    Queues on the same connection.
      * @param WorkflowStep|null         $steps
@@ -165,6 +176,7 @@ class WorkflowStepJob
         $this->guard = new LoopGuard();
         $this->tokens = new RunTokens($db);
         $this->sequences = new RunSequence($db);
+        $this->joins = new RunJoin($this->tokens, $this->journal);
     }
 
     /**
@@ -193,7 +205,7 @@ class WorkflowStepJob
         $context = $this->context($run, $workflow, $sequence, $token['id']);
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($versionId === '') {
-            return $this->fail($context, RunRefusals::NOT_PINNED);
+            return $this->fail($context, RunRefusals::NOT_PINNED, $token['id']);
         }
 
         $step = $this->journal->stepAt($runId, $sequence);
@@ -201,7 +213,14 @@ class WorkflowStepJob
             $node = $this->walk->node($versionId, $nodeId);
             $refusal = $this->refusal($workflow, $node, $nodeId, $sequence);
             if ($refusal !== null) {
-                return $this->fail($context, $refusal);
+                return $this->fail($context, $refusal, $token['id']);
+            }
+            if (NodeKindCatalog::joins($node['category'], $node['kind'])) {
+                $incoming = $this->walk->incoming($versionId, $nodeId);
+                $token = $this->joins->arrive($runId, $node, $incoming, $token, $sequence);
+                if ($token === null) {
+                    return $this->finish($context, $this->tokens->runStatus($runId));
+                }
             }
             $step = $this->carryOut($node, $context, $sequence, $traceparent);
             $step['tokenId'] = $token['id'];
@@ -209,12 +228,15 @@ class WorkflowStepJob
         }
 
         if ($step['status'] === RunStatus::FAILED) {
-            return $this->fail($context, $step['error']);
+            return $this->fail($context, $step['error'], $token['id']);
         }
         if ($step['status'] === RunStatus::WAITING) {
             $this->tokens->move($token['id'], $step['nodeId'], TokenStatus::WAITING);
 
             return $this->finish($context, $this->tokens->runStatus($runId));
+        }
+        if (NodeKindCatalog::fansOut($step['category'], $step['kind'])) {
+            return $this->split($context, $versionId, $step, $token['id'], $first, $traceparent);
         }
         $next = $step['port'] === null || $step['port'] === ''
             ? null
@@ -226,7 +248,7 @@ class WorkflowStepJob
         }
         $node = $this->walk->node($versionId, $next);
         if ($node === null) {
-            return $this->fail($context, "Node {$next} is not in the workflow.");
+            return $this->fail($context, "Node {$next} is not in the workflow.", $token['id']);
         }
         $nextSequence = $this->tokens->liveCount($runId) > 1
             ? $this->sequences->next($runId)
@@ -242,11 +264,51 @@ class WorkflowStepJob
                 $token['id']
             );
         } catch (\InvalidArgumentException $unknown) {
-            return $this->fail($context, $unknown->getMessage());
+            return $this->fail($context, $unknown->getMessage(), $token['id']);
         }
         $this->tokens->move($token['id'], $next, TokenStatus::ACTIVE);
 
         return [$context, RunStatus::RUNNING];
+    }
+
+    /**
+     * Splits the token into the split's branches: the token is done, and each node the split's port leads to gets a
+     * child token and its step job.
+     *
+     * @param  RunContext  $context
+     * @param  string      $versionId
+     * @param  array       $step        The split's step.
+     * @param  string      $tokenId     The split's token.
+     * @param  int         $first
+     * @param  string|null $traceparent
+     * @return array [RunContext, run status]
+     */
+    private function split(RunContext $context, $versionId, array $step, $tokenId, $first, $traceparent)
+    {
+        $runId = $context->runId;
+        $this->tokens->end($tokenId);
+        foreach ($this->walk->targets($versionId, $step['nodeId'], (string) $step['port']) as $target) {
+            $node = $this->walk->node($versionId, $target);
+            if ($node === null) {
+                return $this->fail($context, "Node {$target} is not in the workflow.", $tokenId);
+            }
+            $child = $this->tokens->open($runId, $target, TokenStatus::ACTIVE, $tokenId);
+            try {
+                $this->jobs->queue(
+                    $node['kind'],
+                    $runId,
+                    $target,
+                    $this->sequences->next($runId),
+                    $first,
+                    $traceparent,
+                    $child
+                );
+            } catch (\InvalidArgumentException $unknown) {
+                return $this->fail($context, $unknown->getMessage(), $tokenId);
+            }
+        }
+
+        return $this->finish($context, $this->tokens->runStatus($runId));
     }
 
     /**
@@ -333,15 +395,20 @@ class WorkflowStepJob
     }
 
     /**
-     * Fails the run and ends every token of it.
+     * Fails the run: the failing token fails and the others are cancelled (every token fails when none is named).
      *
-     * @param  RunContext $context
-     * @param  string     $error
+     * @param  RunContext  $context
+     * @param  string      $error
+     * @param  string|null $tokenId The token whose step failed.
      * @return array [RunContext, run status]
      */
-    private function fail(RunContext $context, $error)
+    private function fail(RunContext $context, $error, $tokenId = null)
     {
-        $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+        if ($tokenId === null) {
+            $this->tokens->endAll($context->runId, TokenStatus::FAILED);
+        } else {
+            $this->tokens->failBranch($context->runId, $tokenId);
+        }
 
         return $this->finish($context, RunStatus::FAILED, $error);
     }

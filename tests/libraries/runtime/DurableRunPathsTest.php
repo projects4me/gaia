@@ -21,6 +21,7 @@ use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\ActionCatalog;
+use Gaia\Libraries\Workflows\ActorCatalog;
 use Gaia\Libraries\Workflows\ActorSteps;
 use Gaia\Libraries\Workflows\ActorStepTimeouts;
 use Gaia\Libraries\Workflows\AgentStepTimers;
@@ -46,6 +47,7 @@ use Gaia\Libraries\Workflows\WorkflowGraphReader;
 use Gaia\Libraries\Workflows\WorkflowResumeJob;
 use Gaia\Libraries\Workflows\WorkflowStatus;
 use Gaia\Libraries\Workflows\WorkflowStep;
+use Gaia\Libraries\Workflows\WorkflowStepException;
 use Gaia\Libraries\Workflows\WorkflowStepJob;
 use Gaia\MVC\Models\Issue;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowChangeOutbox;
@@ -688,6 +690,191 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance: a split into two set_field branches joined with `all` goes on from the join once, after both
+     * branches arrived; the split's token is done, each branch ran on a child token of it, and the run completes.
+     *
+     * @return void
+     */
+    public function testASplitJoinedWithAllGoesOnOnceBothBranchesArrived()
+    {
+        $runId = $this->parallelRun('wf-all', ['mode' => 'all']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $nodes = array_column($this->steps($runId), 'nodeId');
+        $this->assertSame(1, $this->joinsTaken($runId));
+        $this->assertSame(1, $this->timesIn('done', $nodes));
+        $this->assertSame(['trigger', 'split'], array_slice($nodes, 0, 2));
+        $this->assertSame('join', $nodes[count($nodes) - 2], 'the join goes on after both branches');
+        $tokens = $this->tokensOf($runId);
+        $this->assertCount(4, $tokens, 'the run token, one per branch and the join token');
+        $this->assertSame(['done'], array_values(array_unique(array_column($tokens, 'status'))));
+        $branches = array_values(array_filter($tokens, function (array $token) {
+            return $token['parentTokenId'] !== null;
+        }));
+        $this->assertSame([$tokens[0]['id'], $tokens[0]['id']], array_column($branches, 'parentTokenId'));
+        $this->assertSame(['join', 'join'], array_column($branches, 'joinNodeId'));
+        $sequences = array_column($this->steps($runId), 'sequence');
+        $this->assertSame(count($sequences), count(array_unique($sequences)), 'sequences stay unique');
+    }
+
+    /**
+     * Acceptance: a join in mode `any` goes on with the first branch and absorbs the second arrival: the late token
+     * is done, not cancelled, and the path after the join runs once.
+     *
+     * @return void
+     */
+    public function testAJoinInModeAnyGoesOnOnceAndAbsorbsTheSecondArrival()
+    {
+        $runId = $this->parallelRun('wf-any', ['mode' => 'any']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $nodes = array_column($this->steps($runId), 'nodeId');
+        $this->assertSame(1, $this->joinsTaken($runId));
+        $this->assertSame(1, $this->timesIn('done', $nodes));
+        $this->assertSame(2, $this->timesIn('a', $nodes) + $this->timesIn('b', $nodes), 'both branches ran');
+        $absorbed = array_values(array_filter($this->steps($runId), function (array $step) {
+            return $step['status'] === 'arrived';
+        }));
+        $this->assertCount(1, $absorbed, 'the late arrival is journaled');
+        $this->assertSame(['absorbed' => true], json_decode($absorbed[0]['outputs'], true));
+        $this->assertSame(['done'], array_values(array_unique(array_column($this->tokensOf($runId), 'status'))));
+    }
+
+    /**
+     * Acceptance: a join in mode `n` with count 2 of three branches goes on once.
+     *
+     * @return void
+     */
+    public function testAJoinInModeNGoesOnOnceNBranchesArrived()
+    {
+        $runId = $this->parallelRun('wf-n', ['mode' => 'n', 'count' => '2'], ['a', 'b', 'c']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $nodes = array_column($this->steps($runId), 'nodeId');
+        $this->assertSame(1, $this->joinsTaken($runId));
+        $this->assertSame(1, $this->timesIn('done', $nodes));
+        $this->assertCount(5, $this->tokensOf($runId), 'the run token, three branches and the join token');
+    }
+
+    /**
+     * Acceptance: a branch waiting on ask_user holds a join in mode `all`: the other branch arrives and the run waits;
+     * the reply takes the waiting branch to the join, which goes on once.
+     *
+     * @return void
+     */
+    public function testABranchWaitingOnAskUserHoldsTheJoin()
+    {
+        $runId = $this->parallelRun('wf-hold', ['mode' => 'all'], ['a', 'ask']);
+
+        $this->worker(true)->drain(['internal']);
+
+        $this->assertSame('waiting', $this->runRow($runId)['status']);
+        $this->assertSame(0, $this->joinsTaken($runId));
+        $statuses = [];
+        foreach ($this->tokensOf($runId) as $token) {
+            $statuses[$token['nodeId']] = $token['status'];
+        }
+        $this->assertSame(['join' => 'arrived', 'ask' => 'waiting'], array_intersect_key($statuses, ['join' => 1, 'ask' => 1]));
+
+        $ask = array_values(array_filter($this->steps($runId), function (array $step) {
+            return $step['nodeId'] === 'ask';
+        }))[0];
+        (new QueuedStepResumer())->resume($ask['id'], 'replied', ['reply' => 'Yes']);
+        $this->worker(true)->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $nodes = array_column($this->steps($runId), 'nodeId');
+        $this->assertSame(1, $this->joinsTaken($runId));
+        $this->assertSame(1, $this->timesIn('done', $nodes));
+    }
+
+    /**
+     * A failure in one branch fails the run: the failing token fails and its sibling is cancelled, and the join
+     * never goes on.
+     *
+     * @return void
+     */
+    public function testAFailedBranchFailsTheRunAndCancelsItsSiblings()
+    {
+        $runId = $this->parallelRun('wf-fail', ['mode' => 'all'], ['a', 'boom']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('failed', $this->runRow($runId)['status']);
+        $this->assertSame(0, $this->joinsTaken($runId));
+        $statuses = [];
+        foreach ($this->tokensOf($runId) as $token) {
+            if ($token['parentTokenId'] !== null) {
+                $statuses[] = $token['status'];
+            }
+        }
+        sort($statuses);
+        $this->assertSame(['cancelled', 'failed'], $statuses);
+    }
+
+    /**
+     * @param string $runId
+     * @return int How often the run took its join on: arrivals that wait are journaled as `arrived`
+     */
+    private function joinsTaken(string $runId): int
+    {
+        return count(array_filter($this->steps($runId), function (array $step) {
+            return $step['nodeId'] === 'join' && $step['status'] === 'completed';
+        }));
+    }
+
+    /**
+     * @param string $nodeId
+     * @param string[] $nodes
+     * @return int How often the node is in the path
+     */
+    private function timesIn(string $nodeId, array $nodes): int
+    {
+        return count(array_keys($nodes, $nodeId, true));
+    }
+
+    /**
+     * A run of a workflow started by its event: trigger, a parallel split into the branches, each one step into a
+     * join, then end. A branch `ask` asks the user, `boom` is an action that fails, any other sets a field.
+     *
+     * @param string   $name
+     * @param array    $join     The join's config
+     * @param string[] $branches
+     * @return string The run's id, with its first step job queued
+     */
+    private function parallelRun(string $name, array $join, array $branches = ['a', 'b']): string
+    {
+        $eventName = 'issue.status.changed';
+        $nodes = [$this->node('trigger', 'trigger', $eventName), $this->node('split', 'flow', 'parallel_split')];
+        $edges = [['trigger', 'next', 'split']];
+        foreach ($branches as $branch) {
+            if ($branch === 'ask') {
+                $nodes[] = $this->node('ask', 'actor', 'ask_user');
+                $edges[] = ['ask', 'replied', 'join'];
+            } else {
+                $nodes[] = $this->node($branch, 'action', $branch === 'boom' ? 'notify' : 'set_field');
+                $edges[] = [$branch, 'next', 'join'];
+            }
+            $edges[] = ['split', 'out', $branch];
+        }
+        $nodes[] = ['config' => $join] + $this->node('join', 'flow', 'join');
+        $nodes[] = $this->node('done', 'action', 'end');
+        $edges[] = ['join', 'done', 'done'];
+        $id = $this->workflow($name, $nodes, $edges);
+        $this->triggers[$eventName][] = [$id, 'trigger'];
+        $this->appendEvent($eventName, ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]);
+        $this->worker()->drain(['dispatcher']);
+
+        return $this->runsOf($name)[0]['id'];
+    }
+
+    /**
      * @param string $runId
      * @return array[] The run's tokens, oldest first
      */
@@ -980,9 +1167,10 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * @param bool $askWaits Whether ask_user steps wait without writing anything (a stub actor)
      * @return Worker
      */
-    private function worker(): Worker
+    private function worker(bool $askWaits = false): Worker
     {
         $config = new RuntimeConfig();
         $logger = new Logger('test', ['local' => new StreamAdapter('php://memory')]);
@@ -990,7 +1178,7 @@ class DurableRunPathsTest extends TestCase
         $steps = new WorkflowStepJob(
             $this->db,
             $work,
-            new WorkflowStep($this->actions()),
+            new WorkflowStep($this->actions(), $askWaits ? $this->waitingActors() : null),
             $this->graph(),
             null,
             new WorkflowChangeOutbox(),
@@ -1110,6 +1298,19 @@ class DurableRunPathsTest extends TestCase
 
             public function action($kind)
             {
+                if ($kind === 'notify') {
+                    return new class extends WorkflowAction {
+                        public function __construct()
+                        {
+                        }
+
+                        public function run(array $config, RunContext $context)
+                        {
+                            throw new WorkflowStepException('The branch failed.');
+                        }
+                    };
+                }
+
                 return new class extends WorkflowAction {
                     public function __construct()
                     {
@@ -1124,6 +1325,34 @@ class DurableRunPathsTest extends TestCase
                         $issue->audit = ['status' => ['old' => 'New', 'new' => 'Done']];
                         $context->changed($issue, 'update');
 
+                        return [];
+                    }
+                };
+            }
+        };
+    }
+
+    /**
+     * Actors that leave their step waiting and write nothing.
+     *
+     * @return ActorCatalog
+     */
+    private function waitingActors(): ActorCatalog
+    {
+        return new class extends ActorCatalog {
+            public function __construct()
+            {
+            }
+
+            public function actor($kind)
+            {
+                return new class extends WorkflowAction {
+                    public function __construct()
+                    {
+                    }
+
+                    public function run(array $config, RunContext $context)
+                    {
                         return [];
                     }
                 };

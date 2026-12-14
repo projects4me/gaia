@@ -207,6 +207,9 @@ class WorkflowTestRun
                     $step['status'] = self::SIMULATED;
                     $step['port'] = NodeKindCatalog::TIMER_PORT;
                     break;
+                case NodeKindCatalog::FLOW:
+                    $step['port'] = NodeKindCatalog::flowPort($node['kind']);
+                    break;
                 default:
                     $step['status'] = self::SIMULATED;
                     $step['port'] = $node['kind'] === NodeKindCatalog::END ? null : 'next';

@@ -46,6 +46,14 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'P30D']), 'the maximum itself');
         $this->assertSame([], $this->rules()->errors('timer', 'wait_until', ['until' => '{issue.endDate}']));
         $this->assertSame(['done'], (new NodeKindCatalog())->ports('timer', 'delay', ['duration' => 'P2D']));
+        $this->assertSame([], $this->rules()->errors('flow', 'parallel_split', []));
+        $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'all']));
+        $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'any']));
+        $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'n', 'count' => '2']));
+        $this->assertSame([], $this->rules()->errors('flow', 'join', ['mode' => 'n', 'count' => 3]));
+        $this->assertSame(['out'], (new NodeKindCatalog())->ports('flow', 'parallel_split', []));
+        $this->assertSame(['done'], (new NodeKindCatalog())->ports('flow', 'join', ['mode' => 'all']));
+        $this->assertSame('pure', (new NodeKindCatalog())->sideEffectOf('join'));
     }
 
     /**
@@ -91,6 +99,16 @@ class NodeConfigRulesTest extends TestCase
             'duration over the maximum' => ['timer', 'delay', ['duration' => 'P31D'],
                 'config.duration must not be longer than 30 days.'],
             'missing until' => ['timer', 'wait_until', [], 'config.until is required for wait_until.'],
+            'missing join mode' => ['flow', 'join', [], 'config.mode is required for join.'],
+            'unknown join mode' => ['flow', 'join', ['mode' => 'most'], 'config.mode must be one of all, any, n.'],
+            'join count not a whole number' => ['flow', 'join', ['mode' => 'n', 'count' => '1.5'],
+                'config.count must be a whole number from 1.'],
+            'join count of zero' => ['flow', 'join', ['mode' => 'n', 'count' => 0], 'config.count must be a whole number from 1.'],
+            'join in mode n without count' => ['flow', 'join', ['mode' => 'n'], 'config.count is required for a join in mode n.'],
+            'join count outside mode n' => ['flow', 'join', ['mode' => 'all', 'count' => '2'],
+                'config.count is a setting of a join in mode n only.'],
+            'split takes no settings' => ['flow', 'parallel_split', ['mode' => 'all'],
+                'config.mode is not a setting of parallel_split.'],
         ];
     }
 

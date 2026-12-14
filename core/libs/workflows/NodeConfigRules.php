@@ -70,6 +70,12 @@ class NodeConfigRules
                 $errors[] = $error;
             }
         }
+        if ($errors === [] && NodeKindCatalog::joins($category, $kind)) {
+            $error = JoinMode::error($config);
+            if ($error !== null) {
+                $errors[] = $error;
+            }
+        }
 
         return $errors;
     }
@@ -99,6 +105,16 @@ class NodeConfigRules
             return is_string($value) && in_array($value, MisfirePolicy::POLICIES, true)
                 ? null
                 : "config.{$name} must be one of " . implode(', ', MisfirePolicy::POLICIES) . '.';
+        }
+        if ($type === 'joinMode') {
+            return is_string($value) && in_array($value, JoinMode::MODES, true)
+                ? null
+                : "config.{$name} must be one of " . implode(', ', JoinMode::MODES) . '.';
+        }
+        if ($type === 'count') {
+            return JoinMode::count(['count' => $value]) === 0
+                ? "config.{$name} must be a whole number from 1."
+                : null;
         }
         if ($type === 'duration') {
             $error = TimerDuration::error($value, $this->timerMaxDays());

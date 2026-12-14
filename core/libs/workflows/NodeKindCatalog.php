@@ -22,7 +22,13 @@ namespace Gaia\Libraries\Workflows;
  * - `ref:<Model>`: the id of a live row of that model (`User`, `Agent`), or
  *   an expression over the event such as `{issue.assigneeId}`;
  * - `conditions`: a non-empty list of `{field, operator, value}` objects;
- * - `cases`: a non-empty list of `{key, conditions}` objects with unique keys.
+ * - `cases`: a non-empty list of `{key, conditions}` objects with unique keys;
+ * - `joinMode`: how many branches a join waits for, `all`, `any` or `n` (see JoinMode);
+ * - `count`: a whole number from 1, the branches a join in mode `n` waits for.
+ *
+ * Flow nodes shape parallel branches (Process Platform — Workflow and BPM engine §3.2, §4.2): a parallel split is the
+ * only node whose port may lead to several nodes (fanOut), one branch per target; a join waits for the branches of
+ * that split as its mode says.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -35,6 +41,19 @@ class NodeKindCatalog
     public const ACTOR = 'actor';
     public const ACTION = 'action';
     public const TIMER = 'timer';
+    public const FLOW = 'flow';
+
+    /**
+     * The kind that splits a path into parallel branches, and its port.
+     */
+    public const SPLIT = 'parallel_split';
+    public const SPLIT_PORT = 'out';
+
+    /**
+     * The kind that joins parallel branches, and the port it continues by.
+     */
+    public const JOIN = 'join';
+    public const JOIN_PORT = 'done';
 
     /**
      * The port a timer step takes once its time has come.
@@ -134,6 +153,14 @@ class NodeKindCatalog
                 'ports' => [self::TIMER_PORT],
             ],
         ],
+        self::FLOW => [
+            self::SPLIT => ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => [self::SPLIT_PORT]],
+            self::JOIN => [
+                'effect' => SideEffectClass::PURE,
+                'config' => ['mode' => ['joinMode', true], 'count' => ['count', false]],
+                'ports' => [self::JOIN_PORT],
+            ],
+        ],
     ];
 
     /**
@@ -154,6 +181,42 @@ class NodeKindCatalog
     public function has($category, $kind)
     {
         return isset(self::kinds()[$category][$kind]);
+    }
+
+    /**
+     * The port a flow node goes on by: a split by its port into every branch, a join (once its branches arrived)
+     * by `done`.
+     *
+     * @param  string $kind
+     * @return string
+     */
+    public static function flowPort($kind)
+    {
+        return $kind === self::SPLIT ? self::SPLIT_PORT : self::JOIN_PORT;
+    }
+
+    /**
+     * Whether a port of a node of this kind may lead to several nodes: only a parallel split's may.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function fansOut($category, $kind)
+    {
+        return $category === self::FLOW && $kind === self::SPLIT;
+    }
+
+    /**
+     * Whether a node of this kind joins parallel branches.
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function joins($category, $kind)
+    {
+        return $category === self::FLOW && $kind === self::JOIN;
     }
 
     /**

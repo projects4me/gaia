@@ -153,6 +153,152 @@ class WorkflowGraphTest extends TestCase
      *
      * @return array
      */
+    public function testAcceptsASplitIntoBranchesThatAJoinBringsTogether()
+    {
+        foreach ([['mode' => 'all'], ['mode' => 'any'], ['mode' => 'n', 'count' => '2']] as $config) {
+            $this->assertSame([], $this->graph()->errors(...$this->parallel($config)), json_encode($config));
+        }
+    }
+
+    public function testOnlyASplitFansOut()
+    {
+        $nodes = [
+            $this->node('t', 'trigger', 'issue.created'),
+            $this->node('a', 'action', 'set_status', ['status' => 'Open']),
+            $this->node('b', 'action', 'set_status', ['status' => 'Done']),
+        ];
+        $edges = [$this->edge('t', 'next', 'a'), $this->edge('t', 'next', 'b')];
+
+        $this->assertContains("Port 'next' of node 't' is already connected.", $this->graph()->errors($nodes, $edges));
+        $this->assertSame(
+            [],
+            $this->graph()->edgeErrors(
+                $this->parallel(['mode' => 'all'])[0],
+                [$this->edge('split', 'out', 'a')],
+                $this->edge('split', 'out', 'b')
+            ),
+            'a split leads to several nodes'
+        );
+        $this->assertSame(
+            ["Port 'out' of node 'split' already leads to node 'a'."],
+            $this->graph()->edgeErrors(
+                $this->parallel(['mode' => 'all'])[0],
+                [$this->edge('split', 'out', 'a')],
+                $this->edge('split', 'out', 'a')
+            )
+        );
+    }
+
+    public function testRefusesASplitIntoOneBranch()
+    {
+        $nodes = [
+            $this->node('t', 'trigger', 'issue.created'),
+            $this->node('split', 'flow', 'parallel_split'),
+            $this->node('end', 'action', 'end'),
+        ];
+        $edges = [$this->edge('t', 'next', 'split'), $this->edge('split', 'out', 'end')];
+
+        $this->assertContains(
+            "node 'split' splits into 1 branch; a split needs two or more.",
+            $this->graph()->errors($nodes, $edges)
+        );
+    }
+
+    public function testRefusesAJoinWithFewerThanTwoIncomingEdges()
+    {
+        $nodes = [
+            $this->node('t', 'trigger', 'issue.created'),
+            $this->node('join', 'flow', 'join', ['mode' => 'all']),
+            $this->node('end', 'action', 'end'),
+        ];
+        $edges = [$this->edge('t', 'next', 'join'), $this->edge('join', 'done', 'end')];
+
+        $this->assertContains(
+            "node 'join' joins 1 branch(es); a join needs two or more.",
+            $this->graph()->errors($nodes, $edges)
+        );
+    }
+
+    public function testRefusesACountAboveTheIncomingEdges()
+    {
+        $this->assertContains(
+            "node 'join' waits for 3 branches but only 2 lead into it.",
+            $this->graph()->errors(...$this->parallel(['mode' => 'n', 'count' => '3']))
+        );
+    }
+
+    public function testRefusesAJoinOfBranchesThatAreNotFromOneSplit()
+    {
+        // A filter's two ports into a join: only one of them is ever taken, so the join would wait forever.
+        $nodes = [
+            $this->node('t', 'trigger', 'issue.created'),
+            $this->node('f', 'condition', 'filter', ['conditions' => [
+                ['field' => 'type', 'operator' => 'equals', 'value' => 'Bug'],
+            ]]),
+            $this->node('join', 'flow', 'join', ['mode' => 'all']),
+            $this->node('end', 'action', 'end'),
+        ];
+        $edges = [
+            $this->edge('t', 'next', 'f'),
+            $this->edge('f', 'pass', 'join'),
+            $this->edge('f', 'fail', 'join'),
+            $this->edge('join', 'done', 'end'),
+        ];
+
+        $this->assertContains(
+            "node 'join' must join different branches of one parallel split.",
+            $this->graph()->errors($nodes, $edges)
+        );
+    }
+
+    public function testRefusesParallelBranchesThatMeetWithoutAJoin()
+    {
+        list($nodes, $edges) = $this->parallel(['mode' => 'all']);
+        $nodes[] = $this->node('c', 'action', 'set_status', ['status' => 'Closed']);
+        $edges = array_values(array_filter($edges, function ($edge) {
+            return $edge['toNodeId'] !== 'join' && $edge['fromNodeId'] !== 'join';
+        }));
+        $edges[] = $this->edge('a', 'next', 'c');
+        $edges[] = $this->edge('b', 'next', 'c');
+        $edges[] = $this->edge('c', 'next', 'end');
+        $nodes = array_values(array_filter($nodes, function ($node) {
+            return $node['id'] !== 'join';
+        }));
+
+        $this->assertContains(
+            "node 'c' is reached from parallel branches; bring them together with a join first.",
+            $this->graph()->errors($nodes, $edges)
+        );
+    }
+
+    /**
+     * A split into two set_status branches, brought together by a join.
+     *
+     * @param  array $join The join's config
+     * @return array [nodes, edges]
+     */
+    private function parallel(array $join)
+    {
+        return [
+            [
+                $this->node('t', 'trigger', 'issue.created'),
+                $this->node('split', 'flow', 'parallel_split'),
+                $this->node('a', 'action', 'set_status', ['status' => 'Open']),
+                $this->node('b', 'action', 'set_status', ['status' => 'Done']),
+                $this->node('join', 'flow', 'join', $join),
+                $this->node('end', 'action', 'end'),
+            ],
+            [
+                $this->edge('t', 'next', 'split'),
+                $this->edge('split', 'out', 'a'),
+                $this->edge('split', 'out', 'b'),
+                $this->edge('a', 'next', 'join'),
+                $this->edge('b', 'next', 'join'),
+                $this->edge('join', 'done', 'end'),
+            ],
+        ];
+    }
+
     private function nodes()
     {
         return [
