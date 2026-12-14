@@ -25,6 +25,12 @@ class NodeConfigRulesTest extends TestCase
     {
         $this->assertSame([], $this->rules()->errors('actor', 'run_agent', ['agentId' => 'agent-1', 'prompt' => 'Plan it']));
         $this->assertSame([], $this->rules()->errors('actor', 'ask_user', ['userId' => '{issue.assigneeId}', 'question' => 'OK?']));
+        $this->assertSame([], $this->rules()->errors('actor', 'ask_user', ['userId' => 'u', 'question' => 'OK?', 'deadline' => 'PT4H']));
+        $this->assertSame(
+            ['replied', 'reassigned', 'timeout'],
+            (new NodeKindCatalog())->ports('actor', 'ask_user', ['deadline' => 'PT4H'])
+        );
+        $this->assertSame(['replied', 'reassigned'], (new NodeKindCatalog())->ports('actor', 'ask_user', []));
         $this->assertSame([], $this->rules()->errors('trigger', 'issue.created', []));
         $this->assertSame([], $this->rules()->errors('trigger', 'schedule', ['cron' => '*/5 * * * *']));
         $this->assertSame([], $this->rules()->errors('trigger', 'schedule', [
@@ -69,6 +75,8 @@ class NodeConfigRulesTest extends TestCase
                 "config.cases[1].key must be unique and not 'default'."],
             'default case' => ['condition', 'switch', ['cases' => [$case('default')]],
                 "config.cases[0].key must be unique and not 'default'."],
+            'bad ask_user deadline' => ['actor', 'ask_user', ['userId' => 'u', 'question' => 'q', 'deadline' => 'soon'],
+                'config.deadline must be an ISO-8601 duration such as PT15M or P2D.'],
             'unknown timezone' => ['trigger', 'schedule', ['cron' => '* * * * *', 'timezone' => 'Mars/Olympus'],
                 'config.timezone must be an IANA timezone name, such as Europe/Berlin.'],
             'timezone not a string' => ['trigger', 'schedule', ['cron' => '* * * * *', 'timezone' => 1],

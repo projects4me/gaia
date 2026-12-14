@@ -6,6 +6,11 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Exception\Conflict;
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+
 /**
  * Answers the 'Ask a user' steps waiting on a record: a comment there by
  * the user who was asked takes the 'replied' output, with the reply as
@@ -29,13 +34,37 @@ class UserReplies
     private $resumer;
 
     /**
+     * @var JobQueue|null Cancels a step's deadline timer with its answer; built on first use when null.
+     */
+    private $jobs;
+
+    /**
      * @param ActorSteps         $steps
      * @param WaitingStepResumer $resumer
+     * @param JobQueue|null      $jobs
      */
-    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer)
+    public function __construct(ActorSteps $steps, WaitingStepResumer $resumer, ?JobQueue $jobs = null)
     {
         $this->steps = $steps;
         $this->resumer = $resumer;
+        $this->jobs = $jobs;
+    }
+
+    /**
+     * Refuses a comment by a user whose question on the record timed out, while nobody has commented there since.
+     *
+     * @param  string $relatedTo The commented record's type.
+     * @param  string $relatedId
+     * @param  string $userId    Who is writing.
+     * @return void
+     * @throws Conflict
+     */
+    public function refuseLate($relatedTo, $relatedId, $userId)
+    {
+        $step = $this->steps->timedOutUnanswered($relatedTo, $relatedId, $userId);
+        if ($step !== null) {
+            throw new Conflict("The question on this record timed out at {$step['finishedAt']} UTC; it can no longer be answered.");
+        }
     }
 
     /**
@@ -97,9 +126,27 @@ class UserReplies
             'comment' => isset($outputs['reply']) ? $outputs['reply'] : null,
             'finishedAt' => RunJournal::now(),
         ], function () use ($step, $port, $outputs) {
+            if (!empty($step['finishBy'])) {
+                $this->jobs()->cancelLive(AgentStepTimers::key($step['id'], 'finish'));
+            }
             $this->resumer->resume($step['id'], $port, $outputs);
         });
 
         return $won ? 1 : 0;
+    }
+
+    /**
+     * @return JobQueue
+     */
+    private function jobs()
+    {
+        if ($this->jobs === null) {
+            $this->jobs = new PostgresJobQueue(
+                \Phalcon\Di\Di::getDefault()->getShared('db'),
+                RuntimeConfig::fromSettings()
+            );
+        }
+
+        return $this->jobs;
     }
 }

@@ -43,13 +43,14 @@ class WaitingAgentStepTimers implements TimerSource
     {
         $timers = new AgentStepTimers(new PostgresJobQueue($db, $this->config));
         $steps = $db->fetchAll(
-            'SELECT id, "runId", "status", "claimBy", "finishBy" FROM workflow_actor_steps'
-            . ' WHERE deleted = false AND kind = ? AND "status" IN (?, ?)',
+            'SELECT id, "runId", "kind", "status", "claimBy", "finishBy" FROM workflow_actor_steps'
+            . ' WHERE deleted = false AND "status" IN (?, ?)'
+            . ' AND (kind = ? OR (kind = ? AND "finishBy" IS NOT NULL))',
             Enum::FETCH_ASSOC,
-            [RunAgentActor::KIND, ActorStepStatus::PENDING, ActorStepStatus::CLAIMED]
+            [ActorStepStatus::PENDING, ActorStepStatus::CLAIMED, RunAgentActor::KIND, AskUserActor::KIND]
         );
         foreach ($steps as $step) {
-            if ($step['status'] === ActorStepStatus::PENDING) {
+            if ($step['status'] === ActorStepStatus::PENDING && $step['kind'] === RunAgentActor::KIND) {
                 $timers->queueClaim($step);
             }
             $timers->queueFinish($step);

@@ -79,8 +79,13 @@ class NodeKindCatalog
             ],
             AskUserActor::KIND => [
                 'effect' => SideEffectClass::INTERNAL_WRITE,
-                'config' => ['userId' => ['ref:User', true], 'question' => ['string', true]],
+                'config' => [
+                    'userId' => ['ref:User', true],
+                    'question' => ['string', true],
+                    'deadline' => ['duration', false],
+                ],
                 'ports' => [AskUserActor::REPLIED, AskUserActor::REASSIGNED],
+                'portsWhenSet' => ['deadline' => [AskUserActor::TIMEOUT]],
             ],
         ],
         self::ACTION => [
@@ -220,7 +225,15 @@ class NodeKindCatalog
             }
         }
 
-        return array_values(array_unique(array_merge($ports, $this->spec($category, $kind)['ports'])));
+        $spec = $this->spec($category, $kind);
+        $ports = array_merge($ports, $spec['ports']);
+        foreach ($spec['portsWhenSet'] ?? [] as $field => $extra) {
+            if (isset($config[$field]) && $config[$field] !== '') {
+                $ports = array_merge($ports, $extra);
+            }
+        }
+
+        return array_values(array_unique($ports));
     }
 
     /**

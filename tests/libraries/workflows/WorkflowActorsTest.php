@@ -362,6 +362,63 @@ class WorkflowActorsTest extends TestCase
         ];
     }
 
+    public function testAskUserWithADeadlineStoresItAndAsksForItsTimer()
+    {
+        $context = $this->context('comment', 'comment-1');
+        $outputs = $this->actors->actor('ask_user')->run(
+            ['userId' => 'user-ada', 'question' => 'OK?', 'deadline' => 'PT1H'],
+            $context
+        );
+
+        $finishBy = $this->steps->rows['step-1']['finishBy'];
+        $this->assertEqualsWithDelta(time() + 3600, strtotime($finishBy . ' UTC'), 5);
+        $this->assertSame($finishBy, $outputs['finishBy']);
+        $this->assertSame([['id' => 'step-1', 'runId' => 'run-1', 'finishBy' => $finishBy]], $context->takeDeadlines());
+    }
+
+    public function testAskUserWithoutADeadlineQueuesNoTimer()
+    {
+        $context = $this->context('comment', 'comment-1');
+        $this->actors->actor('ask_user')->run(['userId' => 'user-ada', 'question' => 'OK?'], $context);
+
+        $this->assertArrayNotHasKey('finishBy', $this->steps->rows['step-1']);
+        $this->assertSame([], $context->takeDeadlines());
+    }
+
+    public function testTheDeadlineTimesAnAskUserStepOutOnTheTimeoutPort()
+    {
+        $this->steps->rows['step-ask'] = ['finishBy' => '2026-10-30 10:00:00'] + $this->askStep();
+        $timeouts = new ActorStepTimeouts($this->steps, $this->resumer());
+
+        $this->assertTrue($timeouts->finishDeadline('step-ask', new \DateTimeImmutable('2026-10-30 10:00:01 UTC')));
+
+        $this->assertSame(['timed_out', 'timeout'], [$this->steps->rows['step-ask']['status'], $this->steps->rows['step-ask']['outcome']]);
+        $this->assertSame('timeout', $this->resumed[0][1]);
+        $this->assertFalse($timeouts->finishDeadline('step-ask', new \DateTimeImmutable('2026-10-30 10:00:02 UTC')));
+    }
+
+    public function testAReplyCancelsTheDeadlineTimerInItsTransaction()
+    {
+        $this->steps->rows['step-ask'] = ['finishBy' => '2026-10-30 10:00:00'] + $this->askStep();
+        $jobs = $this->createMock(\Gaia\Libraries\Runtime\JobQueue::class);
+        $jobs->expects($this->once())->method('cancelLive')->with('actor-timeout:step-ask:finish');
+        $replies = new UserReplies($this->steps, $this->resumer(), $jobs);
+
+        $this->assertSame(1, $replies->commented('issue', 'issue-9', 'user-ada', 'comment-4', 'Yes'));
+    }
+
+    public function testALateReplyIsRefused()
+    {
+        $this->steps->rows['step-ask'] = ['status' => 'timed_out', 'finishedAt' => '2026-10-30 10:00:01'] + $this->askStep();
+        $replies = new UserReplies($this->steps, $this->resumer());
+
+        $replies->refuseLate('issue', 'issue-9', 'user-owner');
+        $replies->refuseLate('issue', 'issue-8', 'user-ada');
+        $this->expectException(\Gaia\Exception\Conflict::class);
+        $this->expectExceptionMessage('timed out');
+        $replies->refuseLate('issue', 'issue-9', 'user-ada');
+    }
+
     public function testTheAskedUsersCommentAnswersTheStep()
     {
         $this->steps->rows['step-ask'] = $this->askStep();
@@ -502,6 +559,20 @@ class WorkflowActorsTest extends TestCase
                 $this->rows[$id] = $values + $this->rows[$id];
 
                 return true;
+            }
+
+            public function timedOutUnanswered($entityType, $entityId, $userId)
+            {
+                foreach ($this->rows as $row) {
+                    if (
+                        $row['kind'] === 'ask_user' && $row['status'] === 'timed_out' && $row['entityType'] === $entityType
+                        && $row['entityId'] === $entityId && $row['actorUserId'] === $userId
+                    ) {
+                        return $row;
+                    }
+                }
+
+                return null;
             }
 
             public function waitingOn($entityType, $entityId)

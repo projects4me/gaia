@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\MVC\Models\Comment;
 use Gaia\MVC\Models\Workflowactorstep;
 
 /**
@@ -131,6 +132,44 @@ class ActorSteps
         }
 
         return $moved;
+    }
+
+    /**
+     * The 'Ask a user' step of a user on a record that timed out with nobody commenting there since: a reply now
+     * comes after its deadline and is refused (UserReplies::refuseLate).
+     *
+     * @param  string $entityType e.g. issue.
+     * @param  string $entityId
+     * @param  string $userId     The user who was asked.
+     * @return array|null
+     */
+    public function timedOutUnanswered($entityType, $entityId, $userId)
+    {
+        $step = Workflowactorstep::findFirst([
+            'conditions' => 'deleted = false AND kind = :kind: AND status = :timedOut: AND entityType = :entityType:'
+                . ' AND entityId = :entityId: AND actorUserId = :userId:',
+            'bind' => [
+                'kind' => AskUserActor::KIND,
+                'timedOut' => ActorStepStatus::TIMED_OUT,
+                'entityType' => strtolower((string) $entityType),
+                'entityId' => (string) $entityId,
+                'userId' => (string) $userId,
+            ],
+            'order' => 'finishedAt DESC',
+        ]);
+        if (!$step) {
+            return null;
+        }
+        $since = Comment::count([
+            'conditions' => 'deleted = false AND relatedTo = :type: AND relatedId = :id: AND dateCreated > :at:',
+            'bind' => [
+                'type' => strtolower((string) $entityType),
+                'id' => (string) $entityId,
+                'at' => $step->finishedAt,
+            ],
+        ]);
+
+        return $since === 0 ? $step->toArray() : null;
     }
 
     /**

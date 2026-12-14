@@ -67,6 +67,34 @@ class RunContext
     }
 
     /**
+     * @var array[] The waiting steps whose deadline timer is queued once the run is saved as waiting.
+     */
+    private $deadlines = [];
+
+    /**
+     * Asks for the finish-deadline timer of a waiting step (an 'Ask a user' step with a deadline) to be queued with
+     * the run's wait.
+     *
+     * @param  array $step id, runId and finishBy.
+     * @return void
+     */
+    public function requestDeadline(array $step)
+    {
+        $this->deadlines[] = $step;
+    }
+
+    /**
+     * @return array[] The requested deadlines, emptying the list.
+     */
+    public function takeDeadlines()
+    {
+        $deadlines = $this->deadlines;
+        $this->deadlines = [];
+
+        return $deadlines;
+    }
+
+    /**
      * @return array[] The requested steps, emptying the list.
      */
     public function takeAgentRequests()
