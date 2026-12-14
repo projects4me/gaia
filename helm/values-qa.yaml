@@ -1,7 +1,7 @@
 replicaCount: 1
 
 image:
-  repository: rananoman/gaia
+  repository: ghcr.io/projects4me/gaia
   pullPolicy: Always
   tag: qa-latest
 

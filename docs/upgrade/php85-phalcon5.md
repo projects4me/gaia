@@ -347,7 +347,8 @@ CI: `graph-drift`, `api-testing` and `deployed-image-config` run on 8.5 only; th
 
 | Input | Meaning |
 |---|---|
-| `image_tag` | The `rananoman/gaia` tag to deploy: the last 7.4 deploy tag. Added as `--set image.tag=<image_tag>`. |
+| `image_tag` | The tag to deploy: a PR's branch name, or `sha-<commit>` of a manual cd-ovh run (for this upgrade: the last 7.4 deploy tag). Added as `--set image.tag=<image_tag>`. |
+| `registry` | `ghcr` (default, `ghcr.io/projects4me/gaia`: every deploy since agaia-5740) or `dockerhub` (`rananoman/gaia`: deploys before it, such as the 7.4 tags). Added as `--set image.repository=…`. |
 | `environment` | `dev` or `qa` (default `dev`): the `gaia-<env>` release and `values-<env>.yaml`. |
 
 It uses the same secrets as `cd-ovh.yml`.

@@ -19,6 +19,11 @@ spec:
       - name: {{ .Release.Name }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
+        # Deploy secrets written by cd-ovh.yml from GitHub (COLLAB_SECRET); optional so a missing Secret never stops a pod.
+        envFrom:
+          - secretRef:
+              name: gaia-cd-secrets
+              optional: true
         env:
           {{- range .Values.env }}
           - name: {{ .name }}

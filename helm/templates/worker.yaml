@@ -28,6 +28,11 @@ spec:
         imagePullPolicy: {{ $.Values.image.pullPolicy }}
         command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "php", "cli.php", "worker", "run", "--lanes={{ $lanes }}"]
         workingDir: /var/www/html
+        # Deploy secrets written by cd-ovh.yml from GitHub (COLLAB_SECRET); optional so a missing Secret never stops a pod.
+        envFrom:
+          - secretRef:
+              name: gaia-cd-secrets
+              optional: true
         env:
           {{- range $.Values.env }}
           - name: {{ .name }}
