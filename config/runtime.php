@@ -24,6 +24,10 @@
  * - heartbeatIntervalSeconds: the most often a worker writes its heartbeat (workers.lastSeenAt), whatever the tick rate
  *   (Runtime D-010).
  * - heartbeatDeadlineSeconds: how long a worker may go without a heartbeat before the overdue view counts it as silent.
+ * - overdue (Clock D-003): the graces of the overdue view (runtime_overdue), in seconds. timerGraceSeconds is added
+ *   to an expected timer's dueAt to set its expectBy; scheduleGraceSeconds is how late an active schedule's nextDueAt
+ *   may be; leaseGraceSeconds is how long an expired lease may stay unreclaimed. The view is rebuilt with these values
+ *   at every migrate, so a change to schedule, lease or heartbeat graces takes effect at the next migrate.
  * - schedules (Clock D-002): misfirePolicy is the policy of a schedule defined without one (fire_once, fire_all or skip;
  *   fire_once when unknown); fireAllMax is the most missed slots one fire of a fire_all schedule runs, the rest stay
  *   due.
@@ -53,6 +57,11 @@ $config['runtime'] = array(
     'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
     'heartbeatIntervalSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_INTERVAL_SECONDS', 30),
     'heartbeatDeadlineSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_DEADLINE_SECONDS', 120),
+    'overdue' => array(
+        'timerGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_TIMER_GRACE_SECONDS', 60),
+        'scheduleGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_SCHEDULE_GRACE_SECONDS', 60),
+        'leaseGraceSeconds' => $runtimePositiveInt('RUNTIME_OVERDUE_LEASE_GRACE_SECONDS', 60),
+    ),
     'schedules' => array(
         'misfirePolicy' => getenv('RUNTIME_SCHEDULE_MISFIRE_POLICY') ?: 'fire_once',
         'fireAllMax' => $runtimePositiveInt('RUNTIME_SCHEDULE_FIRE_ALL_MAX', 100),

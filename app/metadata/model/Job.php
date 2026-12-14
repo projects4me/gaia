@@ -14,7 +14,10 @@
  * a leased job whose run was cancelled; its handler stops at its next safe point. Times are UTC.
  * Indexes: `claim` serves the claim query (lane, priority, dueAt among queued jobs); `live_idempotencyKey` makes
  * the idempotency key unique among live (queued or leased) jobs; `leased_concurrencyKey` counts the leased jobs of a
- * concurrency key at claim time.
+ * concurrency key at claim time. `expectBy` is when a timer with business meaning must have run (dueAt plus the
+ * timer grace, `NewJob` option `expected`); any failed attempt clears it, and other jobs leave it empty (Clock
+ * D-003). `live_expectBy` and `leased_leaseExpiresAt` serve the overdue view (`runtime_overdue`) and the lease
+ * reaper, so neither reads history.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -67,6 +70,12 @@ $models['Job'] = array(
             'label' => 'LBL_JOB_DUE_AT',
             'type' => 'datetime',
             'null' => false,
+        ),
+        'expectBy' => array(
+            'name' => 'expectBy',
+            'label' => 'LBL_JOB_EXPECT_BY',
+            'type' => 'datetime',
+            'null' => true,
         ),
         'attempts' => array(
             'name' => 'attempts',
@@ -176,6 +185,18 @@ $models['Job'] = array(
         'leased_concurrencyKey' => array(
             'type' => 'index',
             'columns' => array('concurrencyKey'),
+            'where' => 'status = \'leased\'',
+        ),
+        // The overdue view's timer.fire question: which live timers are past their expectBy.
+        'live_expectBy' => array(
+            'type' => 'index',
+            'columns' => array('expectBy'),
+            'where' => '"expectBy" IS NOT NULL AND status = \'queued\'',
+        ),
+        // The overdue view's job.lease question and the lease reaper's: which leases have expired.
+        'leased_leaseExpiresAt' => array(
+            'type' => 'index',
+            'columns' => array('leaseExpiresAt'),
             'where' => 'status = \'leased\'',
         ),
         'runId' => 'index',

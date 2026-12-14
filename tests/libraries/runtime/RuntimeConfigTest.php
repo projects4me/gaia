@@ -204,6 +204,37 @@ class RuntimeConfigTest extends TestCase
         $this->assertSame(3, $job->maxAttempts());
         $this->assertNull((new NewJob('internal', 'timer.fire'))->dueAt());
         $this->assertNull((new NewJob('internal', 'timer.fire'))->maxAttempts(), 'the kind\'s maxAttempts applies');
+        $this->assertFalse((new NewJob('internal', 'timer.fire'))->expected(), 'only a timer asked to be is checked');
+        $this->assertTrue((new NewJob('internal', 'timer.fire', [], ['expected' => true]))->expected());
+    }
+
+    /**
+     * The overdue view's graces (Clock D-003): 60 s each by default; configured positive values are kept and the rest
+     * fall back to the default.
+     *
+     * @return void
+     */
+    public function testOverdueGraces()
+    {
+        $defaults = new RuntimeConfig();
+        $this->assertSame(
+            [60, 60, 60],
+            [
+                $defaults->overdueTimerGraceSeconds(),
+                $defaults->overdueScheduleGraceSeconds(),
+                $defaults->overdueLeaseGraceSeconds(),
+            ]
+        );
+
+        $set = new RuntimeConfig(['overdue' => [
+            'timerGraceSeconds' => 30,
+            'scheduleGraceSeconds' => '90',
+            'leaseGraceSeconds' => 0,
+        ]]);
+        $this->assertSame(
+            [30, 90, 60],
+            [$set->overdueTimerGraceSeconds(), $set->overdueScheduleGraceSeconds(), $set->overdueLeaseGraceSeconds()]
+        );
     }
 
     /**
@@ -248,6 +279,7 @@ class RuntimeConfigTest extends TestCase
             'unknown option' => [['internal', 'timer.fire', [], ['colour' => 'red']]],
             'negative priority' => [['internal', 'timer.fire', [], ['priority' => -1]]],
             'no attempts' => [['internal', 'timer.fire', [], ['maxAttempts' => 0]]],
+            'expected as text' => [['internal', 'timer.fire', [], ['expected' => 'yes']]],
             'due as text' => [['internal', 'timer.fire', [], ['dueAt' => '2026-12-13']]],
             'key too long' => [['internal', 'timer.fire', [], ['idempotencyKey' => str_repeat('k', 256)]]],
             'payload not JSON' => [['internal', 'timer.fire', ['bad' => "\xB1\x31"]]],

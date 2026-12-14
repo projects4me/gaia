@@ -32,6 +32,8 @@ require_once APP_PATH . '/core/libs/meta/FileModelMetadataSource.php';
 require_once APP_PATH . '/core/libs/meta/CachedModelMetadataSource.php';
 require_once APP_PATH . '/core/libs/meta/ModelMetadataSourceFactory.php';
 require_once APP_PATH . '/core/libs/meta/manager.php';
+require_once APP_PATH . '/core/libs/meta/ViewSettings.php';
+require_once APP_PATH . '/core/libs/meta/ViewSql.php';
 require_once APP_PATH . '/core/libs/meta/migration.php';
 require_once APP_PATH . '/core/libs/meta/migration/plan.php';
 require_once(APP_PATH . '/core/libs/meta/migration/driver.php');
