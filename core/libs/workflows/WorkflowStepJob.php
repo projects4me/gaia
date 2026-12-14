@@ -30,8 +30,9 @@ use Phalcon\Db\Enum;
  * still be written. A failure to write (the journal, the next job) throws, and
  * the worker rolls the whole step back and retries the job.
  *
- * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) in the same
- * transaction; the job publishes the request to the agent's runtime.
+ * A 'Run agent' step that leaves the run waiting queues an agent.step job (AgentStepQueue) and its claim and
+ * finish deadline timers (AgentStepTimers) in the same transaction; the job publishes the request to the agent's
+ * runtime, the timers time the step out when it is still waiting at its deadlines.
  *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
@@ -67,6 +68,11 @@ class WorkflowStepJob
      * @var AgentStepQueue
      */
     private $agentJobs;
+
+    /**
+     * @var AgentStepTimers
+     */
+    private $agentTimers;
 
     /**
      * @var WorkflowStep
@@ -117,6 +123,7 @@ class WorkflowStepJob
         $this->db = $db;
         $this->jobs = new WorkflowStepQueue($jobs);
         $this->agentJobs = new AgentStepQueue($jobs);
+        $this->agentTimers = new AgentStepTimers($jobs);
         $this->steps = $steps ?: new WorkflowStep();
         $this->graph = $graph ?: new WorkflowGraphReader();
         $this->walk = new WorkflowWalk($this->graph);
@@ -227,11 +234,13 @@ class WorkflowStepJob
         }
         $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
         $this->writeChanges($context);
-        // A run that waits for an agent has its request queued on the agent lane, in this transaction.
+        // A run that waits for an agent has its request queued on the agent lane and its deadline timers queued,
+        // in this transaction.
         $requests = $context->takeAgentRequests();
         if ($step['status'] === RunStatus::WAITING) {
             foreach ($requests as $request) {
                 $this->agentJobs->queue($request, $traceparent);
+                $this->agentTimers->queue($request);
             }
         }
 

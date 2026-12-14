@@ -11,8 +11,10 @@ use Gaia\Libraries\Clock\ScheduleSource;
 use Gaia\Libraries\Clock\Schedules;
 use Gaia\Libraries\Clock\ScheduleStore;
 use Gaia\Libraries\Clock\ScheduleSync;
+use Gaia\Libraries\Clock\TimerSource;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 use PHPUnit\Framework\TestCase;
 
@@ -197,6 +199,68 @@ class ScheduleSyncTest extends TestCase
         }
 
         $this->assertSame('active', $this->row('a')['status'], 'the working source synced after the failures');
+    }
+
+    /**
+     * After the schedules, syncAll runs each timer source in a transaction of its own on the sync's connection; one
+     * that fails does not stop the others and is rethrown.
+     *
+     * @return void
+     */
+    public function testSyncAllRunsEachTimerSourceInATransactionOfItsOwn()
+    {
+        $registry = tempnam(sys_get_temp_dir(), 'registry');
+        file_put_contents($registry, '<?php return [];');
+        $calls = [];
+        $failing = $this->timerSource(function (AdapterInterface $db) use (&$calls) {
+            $calls[] = ['failing', $db->isUnderTransaction()];
+            throw new \RuntimeException('timers broken');
+        });
+        $working = $this->timerSource(function (AdapterInterface $db) use (&$calls) {
+            $calls[] = ['working', $db->isUnderTransaction()];
+        });
+        $config = new RuntimeConfig(['lanes' => [$this->fireLane]]);
+        $store = new ScheduleStore($this->db);
+        $sync = new ScheduleSync(
+            $this->db,
+            $store,
+            new Schedules($store, new ScheduleFireJobs(new PostgresJobQueue($this->db, $config), $this->fireLane), $config),
+            [],
+            [$failing, $working]
+        );
+
+        try {
+            $sync->syncAll($registry);
+            $this->fail('syncAll rethrows the timer source failure');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('timers broken', $e->getMessage());
+        } finally {
+            unlink($registry);
+        }
+
+        $this->assertSame([['failing', true], ['working', true]], $calls);
+        $this->assertFalse($this->db->isUnderTransaction(), 'each transaction is closed');
+    }
+
+    /**
+     * @param  callable $queue
+     * @return TimerSource
+     */
+    private function timerSource(callable $queue): TimerSource
+    {
+        return new class($queue) implements TimerSource {
+            private $queue;
+
+            public function __construct(callable $queue)
+            {
+                $this->queue = $queue;
+            }
+
+            public function queueMissing(AdapterInterface $db): void
+            {
+                ($this->queue)($db);
+            }
+        };
     }
 
     /**

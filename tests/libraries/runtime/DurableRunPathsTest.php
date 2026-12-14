@@ -6,6 +6,9 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Clock\OverdueExpectations;
+use Gaia\Libraries\Runtime\Handlers\AgentStepClaimTimeoutHandler;
+use Gaia\Libraries\Runtime\Handlers\AgentStepFinishTimeoutHandler;
 use Gaia\Libraries\Runtime\Handlers\WorkflowResumeHandler;
 use Gaia\Libraries\Runtime\Handlers\WorkflowStepHandler;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
@@ -19,6 +22,8 @@ use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\ActionCatalog;
 use Gaia\Libraries\Workflows\ActorSteps;
+use Gaia\Libraries\Workflows\ActorStepTimeouts;
+use Gaia\Libraries\Workflows\AgentStepTimers;
 use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
@@ -26,6 +31,7 @@ use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\TriggerMatcher;
+use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\UserReplies;
 use Gaia\Libraries\Workflows\WorkflowAction;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
@@ -177,6 +183,114 @@ class DurableRunPathsTest extends TestCase
     }
 
     /**
+     * Acceptance: a 'Run agent' step never claimed reaches its timeout outcome at its claim deadline with only the
+     * workers running: the claim timer times the step out and queues the resume, which takes the run on by `failed`.
+     * The finish timer of the timed-out step then does nothing.
+     *
+     * @return void
+     */
+    public function testAnUnclaimedAgentStepTimesOutAtItsDeadlineUnderDrain()
+    {
+        $past = gmdate('Y-m-d H:i:s', time() - 5);
+        list($runId, $stepId) = $this->agentWaitingRun($this->agentThenEnd('wf-t'), 'pending', $past, $past);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $step = $this->actorStep($stepId);
+        $this->assertSame(['timed_out', 'failed'], [$step['status'], $step['outcome']]);
+        $this->assertSame("The agent's runtime did not claim the step by {$past} UTC.", $step['comment']);
+        $steps = $this->steps($runId);
+        $this->assertSame(['trigger', 'agent', 'done'], array_column($steps, 'nodeId'));
+        $this->assertSame('failed', $steps[1]['port']);
+        $this->assertSame(['succeeded', 'succeeded'], $this->timerStatuses($stepId));
+    }
+
+    /**
+     * A timer whose deadline is not due yet leaves the step waiting; the timers of a finished step do nothing.
+     *
+     * @return void
+     */
+    public function testTheTimersOfAFinishedOrNotYetDueStepDoNothing()
+    {
+        $workflowId = $this->agentThenEnd('wf-t');
+        $past = gmdate('Y-m-d H:i:s', time() - 5);
+        $later = gmdate('Y-m-d H:i:s', time() + 3600);
+        list($finishedRun, $finishedStep) = $this->agentWaitingRun($workflowId, 'finished', $past, $past);
+        list($waitingRun, $waitingStep) = $this->agentWaitingRun($workflowId, 'claimed', $past, $later);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('waiting', $this->runRow($finishedRun)['status']);
+        $this->assertSame('finished', $this->actorStep($finishedStep)['status']);
+        $this->assertSame(['succeeded', 'succeeded'], $this->timerStatuses($finishedStep));
+        $this->assertSame('waiting', $this->runRow($waitingRun)['status']);
+        $this->assertSame('claimed', $this->actorStep($waitingStep)['status']);
+        $this->assertSame(['succeeded', 'queued'], $this->timerStatuses($waitingStep));
+    }
+
+    /**
+     * A deadline timer not run by its dueAt plus the timer grace shows in runtime_overdue as a timer.fire, and queueing
+     * the timers again (as the start-up backfill does) adds no second live job.
+     *
+     * @return void
+     */
+    public function testALateDeadlineTimerIsAnOverdueTimerFire()
+    {
+        $late = gmdate('Y-m-d H:i:s', time() - 3600);
+        list(, $stepId) = $this->agentWaitingRun($this->agentThenEnd('wf-t'), 'pending', $late, $late);
+        $this->queueTimers(['id' => $stepId, 'claimBy' => $late, 'finishBy' => $late]);
+
+        $timers = $this->db->fetchAll(
+            'SELECT id FROM jobs WHERE "stepId" = ? AND kind IN (?, ?)',
+            Enum::FETCH_ASSOC,
+            [$stepId, AgentStepTimers::CLAIM_KIND, AgentStepTimers::FINISH_KIND]
+        );
+        $this->assertCount(2, $timers, 'queued once while live');
+        foreach ($timers as $timer) {
+            $overdue = $this->db->fetchColumn(
+                'SELECT COUNT(*) FROM runtime_overdue WHERE kind = ? AND "subjectId" = ?',
+                [OverdueExpectations::TIMER_FIRE, $timer['id']]
+            );
+            $this->assertSame(1, (int) $overdue);
+        }
+    }
+
+    /**
+     * Steps waiting before their timers existed get them at worker start (WaitingAgentStepTimers): a pending step both,
+     * a claimed one the finish timer only, a finished one none; a second run queues no second live job.
+     *
+     * @return void
+     */
+    public function testWaitingStepsWithoutTimersGetThemAtWorkerStart()
+    {
+        $workflowId = $this->agentThenEnd('wf-t');
+        $later = gmdate('Y-m-d H:i:s', time() + 3600);
+        list(, $pending) = $this->agentWaitingRun($workflowId, 'pending', $later, $later, false);
+        list(, $claimed) = $this->agentWaitingRun($workflowId, 'claimed', $later, $later, false);
+        list(, $finished) = $this->agentWaitingRun($workflowId, 'finished', $later, $later, false);
+        $backfill = new WaitingAgentStepTimers(new RuntimeConfig());
+
+        foreach ([1, 2] as $run) {
+            $this->db->begin();
+            $backfill->queueMissing($this->db);
+            $this->db->commit();
+        }
+
+        $kinds = function (string $stepId): array {
+            return array_column($this->db->fetchAll(
+                'SELECT kind FROM jobs WHERE "stepId" = ? ORDER BY kind',
+                Enum::FETCH_ASSOC,
+                [$stepId]
+            ), 'kind');
+        };
+        $this->assertSame([AgentStepTimers::CLAIM_KIND, AgentStepTimers::FINISH_KIND], $kinds($pending));
+        $this->assertSame([AgentStepTimers::FINISH_KIND], $kinds($claimed));
+        $this->assertSame([], $kinds($finished));
+        $this->db->execute('DELETE FROM jobs WHERE "stepId" IN (?, ?)', [$pending, $claimed]);
+    }
+
+    /**
      * Acceptance: a run that changes an issue writes the change's event to the outbox with the run as its origin, and
      * the dispatcher starts the child run as a run of its own, with the run's chain and depth. The parent's own
      * workflow is not started again by its change.
@@ -308,6 +422,100 @@ class DurableRunPathsTest extends TestCase
         );
 
         return [$runId, $stepId];
+    }
+
+    /**
+     * A run waiting on a 'Run agent' step, with the step's deadline timers queued as the step job queues them.
+     *
+     * @param string $workflowId
+     * @param string $status   The actor step's status
+     * @param string $claimBy
+     * @param string $finishBy
+     * @param bool   $timers   Whether the step's timers are queued
+     * @return string[] [runId, the agent step's id]
+     */
+    private function agentWaitingRun(
+        string $workflowId,
+        string $status,
+        string $claimBy,
+        string $finishBy,
+        bool $timers = true
+    ): array {
+        $runId = $this->runRowFor($workflowId, 'waiting');
+        $stepId = create_guid();
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'INSERT INTO workflow_run_steps (id, "runId", sequence, "nodeId", category, kind, status, port, inputs, outputs,'
+            . ' "startedAt", "dateCreated", "dateModified", deleted) VALUES'
+            . ' (?, ?, 1, \'trigger\', \'trigger\', \'issue.status.changed\', \'completed\', \'next\', \'{}\', \'{}\', ?, ?, ?, false),'
+            . ' (?, ?, 2, \'agent\', \'actor\', \'run_agent\', \'waiting\', NULL, \'{}\', \'{}\', ?, ?, ?, false)',
+            [create_guid(), $runId, $now, $now, $now, $stepId, $runId, $now, $now, $now]
+        );
+        $this->db->execute(
+            'INSERT INTO workflow_actor_steps (id, "runId", "workflowId", "nodeId", kind, "actorUserId", "projectId",'
+            . ' status, "claimBy", "finishBy", "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, ?, \'agent\', \'run_agent\', \'user-agent\', ?, ?, ?, ?, ?, ?, false)',
+            [$stepId, $runId, $workflowId, $this->project, $status, $claimBy, $finishBy, $now, $now]
+        );
+        if ($timers) {
+            $this->queueTimers(['id' => $stepId, 'runId' => $runId, 'claimBy' => $claimBy, 'finishBy' => $finishBy]);
+        }
+
+        return [$runId, $stepId];
+    }
+
+    /**
+     * Queue a step's deadline timers in a transaction of their own, as the step job does in its.
+     *
+     * @param array $step
+     * @return void
+     */
+    private function queueTimers(array $step): void
+    {
+        $this->db->begin();
+        (new AgentStepTimers(new PostgresJobQueue($this->db, new RuntimeConfig())))->queue($step);
+        $this->db->commit();
+    }
+
+    /**
+     * A workflow: trigger, run an agent, end on `failed`.
+     *
+     * @param string $name
+     * @return string The workflow's id
+     */
+    private function agentThenEnd(string $name): string
+    {
+        return $this->workflow($name, [
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('agent', 'actor', 'run_agent'),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'agent'], ['agent', 'failed', 'done']]);
+    }
+
+    /**
+     * @param string $stepId
+     * @return array
+     */
+    private function actorStep(string $stepId): array
+    {
+        return $this->db->fetchOne('SELECT * FROM workflow_actor_steps WHERE id = ?', Enum::FETCH_ASSOC, [$stepId]);
+    }
+
+    /**
+     * @param string $stepId
+     * @return string[] The statuses of the step's claim and finish timers
+     */
+    private function timerStatuses(string $stepId): array
+    {
+        $statuses = [];
+        foreach ([AgentStepTimers::CLAIM_KIND, AgentStepTimers::FINISH_KIND] as $kind) {
+            $statuses[] = $this->db->fetchColumn(
+                'SELECT status FROM jobs WHERE "stepId" = ? AND kind = ? ORDER BY "createdAt" DESC LIMIT 1',
+                [$stepId, $kind]
+            );
+        }
+
+        return $statuses;
     }
 
     /**
@@ -462,6 +670,7 @@ class DurableRunPathsTest extends TestCase
             null,
             new WorkflowChangeOutbox()
         );
+        $timeouts = new ActorStepTimeouts(new ActorSteps(), new QueuedStepResumer($work));
 
         return new Worker(
             new PostgresJobQueue($this->control, $config),
@@ -471,6 +680,8 @@ class DurableRunPathsTest extends TestCase
             new JobHandlers([
                 new WorkflowStepHandler($steps, new RunNotices()),
                 new WorkflowResumeHandler(new WorkflowResumeJob($this->db, $work, $this->graph()), new RunNotices()),
+                new AgentStepClaimTimeoutHandler($timeouts),
+                new AgentStepFinishTimeoutHandler($timeouts),
             ]),
             $config,
             new WorkerSignals(25),

@@ -14,7 +14,8 @@ use Gaia\Libraries\Agents\AgentDelegationScopes;
  * deadlines) and asks for the agent's runtime to be told once the run is
  * saved as waiting (see WorkflowRunner). The run waits until
  * the runtime reports an outcome (see ActorStepReports) or the step times
- * out (see ActorStepTimeouts); the outcome is the port the run goes on by.
+ * out at its claim or finish deadline (timers queued by AgentStepTimers, run by
+ * ActorStepTimeouts); the outcome is the port the run goes on by.
  * The request says whether the agent can be delegated (it has delegation
  * scopes), so any runtime may be told about it, not only the agent's own.
  *

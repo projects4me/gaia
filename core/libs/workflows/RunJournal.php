@@ -176,22 +176,6 @@ class RunJournal
     }
 
     /**
-     * The ids of the actor steps still waiting in the run history.
-     *
-     * @return string[]
-     */
-    public function waitingActorStepIds()
-    {
-        $rows = Workflowrunstep::find([
-            'columns' => 'id',
-            'conditions' => 'status = :status: AND category = :category: AND deleted = false',
-            'bind' => ['status' => RunStatus::WAITING, 'category' => NodeKindCatalog::ACTOR],
-        ]);
-
-        return $rows ? array_column($rows->toArray(), 'id') : [];
-    }
-
-    /**
      * The step a run took at a sequence, as stored; null when it has not
      * taken one. The step key is (runId, sequence), unique in workflow_run_steps.
      *
