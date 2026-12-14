@@ -28,4 +28,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowedgeController
 - routes: DELETE /api/v1/workflowedge, DELETE /api/v1/workflowedge/{id}, GET /api/v1/workflowedge, GET /api/v1/workflowedge/{id}, GET /api/v1/workflowedge/{id}/{relation}, OPTIONS /api/v1/workflowedge, PATCH /api/v1/workflowedge, PATCH /api/v1/workflowedge/{id}, POST /api/v1/workflowedge, PUT /api/v1/workflowedge, PUT /api/v1/workflowedge/{id}
 - components: -
-- cases: 21 (acl 2, backend 3, client 10, live 6); gaia-dev cases workflowedge
+- cases: 22 (acl 2, backend 3, client 11, live 6); gaia-dev cases workflowedge

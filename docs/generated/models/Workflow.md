@@ -23,6 +23,7 @@
 - nodes hasMany -> Workflownode
 - owner hasOne -> User
 - references hasMany -> Workflowreference
+- versions hasMany -> Workflowversion
 - workspace hasOne -> Workspace
 
 <a id="summary"></a>
@@ -33,4 +34,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowController
 - routes: DELETE /api/v1/workflow, DELETE /api/v1/workflow/{id}, GET /api/v1/workflow, GET /api/v1/workflow/{id}, GET /api/v1/workflow/{id}/{relation}, OPTIONS /api/v1/workflow, PATCH /api/v1/workflow, PATCH /api/v1/workflow/{id}, POST /api/v1/workflow, PUT /api/v1/workflow, PUT /api/v1/workflow/{id}
 - components: WorkflowSchedules
-- cases: 28 (acl 2, backend 6, client 15, live 5); gaia-dev cases workflow
+- cases: 34 (acl 2, backend 6, client 21, live 5); gaia-dev cases workflow

@@ -128,6 +128,11 @@ class Worker
     private $scheduleSync;
 
     /**
+     * @var StartupTask[]
+     */
+    private $startupTasks;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -142,6 +147,7 @@ class Worker
      * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
      * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
      * @param ScheduleSync|null $scheduleSync Syncs the system and workflow schedules when `run` starts; none when null
+     * @param StartupTask[] $startupTasks Run once when `run` starts, after the schedule sync
      */
     public function __construct(
         JobQueue $control,
@@ -157,7 +163,8 @@ class Worker
         ?OutboxDispatcher $dispatcher = null,
         ?ClockRecovery $recovery = null,
         ?WorkerRegistry $registry = null,
-        ?ScheduleSync $scheduleSync = null
+        ?ScheduleSync $scheduleSync = null,
+        array $startupTasks = []
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -173,6 +180,7 @@ class Worker
         $this->recovery = $recovery;
         $this->registry = $registry;
         $this->scheduleSync = $scheduleSync;
+        $this->startupTasks = $startupTasks;
     }
 
     /**
@@ -192,6 +200,7 @@ class Worker
         });
 
         $this->syncSchedules();
+        $this->runStartupTasks();
 
         $due = $lanes;
         while (!$this->signals->stopRequested()) {
@@ -230,6 +239,27 @@ class Worker
             $this->scheduleSync->syncAll();
         } catch (\Throwable $error) {
             $this->logger->warning('schedule sync failed', ['worker' => $this->name, 'error' => $error->getMessage()]);
+        }
+    }
+
+    /**
+     * Run each startup task, failing open: a task that fails is logged and the worker goes on, the next worker start
+     * tries again.
+     *
+     * @return void
+     */
+    private function runStartupTasks(): void
+    {
+        foreach ($this->startupTasks as $task) {
+            try {
+                $task->run();
+            } catch (\Throwable $error) {
+                $this->logger->warning('startup task failed', [
+                    'worker' => $this->name,
+                    'task' => $task->name(),
+                    'error' => $error->getMessage(),
+                ]);
+            }
         }
     }
 

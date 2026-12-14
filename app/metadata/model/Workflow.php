@@ -171,6 +171,11 @@ $models['Workflow'] = array(
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowreference',
                 'relatedKey' => 'workflowId'
             ),
+            'versions' => array(
+                'primaryKey' => 'id',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowversion',
+                'relatedKey' => 'workflowId'
+            ),
         ),
     ),
     'behaviors' => array(

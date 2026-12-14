@@ -9,6 +9,7 @@ namespace Gaia\MVC\REST\Controllers\Components;
 use Gaia\Libraries\Clock\ScheduleSync;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
+use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Events\Event;
 
 /**
@@ -31,9 +32,21 @@ class WorkflowSchedulesComponent
      */
     public function afterUpdateInTransaction(Event $event, $controller, $model)
     {
+        self::syncWorkflow($model->getWriteConnection(), (string) $model->id);
+    }
+
+    /**
+     * Sync one workflow's schedules on a connection that is inside the save's transaction (also used when publishing
+     * a version activates the workflow, WorkflowPublishComponent).
+     *
+     * @param  AdapterInterface $db
+     * @param  string           $workflowId
+     * @return void
+     */
+    public static function syncWorkflow(AdapterInterface $db, string $workflowId): void
+    {
         $config = RuntimeConfig::fromSettings();
-        $workflowId = (string) $model->id;
-        ScheduleSync::onConnection($model->getWriteConnection(), $config)->syncWithin(
+        ScheduleSync::onConnection($db, $config)->syncWithin(
             WorkflowSchedules::OWNER_TYPE,
             (new WorkflowSchedules($config))->declaredFor($workflowId),
             WorkflowSchedules::prefix($workflowId)

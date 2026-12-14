@@ -7,8 +7,8 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Libraries\Workflows\LiveRecords;
-use Gaia\Libraries\Workflows\WorkflowGraph;
-use Gaia\Libraries\Workflows\WorkflowGraphReader;
+use Gaia\Libraries\Workflows\WorkflowPublication;
+use Gaia\Libraries\Workflows\WorkflowPublisher;
 use Gaia\Libraries\Workflows\WorkflowScope;
 use Gaia\Libraries\Workflows\WorkflowStatus;
 use Phalcon\Messages\Message;
@@ -21,9 +21,12 @@ use Phalcon\Mvc\Model\Behavior;
  * or Disabled, `scope` is a JSON list of existing project ids (a list sent
  * as JSON is stored as its JSON text; an Active workflow needs at least one
  * project, as there are no workflows outside projects) and `ownerId` names
- * an existing user. Activating a workflow checks its whole graph (see
- * `WorkflowGraph::errors`) and counts a new `version`, so each activated
- * graph has its own number; the version cannot be written directly.
+ * an existing user. Activating a workflow publishes it (WorkflowPublisher,
+ * Workflows D-001): its whole graph must run (`WorkflowGraph::errors`); a
+ * graph that differs from the latest Workflowversion becomes the next
+ * version, written in the update's transaction, and an unchanged one
+ * activates the latest version again. While active, `version` follows the
+ * latest version; it is never written directly.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -86,14 +89,57 @@ class workflowBehavior extends Behavior implements BehaviorInterface
             return false;
         }
 
-        $storedStatus = isset($snapshot['status']) ? (string) $snapshot['status'] : null;
-        if ($model->readAttribute('status') !== WorkflowStatus::ACTIVE || $storedStatus === WorkflowStatus::ACTIVE) {
+        if ($model->readAttribute('status') !== WorkflowStatus::ACTIVE) {
             return true;
         }
-        if (!$this->checkGraph($model)) {
+        $storedStatus = isset($snapshot['status']) ? (string) $snapshot['status'] : null;
+        if ($storedStatus === WorkflowStatus::ACTIVE) {
+            // An active workflow runs its latest version (a publish moves it on); one from before versions keeps its count.
+            $latest = $this->publisher()->latestNumber((string) $model->id);
+            $model->writeAttribute('version', $latest > 0 ? $latest : $storedVersion);
+            return true;
+        }
+
+        return $this->activate($model);
+    }
+
+    /**
+     * After an activation that changed the graph, write its version in the same transaction.
+     *
+     * @param  ModelInterface $model
+     * @return void
+     * @throws \RuntimeException When the version is refused, so the update rolls back
+     */
+    protected function afterUpdate($model)
+    {
+        $plan = $model->pendingPublication ?? null;
+        if (!$plan instanceof WorkflowPublication) {
+            return;
+        }
+        $model->pendingPublication = null;
+        $this->publisher()->record((string) $model->id, $plan);
+    }
+
+    /**
+     * Activating publishes through WorkflowPublisher (Workflows D-001): the graph must run; a draft that differs from
+     * the latest version becomes the next version (written after the update), otherwise the latest is activated again.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    protected function activate($model)
+    {
+        $plan = $this->publisher()->plan((string) $model->id);
+        foreach ($plan->errors() as $error) {
+            $model->appendMessage(new Message($error, 'status', 'InvalidValue'));
+        }
+        if ($plan->errors() !== []) {
             return false;
         }
-        $model->writeAttribute('version', $storedVersion + 1);
+        $model->writeAttribute('version', $plan->number());
+        if ($plan->isChange()) {
+            $model->pendingPublication = $plan;
+        }
 
         return true;
     }
@@ -159,32 +205,11 @@ class workflowBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * Report every problem that keeps the graph from running.
-     *
-     * @param  ModelInterface $model
-     * @return bool
+     * @return WorkflowPublisher
      */
-    protected function checkGraph($model)
+    protected function publisher()
     {
-        list($nodes, $edges) = $this->graph((string) $model->id);
-        $errors = (new WorkflowGraph())->errors($nodes, $edges);
-        foreach ($errors as $error) {
-            $model->appendMessage(new Message($error, 'status', 'InvalidValue'));
-        }
-
-        return $errors === [];
-    }
-
-    /**
-     * The workflow's stored nodes and edges.
-     *
-     * @param  string $workflowId
-     * @return array [nodes, edges]
-     */
-    protected function graph($workflowId)
-    {
-        $reader = new WorkflowGraphReader();
-        return [$reader->nodes($workflowId), $reader->edges($workflowId)];
+        return new WorkflowPublisher();
     }
 
     /**

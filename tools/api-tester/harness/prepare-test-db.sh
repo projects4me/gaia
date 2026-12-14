@@ -1466,7 +1466,9 @@ ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
 VALUES
-  ('atp-acl-members-workflow-get', 'api-test-role-acl-mem', 'workflow.get', 0, NOW(), NOW());
+  ('atp-acl-members-workflow-get', 'api-test-role-acl-mem', 'workflow.get', 0, NOW(), NOW()),
+  -- Workflows D-001: publishing a version needs workflow.update (permission map).
+  ('atp-acl-members-workflow-update', 'api-test-role-acl-mem', 'workflow.update', 0, NOW(), NOW());
 
 -- Workflownode: seed records (gaia-dev scaffold resource)
 INSERT INTO workflow_nodes (
