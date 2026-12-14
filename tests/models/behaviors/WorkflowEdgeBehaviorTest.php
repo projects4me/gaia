@@ -30,12 +30,12 @@ class WorkflowEdgeBehaviorTest extends TestCase
         $this->assertSame([], $model->messages);
     }
 
-    public function testCreateRejectsAnEdgeOfAnActiveWorkflow()
+    public function testCreateAcceptsAnEdgeOfAnActiveWorkflow()
     {
         $model = $this->edge('run', 'done', 'end');
 
-        $this->assertFalse($this->behavior('Active')->notify('beforeValidationOnCreate', $model));
-        $this->assertSame(['An active workflow cannot be changed; disable it or set it back to Draft first.'], $model->messages);
+        $this->assertNotFalse($this->behavior('Active')->notify('beforeValidationOnCreate', $model));
+        $this->assertSame([], $model->messages);
     }
 
     public function testCreateRejectsAnEdgeOnATakenPort()
@@ -54,13 +54,13 @@ class WorkflowEdgeBehaviorTest extends TestCase
         $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
     }
 
-    public function testDeleteOnlyNeedsAnEditableWorkflow()
+    public function testDeleteNeedsOnlyAnExistingWorkflow()
     {
         $stored = ['workflowId' => 'wf-1', 'fromNodeId' => 't', 'fromPort' => 'next', 'toNodeId' => 'gone'];
         $model = $this->model(array_merge($stored, ['id' => 'e-1', 'isDeleting' => true]), $stored);
 
         $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
-        $this->assertFalse($this->behavior('Active')->notify('beforeValidationOnUpdate', $model));
+        $this->assertNotFalse($this->behavior('Active')->notify('beforeValidationOnUpdate', $model));
     }
 
     private function edge($from, $port, $to)

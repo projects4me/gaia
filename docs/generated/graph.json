@@ -35076,9 +35076,9 @@
       }
     },
     {
-      "id": "case:client/workflownode-patch-rejected-while-active",
+      "id": "case:client/workflownode-patch-allowed-while-active",
       "type": "case",
-      "key": "client/workflownode-patch-rejected-while-active",
+      "key": "client/workflownode-patch-allowed-while-active",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client/000-existing.json",
@@ -132092,42 +132092,37 @@
       "to": "profile:default"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
-      "type": "asserts",
-      "to": "assertion:jsonEqual"
-    },
-    {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "covers",
       "to": "controller:workflownode"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "depends_on",
       "to": "case:client/workflownode-create-run-agent"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "exercises",
       "to": "route:PATCH /api/v1/workflownode/{id}"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "runs_as",
       "to": "profile:default"
     },
     {
-      "from": "case:client/workflownode-patch-rejected-while-active",
+      "from": "case:client/workflownode-patch-allowed-while-active",
       "type": "uses_fixture",
       "to": "fixture:agentId"
     },

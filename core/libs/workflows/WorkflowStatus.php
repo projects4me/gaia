@@ -7,9 +7,8 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * A workflow's statuses and what each allows: only a Draft or Disabled
- * workflow's graph can change, so a running workflow always has the graph
- * that was checked when it was activated.
+ * A workflow's statuses. The graph can change in every status: runs execute
+ * from the published version they are pinned to, not from the draft.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -24,8 +23,9 @@ class WorkflowStatus
     public const ALL = [self::DRAFT, self::ACTIVE, self::DISABLED];
 
     /**
-     * Why the graph of a workflow in this status cannot change, or null when
-     * it can. A null status means there is no such workflow.
+     * Why the graph of a workflow cannot change, or null when it can: any
+     * existing workflow's graph can, whatever its status. A null status
+     * means there is no such workflow.
      *
      * @param  string|null $status
      * @return string|null
@@ -35,10 +35,6 @@ class WorkflowStatus
         if ($status === null) {
             return 'workflowId must be an existing workflow.';
         }
-        if ($status === self::ACTIVE) {
-            return 'An active workflow cannot be changed; disable it or set it back to Draft first.';
-        }
-
         return null;
     }
 }

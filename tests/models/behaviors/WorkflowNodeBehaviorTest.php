@@ -12,7 +12,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for workflowNodeBehavior: an editable workflow, a known kind, a
- * valid config, one trigger, and layout changes on an active workflow.
+ * valid config, one trigger, and changes to an active workflow.
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Gaia\Tests
@@ -46,8 +46,6 @@ class WorkflowNodeBehaviorTest extends TestCase
     public static function invalidNodes()
     {
         return [
-            'active workflow' => [['category' => 'action', 'kind' => 'end'],
-                'An active workflow cannot be changed; disable it or set it back to Draft first.', 'Active'],
             'missing workflow' => [['category' => 'action', 'kind' => 'end'], 'workflowId must be an existing workflow.', null],
             'category' => [['category' => 'step', 'kind' => 'end'], 'category must be one of trigger, condition, actor, action.'],
             'kind' => [['category' => 'trigger', 'kind' => 'run_agent'], 'run_agent is not a kind of trigger node.'],
@@ -73,12 +71,19 @@ class WorkflowNodeBehaviorTest extends TestCase
         $this->assertNotFalse($this->behavior('Active')->notify('beforeValidationOnUpdate', $model));
     }
 
-    public function testUpdateCannotChangeTheGraphOfAnActiveWorkflow()
+    public function testUpdateMayChangeTheGraphOfAnActiveWorkflow()
     {
         $stored = ['workflowId' => 'wf-1', 'category' => 'action', 'kind' => 'set_status', 'config' => '{"status":"Open"}'];
         $model = $this->model(array_merge($stored, ['id' => 'n-1', 'config' => ['status' => 'Closed']]), $stored);
 
-        $this->assertFalse($this->behavior('Active')->notify('beforeValidationOnUpdate', $model));
+        $this->assertNotFalse($this->behavior('Active')->notify('beforeValidationOnUpdate', $model));
+    }
+
+    public function testCreateAcceptsANodeOfAnActiveWorkflow()
+    {
+        $model = $this->node(['category' => 'action', 'kind' => 'end']);
+
+        $this->assertNotFalse($this->behavior('Active')->notify('beforeValidationOnCreate', $model));
     }
 
     public function testUpdateCannotMoveANodeToAnotherWorkflow()
