@@ -660,6 +660,13 @@
             ],
             "identifier": "id"
         },
+        "runtimeoverdue": {
+            "path": "/api/:version/runtimeoverdue",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "scheduletick": {
             "path": "/api/:version/scheduletick",
             "allowedMethods": [

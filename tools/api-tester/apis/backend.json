@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 294,
+        "total": 295,
         "enabled": 261,
-        "disabled": 33,
-        "routeResources": 88,
+        "disabled": 34,
+        "routeResources": 89,
         "withMetadata": 64,
-        "skippedResources": 22
+        "skippedResources": 23
     },
     "apis": [
         {
@@ -4523,6 +4523,20 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runtimeoverdue-api-v1-runtimeoverdue",
+            "method": "GET",
+            "path": "/api/v1/runtimeoverdue",
+            "resource": "runtimeoverdue",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Service only: the observability service reads the overdue view and users are denied (Clock D-004); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

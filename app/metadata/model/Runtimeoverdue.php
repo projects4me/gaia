@@ -27,8 +27,8 @@
  * Graces come from configuration (`runtime.overdue`, `runtime.heartbeatDeadlineSeconds`; PP-013), filled in by
  * OverdueViewSettings at every migrate. Each branch reads live rows only through a partial index (schedules
  * active_nextDueAt, jobs live_expectBy, leased_leaseExpiresAt and live_idempotencyKey, workers running), so the view
- * never scans history; clock_state holds one row per subscriber. Times are UTC. Internal: no controller, route or ACL
- * (the read-only resource is a later issue).
+ * never scans history; clock_state holds one row per subscriber. Times are UTC. Read-only resource (Clock D-004): list and get
+ * for the observability service only; users have no access yet.
  */
 $models['Runtimeoverdue'] = array(
     'tableName' => 'runtime_overdue',
@@ -152,6 +152,13 @@ SQL
     'functions' => array(),
     'relationships' => array(),
     'behaviors' => array(),
+    'acl' => [
+        'users' => false,
+        'service' => [
+            'actions' => ['get'],
+            'kinds' => ['observability'],
+        ],
+    ],
 );
 
 return $models;

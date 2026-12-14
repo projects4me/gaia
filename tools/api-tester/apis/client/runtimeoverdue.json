@@ -1,0 +1,34 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "runtimeoverdue-list-seeded-overdue-worker",
+      "method": "GET",
+      "path": "/api/v1/runtimeoverdue",
+      "resource": "runtimeoverdue",
+      "auth": "serviceObservability",
+      "query": { "query": "((Runtimeoverdue.kind : worker.heartbeat))", "limit": 50, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{overdueId}"] }
+    },
+    {
+      "id": "runtimeoverdue-list-filter-by-kind-excludes-others",
+      "method": "GET",
+      "path": "/api/v1/runtimeoverdue",
+      "resource": "runtimeoverdue",
+      "auth": "serviceObservability",
+      "query": { "query": "((Runtimeoverdue.kind : clock.tick))", "limit": 50, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsExcludes": ["{overdueId}"] }
+    },
+    {
+      "id": "runtimeoverdue-create-not-routed",
+      "method": "POST",
+      "path": "/api/v1/runtimeoverdue",
+      "resource": "runtimeoverdue",
+      "auth": "serviceObservability",
+      "body": { "kind": "worker.heartbeat" },
+      "expects": { "status": 404, "shape": "error" }
+    }
+  ]
+}

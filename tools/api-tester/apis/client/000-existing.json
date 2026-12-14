@@ -8048,7 +8048,7 @@
       "expects": {
         "status": 400,
         "shape": "error",
-        "errorEqual": "kind must be one of: runtime, hermes, ares, mnemosyne"
+        "errorEqual": "kind must be one of: runtime, hermes, ares, mnemosyne, observability"
       },
       "source": "client"
     },

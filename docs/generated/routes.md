@@ -742,6 +742,16 @@
 | PUT | /api/v1/role | rest | role.putCollection |
 | PUT | /api/v1/role/{id} | rest | role.put |
 
+<a id="runtimeoverdue"></a>
+## runtimeoverdue
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/runtimeoverdue | rest | runtimeoverdue.list |
+| GET | /api/v1/runtimeoverdue/{id} | rest | runtimeoverdue.get |
+| GET | /api/v1/runtimeoverdue/{id}/{relation} | rest | runtimeoverdue.related |
+| OPTIONS | /api/v1/runtimeoverdue | rest | runtimeoverdue.options |
+
 <a id="savedsearch"></a>
 ## savedsearch
 

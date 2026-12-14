@@ -22,4 +22,8 @@
 ## Summary
 
 - behaviours: -
-- acl: -
+- acl: users=false; service={"actions":["get"],"kinds":["observability"]}
+- controller: Gaia\MVC\REST\Controllers\RuntimeoverdueController
+- routes: GET /api/v1/runtimeoverdue, GET /api/v1/runtimeoverdue/{id}, GET /api/v1/runtimeoverdue/{id}/{relation}, OPTIONS /api/v1/runtimeoverdue
+- components: -
+- cases: 12 (acl 8, backend 1, client 3); gaia-dev cases runtimeoverdue
