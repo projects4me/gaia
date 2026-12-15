@@ -1,0 +1,365 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Integrations;
+
+use Gaia\Libraries\Integrations\ConnectionCredentials;
+use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\Execution\DeliveryText;
+use Gaia\Libraries\Integrations\Execution\ExecuteRequest;
+use Gaia\Libraries\Integrations\Execution\ExecuteResult;
+use Gaia\Libraries\Integrations\Execution\ExecuteStepResumer;
+use Gaia\Libraries\Integrations\Execution\IntegrationExecuteJob;
+use Gaia\Libraries\Integrations\Execution\IntegrationExecution;
+use Gaia\Libraries\Runtime\Handlers\IntegrationExecuteHandler;
+use Gaia\Libraries\Runtime\JobFailurePolicy;
+use Gaia\Libraries\Runtime\JobHandlers;
+use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\LeaseReaper;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Runtime\Worker;
+use Gaia\Libraries\Runtime\WorkerSignals;
+use Gaia\Libraries\Utils\SettingsCipher;
+use Phalcon\Db\Enum;
+use Phalcon\Logger\Adapter\Stream as StreamAdapter;
+use Phalcon\Logger\Logger;
+use PHPUnit\Framework\TestCase;
+
+use function Gaia\Libraries\Utils\create_guid;
+
+/**
+ * Integration tests for the integration.execute job (Integrations D-005) on the test database: a worker runs the job
+ * with the fake connector, so the runtime's retries, the deliveries written after a rollback and the connection's
+ * health are the real ones. Each test uses a lane of its own and deletes its jobs, connections and deliveries.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class IntegrationExecutionTest extends TestCase
+{
+    private $control;
+    private $work;
+    private $app;
+    private string $lane;
+    private SettingsCipher $cipher;
+    private RecordingStepResumer $resumer;
+    private array $connections = [];
+
+    protected function setUp(): void
+    {
+        $di = \Phalcon\Di\Di::getDefault();
+        $this->control = $di->get('db');
+        $this->work = $di->get('db');
+        $this->app = $di->get('db');
+        $this->lane = 'ti' . substr(md5(uniqid('', true)), 0, 12);
+        $this->cipher = new SettingsCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
+        $this->resumer = new RecordingStepResumer($this->work);
+    }
+
+    protected function tearDown(): void
+    {
+        foreach ([$this->control, $this->work, $this->app] as $db) {
+            if ($db->isUnderTransaction()) {
+                $db->rollback();
+            }
+        }
+        foreach ($this->connections as $id) {
+            $this->app->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$id]);
+            $this->app->execute('DELETE FROM integration_connections WHERE id = ?', [$id]);
+        }
+        $this->app->execute('DELETE FROM job_attempts WHERE "jobId" IN (SELECT id FROM jobs WHERE lane = ?)', [$this->lane]);
+        $this->app->execute('DELETE FROM jobs WHERE lane = ?', [$this->lane]);
+        foreach ([$this->control, $this->work, $this->app] as $db) {
+            $db->close();
+        }
+    }
+
+    /**
+     * A call that returns writes a succeeded delivery, resets the failure streak and resumes the step with the output,
+     * with the job's success. The connector gets the decrypted token, the idempotency key and the job's traceparent.
+     */
+    public function testASuccessfulCallIsRecordedAndResumesTheStep()
+    {
+        $connection = $this->connection(['failureStreak' => 3]);
+        $job = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a'], 'key-1', 'step-1'));
+
+        $this->drain();
+
+        $this->assertSame('succeeded', $this->job($job)['status']);
+        $deliveries = $this->deliveries($connection);
+        $this->assertCount(1, $deliveries);
+        $this->assertSame(
+            ['jobId' => $job, 'attempt' => 1, 'operation' => 'create_item', 'outcome' => 'succeeded', 'errorClass' => null],
+            array_intersect_key($deliveries[0], array_flip(['jobId', 'attempt', 'operation', 'outcome', 'errorClass']))
+        );
+        $this->assertSame(0, (int) $this->row($connection)['failureStreak']);
+        $this->assertSame([['step-1', ExecuteResult::SUCCEEDED, ['id' => 'item-a'], null, true]], $this->resumer->calls);
+    }
+
+    /**
+     * A declared business outcome is a result, not an error: recorded as such, never retried.
+     */
+    public function testABusinessOutcomeIsAResult()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a', 'exists' => true], null, 'step-1'));
+
+        $this->drain();
+
+        $this->assertSame('succeeded', $this->job($job)['status']);
+        $delivery = $this->deliveries($connection)[0];
+        $this->assertSame(['business_outcome', 'already_exists'], [$delivery['outcome'], $delivery['businessOutcome']]);
+        $this->assertSame([['step-1', ExecuteResult::BUSINESS_OUTCOME, ['id' => 'item-a'], null, true]], $this->resumer->calls);
+    }
+
+    /**
+     * Acceptance: a retryable failure is retried with backoff, a delivery row exists per attempt, and once the last
+     * attempt fails the job is dead and the step is resumed with the failure, once.
+     */
+    public function testARetryableFailureIsRetriedWithBackoffAndRecordedPerAttempt()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503], null, 'step-1'), 2);
+
+        $this->drain();
+
+        $row = $this->job($job);
+        $this->assertSame('queued', $row['status']);
+        $this->assertGreaterThan(time() + 60, strtotime($row['dueAt'] . ' UTC'), 'retried after a backoff');
+        $this->assertCount(1, $this->deliveries($connection));
+        $this->assertSame([], $this->resumer->calls, 'a retried attempt resumes nothing');
+
+        $this->app->execute('UPDATE jobs SET "dueAt" = (now() AT TIME ZONE \'UTC\') WHERE id = ?', [$job]);
+        $this->drain();
+
+        $this->assertSame('dead', $this->job($job)['status']);
+        $deliveries = $this->deliveries($connection);
+        $this->assertSame([1, 2], array_map('intval', array_column($deliveries, 'attempt')));
+        $this->assertSame(['retryable', 'retryable'], array_column($deliveries, 'errorClass'));
+        $this->assertSame([503, 503], array_map('intval', array_column($deliveries, 'httpStatus')));
+        $this->assertSame('Fake system answered 503.', $deliveries[1]['error']);
+        $this->assertSame([['step-1', ExecuteResult::FAILED, [], 'retryable', true]], $this->resumer->calls);
+        $this->assertSame('active', $this->row($connection)['status'], 'a retryable failure does not mark the connection');
+    }
+
+    /**
+     * Acceptance: a 401 needs attention: the job is dead at once, the connection is marked needs_attention with one
+     * more failure, and the delivery is kept although the attempt rolled back.
+     */
+    public function testA401MarksTheConnection()
+    {
+        $connection = $this->connection(['failureStreak' => 1]);
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 401]));
+
+        $this->drain();
+
+        $this->assertSame('dead', $this->job($job)['status']);
+        $row = $this->row($connection);
+        $this->assertSame(['needs_attention', 2], [$row['status'], (int) $row['failureStreak']]);
+        $delivery = $this->deliveries($connection)[0];
+        $this->assertSame(['failed', 'needs_attention', 401], [$delivery['outcome'], $delivery['errorClass'], (int) $delivery['httpStatus']]);
+    }
+
+    /**
+     * A connection that is not active, an unknown operation and a missing connection are refused without a call
+     * (no delivery), as non-retryable, and the step is resumed with the failure.
+     */
+    public function testRefusesAnInactiveConnectionAnUnknownOperationAndAMissingConnection()
+    {
+        $paused = $this->connection(['status' => 'paused']);
+        $active = $this->connection();
+        $jobs = [
+            $this->enqueue(new ExecuteRequest($paused, 'get_item', ['id' => 'x'], null, 'step-paused')),
+            $this->enqueue(new ExecuteRequest($active, 'delete_item', [], null, 'step-unknown')),
+            $this->enqueue(new ExecuteRequest(create_guid(), 'get_item', [], null, 'step-missing')),
+        ];
+
+        $this->drain();
+
+        foreach ($jobs as $job) {
+            $this->assertSame('dead', $this->job($job)['status']);
+        }
+        $this->assertSame("Integration connection {$paused} is paused, not active.", $this->job($jobs[0])['lastError']);
+        $this->assertSame('Connector fake 1 has no operation delete_item.', $this->job($jobs[1])['lastError']);
+        $this->assertSame([], $this->deliveries($paused));
+        $this->assertSame([], $this->deliveries($active));
+        $this->assertEqualsCanonicalizing(
+            ['step-paused', 'step-unknown', 'step-missing'],
+            array_column($this->resumer->calls, 0)
+        );
+        $this->assertSame(['non_retryable'], array_values(array_unique(array_column($this->resumer->calls, 3))));
+    }
+
+    /**
+     * A job that names a step is refused while no step resumer is wired, before any call.
+     */
+    public function testAStepWithoutAResumerIsRefused()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x'], null, 'step-1'));
+
+        $this->drain(false);
+
+        $this->assertSame('dead', $this->job($job)['status']);
+        $this->assertStringContainsString('no step resumer is wired', $this->job($job)['lastError']);
+        $this->assertSame([], $this->deliveries($connection));
+    }
+
+    /**
+     * The response the connector reports is kept with its request id, and its excerpt masks the connection's secrets.
+     */
+    public function testTheResponseExcerptMasksTheConnectionSecrets()
+    {
+        $connection = $this->connection();
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x']));
+
+        $this->drain(true, RespondingFakeConnector::class);
+
+        $delivery = $this->deliveries($connection)[0];
+        $this->assertSame(['succeeded', 200, 'req-42'], [$delivery['outcome'], (int) $delivery['httpStatus'], $delivery['remoteRequestId']]);
+        $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, $delivery['responseExcerpt']);
+        $this->assertStringContainsString('[REDACTED]', $delivery['responseExcerpt']);
+    }
+
+    /**
+     * A failure whose message echoes a secret is kept masked on the delivery, the job and the step's result, and an
+     * over-long remote request id is cut to fit its column.
+     */
+    public function testAFailureEchoingASecretIsMaskedEverywhere()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'echoFailure' => true], null, 'step-echo'));
+
+        $this->drain(true, RespondingFakeConnector::class);
+
+        $this->assertSame('dead', $this->job($job)['status']);
+        $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, (string) $this->job($job)['lastError']);
+        $delivery = $this->deliveries($connection)[0];
+        $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, $delivery['error']);
+        $this->assertLessThanOrEqual(255, mb_strlen($delivery['remoteRequestId']));
+        $this->assertStringEndsWith(DeliveryText::TRUNCATED, $delivery['remoteRequestId']);
+        $this->assertSame([['step-echo', ExecuteResult::FAILED, [], 'non_retryable', true]], $this->resumer->calls);
+        $this->assertStringContainsString('[REDACTED]', (string) $this->resumer->errors[0]);
+        $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, (string) $this->resumer->errors[0]);
+    }
+
+    /**
+     * The job is built on the external lane with the connection's concurrency key, which config/runtime.php caps.
+     */
+    public function testTheJobUsesTheConnectionConcurrencyKey()
+    {
+        $job = IntegrationExecuteJob::newJob(new ExecuteRequest('c-1', 'get_item', [], 'k', 'step-1'), ['runId' => 'r-1']);
+
+        $this->assertSame(['external', 'integration.execute', 'connection:c-1', 'step-1', 'r-1'], [
+            $job->lane(), $job->kind(), $job->concurrencyKey(), $job->stepId(), $job->runId(),
+        ]);
+        $this->assertSame(
+            ['connectionId' => 'c-1', 'operation' => 'get_item', 'input' => [], 'idempotencyKey' => 'k', 'stepId' => 'step-1'],
+            json_decode($job->payload(), true)
+        );
+        $this->assertSame(1, RuntimeConfig::fromSettings()->concurrencyCap('connection:c-1'));
+    }
+
+    private function connection(array $values = []): string
+    {
+        $id = create_guid();
+        $this->connections[] = $id;
+        $this->app->execute(
+            'INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connectorVersion", name, credentials,'
+            . ' config, status, "failureStreak", deleted, "createdUser", "createdUserName", "modifiedUser",'
+            . ' "modifiedUserName", "dateCreated", "dateModified") VALUES (?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), false,'
+            . ' \'1\', \'Admin\', \'1\', \'Admin\', now(), now())',
+            [
+                $id,
+                create_guid(),
+                FakeConnector::KEY,
+                FakeConnector::VERSION,
+                'Fake ' . $id,
+                json_encode(['token' => $this->cipher->encrypt(FakeConnector::VALID_TOKEN)]),
+                json_encode(['baseUrl' => 'https://fake.example.com']),
+                $values['status'] ?? 'active',
+                $values['failureStreak'] ?? 0,
+            ]
+        );
+
+        return $id;
+    }
+
+    private function enqueue(ExecuteRequest $request, int $maxAttempts = 5): string
+    {
+        $new = IntegrationExecuteJob::newJob($request, ['maxAttempts' => $maxAttempts]);
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $this->app->begin();
+        $row = $queue->enqueue(new NewJob($this->lane, $new->kind(), json_decode($new->payload(), true), [
+            'maxAttempts' => $maxAttempts,
+            'concurrencyKey' => $new->concurrencyKey(),
+        ]));
+        $this->app->commit();
+
+        return (string) $row['id'];
+    }
+
+    private function drain(bool $withResumer = true, string $connector = FakeConnector::class): void
+    {
+        $config = $this->config();
+        $execution = new IntegrationExecution(
+            $this->work,
+            new ConnectorRegistry([FakeConnector::KEY => [FakeConnector::VERSION => $connector]]),
+            $withResumer ? $this->resumer : null,
+            new ConnectionCredentials($this->cipher)
+        );
+        $worker = new Worker(
+            new PostgresJobQueue($this->control, $config),
+            new PostgresJobQueue($this->work, $config),
+            $this->work,
+            new JobNotifications($this->control),
+            new JobHandlers([new IntegrationExecuteHandler($execution)]),
+            $config,
+            new WorkerSignals(25),
+            new LeaseReaper($this->control, $config, new JobFailurePolicy($config, function () {
+                return 0;
+            })),
+            new Logger('test', ['local' => new StreamAdapter('php://memory')]),
+            'test-worker'
+        );
+        $worker->drain([$this->lane]);
+    }
+
+    private function config(): RuntimeConfig
+    {
+        // A one-day backoff base and ceiling: with full jitter the retry is due within a day, past a minute but for a
+        // vanishing chance.
+        return new RuntimeConfig([
+            'lanes' => [$this->lane, 'interactive'],
+            'reservedLanes' => ['interactive'],
+            'retry' => ['baseSeconds' => 86400, 'maxBackoffSeconds' => 86400],
+        ]);
+    }
+
+    private function job(string $id): array
+    {
+        return $this->app->fetchOne('SELECT * FROM jobs WHERE id = ?', Enum::FETCH_ASSOC, [$id]);
+    }
+
+    private function row(string $connection): array
+    {
+        return $this->app->fetchOne('SELECT * FROM integration_connections WHERE id = ?', Enum::FETCH_ASSOC, [$connection]);
+    }
+
+    private function deliveries(string $connection): array
+    {
+        return $this->app->fetchAll(
+            'SELECT * FROM integration_deliveries WHERE "connectionId" = ? ORDER BY attempt, "createdAt"',
+            Enum::FETCH_ASSOC,
+            [$connection]
+        );
+    }
+}
+

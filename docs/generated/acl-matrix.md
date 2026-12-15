@@ -57,6 +57,7 @@
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | integrationconnection | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| integrationdelivery | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | introspect | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | issue | ---- | gcu- | gc-- | g--- | g--- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | issuelink | ---- | ---- | Gc-d | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -89,13 +90,13 @@
 | setting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | skill | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemnotification | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| systemnotificationrecipient | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 
 <a id="matrix-3-3"></a>
 ## Matrix (3/3)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| systemnotificationrecipient | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemsetting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | tag | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | tagged | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |

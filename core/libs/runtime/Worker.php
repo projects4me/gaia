@@ -19,7 +19,8 @@ use Phalcon\Logger\LoggerInterface;
  * together. A failure rolls them back and goes to JobQueue::fail, which retries or makes the job dead by its error
  * class (JobFailurePolicy). A kind without a handler is dead at once. Claims, lease renewals, failures and releases go
  * through the control connection, outside the handler's transaction. What the handler asked to do after the commit
- * (JobContext::afterCommit) runs once the job has committed, failing open.
+ * (JobContext::afterCommit) runs once the job has committed, failing open; what it asked to do after a failure
+ * (JobContext::afterFailure) runs once the failed attempt is rolled back and recorded, failing open too.
  *
  * On a clock notification the worker first reaps expired leases (LeaseReaper, Runtime D-006): many workers hear the
  * tick, and the reaper's advisory lock lets one of them reap. A reap that changed something logs one line. Then it takes
@@ -462,6 +463,7 @@ class Worker
         }
 
         $committed = null;
+        $context = null;
         try {
             $this->workDb->begin();
             $this->signals->startJob($job->kind(), $this->config->timeBudgetSeconds($job->kind()));
@@ -489,7 +491,10 @@ class Worker
         } catch (\Throwable $error) {
             $this->signals->abandonJob();
             $this->rollback();
-            $this->failJob($job, $startedAt, $started, $error);
+            $failure = $this->failJob($job, $startedAt, $started, $error);
+            if ($failure !== null && $context !== null) {
+                $this->afterFailure($job, $context, $failure);
+            }
         }
         if ($committed !== null) {
             $this->afterCommit($job, $committed);
@@ -516,23 +521,46 @@ class Worker
     }
 
     /**
+     * Run what the handler asked to do once its failed attempt was rolled back and recorded. Each callback fails open:
+     * an error is logged, rolled back when it left a transaction open, and the next one still runs.
+     *
+     * @param Job $job
+     * @param JobContext $context
+     * @param JobFailure $failure
+     * @return void
+     */
+    private function afterFailure(Job $job, JobContext $context, JobFailure $failure): void
+    {
+        foreach ($context->failureCallbacks() as $callback) {
+            try {
+                $callback($failure);
+            } catch (\Throwable $error) {
+                $this->rollback();
+                $this->logger->error('job after-failure failed', $this->logContext($job, ['error' => $error->getMessage()]));
+            }
+        }
+    }
+
+    /**
      * @param Job $job
      * @param \DateTimeImmutable $startedAt
      * @param float $started
      * @param \Throwable $error
-     * @return void
+     * @return JobFailure|null How the attempt was recorded; null when the worker no longer held the job
      */
-    private function failJob(Job $job, \DateTimeImmutable $startedAt, float $started, \Throwable $error): void
+    private function failJob(Job $job, \DateTimeImmutable $startedAt, float $started, \Throwable $error): ?JobFailure
     {
         $failure = $this->control->fail($job->id(), $this->name, $startedAt, $error);
         if ($failure === null) {
             $this->finished($job, $started, 'lost', $error->getMessage());
-            return;
+            return null;
         }
         $this->finished($job, $started, $failure->status(), $failure->error(), [
             'error_class' => $failure->errorClass(),
             'retry_at' => $failure->dueAt() === null ? null : $failure->dueAt()->format(\DATE_ATOM),
         ]);
+
+        return $failure;
     }
 
     /**

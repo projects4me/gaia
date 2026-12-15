@@ -8,6 +8,7 @@ namespace Gaia\Tests\Libraries\Runtime;
 
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
@@ -216,6 +217,53 @@ class WorkerTest extends TestCase
         $this->assertStringContainsString('Connection reset', $this->job($retry)['lastError']);
         $this->assertSame('dead', $this->job($dead)['status']);
         $this->assertSame('Bad mapping', $this->job($dead)['lastError']);
+    }
+
+    /**
+     * A failed attempt runs the handler's afterFailure callbacks once it is rolled back and recorded: on the work
+     * connection outside a transaction (so their writes stay), with the JobFailure (retried, then dead). A callback that
+     * throws is logged and the next one still runs; a job that succeeds runs none.
+     *
+     * @return void
+     */
+    public function testAFailedAttemptRunsTheAfterFailureCallbacksAfterTheRollback()
+    {
+        $retry = $this->enqueue(['payload' => ['fail' => 'retry']]);
+        $dead = $this->enqueue(['payload' => ['fail' => 'dead']]);
+        $ok = $this->enqueue(['payload' => ['fail' => 'no']]);
+        $seen = [];
+        RecordingTestHandler::$callback = function (Job $job, JobContext $context) use (&$seen) {
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'rolled']);
+            $context->afterFailure(function () {
+                throw new \RuntimeException('Recorder down');
+            });
+            $context->afterFailure(function (JobFailure $failure) use (&$seen, $job) {
+                $this->assertFalse($this->work->isUnderTransaction());
+                $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'kept']);
+                $seen[$job->payload()['fail']] = [$failure->status(), $failure->errorClass()];
+            });
+            if ($job->payload()['fail'] === 'dead') {
+                throw new NonRetryableJobError('Bad mapping');
+            }
+            if ($job->payload()['fail'] === 'retry') {
+                throw new \RuntimeException('Connection reset');
+            }
+        };
+
+        $this->worker(['retry' => ['baseSeconds' => 3600]])->drain([$this->lane]);
+
+        $this->assertSame(['retry' => ['queued', 'retryable'], 'dead' => ['dead', 'non_retryable']], $seen);
+        $this->assertSame('succeeded', $this->job($ok)['status']);
+        $this->assertSame(['kept', 'kept', 'rolled'], array_map('strval', array_column($this->app->fetchAll(
+            'SELECT note FROM worker_test_writes WHERE lane = ? ORDER BY note',
+            Enum::FETCH_ASSOC,
+            [$this->lane]
+        ), 'note')));
+        $this->assertSame(2, count(array_filter($this->logs(), function ($entry) {
+            return $entry['msg'] === 'job after-failure failed' && $entry['error'] === 'Recorder down';
+        })));
+        $this->assertSame('queued', $this->job($retry)['status']);
+        $this->assertSame('dead', $this->job($dead)['status']);
     }
 
     /**
