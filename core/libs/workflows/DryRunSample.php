@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Integrations\IntegrationPayload;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
@@ -64,12 +65,14 @@ class DryRunSample
     /**
      * The payload of an event recorded in the outbox, as a run it started would read it.
      *
-     * @param  array  $trigger The trigger node: its kind must be the event's name.
-     * @param  string $eventId The event's id (outbox `eventId`).
+     * @param  array       $trigger The trigger node: its kind must be the event's name.
+     * @param  string      $eventId The event's id (outbox `eventId`).
+     * @param  string|null $kind    The workflow's kind: an integration flow reads the event's
+     *                              integration view (Integrations D-002); null reads as business.
      * @return array
      * @throws DryRunRefusal When there is no such event or the trigger does not start on it.
      */
-    public function outboxEvent(array $trigger, $eventId)
+    public function outboxEvent(array $trigger, $eventId, ?string $kind = null)
     {
         $event = $this->db()->fetchOne(
             'SELECT "eventId", "eventName", "projectId", payload FROM outbox WHERE "eventId" = ?',
@@ -90,7 +93,7 @@ class DryRunSample
             $payload['projectId'] = $event['projectId'];
         }
 
-        return $payload;
+        return (new IntegrationPayload())->inputsFor($payload, WorkflowKind::isIntegrationFlow($kind));
     }
 
     /**
