@@ -54,6 +54,7 @@ $runtimeJsonMap = function ($name) {
 };
 
 $config['runtime'] = array(
+    // The runtime_lane view (app/metadata/model/Runtimelane.php) lists these lanes in its SQL: change both together.
     'lanes' => array('dispatcher', 'internal', 'external', 'agent', 'bulk'),
     'reservedLanes' => array('interactive'),
     'leaseSeconds' => $runtimePositiveInt('RUNTIME_LEASE_SECONDS', 60),

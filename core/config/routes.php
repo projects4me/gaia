@@ -750,6 +750,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'runtimelane' => array(
+                'path' => '/api/:version/runtimelane',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'runtimeoverdue' => array(
                 'path' => '/api/:version/runtimeoverdue',
                 'allowedMethods' => array(

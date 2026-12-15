@@ -62,6 +62,7 @@ $skipResources = [
     'docassist' => 'Only the acting agent updates a request and a create needs an AI-enabled project (Docs AI D-008); acl and client cases cover it',
     'docassistdecision' => 'Written by the collab server for a Docassist suggestion; the doc and project come from the request and one row per suggestion (Docs AI); acl and client cases cover it',
     'docaioptout' => 'The user is always the current user and one active row per doc and user (Docs AI); acl and client cases cover it',
+    'runtimelane' => 'Service only: the observability service reads the lane view and users are denied (PP-007); acl and client cases cover it',
     'runtimeoverdue' => 'Service only: the observability service reads the overdue view and users are denied (Clock D-004); acl and client cases cover it',
     'clocktick' => 'Service only: Hermes posts its heartbeat, one row per subscriber, and users are denied (Schedules D-002); acl and client cases cover it',
 ];

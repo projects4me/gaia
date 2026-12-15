@@ -199,6 +199,12 @@ $models['Job'] = array(
             'columns' => array('leaseExpiresAt'),
             'where' => 'status = \'leased\'',
         ),
+        // The lane view's dead-job counts (Runtimelane): dead jobs by lane and time of death, without the history.
+        'dead_lane_finishedAt' => array(
+            'type' => 'index',
+            'columns' => array('lane', 'finishedAt'),
+            'where' => 'status = \'dead\'',
+        ),
         'runId' => 'index',
     ),
     'foriegnKeys' => array(

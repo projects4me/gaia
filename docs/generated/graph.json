@@ -2691,6 +2691,30 @@
       "attributes": {}
     },
     {
+      "id": "action:runtimelane.get",
+      "type": "action",
+      "key": "runtimelane.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimelane.list",
+      "type": "action",
+      "key": "runtimelane.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimelane.options",
+      "type": "action",
+      "key": "runtimelane.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:runtimelane.related",
+      "type": "action",
+      "key": "runtimelane.related",
+      "attributes": {}
+    },
+    {
       "id": "action:runtimeoverdue.get",
       "type": "action",
       "key": "runtimeoverdue.get",
@@ -12967,6 +12991,134 @@
       }
     },
     {
+      "id": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-agent-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-ares-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-hermes-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-runtime-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-list-user-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-observability-detail",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane/agent",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "case",
+      "key": "acl/acl-service-token-runtimelane-observability-list",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": "acl-service-token",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
       "type": "case",
       "key": "acl/acl-service-token-runtimeoverdue-list-agent-denied",
@@ -17181,6 +17333,22 @@
         "placeholders": [
           "runtime.roleId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-runtimelane-api-v1-runtimelane",
+      "type": "case",
+      "key": "backend/get-runtimelane-api-v1-runtimelane",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -32918,6 +33086,70 @@
       }
     },
     {
+      "id": "case:client/runtimelane-create-not-routed",
+      "type": "case",
+      "key": "client/runtimelane-create-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimelane.json",
+        "method": "POST",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runtimelane-delete-not-routed",
+      "type": "case",
+      "key": "client/runtimelane-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimelane.json",
+        "method": "DELETE",
+        "path": "/api/v1/runtimelane/agent",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "case",
+      "key": "client/runtimelane-list-one-row-per-lane",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runtimelane-update-not-routed",
+      "type": "case",
+      "key": "client/runtimelane-update-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimelane.json",
+        "method": "PATCH",
+        "path": "/api/v1/runtimelane/agent",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/runtimeoverdue-create-not-routed",
       "type": "case",
       "key": "client/runtimeoverdue-create-not-routed",
@@ -44089,6 +44321,17 @@
       }
     },
     {
+      "id": "controller:runtimelane",
+      "type": "controller",
+      "key": "runtimelane",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\RuntimelaneController",
+        "file": "app/api/v1/controllers/RuntimelaneController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:runtimeoverdue",
       "type": "controller",
       "key": "runtimeoverdue",
@@ -52421,6 +52664,73 @@
         "length": "50",
         "null": false,
         "linkedTo": "id"
+      }
+    },
+    {
+      "id": "field:Runtimelane.deadJobs",
+      "type": "field",
+      "key": "Runtimelane.deadJobs",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_DEAD_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.deadRecentJobs",
+      "type": "field",
+      "key": "Runtimelane.deadRecentJobs",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_DEAD_RECENT_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.id",
+      "type": "field",
+      "key": "Runtimelane.id",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_ID",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Runtimelane.lagSeconds",
+      "type": "field",
+      "key": "Runtimelane.lagSeconds",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_LAG_SECONDS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.leasedJobs",
+      "type": "field",
+      "key": "Runtimelane.leasedJobs",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_LEASED_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.readyJobs",
+      "type": "field",
+      "key": "Runtimelane.readyJobs",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_READY_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
       }
     },
     {
@@ -61581,6 +61891,29 @@
       }
     },
     {
+      "id": "model:Runtimelane",
+      "type": "model",
+      "key": "Runtimelane",
+      "attributes": {
+        "file": "app/metadata/model/Runtimelane.php",
+        "tableName": "runtime_lane",
+        "isView": true,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "users": false,
+          "service": {
+            "actions": [
+              "get"
+            ],
+            "kinds": [
+              "observability"
+            ]
+          }
+        }
+      }
+    },
+    {
       "id": "model:Runtimeoverdue",
       "type": "model",
       "key": "Runtimeoverdue",
@@ -64199,6 +64532,15 @@
       "id": "permission:role.update",
       "type": "permission",
       "key": "role.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:runtimelane.get",
+      "type": "permission",
+      "key": "runtimelane.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -72120,6 +72462,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/runtimelane",
+      "type": "route",
+      "key": "GET /api/v1/runtimelane",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimelane",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimelane"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runtimelane/{id}",
+      "type": "route",
+      "key": "GET /api/v1/runtimelane/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimelane",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimelane/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runtimelane/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/runtimelane/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimelane",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runtimelane/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/runtimeoverdue",
       "type": "route",
       "key": "GET /api/v1/runtimeoverdue",
@@ -74205,6 +74583,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/role"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/runtimelane",
+      "type": "route",
+      "key": "OPTIONS /api/v1/runtimelane",
+      "attributes": {
+        "type": "rest",
+        "name": "runtimelane",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/runtimelane"
       }
     },
     {
@@ -79930,6 +80320,21 @@
       "from": "action:role.related",
       "type": "requires",
       "to": "permission:role.get"
+    },
+    {
+      "from": "action:runtimelane.get",
+      "type": "requires",
+      "to": "permission:runtimelane.get"
+    },
+    {
+      "from": "action:runtimelane.list",
+      "type": "requires",
+      "to": "permission:runtimelane.get"
+    },
+    {
+      "from": "action:runtimelane.related",
+      "type": "requires",
+      "to": "permission:runtimelane.get"
     },
     {
       "from": "action:runtimeoverdue.get",
@@ -95042,6 +95447,246 @@
       "to": "profile:serviceRuntime"
     },
     {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-agent-denied",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-ares-denied",
+      "type": "runs_as",
+      "to": "profile:serviceAres"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-hermes-denied",
+      "type": "runs_as",
+      "to": "profile:serviceHermes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-mnemosyne-denied",
+      "type": "runs_as",
+      "to": "profile:serviceMnemosyne"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-runtime-denied",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-list-user-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane/{id}"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-detail",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:acl/acl-service-token-runtimelane-observability-list",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
       "from": "case:acl/acl-service-token-runtimeoverdue-list-agent-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -102663,6 +103308,31 @@
     },
     {
       "from": "case:backend/get-role-api-v1-role-runtime-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-runtimelane-api-v1-runtimelane",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-runtimelane-api-v1-runtimelane",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-runtimelane-api-v1-runtimelane",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:backend/get-runtimelane-api-v1-runtimelane",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:backend/get-runtimelane-api-v1-runtimelane",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -131562,6 +132232,96 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/runtimelane-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimelane-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimelane-create-not-routed",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-create-not-routed",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimelane-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimelane-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimelane-delete-not-routed",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-list-one-row-per-lane",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
+      "from": "case:client/runtimelane-update-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimelane-update-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimelane-update-not-routed",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-update-not-routed",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
       "from": "case:client/runtimeoverdue-create-not-routed",
       "type": "asserts",
       "to": "assertion:shape"
@@ -152012,6 +152772,31 @@
       "to": "component:Role"
     },
     {
+      "from": "controller:runtimelane",
+      "type": "has_action",
+      "to": "action:runtimelane.get"
+    },
+    {
+      "from": "controller:runtimelane",
+      "type": "has_action",
+      "to": "action:runtimelane.list"
+    },
+    {
+      "from": "controller:runtimelane",
+      "type": "has_action",
+      "to": "action:runtimelane.options"
+    },
+    {
+      "from": "controller:runtimelane",
+      "type": "has_action",
+      "to": "action:runtimelane.related"
+    },
+    {
+      "from": "controller:runtimelane",
+      "type": "serves",
+      "to": "model:Runtimelane"
+    },
+    {
       "from": "controller:runtimeoverdue",
       "type": "has_action",
       "to": "action:runtimeoverdue.get"
@@ -160290,6 +161075,36 @@
       "from": "model:Role",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.deadJobs"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.deadRecentJobs"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.id"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.lagSeconds"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.leasedJobs"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.readyJobs"
     },
     {
       "from": "model:Runtimeoverdue",
@@ -170342,6 +171157,21 @@
       "to": "action:role.related"
     },
     {
+      "from": "route:GET /api/v1/runtimelane",
+      "type": "handled_by",
+      "to": "action:runtimelane.list"
+    },
+    {
+      "from": "route:GET /api/v1/runtimelane/{id}",
+      "type": "handled_by",
+      "to": "action:runtimelane.get"
+    },
+    {
+      "from": "route:GET /api/v1/runtimelane/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:runtimelane.related"
+    },
+    {
       "from": "route:GET /api/v1/runtimeoverdue",
       "type": "handled_by",
       "to": "action:runtimeoverdue.list"
@@ -171210,6 +172040,11 @@
       "from": "route:OPTIONS /api/v1/role",
       "type": "handled_by",
       "to": "action:role.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/runtimelane",
+      "type": "handled_by",
+      "to": "action:runtimelane.options"
     },
     {
       "from": "route:OPTIONS /api/v1/runtimeoverdue",
