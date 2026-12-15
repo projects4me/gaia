@@ -145,6 +145,12 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
 - **Workers**: jobs finished, outcome, duration (p50, p95, p99), retries, dead jobs, lease expiries and released jobs per
   job kind, from the worker series above (variables `environment`, `lane`), and per lane the queue lag, ready, leased and dead jobs from Gaia's `runtimelane`.
+- **Agents** (`dashboards/agents.json`, uid `p4m-agents`): from Talos's run metrics (`p4m_agent_runs_total`, `p4m_agent_run_duration_seconds`,
+  `p4m_agent_run_tokens_total`, `p4m_agent_run_cost_usd_total`) runs per agent and outcome, failed or interrupted runs, run duration (p50, p95),
+  run cost and tokens per agent and the cost per model; from Ares's GenAI metrics (`gen_ai.client.operation.duration`, `gen_ai.client.token.usage`)
+  model calls per model and outcome, call duration (p50, p95) and tokens per model. Variables `environment`, `agent`, `model`. Talos has no timeout
+  outcome (a budget stop is `needs_input`), Ares reports no cost, and neither reports tool calls, so none of those has a panel. Talos sends
+  `deployment.environment`, which is not promoted to a label, so its series match only `All` in `environment`.
 - **Platform health**: queue lag, ready jobs and dead jobs per lane (see [Queue watchdog](#queue-watchdog)); the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
   [clock watchdog](#clock-watchdog)'s Gaia; Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
   rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable

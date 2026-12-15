@@ -1,0 +1,704 @@
+{
+  "uid": "p4m-agents",
+  "title": "Agents",
+  "tags": [
+    "p4m",
+    "agents",
+    "ares",
+    "talos",
+    "genai"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-24h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-store"
+        },
+        "query": {
+          "query": "label_values(gen_ai_client_operation_duration_seconds_count, deployment_environment_name)",
+          "refId": "v"
+        },
+        "definition": "label_values(gen_ai_client_operation_duration_seconds_count, deployment_environment_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "agent",
+        "label": "Agent",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-store"
+        },
+        "query": {
+          "query": "label_values(p4m_agent_runs_total, gen_ai_agent_name)",
+          "refId": "v"
+        },
+        "definition": "label_values(p4m_agent_runs_total, gen_ai_agent_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      },
+      {
+        "name": "model",
+        "label": "Model",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-store"
+        },
+        "query": {
+          "query": "label_values({__name__=~\"p4m_agent_runs_total|gen_ai_client_operation_duration_seconds_count\"}, gen_ai_request_model)",
+          "refId": "v"
+        },
+        "definition": "label_values({__name__=~\"p4m_agent_runs_total|gen_ai_client_operation_duration_seconds_count\"}, gen_ai_request_model)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "Runs (range)",
+      "description": "Agent runs finished in the selected range (p4m_agent_runs_total, Talos).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum(increase(p4m_agent_runs_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__range]))",
+          "legendFormat": "runs",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Failed or interrupted runs (range)",
+      "description": "Runs whose outcome is failed or interrupted. Talos has no separate timeout outcome: a run that hits its turn or cost budget ends as needs_input, a usage limit as limited.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum(increase(p4m_agent_runs_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\",outcome=~\"failed|interrupted\"}[$__range]))",
+          "legendFormat": "failed",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "Run cost (range)",
+      "description": "Cost Claude reported for finished runs (p4m_agent_run_cost_usd_total).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum(increase(p4m_agent_run_cost_usd_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__range]))",
+          "legendFormat": "cost",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Model calls (range)",
+      "description": "Model calls Ares made (gen_ai.client.operation.duration count).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum(increase(gen_ai_client_operation_duration_seconds_count{deployment_environment_name=~\"$environment\",gen_ai_request_model=~\"$model\"}[$__range]))",
+          "legendFormat": "calls",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Runs per agent and outcome",
+      "description": "From p4m_agent_runs_total (Talos), per $__rate_interval.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_agent_name, outcome) (increase(p4m_agent_runs_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_agent_name}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Run duration p50 and p95 per agent",
+      "description": "From p4m_agent_run_duration_seconds (Talos).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 4,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, gen_ai_agent_name) (rate(p4m_agent_run_duration_seconds_bucket{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{gen_ai_agent_name}}",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_agent_name) (rate(p4m_agent_run_duration_seconds_bucket{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{gen_ai_agent_name}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Run cost per agent",
+      "description": "From p4m_agent_run_cost_usd_total (Talos), reported only when Claude gave a cost.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_agent_name) (increase(p4m_agent_run_cost_usd_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_agent_name}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Run tokens per agent (input and output)",
+      "description": "From p4m_agent_run_tokens_total (Talos).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 12,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_agent_name, gen_ai_token_type) (increase(p4m_agent_run_tokens_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_agent_name}} {{gen_ai_token_type}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "type": "timeseries",
+      "title": "Model calls per model and outcome",
+      "description": "From gen_ai.client.operation.duration (Ares), outcome success or error.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_request_model, outcome) (increase(gen_ai_client_operation_duration_seconds_count{deployment_environment_name=~\"$environment\",gen_ai_request_model=~\"$model\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_request_model}} {{outcome}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Model call duration p50 and p95 per model",
+      "description": "From gen_ai.client.operation.duration (Ares).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 20,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "histogram_quantile(0.5, sum by (le, gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_bucket{deployment_environment_name=~\"$environment\",gen_ai_request_model=~\"$model\"}[$__rate_interval])))",
+          "legendFormat": "p50 {{gen_ai_request_model}}",
+          "range": true
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "B",
+          "expr": "histogram_quantile(0.95, sum by (le, gen_ai_request_model) (rate(gen_ai_client_operation_duration_seconds_bucket{deployment_environment_name=~\"$environment\",gen_ai_request_model=~\"$model\"}[$__rate_interval])))",
+          "legendFormat": "p95 {{gen_ai_request_model}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Model tokens per model (input and output)",
+      "description": "From gen_ai.client.token.usage (Ares), one series per gen_ai.token.type.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_request_model, gen_ai_token_type) (increase(gen_ai_client_token_usage_sum{deployment_environment_name=~\"$environment\",gen_ai_request_model=~\"$model\"}[$__rate_interval]))",
+          "legendFormat": "{{gen_ai_request_model}} {{gen_ai_token_type}}",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "type": "table",
+      "title": "Cost per model (range)",
+      "description": "Talos run cost per model (p4m_agent_run_cost_usd_total). Ares reports no cost: its adapters know no price per model.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (gen_ai_request_model) (increase(p4m_agent_run_cost_usd_total{deployment_environment_name=~\"$environment\",gen_ai_agent_name=~\"$agent\",gen_ai_request_model=~\"$model\"}[$__range]))",
+          "legendFormat": "{{gen_ai_request_model}}",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "currencyUSD"
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {
+              "Time": true
+            },
+            "renameByName": {
+              "gen_ai_request_model": "Model",
+              "Value": "Cost (USD)"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
