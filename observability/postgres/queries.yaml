@@ -1,0 +1,29 @@
+# Custom queries for the Postgres exporters (README: Postgres exporter), loaded with --extend.query-path from the
+# ConfigMap templates/postgres-exporter-queries-configmap.yaml builds from this file.
+#
+# p4m_table: size and row estimate of the runtime tables that retention keeps small. Growing without bound means a
+# retention job has stopped. Read from the catalog only (pg_class, pg_total_relation_size): cheap, needs no SELECT on
+# the tables, and works with the exporter's pg_monitor role. The row estimate is the planner's (reltuples, refreshed
+# by autovacuum and ANALYZE); -1, a table never analyzed, is reported as 0. Add a table here and on the Postgres
+# dashboard's "Runtime tables" panels together.
+p4m_table:
+  query: |
+    SELECT c.relname AS table_name,
+           pg_total_relation_size(c.oid) AS total_bytes,
+           GREATEST(c.reltuples, 0)::bigint AS row_estimate
+      FROM pg_class c
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+     WHERE n.nspname = 'public'
+       AND c.relkind IN ('r', 'p')
+       AND c.relname IN ('jobs', 'job_attempts', 'outbox', 'workflow_runs', 'workflow_run_steps',
+                         'integration_deliveries', 'integration_inbox')
+  metrics:
+    - table_name:
+        usage: LABEL
+        description: Table name
+    - total_bytes:
+        usage: GAUGE
+        description: Table size on disk, with its indexes and TOAST, in bytes
+    - row_estimate:
+        usage: GAUGE
+        description: Planner's row estimate (pg_class.reltuples)

@@ -7,3 +7,4 @@ deploy.sh
 lib.sh
 sync-admin-secret.sh
 reset-admin-password.sh
+sync-postgres-exporter-secret.sh

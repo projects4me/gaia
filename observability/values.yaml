@@ -159,6 +159,25 @@ metrics-store:
       enabled: false
     kubernetes-pods-slow:
       enabled: false
+    # The Postgres exporters (postgres-exporter-<env> below): every Service in this namespace whose
+    # app.kubernetes.io/name is postgres-exporter-<env> (the subchart alias).
+    # A disabled exporter has no Service, so no target. The environment comes from the Service name
+    # (postgres-exporter-dev -> dev), as deployment_environment_name, the label the OTLP series carry.
+    postgres-exporter:
+      scrape_interval: 30s
+      kubernetes_sd_configs:
+        - role: service
+          namespaces:
+            own_namespace: true
+      relabel_configs:
+        - source_labels: [__meta_kubernetes_service_label_app_kubernetes_io_name]
+          action: keep
+          regex: postgres-exporter-.+
+        - source_labels: [__meta_kubernetes_service_name]
+          regex: postgres-exporter-(.+)
+          target_label: deployment_environment_name
+        - source_labels: [__meta_kubernetes_service_name]
+          target_label: service
 
 # ---------------------------------------------------------------------------------------------------
 # Loki: single binary, filesystem storage. Not exposed; Grafana queries it at http://loki:3100.
@@ -586,3 +605,53 @@ otel-collector:
           receivers: [otlp]
           processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
           exporters: [debug/traces]
+
+# ---------------------------------------------------------------------------------------------------
+# Postgres exporters (upstream chart prometheus-community/prometheus-postgres-exporter, aliased
+# postgres-exporter-<env>): one per environment database, scraped by the metrics store
+# (metrics-store.scrapeConfigs.postgres-exporter). Off here; values-<env>.yaml turns each on with its host and
+# database. README: Postgres exporter.
+#   - Logs in as a read-only role with pg_monitor (created by hand, README) whose password comes from the
+#     postgres-exporter secret (deploy scripts, README: Secrets). Never in values.
+#   - Default collectors plus the custom queries in postgres/queries.yaml (runtime table sizes and row estimates).
+#   - pg_stat_statements: the collector is off, since it fails every scrape where the extension is missing. Where it
+#     is installed, add --collector.stat_statements to that environment's extraArgs (keep the query path).
+# ---------------------------------------------------------------------------------------------------
+postgres-exporter-dev: &postgresExporter
+  enabled: false
+  fullnameOverride: postgres-exporter-dev
+  config:
+    datasource:
+      # Required where enabled: the Postgres host and database of the environment, e.g. in values-ovh.yaml.
+      host: ""
+      port: "5432"
+      database: ""
+      sslmode: disable
+      user: p4m_exporter
+      passwordSecret:
+        name: postgres-exporter
+        key: password
+    extraArgs:
+      - --extend.query-path=/etc/postgres-exporter/queries.yaml
+  extraVolumes:
+    - name: queries
+      configMap:
+        name: postgres-exporter-queries
+  extraVolumeMounts:
+    - name: queries
+      mountPath: /etc/postgres-exporter
+      readOnly: true
+  # The chart's Role is empty (no rules); nothing here talks to the Kubernetes API.
+  rbac:
+    create: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      cpu: 100m
+      memory: 128Mi
+
+postgres-exporter-qa:
+  <<: *postgresExporter
+  fullnameOverride: postgres-exporter-qa

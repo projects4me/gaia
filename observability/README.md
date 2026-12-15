@@ -10,10 +10,12 @@ apart from `helm/`, which is Gaia's own chart.
 | Loki (single binary, filesystem) | `grafana/loki` 7.7.0 | `http://loki:3100` | no |
 | Grafana | `grafana/grafana` 10.5.15 | `http://grafana` | yes, see [Routing](#routing) |
 | OpenTelemetry Collector (DaemonSet) | `open-telemetry/opentelemetry-collector` 0.184.3 (alias `otel-collector`, collector 0.166.0) | `observability-otel-collector.observability.svc:4317` (gRPC), `:4318` (HTTP) | no |
+| Postgres exporter, one per environment (off unless enabled) | `prometheus-community/prometheus-postgres-exporter` 8.4.0 (aliases `postgres-exporter-dev`, `postgres-exporter-qa`; exporter 0.21.1) | `http://postgres-exporter-<env>` | no |
 
 The metrics store has the OTLP receiver on (`--web.enable-otlp-receiver`), so the OpenTelemetry Collector pushes
 metrics to `http://metrics-store/api/v1/otlp/v1/metrics`. Its bundled node-exporter, kube-state-metrics,
-alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes only itself.
+alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes only itself and the
+[Postgres exporters](#postgres-exporter).
 
 Grafana gets three provisioned datasources, **Metrics store** (default), **Loki** and **Gaia** (Gaia's REST API through
 the Infinity plugin, for the [clock watchdog](#clock-watchdog)), and anonymous access is off.
@@ -234,6 +236,82 @@ observability client of a local Gaia, and this chart's Gaia datasource, Runtime 
 dashboard as provisioning files (from `helm template`, with the datasource URL set to the Gaia container,
 e.g. `http://gaia-dev`). A Gaia test slot has such a client seeded (api-tester profile `serviceObservability`).
 
+## Postgres exporter
+
+Postgres has no metrics of its own (doc *Process Platform — Observability*, section 4.1), so each environment database
+gets an exporter: `postgres-exporter-dev` and `postgres-exporter-qa`, two aliases of the upstream chart. Both are off
+in `values.yaml`; `values-<env>.yaml` turns each on with its Postgres `host` and `database` (the values of that
+environment's Gaia `DB_HOST` and `DB_NAME`). Everything else is shared, in the `postgres-exporter-dev` block of
+`values.yaml` (the qa block is a YAML merge of it).
+
+The rendering fails when an exporter is enabled without its `host` or `database`. The shared `sslmode` is `disable`,
+which is fine for a Postgres in the cluster or on the private network; for a Postgres reached over a public network,
+set `config.datasource.sslmode: require` (or `verify-full`) for that environment, or the role's password crosses the
+network in clear.
+
+- **Scraping.** The metrics store scrapes every exporter Service in the release namespace every 30 s (job
+  `postgres-exporter`, `metrics-store.scrapeConfigs.postgres-exporter`) and labels its series
+  `deployment_environment_name` from the Service name, the label the OTLP series carry. A disabled exporter has no
+  Service and so no target.
+- **Metrics.** The exporter's default collectors (connections, `pg_stat_activity`, locks, `pg_stat_database`,
+  `pg_stat_user_tables`, settings, database sizes) plus the custom queries in `postgres/queries.yaml`, loaded with
+  `--extend.query-path` from the `postgres-exporter-queries` ConfigMap: `p4m_table_total_bytes` and
+  `p4m_table_row_estimate` (label `table_name`) for `jobs`, `job_attempts`, `outbox`, `workflow_runs`,
+  `workflow_run_steps`, `integration_deliveries` and `integration_inbox`, the tables retention keeps small. They read
+  the catalog only. The exporter reads the file when it starts: after changing it, restart the exporters (below).
+- **pg_stat_statements.** Its collector is off, because it fails every scrape where the extension is missing. Where
+  the extension is installed (`shared_preload_libraries` and `CREATE EXTENSION pg_stat_statements` in the database),
+  turn it on for that environment in `values-<env>.yaml`, keeping the query path:
+
+  ```yaml
+  postgres-exporter-dev:
+    config:
+      extraArgs:
+        - --extend.query-path=/etc/postgres-exporter/queries.yaml
+        - --collector.stat_statements
+  ```
+
+- **Dashboard.** *Postgres* (`dashboards/postgres.json`, uid `p4m-postgres`), filtered by environment: exporter up,
+  connections in use against `max_connections`, connections by state, sessions waiting on a lock and how long,
+  deadlocks, the longest running transactions, the slowest statements (empty without pg_stat_statements), the runtime
+  tables' sizes and row estimates, database sizes and the largest tables. If two environments share one Postgres
+  server, each exporter reports the whole server's connections and databases: read them by `datname`.
+- **No alerts** on these metrics yet.
+
+**The role.** Each exporter logs in as `p4m_exporter`, a read-only role with `pg_monitor`. It is not a migration:
+create it once per Postgres server, as a superuser, with the password from the `POSTGRES_EXPORTER_PASSWORD`
+repository secret (`\password` asks for it, so it stays out of the shell history and the server log):
+
+```sql
+CREATE ROLE p4m_exporter WITH LOGIN CONNECTION LIMIT 3;
+GRANT pg_monitor TO p4m_exporter;
+ALTER ROLE p4m_exporter SET default_transaction_read_only = on;
+\password p4m_exporter
+```
+
+`pg_monitor` reads the statistics views and settings and sizes any table, but no table's rows. The role needs
+`CONNECT` on the environment's database (every role has it unless `PUBLIC`'s was revoked: then
+`GRANT CONNECT ON DATABASE <db> TO p4m_exporter;`), and the server's `pg_hba.conf` must accept it from the cluster.
+
+**The secret.** The password reaches the exporters through the `postgres-exporter` secret (key `password`), never
+values. Every deploy creates or updates it from the `POSTGRES_EXPORTER_PASSWORD` repository secret, on standard input,
+with `sync-postgres-exporter-secret.sh` (as Grafana's admin password, [Secrets](#secrets)). By hand, on the server,
+from the chart directory (type the password and Enter):
+
+```sh
+KUBECONFIG=<kubeconfig> sh sync-postgres-exporter-secret.sh
+```
+
+The exporters read the password and the custom queries only when they start. After changing either, restart them:
+
+```sh
+kubectl -n observability rollout restart deployment/postgres-exporter-dev deployment/postgres-exporter-qa
+```
+
+**Checking it.** The *Postgres* dashboard's *Exporter up* shows 1 per environment. 0 means the exporter runs but
+cannot log in or reach the database: its log (`kubectl -n observability logs deployment/postgres-exporter-dev`) says
+which. A pod stuck in `CreateContainerConfigError` is missing the `postgres-exporter` secret.
+
 ## Secrets
 
 These live in the release namespace on the server and are never committed.
@@ -242,6 +320,7 @@ These live in the release namespace on the server and are never committed.
 |---|---|---|
 | `grafana-admin` | `admin-user`, `admin-password` | yes: Grafana does not start without it. The deploy workflow creates it from the `GRAFANA_ADMIN_PASSWORD` repository secret |
 | `grafana-gaia-watchdog` | `GAIA_WATCHDOG_CLIENT_ID`, `GAIA_WATCHDOG_CLIENT_SECRET` | no for Grafana to start; without it the watchdog rules alarm. See [Clock watchdog](#clock-watchdog) |
+| `postgres-exporter` | `password` | yes where an exporter is on: its pod does not start without it. The deploy workflow creates it from the `POSTGRES_EXPORTER_PASSWORD` repository secret. See [Postgres exporter](#postgres-exporter) |
 | `grafana-smtp` | `GF_SMTP_ENABLED` (`true`), `GF_SMTP_HOST` (`host:port`), `GF_SMTP_USER`, `GF_SMTP_PASSWORD`, `GF_SMTP_FROM_ADDRESS`, optionally `GF_SMTP_FROM_NAME` | no: without it email is off |
 
 **Admin password.** The repository secret `GRAFANA_ADMIN_PASSWORD` is the source of truth: one line, at least 12
@@ -357,9 +436,11 @@ values (ids, users, requests) out of resource attributes.
 | Grafana | 100m, 256 Mi | 500m, 512 Mi |
 | Grafana init (volume chown) | 10m, 16 Mi | 50m, 32 Mi |
 | OpenTelemetry Collector (per node) | 100m, 256 Mi | 500m, 512 Mi |
-| **Total** | **~680m CPU, ~1.9 Gi** | **~3.2 CPU, ~3.9 Gi** |
+| Postgres exporter (each, when on) | 10m, 32 Mi | 100m, 128 Mi |
+| **Total** (both exporters on) | **~700m CPU, ~2 Gi** | **~3.4 CPU, ~4.1 Gi** |
 
-This stays within the doc's 3–4 GB estimate. The Loki memcached caches, canary and gateway are off.
+Requests stay within the doc's 3–4 GB estimate; with both exporters on, the limits add up to slightly more. The Loki
+memcached caches, canary and gateway are off.
 
 The rules sidecar shares the `loki-0` pod, so the pod is Ready only while both containers are. If the sidecar
 crash-loops (at a 64 Mi limit k8s-sidecar 2.x is OOM-killed on start), Loki leaves the `loki` Service's endpoints
@@ -378,7 +459,8 @@ order:
 1. the workflow fails, naming them, when any required repository secret below is empty;
 2. it copies the chart to the server;
 3. it sends `GRAFANA_ADMIN_PASSWORD` on standard input to `sync-admin-secret.sh` (Secrets above), which creates the
-   namespace if needed and creates or updates `grafana-admin`;
+   namespace if needed and creates or updates `grafana-admin`, then `POSTGRES_EXPORTER_PASSWORD` to
+   `sync-postgres-exporter-secret.sh`, which does the same for `postgres-exporter`;
 4. `deploy.sh` fails when the `grafana-admin` secret is missing in the `observability` namespace (Grafana would never
    start, and helm would only wait out its timeout): a safety net behind step 3, and the stop for a hand run that
    skipped it;
@@ -413,6 +495,7 @@ Secrets (repository secrets, shared with Gaia's `cd-ovh.yml`):
 | `OVH_OBSERVABILITY_HELM_PATH` | directory on the server the chart is copied into, e.g. `/home/<user>/observability` | **yes** |
 | `GRAFANA_ADMIN_PASSWORD` | Grafana's admin password (Secrets above) | **yes** |
 | `OVH_KNOWN_HOSTS` | the server's SSH host key, in `known_hosts` format | **yes** |
+| `POSTGRES_EXPORTER_PASSWORD` | the `p4m_exporter` role's password ([Postgres exporter](#postgres-exporter)); one line, at least 12 characters | **yes** |
 
 Steps 3 and 8 use plain `ssh` (`.github/scripts/observability-ssh.sh`), not ssh-action, so that the password travels
 on standard input, and they pin the host key from `OVH_KNOWN_HOSTS`: the password is never sent to a server that only
