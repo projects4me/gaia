@@ -14,7 +14,7 @@ use Gaia\Libraries\Runtime\JobContext;
 use Gaia\Libraries\Runtime\JobHandler;
 
 /**
- * Runs integration.execute jobs (Integrations D-005): one call of a connection's operation, recorded as a delivery,
+ * Runs integration.execute jobs (Integrations D-006): one call of a connection's operation, recorded as a delivery,
  * through IntegrationExecution on the job's connection (the shared `db`).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>

@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Integrations\Execution;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 
 /**
- * What an integration.execute job asks for (Integrations D-005): the connection, the operation, the input already
+ * What an integration.execute job asks for (Integrations D-006): the connection, the operation, the input already
  * resolved by the caller, the idempotency key the connector sends with the call, and the waiting step to resume with
  * the final result. It is the job's payload; a payload without a connection id or operation, or with an input that
  * is not an object, is refused as non-retryable, since no retry can fix it.

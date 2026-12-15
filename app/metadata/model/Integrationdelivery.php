@@ -5,7 +5,7 @@
  */
 
 /**
- * One connector call of an integration.execute job (Integrations D-005): the connection, the job and its attempt, the
+ * One connector call of an integration.execute job (Integrations D-006): the connection, the job and its attempt, the
  * operation, how it ended (outcome succeeded, business_outcome or failed; the business outcome; the error class and a
  * masked error), what the remote system answered (HTTP status, its request id, a size-capped excerpt of the body with
  * secrets masked) and how long it took. Written by Gaia\Libraries\Integrations\Execution\DeliveryLog, never through the API:

@@ -482,6 +482,17 @@
 | PUT | /api/v1/integrationconnection | rest | integrationconnection.putCollection |
 | PUT | /api/v1/integrationconnection/{id} | rest | integrationconnection.put |
 
+<a id="integrationconnectiontest"></a>
+## integrationconnectiontest
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.list |
+| GET | /api/v1/integrationconnectiontest/{id} | rest | integrationconnectiontest.get |
+| GET | /api/v1/integrationconnectiontest/{id}/{relation} | rest | integrationconnectiontest.related |
+| OPTIONS | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.options |
+| POST | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.post |
+
 <a id="integrationdelivery"></a>
 ## integrationdelivery
 

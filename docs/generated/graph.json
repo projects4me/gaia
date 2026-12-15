@@ -1659,6 +1659,36 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationconnectiontest.get",
+      "type": "action",
+      "key": "integrationconnectiontest.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnectiontest.list",
+      "type": "action",
+      "key": "integrationconnectiontest.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnectiontest.options",
+      "type": "action",
+      "key": "integrationconnectiontest.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnectiontest.post",
+      "type": "action",
+      "key": "integrationconnectiontest.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnectiontest.related",
+      "type": "action",
+      "key": "integrationconnectiontest.related",
+      "attributes": {}
+    },
+    {
       "id": "action:integrationdelivery.get",
       "type": "action",
       "key": "integrationdelivery.get",
@@ -5303,6 +5333,18 @@
       }
     },
     {
+      "id": "behaviour:integrationconnectiontestBehavior",
+      "type": "behaviour",
+      "key": "integrationconnectiontestBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\integrationconnectiontestBehavior",
+        "file": "core/mvc/models/behaviors/integrationconnectiontestBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:issueAgentWorkspaceBehavior",
       "type": "behaviour",
       "key": "issueAgentWorkspaceBehavior",
@@ -8083,6 +8125,22 @@
           "runId",
           "workspaceId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationconnectiontest.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnectiontest",
+        "resource": "integrationconnectiontest",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -16336,6 +16394,22 @@
       }
     },
     {
+      "id": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "case",
+      "key": "backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnectiontest",
+        "resource": "integrationconnectiontest",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-integrationdelivery-api-v1-integrationdelivery",
       "type": "case",
       "key": "backend/get-integrationdelivery-api-v1-integrationdelivery",
@@ -19294,6 +19368,22 @@
         "placeholders": [
           "workspaceId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "case",
+      "key": "backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnectiontest",
+        "resource": "integrationconnectiontest",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -25739,6 +25829,38 @@
           "runId",
           "workspaceId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "case",
+      "key": "client/integrationconnectiontest-create-needs-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnectiontest.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnectiontest",
+        "resource": "integrationconnectiontest",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "case",
+      "key": "client/integrationconnectiontest-create-rejects-unknown-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnectiontest.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnectiontest",
+        "resource": "integrationconnectiontest",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -41364,6 +41486,21 @@
       }
     },
     {
+      "id": "component:ConnectionTestQueue",
+      "type": "component",
+      "key": "ConnectionTestQueue",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\ConnectionTestQueueComponent",
+        "file": "app/api/v1/controllers/components/ConnectionTestQueueComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction"
+        ]
+      }
+    },
+    {
       "id": "component:Conversationactivities",
       "type": "component",
       "key": "Conversationactivities",
@@ -42758,6 +42895,17 @@
         "rest": true,
         "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationconnectionController",
         "file": "app/api/v1/controllers/IntegrationconnectionController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:integrationconnectiontest",
+      "type": "controller",
+      "key": "integrationconnectiontest",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationconnectiontestController",
+        "file": "app/api/v1/controllers/IntegrationconnectiontestController.php",
         "extends": "RestController"
       }
     },
@@ -47973,6 +48121,129 @@
         "length": "36",
         "null": false,
         "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.connectionId",
+      "type": "field",
+      "key": "Integrationconnectiontest.connectionId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.createdUser",
+      "type": "field",
+      "key": "Integrationconnectiontest.createdUser",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.createdUserName",
+      "type": "field",
+      "key": "Integrationconnectiontest.createdUserName",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.dateCreated",
+      "type": "field",
+      "key": "Integrationconnectiontest.dateCreated",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.dateModified",
+      "type": "field",
+      "key": "Integrationconnectiontest.dateModified",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.deleted",
+      "type": "field",
+      "key": "Integrationconnectiontest.deleted",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.finishedAt",
+      "type": "field",
+      "key": "Integrationconnectiontest.finishedAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_FINISHED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.id",
+      "type": "field",
+      "key": "Integrationconnectiontest.id",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.message",
+      "type": "field",
+      "key": "Integrationconnectiontest.message",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_MESSAGE",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.missingScopes",
+      "type": "field",
+      "key": "Integrationconnectiontest.missingScopes",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_MISSING_SCOPES",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnectiontest.status",
+      "type": "field",
+      "key": "Integrationconnectiontest.status",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTION_TESTS_STATUS",
+        "type": "varchar",
+        "length": "10",
+        "null": false,
+        "default": "queued"
       }
     },
     {
@@ -59755,6 +60026,19 @@
       }
     },
     {
+      "id": "model:Integrationconnectiontest",
+      "type": "model",
+      "key": "Integrationconnectiontest",
+      "attributes": {
+        "file": "app/metadata/model/Integrationconnectiontest.php",
+        "tableName": "integration_connection_tests",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
       "id": "model:Integrationdelivery",
       "type": "model",
       "key": "Integrationdelivery",
@@ -62084,6 +62368,24 @@
       "id": "permission:integrationconnection.update",
       "type": "permission",
       "key": "integrationconnection.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationconnectiontest.create",
+      "type": "permission",
+      "key": "integrationconnectiontest.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationconnectiontest.get",
+      "type": "permission",
+      "key": "integrationconnectiontest.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -65455,6 +65757,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "workspaceId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationconnectiontest.connection",
+      "type": "relationship",
+      "key": "Integrationconnectiontest.connection",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "connectionId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationconnectiontest.createdBy",
+      "type": "relationship",
+      "key": "Integrationconnectiontest.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
         "relatedKey": "id"
       }
     },
@@ -69952,6 +70274,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/integrationconnectiontest",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnectiontest",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnectiontest",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnectiontest"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationconnectiontest/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnectiontest/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnectiontest",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnectiontest/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationconnectiontest/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnectiontest/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnectiontest",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnectiontest/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/integrationdelivery",
       "type": "route",
       "key": "GET /api/v1/integrationdelivery",
@@ -72373,6 +72731,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationconnection"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationconnectiontest",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationconnectiontest",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnectiontest",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationconnectiontest"
       }
     },
     {
@@ -74941,6 +75311,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/integrationconnection"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/integrationconnectiontest",
+      "type": "route",
+      "key": "POST /api/v1/integrationconnectiontest",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnectiontest",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/integrationconnectiontest"
       }
     },
     {
@@ -77684,6 +78066,26 @@
       "from": "action:integrationconnection.related",
       "type": "requires",
       "to": "permission:integrationconnection.get"
+    },
+    {
+      "from": "action:integrationconnectiontest.get",
+      "type": "requires",
+      "to": "permission:integrationconnectiontest.get"
+    },
+    {
+      "from": "action:integrationconnectiontest.list",
+      "type": "requires",
+      "to": "permission:integrationconnectiontest.get"
+    },
+    {
+      "from": "action:integrationconnectiontest.post",
+      "type": "requires",
+      "to": "permission:integrationconnectiontest.create"
+    },
+    {
+      "from": "action:integrationconnectiontest.related",
+      "type": "requires",
+      "to": "permission:integrationconnectiontest.get"
     },
     {
       "from": "action:integrationdelivery.get",
@@ -83979,6 +84381,36 @@
       "from": "case:acl/acl-integrationconnection-create-denied-without-workspace-update",
       "type": "uses_fixture",
       "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationconnectiontest"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnectiontest"
+    },
+    {
+      "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
     },
     {
       "from": "case:acl/acl-integrationdelivery-detail-allowed-default",
@@ -99686,6 +100118,31 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "covers",
+      "to": "controller:integrationconnectiontest"
+    },
+    {
+      "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnectiontest"
+    },
+    {
+      "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-integrationdelivery-api-v1-integrationdelivery",
       "type": "asserts",
       "to": "assertion:shape"
@@ -104929,6 +105386,31 @@
       "from": "case:backend/post-integrationconnection-api-v1-integrationconnection",
       "type": "uses_fixture",
       "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "covers",
+      "to": "controller:integrationconnectiontest"
+    },
+    {
+      "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnectiontest"
+    },
+    {
+      "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:backend/post-issue-api-v1-issue",
@@ -116784,6 +117266,56 @@
       "from": "case:client/integrationconnection-create-rejects-unknown-connector",
       "type": "uses_fixture",
       "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "covers",
+      "to": "controller:integrationconnectiontest"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnectiontest"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-needs-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "covers",
+      "to": "controller:integrationconnectiontest"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnectiontest"
+    },
+    {
+      "from": "case:client/integrationconnectiontest-create-rejects-unknown-connection",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:client/integrationdelivery-list-by-connection",
@@ -147626,6 +148158,41 @@
       "to": "component:IntegrationServiceUser"
     },
     {
+      "from": "controller:integrationconnectiontest",
+      "type": "has_action",
+      "to": "action:integrationconnectiontest.get"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "has_action",
+      "to": "action:integrationconnectiontest.list"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "has_action",
+      "to": "action:integrationconnectiontest.options"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "has_action",
+      "to": "action:integrationconnectiontest.post"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "has_action",
+      "to": "action:integrationconnectiontest.related"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "serves",
+      "to": "model:Integrationconnectiontest"
+    },
+    {
+      "from": "controller:integrationconnectiontest",
+      "type": "uses_component",
+      "to": "component:ConnectionTestQueue"
+    },
+    {
       "from": "controller:integrationdelivery",
       "type": "has_action",
       "to": "action:integrationdelivery.get"
@@ -150714,6 +151281,11 @@
       "from": "field:Integrationconnection.modifiedUserName",
       "type": "linked_to",
       "to": "field:Integrationconnection.modifiedUser"
+    },
+    {
+      "from": "field:Integrationconnectiontest.createdUserName",
+      "type": "linked_to",
+      "to": "field:Integrationconnectiontest.createdUser"
     },
     {
       "from": "field:Issue.createdUserName",
@@ -154587,6 +155159,96 @@
     },
     {
       "from": "model:Integrationconnection",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.connectionId"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.createdUser"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.createdUserName"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.dateCreated"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.dateModified"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.deleted"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.finishedAt"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.id"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.message"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.missingScopes"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_field",
+      "to": "field:Integrationconnectiontest.status"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_relationship",
+      "to": "relationship:Integrationconnectiontest.connection"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "has_relationship",
+      "to": "relationship:Integrationconnectiontest.createdBy"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
+      "type": "uses_behaviour",
+      "to": "behaviour:integrationconnectiontestBehavior"
+    },
+    {
+      "from": "model:Integrationconnectiontest",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -164376,6 +165038,16 @@
       "to": "model:Workspace"
     },
     {
+      "from": "relationship:Integrationconnectiontest.connection",
+      "type": "targets",
+      "to": "model:Integrationconnection"
+    },
+    {
+      "from": "relationship:Integrationconnectiontest.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
       "from": "relationship:Integrationdelivery.connection",
       "type": "targets",
       "to": "model:Integrationconnection"
@@ -166441,6 +167113,21 @@
       "to": "action:integrationconnection.related"
     },
     {
+      "from": "route:GET /api/v1/integrationconnectiontest",
+      "type": "handled_by",
+      "to": "action:integrationconnectiontest.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationconnectiontest/{id}",
+      "type": "handled_by",
+      "to": "action:integrationconnectiontest.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationconnectiontest/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationconnectiontest.related"
+    },
+    {
       "from": "route:GET /api/v1/integrationdelivery",
       "type": "handled_by",
       "to": "action:integrationdelivery.list"
@@ -167449,6 +168136,11 @@
       "from": "route:OPTIONS /api/v1/integrationconnection",
       "type": "handled_by",
       "to": "action:integrationconnection.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationconnectiontest",
+      "type": "handled_by",
+      "to": "action:integrationconnectiontest.options"
     },
     {
       "from": "route:OPTIONS /api/v1/integrationdelivery",
@@ -168519,6 +169211,11 @@
       "from": "route:POST /api/v1/integrationconnection",
       "type": "handled_by",
       "to": "action:integrationconnection.post"
+    },
+    {
+      "from": "route:POST /api/v1/integrationconnectiontest",
+      "type": "handled_by",
+      "to": "action:integrationconnectiontest.post"
     },
     {
       "from": "route:POST /api/v1/introspect",

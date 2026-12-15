@@ -11,7 +11,7 @@ use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
 /**
- * Reads a connection for a connector call and keeps its health (Integrations D-005), on the caller's connection so the
+ * Reads a connection for a connector call and keeps its health (Integrations D-006), on the caller's connection so the
  * writes join its transaction: a call that needs attention (401, 403) sets the connection needs_attention and adds one
  * to failureStreak; a call that returns resets failureStreak. The writes skip the model's behaviours on purpose: they
  * are the system's, not an admin's edit, so they need no workspace-admin check and leave no audit entry.

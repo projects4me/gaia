@@ -15,7 +15,7 @@ use Gaia\Libraries\Runtime\NonRetryableJobError;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Unit tests for what a delivery keeps (Integrations D-005): DeliveryText masking and capping, the remote response a
+ * Unit tests for what a delivery keeps (Integrations D-006): DeliveryText masking and capping, the remote response a
  * result or error carries, and reading a job payload.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>

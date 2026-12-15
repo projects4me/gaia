@@ -57,6 +57,7 @@
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | integrationconnection | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
+| integrationconnectiontest | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | integrationdelivery | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | introspect | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | issue | ---- | gcu- | gc-- | g--- | g--- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -89,13 +90,13 @@
 | serviceenrollmenttoken | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | setting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | skill | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
-| systemnotification | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 
 <a id="matrix-3-3"></a>
 ## Matrix (3/3)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| systemnotification | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemnotificationrecipient | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemsetting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | tag | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |

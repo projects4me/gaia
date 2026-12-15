@@ -33,7 +33,7 @@ use PHPUnit\Framework\TestCase;
 use function Gaia\Libraries\Utils\create_guid;
 
 /**
- * Integration tests for the integration.execute job (Integrations D-005) on the test database: a worker runs the job
+ * Integration tests for the integration.execute job (Integrations D-006) on the test database: a worker runs the job
  * with the fake connector, so the runtime's retries, the deliveries written after a rollback and the connection's
  * health are the real ones. Each test uses a lane of its own and deletes its jobs, connections and deliveries.
  *

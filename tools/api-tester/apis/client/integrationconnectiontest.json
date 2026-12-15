@@ -1,0 +1,40 @@
+{
+  "apis": [
+    {
+      "id": "integrationconnectiontest-create-rejects-unknown-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationconnectiontest",
+      "resource": "integrationconnectiontest",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnectiontest",
+          "attributes": {
+            "connectionId": "no-such-connection"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationconnectiontest-create-needs-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationconnectiontest",
+      "resource": "integrationconnectiontest",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnectiontest",
+          "attributes": {}
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    }
+  ]
+}

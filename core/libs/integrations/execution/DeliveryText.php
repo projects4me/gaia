@@ -10,7 +10,7 @@ use Gaia\Libraries\Telemetry\LogRedactor;
 use Gaia\Libraries\Telemetry\SecureFieldCatalog;
 
 /**
- * Makes a remote response body or an error message safe to keep on a delivery record (Integrations D-005): the
+ * Makes a remote response body or an error message safe to keep on a delivery record (Integrations D-006): the
  * connection's own secret values are masked wherever they appear, a JSON body has its sensitive keys masked
  * (LogRedactor's deny list), free text has Bearer/Basic credentials and secret name=value pairs masked, and the result
  * is cut to MAX_BYTES on a UTF-8 boundary.

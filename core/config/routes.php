@@ -416,6 +416,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationconnectiontest' => array(
+                'path' => '/api/:version/integrationconnectiontest',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowdryrun' => array(
                 'path' => '/api/:version/workflowdryrun',
                 'allowedMethods' => array(

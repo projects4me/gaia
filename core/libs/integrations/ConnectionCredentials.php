@@ -89,7 +89,7 @@ class ConnectionCredentials
     }
 
     /**
-     * Open the stored credentials for a connector call (Integrations D-005): each secret decrypted. Only the
+     * Open the stored credentials for a connector call (Integrations D-006): each secret decrypted. Only the
      * integration.execute job does this, and the plain values go nowhere but the ConnectorConnection it builds.
      *
      * @param mixed $stored The stored credentials, as JSON text or decoded: secret name => ciphertext

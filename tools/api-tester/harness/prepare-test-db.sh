@@ -1617,7 +1617,7 @@ INSERT INTO job_attempts (id, "jobId", attempt, outcome, "errorClass", error, "d
    'RuntimeException: call failed with token=tok-api-test', 15, NOW())
 ON CONFLICT (id) DO NOTHING;
 
--- Integrations D-005: a connection of workspace 1 (fake connector, no credentials) and one failed delivery of it, read
+-- Integrations D-006: a connection of workspace 1 (fake connector, no credentials) and one failed delivery of it, read
 -- by workspace admins only (the no-setting role may not update workspaces).
 INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connectorVersion", name, credentials, config,
   status, "failureStreak", "ownerId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName",

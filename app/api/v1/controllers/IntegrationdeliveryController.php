@@ -13,7 +13,7 @@ use Gaia\Libraries\Runtime\JobRedactor;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 
 /**
- * Integration delivery controller (Integrations D-005): read-only (the routes allow GET only). A delivery is read by
+ * Integration delivery controller (Integrations D-006): read-only (the routes allow GET only). A delivery is read by
  * a workspace admin: workspace.update on top of integrationdelivery.get, the rule connections are written by (403
  * otherwise). An included connection's credentials and job's payload are masked as their own controllers mask them.
  *

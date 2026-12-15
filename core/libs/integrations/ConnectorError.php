@@ -17,7 +17,7 @@ use Gaia\Libraries\Runtime\RetryableJobError;
  * (timeouts, resets, 5xx), rate limited (429 with Retry-After), non-retryable (bad input, 404, 422, unreadable
  * responses) or needs attention (401, 403: credentials or grants a person has to fix). toJobError() gives the job
  * error the worker hands to JobQueue::fail. A declared business outcome is never a ConnectorError: it is an
- * OperationResult. withResponse() adds what the remote system answered, for the delivery record (Integrations D-005).
+ * OperationResult. withResponse() adds what the remote system answered, for the delivery record (Integrations D-006).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations

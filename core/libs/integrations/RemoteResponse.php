@@ -7,7 +7,7 @@
 namespace Gaia\Libraries\Integrations;
 
 /**
- * What a connector tells about the remote system's answer to one call, for the delivery record (Integrations D-005):
+ * What a connector tells about the remote system's answer to one call, for the delivery record (Integrations D-006):
  * its HTTP status, the request id the remote system gave it, and its body. Each is optional: a connector that did not
  * reach the remote system, or whose API has no request id, leaves it out. The body is kept raw here; the delivery
  * recorder masks and caps it.

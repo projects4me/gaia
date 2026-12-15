@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Integrations\Execution;
 use Gaia\Libraries\Integrations\OperationResult;
 
 /**
- * The final result of an integration.execute job, which resumes the waiting step (Integrations D-005): the
+ * The final result of an integration.execute job, which resumes the waiting step (Integrations D-006): the
  * operation's output, a business outcome it declares (with its output), or a failure after the last attempt (with the
  * error class and message, already masked).
  *

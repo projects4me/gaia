@@ -9,7 +9,7 @@ namespace Gaia\MVC\Models;
 use Gaia\Core\MVC\Models\Model;
 
 /**
- * Integrationdelivery Model: one connector call, read-only (Integrations D-005).
+ * Integrationdelivery Model: one connector call, read-only (Integrations D-006).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation

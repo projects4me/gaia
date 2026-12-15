@@ -10,7 +10,7 @@ use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Workflows\SideEffectClass;
 
 /**
- * The integration.execute job (Integrations D-005): one call of a connection's operation, on the external lane, with
+ * The integration.execute job (Integrations D-006): one call of a connection's operation, on the external lane, with
  * the concurrency key connection:<id>, so the calls of one connection are capped by the runtime's connection: prefix
  * (config/runtime.php). Whoever queues a call (the connector_action node) builds the job here, so the kind, lane and
  * key are named in one place.

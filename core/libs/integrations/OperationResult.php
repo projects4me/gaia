@@ -10,7 +10,7 @@ namespace Gaia\Libraries\Integrations;
  * What a successful execute() returns (Integrations D-001): the operation's output, or a business outcome it declares
  * (such as already_exists) with any output that goes with it. A business outcome is a named result the flow can route
  * on, not an error, so the runtime never retries it. withResponse() adds what the remote system answered, for the
- * delivery record (Integrations D-005).
+ * delivery record (Integrations D-006).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations

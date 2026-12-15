@@ -10,7 +10,7 @@
  * - concurrencyCaps: how many leased jobs a concurrency key may have at once, by key prefix (the longest matching
  *   prefix wins), as JSON, e.g. {"connection:": 2, "entity:": 1}. The jobs of one workflow run share the key
  *   run:<runId> (WorkflowStepQueue) and are capped at 1, so a run's steps and resumes take turns. The connector calls
- *   of one integration connection share connection:<connectionId> (IntegrationExecuteJob, Integrations D-005), capped
+ *   of one integration connection share connection:<connectionId> (IntegrationExecuteJob, Integrations D-006), capped
  *   by RUNTIME_CONNECTION_CONCURRENCY_CAP (1 by default, the ConnectorLimits default). The environment may set other
  *   prefixes, and overrides run: or connection: only by naming it.
  * - defaultConcurrencyCap: the cap of a key no prefix matches.

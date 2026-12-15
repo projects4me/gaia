@@ -8,7 +8,7 @@ namespace Gaia\Libraries\Integrations\Execution;
 
 /**
  * Resumes the workflow step that waits on an integration.execute job with the job's final result (Integrations
- * D-005). The connector_action node provides the implementation; the integrations package only calls it, so it does
+ * D-006). The connector_action node provides the implementation; the integrations package only calls it, so it does
  * not depend on the workflow engine.
  *
  * A result that the call returned is given inside the job's transaction, so the resume commits with the job's success.

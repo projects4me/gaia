@@ -11,7 +11,7 @@ use Phalcon\Db\Adapter\AdapterInterface;
 use function Gaia\Libraries\Utils\create_guid;
 
 /**
- * Writes one row of integration_deliveries per connector call (Integrations D-005), on the caller's connection: the
+ * Writes one row of integration_deliveries per connector call (Integrations D-006), on the caller's connection: the
  * table gateway of the read-only Integrationdelivery resource. The caller gives values already masked.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>

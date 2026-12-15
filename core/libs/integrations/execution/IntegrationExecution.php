@@ -23,7 +23,7 @@ use Gaia\Libraries\Runtime\RetryableJobError;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
- * Runs one attempt of an integration.execute job (Integrations D-005): calls a connection's operation and records the
+ * Runs one attempt of an integration.execute job (Integrations D-006): calls a connection's operation and records the
  * call.
  *
  * - Refuses, as non-retryable, a payload that names no call, a connection that does not exist or is not active, a
