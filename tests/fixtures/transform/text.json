@@ -1,0 +1,567 @@
+{
+    "group": "text",
+    "description": "stripHtml and markdownToText by their fixed rules (HtmlText, MarkdownText; Transform doc §4). Every result must be the same in the JavaScript library.",
+    "cases": [
+        {
+            "name": "stripHtml removes tags and keeps their text",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<p>Hello <b>world</b></p>"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Hello world"
+        },
+        {
+            "name": "stripHtml removes tags with attributes, self-closing tags and closing tags",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<a href=\"x\" class='y'>link</a><br/><img src=\"i.png\" />!"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "link!"
+        },
+        {
+            "name": "stripHtml keeps white space as it is: line breaks and runs of spaces",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<p>a</p>\n<p>b   c</p>"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a\nb   c"
+        },
+        {
+            "name": "stripHtml removes a tag without adding space",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "one<br>two"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "onetwo"
+        },
+        {
+            "name": "stripHtml removes comments",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a<!-- hidden <b>x</b> -->b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ab"
+        },
+        {
+            "name": "stripHtml removes an open comment to the end",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a<!-- never closed"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "stripHtml removes script elements with their contents",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a<script type=\"text/javascript\">if (a < b) alert('x')</script>b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ab"
+        },
+        {
+            "name": "stripHtml removes style elements with their contents, tag names in any case",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a<STYLE>p > b { color: red }</Style >b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ab"
+        },
+        {
+            "name": "stripHtml removes an open script element to the end",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a<script>var x = 1;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "stripHtml keeps a script-like tag name such as scripts",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<scripts>a</scripts>"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "stripHtml removes doctype and processing instructions",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<!DOCTYPE html><?xml version=\"1.0\"?>x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "x"
+        },
+        {
+            "name": "stripHtml keeps a < that starts no tag",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a < b and 1<2"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a < b and 1<2"
+        },
+        {
+            "name": "stripHtml keeps a tag with no closing >",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a <b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a <b"
+        },
+        {
+            "name": "stripHtml decodes &amp; &lt; &gt; &quot; &#39;",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "&lt;b&gt; &amp; &quot;q&quot; &#39;s&#39;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "<b> & \"q\" 's'"
+        },
+        {
+            "name": "stripHtml decodes &nbsp; to U+00A0",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a&nbsp;b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a b"
+        },
+        {
+            "name": "stripHtml decodes decimal and hex numeric entities",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "&#169; &#x1F44D; &#X41;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "© 👍 A"
+        },
+        {
+            "name": "stripHtml decodes once: decoded text is not stripped or decoded again",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "&lt;b&gt;x&lt;/b&gt; &amp;lt;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "<b>x</b> &lt;"
+        },
+        {
+            "name": "stripHtml keeps other named entities as written",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "&copy; &hellip; &AMP;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "&copy; &hellip; &AMP;"
+        },
+        {
+            "name": "stripHtml keeps an entity without ;",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "a &amp b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a &amp b"
+        },
+        {
+            "name": "stripHtml keeps numeric entities of no character: zero, surrogates, past U+10FFFF",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "&#0; &#xD800; &#x110000;"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "&#0; &#xD800; &#x110000;"
+        },
+        {
+            "name": "stripHtml keeps emoji, combining marks and CJK text",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "<i>日本</i> 👍 é"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "日本 👍 é"
+        },
+        {
+            "name": "stripHtml of null is null",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "stripHtml of text without HTML is unchanged",
+            "context": {},
+            "expression": {
+                "stripHtml": [
+                    "plain"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "plain"
+        },
+        {
+            "name": "markdownToText removes heading markers",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "# Title\n### Sub title"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Title\nSub title"
+        },
+        {
+            "name": "markdownToText removes a heading marker with up to 3 spaces before it",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "   ## Indented"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Indented"
+        },
+        {
+            "name": "markdownToText keeps # without a space after it (not a heading)",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "#hashtag"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "#hashtag"
+        },
+        {
+            "name": "markdownToText keeps 7 # (not a heading)",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "####### seven"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "####### seven"
+        },
+        {
+            "name": "markdownToText removes an empty heading's marker",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "##"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "markdownToText removes bullet list markers -, * and +",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "- one\n* two\n+ three"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "one\ntwo\nthree"
+        },
+        {
+            "name": "markdownToText removes ordered list markers 1. and 2)",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "1. first\n2) second"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "first\nsecond"
+        },
+        {
+            "name": "markdownToText keeps a nested list item's indentation",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "- a\n  - b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a\n  b"
+        },
+        {
+            "name": "markdownToText keeps - without a space after it",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "-5 degrees"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "-5 degrees"
+        },
+        {
+            "name": "markdownToText removes strong ** and __",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "**bold** and __also__"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "bold and also"
+        },
+        {
+            "name": "markdownToText removes emphasis * and _",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "*it* and _em_"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "it and em"
+        },
+        {
+            "name": "markdownToText removes strong around emphasis",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "***both***"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "both"
+        },
+        {
+            "name": "markdownToText keeps _ touched by a letter, digit or another _ (snake_case, __init__x)",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "snake_case_name and __init__x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "snake_case_name and __init__x"
+        },
+        {
+            "name": "markdownToText keeps * with a space inside the marker",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "2 * 3 * 4"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2 * 3 * 4"
+        },
+        {
+            "name": "markdownToText keeps an unclosed marker",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "**open"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "**open"
+        },
+        {
+            "name": "markdownToText gives inline code's text",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "run `npm test` now"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "run npm test now"
+        },
+        {
+            "name": "markdownToText changes nothing inside inline code",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "`**not bold** [x](y)` **bold**"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "**not bold** [x](y) bold"
+        },
+        {
+            "name": "markdownToText keeps an unclosed backtick",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "a `b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a `b"
+        },
+        {
+            "name": "markdownToText gives a link's text",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "see [the docs](https://example.com/docs) here"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "see the docs here"
+        },
+        {
+            "name": "markdownToText gives an image's alt text",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "![a cat](cat.png) photo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a cat photo"
+        },
+        {
+            "name": "markdownToText gives an empty alt text as nothing",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "x![](i.png)y"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "xy"
+        },
+        {
+            "name": "markdownToText removes emphasis inside link text",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "[**bold** link](u)"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "bold link"
+        },
+        {
+            "name": "markdownToText keeps brackets that are not a link",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "[x] done and [y] (z)"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "[x] done and [y] (z)"
+        },
+        {
+            "name": "markdownToText handles a list item with a link and emphasis",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "- [ ] *todo* see [issue](u)"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "[ ] todo see issue"
+        },
+        {
+            "name": "markdownToText keeps block quotes and HTML; a marker after a backslash does not count and the backslash stays",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "> quote \\*x\\* <b>y</b>"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "> quote \\*x\\* <b>y</b>"
+        },
+        {
+            "name": "markdownToText keeps empty lines",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "a\n\nb"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a\n\nb"
+        },
+        {
+            "name": "markdownToText keeps emoji, combining marks and CJK text",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    "# 日本 👍\n*é*"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "日本 👍\né"
+        },
+        {
+            "name": "markdownToText of null is null",
+            "context": {},
+            "expression": {
+                "markdownToText": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        }
+    ]
+}

@@ -39,6 +39,11 @@ class TransformError extends \RuntimeException
     public const TYPE_MISMATCH = 'type_mismatch';
 
     /**
+     * An argument has the right type but a value the function does not accept, e.g. a negative length.
+     */
+    public const INVALID_ARGUMENT = 'invalid_argument';
+
+    /**
      * A node, step, list length or output size limit was passed.
      */
     public const LIMIT_EXCEEDED = 'limit_exceeded';

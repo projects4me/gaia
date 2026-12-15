@@ -1,0 +1,198 @@
+{
+    "group": "strings",
+    "functions": [
+        {
+            "name": "concat",
+            "params": [
+                "string|number"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "upper",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "lower",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "trim",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "substring",
+            "params": [
+                "string",
+                "integer",
+                "integer"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "length",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "integer",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "replace",
+            "params": [
+                "string",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "split",
+            "params": [
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "list",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "join",
+            "params": [
+                "list",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "startsWith",
+            "params": [
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "endsWith",
+            "params": [
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "contains",
+            "params": [
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "padStart",
+            "params": [
+                "string",
+                "integer",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "truncate",
+            "params": [
+                "string",
+                "integer",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "slugify",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}

@@ -1,0 +1,29 @@
+{
+    "group": "text",
+    "functions": [
+        {
+            "name": "stripHtml",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 3
+        },
+        {
+            "name": "markdownToText",
+            "params": [
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 3
+        }
+    ]
+}

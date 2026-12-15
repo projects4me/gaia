@@ -1,0 +1,1565 @@
+{
+    "group": "strings",
+    "description": "String functions in Unicode code points, locale-independent default case mapping, literal replace (Transform doc §4, §6). Every result must be the same in the JavaScript library.",
+    "cases": [
+        {
+            "name": "concat joins strings",
+            "context": {
+                "milestone": {
+                    "name": "2.1"
+                }
+            },
+            "expression": {
+                "concat": [
+                    "v",
+                    {
+                        "field": "milestone.name"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "v2.1"
+        },
+        {
+            "name": "concat with one argument",
+            "context": {},
+            "expression": {
+                "concat": [
+                    "solo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "solo"
+        },
+        {
+            "name": "concat skips null arguments and missing fields",
+            "context": {
+                "issue": {}
+            },
+            "expression": {
+                "concat": [
+                    "a",
+                    null,
+                    {
+                        "field": "issue.missing"
+                    },
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ab"
+        },
+        {
+            "name": "concat writes an integer as its digits",
+            "context": {},
+            "expression": {
+                "concat": [
+                    "#",
+                    42,
+                    "-",
+                    -7
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "#42--7"
+        },
+        {
+            "name": "concat writes a decimal as its digits, scale kept",
+            "context": {},
+            "expression": {
+                "concat": [
+                    {
+                        "decimal": "12.50"
+                    },
+                    " EUR"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "12.50 EUR"
+        },
+        {
+            "name": "concat refuses a boolean",
+            "context": {},
+            "expression": {
+                "concat": [
+                    "a",
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "concat[1]"
+            }
+        },
+        {
+            "name": "concat keeps emoji and combining marks as they are",
+            "context": {},
+            "expression": {
+                "concat": [
+                    "👍",
+                    "é"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "👍é"
+        },
+        {
+            "name": "upper is locale-independent: Turkish dotless i to I",
+            "context": {},
+            "expression": {
+                "upper": [
+                    "ı"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "I"
+        },
+        {
+            "name": "upper maps i to I, never to dotted İ",
+            "context": {},
+            "expression": {
+                "upper": [
+                    "istanbul"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ISTANBUL"
+        },
+        {
+            "name": "upper uses full case mapping: ß to SS",
+            "context": {},
+            "expression": {
+                "upper": [
+                    "straße"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "STRASSE"
+        },
+        {
+            "name": "upper leaves CJK and emoji alone",
+            "context": {},
+            "expression": {
+                "upper": [
+                    "abc 日本 👍"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ABC 日本 👍"
+        },
+        {
+            "name": "upper of accented letters",
+            "context": {},
+            "expression": {
+                "upper": [
+                    "naïve café"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "NAÏVE CAFÉ"
+        },
+        {
+            "name": "lower is locale-independent: dotted İ to i plus combining dot U+0307",
+            "context": {},
+            "expression": {
+                "lower": [
+                    "İ"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "i̇"
+        },
+        {
+            "name": "lower maps I to i, never to dotless ı",
+            "context": {},
+            "expression": {
+                "lower": [
+                    "ISTANBUL"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "istanbul"
+        },
+        {
+            "name": "lower uses final sigma at the end of a word",
+            "context": {},
+            "expression": {
+                "lower": [
+                    "ΟΔΟΣ"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "οδος"
+        },
+        {
+            "name": "upper of null is null",
+            "context": {},
+            "expression": {
+                "upper": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "lower of a missing field is null",
+            "context": {
+                "issue": {}
+            },
+            "expression": {
+                "lower": [
+                    {
+                        "field": "issue.name"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "trim removes spaces, tabs and line breaks at both ends",
+            "context": {},
+            "expression": {
+                "trim": [
+                    " \t\n a b \r\n"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a b"
+        },
+        {
+            "name": "trim removes the JavaScript white space set: NBSP, ideographic space, BOM",
+            "context": {},
+            "expression": {
+                "trim": [
+                    " 　﻿x  "
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "x"
+        },
+        {
+            "name": "trim keeps zero width space U+200B (not white space)",
+            "context": {},
+            "expression": {
+                "trim": [
+                    "​x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "​x"
+        },
+        {
+            "name": "trim of only white space is empty",
+            "context": {},
+            "expression": {
+                "trim": [
+                    "  \t "
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "substring from start to the end",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abcdef",
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "cdef"
+        },
+        {
+            "name": "substring with a length",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abcdef",
+                    1,
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "bcd"
+        },
+        {
+            "name": "substring counts an emoji as one code point",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "a👍b",
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "👍"
+        },
+        {
+            "name": "substring counts an astral emoji as one code point, not two UTF-16 units",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "👍👍x",
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "x"
+        },
+        {
+            "name": "substring counts a combining mark as its own code point",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "éx",
+                    0,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "e"
+        },
+        {
+            "name": "substring of CJK text",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "日本語テキスト",
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "テキ"
+        },
+        {
+            "name": "substring with a start past the end is empty",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "substring with a length past the end stops at the end",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    1,
+                    100
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "bc"
+        },
+        {
+            "name": "substring with length zero is empty",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    1,
+                    0
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "substring refuses a negative start",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    -1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_argument",
+                "path": "substring[1]"
+            }
+        },
+        {
+            "name": "substring refuses a negative length",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    0,
+                    -1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_argument",
+                "path": "substring[2]"
+            }
+        },
+        {
+            "name": "substring of null is null",
+            "context": {},
+            "expression": {
+                "substring": [
+                    null,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "substring with a null start is null",
+            "context": {},
+            "expression": {
+                "substring": [
+                    "abc",
+                    {
+                        "field": "x"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "length counts code points",
+            "context": {},
+            "expression": {
+                "length": [
+                    "abc"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 3
+        },
+        {
+            "name": "length of empty is zero",
+            "context": {},
+            "expression": {
+                "length": [
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "length counts an astral emoji as one",
+            "context": {},
+            "expression": {
+                "length": [
+                    "👍"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "length counts a ZWJ family emoji as its five code points",
+            "context": {},
+            "expression": {
+                "length": [
+                    "👨‍👩‍👧"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 5
+        },
+        {
+            "name": "length counts a combining mark separately: e + U+0301 is two",
+            "context": {},
+            "expression": {
+                "length": [
+                    "é"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 2
+        },
+        {
+            "name": "length of precomposed é is one",
+            "context": {},
+            "expression": {
+                "length": [
+                    "é"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "length of CJK text",
+            "context": {},
+            "expression": {
+                "length": [
+                    "日本語"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 3
+        },
+        {
+            "name": "length of null is null",
+            "context": {},
+            "expression": {
+                "length": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "length refuses a list",
+            "context": {},
+            "expression": {
+                "length": [
+                    [
+                        "a"
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "length[0]"
+            }
+        },
+        {
+            "name": "replace replaces every occurrence",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "a-b-c",
+                    "-",
+                    "+"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a+b+c"
+        },
+        {
+            "name": "replace is literal: regex characters are plain text",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "a.b.c",
+                    ".",
+                    "\\$1"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a\\$1b\\$1c"
+        },
+        {
+            "name": "replace with an empty search changes nothing",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "abc",
+                    "",
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abc"
+        },
+        {
+            "name": "replace with an empty replacement removes",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "a b c",
+                    " ",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abc"
+        },
+        {
+            "name": "replace scans left to right without overlaps",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "aaa",
+                    "aa",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ba"
+        },
+        {
+            "name": "replace is case-sensitive",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "Aa",
+                    "a",
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Ax"
+        },
+        {
+            "name": "replace with emoji",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "👍 ok 👍",
+                    "👍",
+                    "✓"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "✓ ok ✓"
+        },
+        {
+            "name": "replace of null is null",
+            "context": {},
+            "expression": {
+                "replace": [
+                    null,
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "replace refuses a result over the output limit",
+            "context": {},
+            "expression": {
+                "replace": [
+                    "aaaa",
+                    "a",
+                    "bbbb"
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxOutputBytes": 10
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "replace"
+            }
+        },
+        {
+            "name": "split on a separator",
+            "context": {},
+            "expression": {
+                "split": [
+                    "a,b,c",
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "name": "split keeps empty parts",
+            "context": {},
+            "expression": {
+                "split": [
+                    ",a,,b,",
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "",
+                "a",
+                "",
+                "b",
+                ""
+            ]
+        },
+        {
+            "name": "split of the empty string is one empty part",
+            "context": {},
+            "expression": {
+                "split": [
+                    "",
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                ""
+            ]
+        },
+        {
+            "name": "split without the separator gives the whole string",
+            "context": {},
+            "expression": {
+                "split": [
+                    "abc",
+                    ";"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "abc"
+            ]
+        },
+        {
+            "name": "split with a multi-character separator",
+            "context": {},
+            "expression": {
+                "split": [
+                    "a::b::c",
+                    "::"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "a",
+                "b",
+                "c"
+            ]
+        },
+        {
+            "name": "split on the empty separator gives code points, not UTF-16 units",
+            "context": {},
+            "expression": {
+                "split": [
+                    "a👍é",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "a",
+                "👍",
+                "e",
+                "́"
+            ]
+        },
+        {
+            "name": "split of the empty string on the empty separator is empty",
+            "context": {},
+            "expression": {
+                "split": [
+                    "",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": []
+        },
+        {
+            "name": "split refuses more items than the list limit",
+            "context": {},
+            "expression": {
+                "split": [
+                    "a,b,c,d",
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxListLength": 3
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "split"
+            }
+        },
+        {
+            "name": "split of null is null",
+            "context": {},
+            "expression": {
+                "split": [
+                    null,
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "join with a separator",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        "a",
+                        "b",
+                        "c"
+                    ],
+                    ", "
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a, b, c"
+        },
+        {
+            "name": "join of an empty list is empty",
+            "context": {},
+            "expression": {
+                "join": [
+                    [],
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "join writes numbers as their digits",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        1,
+                        {
+                            "decimal": "2.50"
+                        },
+                        "x"
+                    ],
+                    "|"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "1|2.50|x"
+        },
+        {
+            "name": "join writes a null item as empty",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        "a",
+                        null,
+                        "b"
+                    ],
+                    "-"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a--b"
+        },
+        {
+            "name": "join refuses a boolean item",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        "a",
+                        true
+                    ],
+                    "-"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "join[0]"
+            }
+        },
+        {
+            "name": "join refuses a list item",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        [
+                            "a"
+                        ]
+                    ],
+                    "-"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "join[0]"
+            }
+        },
+        {
+            "name": "join of a field list",
+            "context": {
+                "issue": {
+                    "tags": [
+                        "bug",
+                        "ui"
+                    ]
+                }
+            },
+            "expression": {
+                "join": [
+                    {
+                        "field": "issue.tags"
+                    },
+                    " "
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "bug ui"
+        },
+        {
+            "name": "join of a null list is null",
+            "context": {
+                "issue": {}
+            },
+            "expression": {
+                "join": [
+                    {
+                        "field": "issue.tags"
+                    },
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "join refuses a result over the output limit",
+            "context": {},
+            "expression": {
+                "join": [
+                    [
+                        "aaaa",
+                        "bbbb",
+                        "cccc"
+                    ],
+                    ","
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxOutputBytes": 10
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "join"
+            }
+        },
+        {
+            "name": "startsWith true",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    "release-2.1",
+                    "release-"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "startsWith false",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    "release-2.1",
+                    "2.1"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "startsWith is case-sensitive",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    "Release",
+                    "release"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "startsWith with an empty prefix is true",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    "abc",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "startsWith compares code points: e + U+0301 starts with e, the mark is its own code point",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    "é",
+                    "e"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "startsWith of null is null",
+            "context": {},
+            "expression": {
+                "startsWith": [
+                    null,
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "endsWith true",
+            "context": {},
+            "expression": {
+                "endsWith": [
+                    "file.json",
+                    ".json"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "endsWith false",
+            "context": {},
+            "expression": {
+                "endsWith": [
+                    "file.json",
+                    ".xml"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "endsWith with an empty suffix is true",
+            "context": {},
+            "expression": {
+                "endsWith": [
+                    "abc",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "endsWith with emoji",
+            "context": {},
+            "expression": {
+                "endsWith": [
+                    "done 👍",
+                    "👍"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "endsWith with a null suffix is null",
+            "context": {},
+            "expression": {
+                "endsWith": [
+                    "abc",
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "contains true",
+            "context": {},
+            "expression": {
+                "contains": [
+                    "hello world",
+                    "lo w"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "contains false",
+            "context": {},
+            "expression": {
+                "contains": [
+                    "hello",
+                    "xyz"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "contains is case-sensitive",
+            "context": {},
+            "expression": {
+                "contains": [
+                    "Hello",
+                    "hello"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "contains with an empty needle is true",
+            "context": {},
+            "expression": {
+                "contains": [
+                    "",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "contains CJK",
+            "context": {},
+            "expression": {
+                "contains": [
+                    "日本語テキスト",
+                    "語テ"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "contains of null is null",
+            "context": {},
+            "expression": {
+                "contains": [
+                    null,
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "padStart pads with spaces by default",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "7",
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "  7"
+        },
+        {
+            "name": "padStart with a pad string",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "7",
+                    3,
+                    "0"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "007"
+        },
+        {
+            "name": "padStart cuts a long pad in code points",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "x",
+                    6,
+                    "ab"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ababax"
+        },
+        {
+            "name": "padStart counts emoji as one code point",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "👍",
+                    3,
+                    "-"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "--👍"
+        },
+        {
+            "name": "padStart repeats an emoji pad by code points",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "x",
+                    4,
+                    "👍😀"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "👍😀👍x"
+        },
+        {
+            "name": "padStart leaves text already as long",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "abcd",
+                    3,
+                    "0"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abcd"
+        },
+        {
+            "name": "padStart with an empty pad leaves the text",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "x",
+                    5,
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "x"
+        },
+        {
+            "name": "padStart refuses a negative length",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "x",
+                    -1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_argument",
+                "path": "padStart[1]"
+            }
+        },
+        {
+            "name": "padStart refuses a result over the output limit",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    "x",
+                    100,
+                    "0"
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxOutputBytes": 10
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "padStart"
+            }
+        },
+        {
+            "name": "padStart of null is null",
+            "context": {},
+            "expression": {
+                "padStart": [
+                    null,
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "truncate leaves text that fits",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "short",
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "short"
+        },
+        {
+            "name": "truncate leaves text exactly the length",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abcde",
+                    5,
+                    "…"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abcde"
+        },
+        {
+            "name": "truncate cuts to the length",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abcdefgh",
+                    5
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abcde"
+        },
+        {
+            "name": "truncate counts the suffix in the length",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abcdefgh",
+                    5,
+                    "..."
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ab..."
+        },
+        {
+            "name": "truncate with a one code point ellipsis",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abcdefgh",
+                    5,
+                    "…"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "abcd…"
+        },
+        {
+            "name": "truncate counts emoji as one code point",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "👍👍👍👍",
+                    3,
+                    "…"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "👍👍…"
+        },
+        {
+            "name": "truncate may cut a combining mark from its letter (code points, not graphemes)",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "aé",
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "ae"
+        },
+        {
+            "name": "truncate with a suffix longer than the length gives only the suffix",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abcdef",
+                    2,
+                    "..."
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "..."
+        },
+        {
+            "name": "truncate to zero is empty",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abc",
+                    0
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "truncate refuses a negative length",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    "abc",
+                    -2
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_argument",
+                "path": "truncate[1]"
+            }
+        },
+        {
+            "name": "truncate of null is null",
+            "context": {},
+            "expression": {
+                "truncate": [
+                    null,
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "slugify lower-cases ASCII letters and joins words with -",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "Hello World"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "hello-world"
+        },
+        {
+            "name": "slugify turns each run of other characters into one -",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "a  --  b!!c"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a-b-c"
+        },
+        {
+            "name": "slugify trims - at both ends",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "  -Release 2.1!- "
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "release-2-1"
+        },
+        {
+            "name": "slugify drops non-ASCII letters: no transliteration",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "Café Crème"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "caf-cr-me"
+        },
+        {
+            "name": "slugify of Turkish İ: only ASCII is lower-cased, İ is a separator",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "İstanbul"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "stanbul"
+        },
+        {
+            "name": "slugify of the Kelvin sign: not an ASCII letter",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "5K run"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "5-run"
+        },
+        {
+            "name": "slugify of CJK and emoji only is empty",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "日本 👍"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "slugify keeps digits",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    "v2.10.3"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "v2-10-3"
+        },
+        {
+            "name": "slugify of null is null",
+            "context": {},
+            "expression": {
+                "slugify": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "string functions nest",
+            "context": {
+                "m": {
+                    "name": "1.0"
+                }
+            },
+            "expression": {
+                "upper": [
+                    {
+                        "trim": [
+                            {
+                                "concat": [
+                                    " v",
+                                    {
+                                        "field": "m.name"
+                                    },
+                                    " "
+                                ]
+                            }
+                        ]
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "V1.0"
+        }
+    ]
+}
