@@ -72,6 +72,19 @@ alerting:
   # The clock (Hermes) has missed ticks for `for`; long enough that a Hermes rollout does not page.
   clockStalled:
     for: 2m
+  # The runtime lanes (Gaia's runtimelane resource): a lane's queue lag above its target in seconds for `for` fires
+  # Queue lag; any job that died in a lane in the last 15 minutes fires Dead jobs. Names must be in runtime.lanes: adding a lane
+  # there means adding its target here, or it has no alert.
+  queueLag:
+    for: 5m
+    targets:
+      dispatcher: 30
+      internal: 30
+      agent: 30
+      external: 120
+      bulk: 900
+  deadJobs:
+    for: 0s
 
 # ---------------------------------------------------------------------------------------------------
 # Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
