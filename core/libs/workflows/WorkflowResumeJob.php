@@ -20,7 +20,12 @@ use Phalcon\Db\Enum;
  * remains). The next step's sequence is handed out from the run's counter
  * (RunSequence). All of it commits with the job or rolls back with it.
  *
- * A job is the payload {stepId, port, outputs}, keyed by the step id. A step
+ * A connector action's call that failed resumes its step with a failure instead (Workflows D-015): the step is
+ * journaled failed with the failure's class and message, and goes on by its `error:<class>` edge, else its `error`
+ * edge, as a step that fails when taken does (WorkflowStepJob, Workflows D-008); with neither, its token's branch fails
+ * and the run compensates or fails.
+ *
+ * A job is the payload {stepId, port, outputs} or {stepId, failure: {class, message}}, keyed by the step id. A step
  * that no longer waits (answered already, its token no longer waits, or its run is gone or ended)
  * is left alone, so a job run again does nothing. The step after the port is
  * read from the Workflowversion the run is pinned to (PP-015), so a run waiting
@@ -36,6 +41,16 @@ class WorkflowResumeJob
      * The job kind of a resume.
      */
     public const KIND = 'workflow.resume';
+
+    /**
+     * The payload key of a failure the step is resumed with: {class, message} (Workflows D-015).
+     */
+    public const FAILURE = 'failure';
+
+    /**
+     * @var RunCompensation
+     */
+    private $compensation;
 
     /**
      * @var AdapterInterface
@@ -93,6 +108,7 @@ class WorkflowResumeJob
         $this->journal = $journal ?: new RunJournal();
         $this->tokens = new RunTokens($db);
         $this->sequences = new RunSequence($db);
+        $this->compensation = new RunCompensation($db, $this->walk, $this->tokens, $this->sequences, $this->steps);
     }
 
     /**
@@ -106,7 +122,7 @@ class WorkflowResumeJob
      */
     public function take(array $payload, $traceparent = null)
     {
-        list($stepId, $port, $outputs) = self::parsed($payload);
+        list($stepId, $port, $outputs, $failure) = self::parsed($payload);
 
         $waiting = $this->journal->waitingStep($stepId);
         if ($waiting === null || !$this->lockLiveRun($waiting['run']['id'])) {
@@ -121,7 +137,13 @@ class WorkflowResumeJob
         if (($found === null && $named) || ($found !== null && $found['status'] !== TokenStatus::WAITING)) {
             return null;
         }
-        if (!$this->journal->answer($stepId, $port, $outputs)) {
+        $versionId = (string) ($run['workflowVersionId'] ?? '');
+        if ($failure !== null) {
+            $port = $versionId === '' ? null : $this->errorPort($versionId, $step['nodeId'], $failure['class']);
+            if (!$this->journal->failWaiting($stepId, $port, $failure['class'], $failure['message'])) {
+                return null;
+            }
+        } elseif (!$this->journal->answer($stepId, $port, $outputs)) {
             return null;
         }
         $token = $this->tokens->adopt($run['id'], $step['tokenId'] ?? null, $step['nodeId'], TokenStatus::WAITING);
@@ -132,15 +154,19 @@ class WorkflowResumeJob
         $workflow = $this->graph->workflow($run['workflowId']);
         $inputs = json_decode((string) $run['inputs'], true);
         $inputs = is_array($inputs) ? $inputs : [];
-        $inputs['step'] = $outputs;
+        if ($failure === null) {
+            $inputs['step'] = $outputs;
+        }
         $context = RunContext::forRun($run, $workflow, $inputs);
 
-        $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($versionId === '') {
             return $this->fail($context, RunRefusals::NOT_PINNED, $token['id']);
         }
         if ($workflow === null) {
             return $this->fail($context, RunRefusals::WORKFLOW_GONE, $token['id']);
+        }
+        if ($failure !== null && $port === null) {
+            return $this->compensateOrFail($context, $versionId, $failure['message'], $token['id'], $traceparent);
         }
         $next = $this->walk->next($versionId, $step['nodeId'], $port);
         if ($next === null) {
@@ -182,6 +208,50 @@ class WorkflowResumeJob
     }
 
     /**
+     * The error port a failure of this class takes from the node: its class's port when it has an edge, else the
+     * catch-all's; null when neither has one (as WorkflowStepJob routes a step that fails when taken).
+     *
+     * @param  string $versionId
+     * @param  string $nodeId
+     * @param  string $class
+     * @return string|null
+     */
+    private function errorPort($versionId, $nodeId, $class)
+    {
+        foreach (ErrorPorts::forClass($class) as $port) {
+            if ($this->walk->next($versionId, $nodeId, $port) !== null) {
+                return $port;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A failure no error port catches: the resumed token's branch fails, and the run compensates when one of its
+     * completed steps has a compensation path, else it fails (Workflows D-008, D-009).
+     *
+     * @param  RunContext  $context
+     * @param  string      $versionId
+     * @param  string      $error
+     * @param  string      $tokenId
+     * @param  string|null $traceparent
+     * @return array [RunContext, run status]
+     */
+    private function compensateOrFail(RunContext $context, $versionId, $error, $tokenId, $traceparent)
+    {
+        $this->tokens->failBranch($context->runId, $tokenId);
+        $compensating = $this->compensation->startNext(
+            $context->runId,
+            $versionId,
+            RunCompensation::ALL_STEPS,
+            $traceparent
+        );
+
+        return $this->finish($context, $compensating ? RunStatus::COMPENSATING : RunStatus::FAILED, $error);
+    }
+
+    /**
      * Fails the run: the resumed token fails and its siblings are cancelled.
      *
      * @param  RunContext $context
@@ -211,7 +281,7 @@ class WorkflowResumeJob
 
     /**
      * @param  array $payload
-     * @return array [stepId, port, outputs]
+     * @return array [stepId, port ('' with a failure), outputs, failure (null when none)]
      * @throws NonRetryableJobError
      */
     private static function parsed(array $payload)
@@ -219,10 +289,34 @@ class WorkflowResumeJob
         $stepId = isset($payload['stepId']) && is_scalar($payload['stepId']) ? (string) $payload['stepId'] : '';
         $port = isset($payload['port']) && is_scalar($payload['port']) ? (string) $payload['port'] : '';
         $outputs = isset($payload['outputs']) && is_array($payload['outputs']) ? $payload['outputs'] : [];
-        if ($stepId === '' || $port === '') {
-            throw new NonRetryableJobError('A workflow.resume job needs a stepId and a port.');
+        $failure = self::failure($payload);
+        if ($stepId === '' || ($port === '' && $failure === null)) {
+            throw new NonRetryableJobError('A workflow.resume job needs a stepId and a port or a failure.');
         }
 
-        return [$stepId, $port, $outputs];
+        return [$stepId, $port, $outputs, $failure];
+    }
+
+    /**
+     * The failure the payload resumes the step with: its class (one of ErrorPorts::CLASSES, any other counting as
+     * retryable) and message; null when it names none.
+     *
+     * @param  array $payload
+     * @return array|null class, message
+     */
+    private static function failure(array $payload)
+    {
+        $failure = $payload[self::FAILURE] ?? null;
+        if (!is_array($failure)) {
+            return null;
+        }
+        $class = isset($failure['class']) && is_string($failure['class']) ? $failure['class'] : '';
+        $class = in_array($class, ErrorPorts::CLASSES, true) ? $class : ErrorPorts::RETRYABLE;
+
+        return [
+            'class' => $class,
+            'message' => isset($failure['message']) && is_scalar($failure['message']) && $failure['message'] !== ''
+                ? (string) $failure['message'] : "The step failed ({$class}).",
+        ];
     }
 }

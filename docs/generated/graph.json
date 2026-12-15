@@ -36301,6 +36301,24 @@
       }
     },
     {
+      "id": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "case",
+      "key": "client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflownode-create-end",
       "type": "case",
       "key": "client/workflownode-create-end",
@@ -137084,6 +137102,41 @@
     },
     {
       "from": "case:client/workflownode-create-allowed-while-active",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-connector-action-rejected-in-business-workflow",
       "type": "runs_as",
       "to": "profile:default"
     },

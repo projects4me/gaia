@@ -6,10 +6,12 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Workflows\ConnectorAction;
 use Gaia\Libraries\Workflows\NodeConfigRules;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
 use Gaia\Libraries\Workflows\WorkflowGraph;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
+use Gaia\Libraries\Workflows\WorkflowKind;
 use Gaia\Libraries\Workflows\WorkflowStatus;
 use Gaia\Libraries\Workspaces\WorkflowWorkspace;
 use Phalcon\Messages\Message;
@@ -22,9 +24,10 @@ use Phalcon\Mvc\Model\Behavior;
  * (its status does not matter: the draft graph can be edited while a version
  * is active), `workflowId` never changes, the kind belongs to the
  * category, the config (a JSON object; an object sent as JSON is stored as
- * its JSON text) is valid for the kind, and a workflow has at most one
- * trigger. Any change to the draft is allowed whatever the workflow's status;
- * only publishing a version makes it live.
+ * its JSON text) is valid for the kind, a workflow has at most one
+ * trigger, and only an integration flow has connector_action nodes. Any
+ * change to the draft is allowed whatever the workflow's status; only
+ * publishing a version makes it live.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -131,6 +134,9 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
         if (!$this->checkAgentWorkspace($model, $category, $kind, $config)) {
             return false;
         }
+        if (!$this->checkWorkflowKind($model, $category, $kind)) {
+            return false;
+        }
 
         return $category !== NodeKindCatalog::TRIGGER || $this->checkSingleTrigger($model);
     }
@@ -155,6 +161,25 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
 
         return $foreign === []
             || $this->reject($model, 'config', 'config names agents outside the workflow workspace: ' . implode(', ', $foreign) . '.');
+    }
+
+    /**
+     * Only an integration flow may use a connector_action node (Workflows D-005, D-015); publish checks it again.
+     *
+     * @param  ModelInterface $model
+     * @param  string         $category
+     * @param  string         $kind
+     * @return bool
+     */
+    protected function checkWorkflowKind($model, $category, $kind)
+    {
+        if (!NodeKindCatalog::hasOutcomePorts($category, $kind)) {
+            return true;
+        }
+        $workflow = (new WorkflowGraphReader())->workflow((string) $model->workflowId);
+
+        return ($workflow !== null && WorkflowKind::isIntegrationFlow($workflow['kind']))
+            || $this->reject($model, 'kind', ConnectorAction::BUSINESS_REFUSAL);
     }
 
     /**

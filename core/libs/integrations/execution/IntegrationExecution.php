@@ -20,6 +20,7 @@ use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
+use Gaia\Libraries\Workflows\StepTimeoutError;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
@@ -32,7 +33,8 @@ use Phalcon\Db\Adapter\AdapterInterface;
  *   streak and resumes the waiting step, all in the job's transaction.
  * - A call that fails throws the runtime's job error of the connector's class, so the runtime retries it (with backoff,
  *   or after Retry-After) or makes it dead. Its delivery, and for needs attention the connection's mark, are written
- *   after the rollback (JobContext::afterFailure). Once the job is dead, the waiting step is resumed with the failure.
+ *   after the rollback (JobContext::afterFailure). Once the job is dead, the waiting step is resumed with the failure:
+ *   its runtime class, or `timeout` when the last attempt ran out of time.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Execution
@@ -55,8 +57,8 @@ class IntegrationExecution
     /**
      * @param AdapterInterface $db The job's connection
      * @param ConnectorRegistry $registry
-     * @param ExecuteStepResumer|null $resumer Null until the connector_action node wires one; a job with a step is
-     *                                         then refused
+     * @param ExecuteStepResumer|null $resumer Resumes the waiting step (the handler wires ConnectorStepResumer); a
+     *                                         job with a step is refused without one
      * @param ConnectionCredentials|null $credentials
      * @param ConnectionHealth|null $connections
      * @param DeliveryLog|null $deliveries
@@ -99,8 +101,9 @@ class IntegrationExecution
             $this->call($job, $context, $request);
         } catch (\Throwable $error) {
             if ($request->stepId() !== null) {
-                $context->afterFailure(function (JobFailure $failure) use ($request) {
-                    $this->resumeFailed($request, $failure);
+                $timedOut = self::timedOut($error);
+                $context->afterFailure(function (JobFailure $failure) use ($request, $timedOut) {
+                    $this->resumeFailed($request, $failure, $timedOut);
                 });
             }
             throw $error;
@@ -233,17 +236,39 @@ class IntegrationExecution
      *
      * @param ExecuteRequest $request
      * @param JobFailure $failure
+     * @param bool $timedOut Whether the attempt ran out of time: the step reads the class `timeout` (Workflows D-008)
      * @return void
      */
-    private function resumeFailed(ExecuteRequest $request, JobFailure $failure): void
+    private function resumeFailed(ExecuteRequest $request, JobFailure $failure, bool $timedOut): void
     {
         if (!$failure->isDead()) {
             return;
         }
-        $result = ExecuteResult::failed($failure->errorClass(), (string) (new DeliveryText([]))->mask($failure->error()));
+        $result = ExecuteResult::failed(
+            $timedOut ? ExecuteResult::TIMEOUT : $failure->errorClass(),
+            (string) (new DeliveryText([]))->mask($failure->error())
+        );
         $this->inTransaction(function () use ($request, $result) {
             $this->resumer->resume((string) $request->stepId(), $result);
         });
+    }
+
+    /**
+     * Whether the failure is a call that ran out of time (a StepTimeoutError, such as the guarded HTTP client's
+     * HttpTimeoutError, anywhere in its chain of causes).
+     *
+     * @param \Throwable $error
+     * @return bool
+     */
+    private static function timedOut(\Throwable $error): bool
+    {
+        for ($cause = $error; $cause !== null; $cause = $cause->getPrevious()) {
+            if ($cause instanceof StepTimeoutError) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

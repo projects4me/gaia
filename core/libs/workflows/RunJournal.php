@@ -174,18 +174,64 @@ class RunJournal
             return false;
         }
         $started = json_decode((string) $step->outputs, true);
+
+        return $this->settle($step, RunStatus::COMPLETED, $port, (is_array($started) ? $started : []) + $outputs, null);
+    }
+
+    /**
+     * Records that a waiting step failed once it was resumed (a connector action's dead call, Workflows D-015) and
+     * sets its run running again, as answer() does. The step is journaled as a failing step is (Workflows D-008): its
+     * class and message as outputs, so the step after its error port reads them as `error`, and the port it goes on
+     * by, or none when no error port catches it.
+     *
+     * @param  string      $stepId
+     * @param  string|null $port    The error port the run goes on by; null when the failure fails the run.
+     * @param  string      $class   The failure's class (ErrorPorts).
+     * @param  string      $message
+     * @return bool False when the step no longer waits.
+     */
+    public function failWaiting($stepId, $port, $class, $message)
+    {
+        $step = Workflowrunstep::findFirst(['conditions' => 'id = :id:', 'bind' => ['id' => (string) $stepId]]);
+        if (!$step) {
+            return false;
+        }
+
+        return $this->settle(
+            $step,
+            RunStatus::FAILED,
+            $port,
+            ['class' => (string) $class, 'message' => (string) $message],
+            (string) $message
+        );
+    }
+
+    /**
+     * Ends a waiting step and sets its run running, while the step still waits.
+     *
+     * @param  Workflowrunstep $step
+     * @param  string          $status
+     * @param  string|null     $port
+     * @param  array           $outputs
+     * @param  string|null     $error
+     * @return bool False when the step no longer waits.
+     */
+    private function settle($step, $status, $port, array $outputs, $error)
+    {
+        $stepId = (string) $step->id;
         $db = \Phalcon\Di\Di::getDefault()->get('db');
         // The step and its run change together, or a failed run write would
         // leave a completed step that no retry finds.
         $db->begin();
         try {
             $db->execute(
-                'UPDATE workflow_run_steps SET "status" = ?, "port" = ?, "outputs" = ?, "finishedAt" = ?,'
+                'UPDATE workflow_run_steps SET "status" = ?, "port" = ?, "outputs" = ?, "error" = ?, "finishedAt" = ?,'
                 . ' "durationMs" = ?, "dateModified" = ? WHERE id = ? AND "status" = ?',
                 [
-                    RunStatus::COMPLETED,
-                    (string) $port,
-                    json_encode((is_array($started) ? $started : []) + $outputs),
+                    $status,
+                    $port === null || $port === '' ? null : (string) $port,
+                    json_encode($outputs),
+                    $error,
                     self::now(),
                     max(0, (time() - strtotime($step->startedAt . ' UTC')) * 1000),
                     self::now(),
@@ -264,9 +310,13 @@ class RunJournal
             $tokenId,
             // A sub-process answers with its called run's outputs (SubProcessReturn).
             // A loop answers with its child runs' outputs (LoopProgress).
-            '(category = :category: OR (category = :flow: AND (kind = :call: OR kind = :loop:))) AND status = :status:',
+            // A connector action answers with its operation's output (ConnectorStepResumer).
+            '(category = :category: OR (category = :flow: AND (kind = :call: OR kind = :loop:))'
+            . ' OR (category = :action: AND kind = :connector:)) AND status = :status:',
             [
                 'category' => NodeKindCatalog::ACTOR,
+                'action' => NodeKindCatalog::ACTION,
+                'connector' => ConnectorAction::KIND,
                 'flow' => NodeKindCatalog::FLOW,
                 'call' => NodeKindCatalog::SUB_PROCESS,
                 'loop' => NodeKindCatalog::LOOP_OVER,

@@ -65,7 +65,11 @@ class WorkflowPublisher
         return new WorkflowPublication(
             $snapshot,
             $this->snapshots->hash($snapshot),
-            array_merge($this->graph->errors($nodes, $edges), $this->targetErrors($workflowId, $nodes)),
+            array_merge(
+                $this->graph->errors($nodes, $edges),
+                $this->targetErrors($workflowId, $nodes),
+                $this->connectorErrors($workflowId, $nodes, $edges)
+            ),
             $this->latest($workflowId),
             $this->currentVersion($workflowId)
         );
@@ -176,6 +180,20 @@ class WorkflowPublisher
     protected function targetErrors(string $workflowId, array $nodes): array
     {
         return (new SubProcessTargets())->errors($workflowId, $nodes);
+    }
+
+    /**
+     * The problems with the draft's connector actions: the workflow's kind, connections, operations, inputs and
+     * outcome ports (ConnectorActionTargets, Workflows D-015).
+     *
+     * @param  string  $workflowId
+     * @param  array[] $nodes
+     * @param  array[] $edges
+     * @return string[]
+     */
+    protected function connectorErrors(string $workflowId, array $nodes, array $edges): array
+    {
+        return (new ConnectorActionTargets())->errors($workflowId, $nodes, $edges);
     }
 
     /**

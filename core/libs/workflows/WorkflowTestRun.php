@@ -218,6 +218,11 @@ class WorkflowTestRun
                     break;
                 default:
                     $step['status'] = self::SIMULATED;
+                    if (ConnectorAction::waits($node['category'], $node['kind'])) {
+                        // A test run calls no connector: the action ends by its named port, else done.
+                        $step['port'] = $this->actorPort($node, $actorPorts);
+                        break;
+                    }
                     $step['port'] = $node['kind'] === NodeKindCatalog::END ? null : 'next';
             }
         } catch (\Throwable $e) {

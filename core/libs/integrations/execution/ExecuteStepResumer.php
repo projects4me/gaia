@@ -9,7 +9,8 @@ namespace Gaia\Libraries\Integrations\Execution;
 /**
  * Resumes the workflow step that waits on an integration.execute job with the job's final result (Integrations
  * D-006). The connector_action node provides the implementation; the integrations package only calls it, so it does
- * not depend on the workflow engine.
+ * not depend on the workflow engine's run classes (Workflows D-015: ConnectorStepResumer). It still uses the shared
+ * workflow error types (StepTimeoutError) to tell a timed-out call apart.
  *
  * A result that the call returned is given inside the job's transaction, so the resume commits with the job's success.
  * A failure is given after the dead attempt was rolled back and recorded, in a transaction of its own.

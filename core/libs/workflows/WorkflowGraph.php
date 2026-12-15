@@ -6,6 +6,8 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Integrations\OperationDescriptor;
+
 /**
  * Checks the shape of a workflow's graph. Nodes are
  * `['id', 'category', 'kind', 'config' => array]` and edges
@@ -160,7 +162,7 @@ class WorkflowGraph
             $this->errorPorts($from),
             $this->catalog->compensatePorts($from['category'], $from['kind'])
         );
-        if (!in_array($edge['fromPort'], $ports, true)) {
+        if (!in_array($edge['fromPort'], $ports, true) && !$this->isOutcomePort($from, $edge['fromPort'])) {
             $errors[] = "'{$edge['fromPort']}' is not a port of {$this->label($from)}"
                 . ($ports === [] ? '; it has none.' : ' (' . implode(', ', $ports) . ').');
         }
@@ -273,6 +275,21 @@ class WorkflowGraph
         }
 
         return $this->catalog->ports($node['category'], $node['kind'], $node['config']);
+    }
+
+    /**
+     * Whether the port names a business outcome of a connector_action's operation (Workflows D-015): any outcome name
+     * is accepted here, and publish checks it against the operation (ConnectorActionTargets).
+     *
+     * @param  array  $node
+     * @param  mixed  $port
+     * @return bool
+     */
+    private function isOutcomePort(array $node, $port)
+    {
+        return NodeKindCatalog::hasOutcomePorts($node['category'], $node['kind'])
+            && is_string($port)
+            && (bool) preg_match(OperationDescriptor::NAME_PATTERN, $port);
     }
 
     /**

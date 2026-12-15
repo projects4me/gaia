@@ -54,10 +54,40 @@ class QueuedStepResumer implements WaitingStepResumer
      */
     public function resume($stepId, $port, array $outputs)
     {
+        $this->queue($stepId, ['stepId' => (string) $stepId, 'port' => (string) $port, 'outputs' => $outputs]);
+    }
+
+    /**
+     * Resumes the waiting step with a failure (a connector action's dead call, Workflows D-015): the resume takes the
+     * step's `error:<class>` port, else `error`, else fails the run, as a step that fails when it is taken does
+     * (Workflows D-008). Queued as resume() queues.
+     *
+     * @param  string $stepId
+     * @param  string $class   The failure's class (ErrorPorts)
+     * @param  string $message
+     * @return void
+     */
+    public function fail($stepId, $class, $message)
+    {
+        $this->queue($stepId, [
+            'stepId' => (string) $stepId,
+            WorkflowResumeJob::FAILURE => ['class' => (string) $class, 'message' => (string) $message],
+        ]);
+    }
+
+    /**
+     * Queues the resume job in the caller's open transaction, or in one of its own when none is open.
+     *
+     * @param  string $stepId
+     * @param  array  $payload
+     * @return void
+     */
+    private function queue($stepId, array $payload)
+    {
         $job = new NewJob(
             self::LANE,
             WorkflowResumeJob::KIND,
-            ['stepId' => (string) $stepId, 'port' => (string) $port, 'outputs' => $outputs],
+            $payload,
             [
                 'idempotencyKey' => (string) $stepId,
                 'stepId' => (string) $stepId,

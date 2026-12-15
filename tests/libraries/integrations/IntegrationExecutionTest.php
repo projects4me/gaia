@@ -198,6 +198,22 @@ class IntegrationExecutionTest extends TestCase
     }
 
     /**
+     * A call that ran out of time on its last attempt resumes the step with the class `timeout`, so the step can take
+     * `error:timeout` (Workflows D-008, D-015); the runtime still recorded it as retryable.
+     */
+    public function testATimedOutCallResumesTheStepWithTheTimeoutClass()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x'], null, 'step-1'), 1);
+
+        $this->drain(true, TimingOutFakeConnector::class);
+
+        $this->assertSame('dead', $this->job($job)['status']);
+        $this->assertSame('retryable', $this->deliveries($connection)[0]['errorClass']);
+        $this->assertSame([['step-1', ExecuteResult::FAILED, [], ExecuteResult::TIMEOUT, true]], $this->resumer->calls);
+    }
+
+    /**
      * A job that names a step is refused while no step resumer is wired, before any call.
      */
     public function testAStepWithoutAResumerIsRefused()
