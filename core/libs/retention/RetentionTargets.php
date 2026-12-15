@@ -32,6 +32,39 @@ class RetentionTargets
             new JobRetention($db, 'jobsDead', 'dead', $settings->periodDays('jobsDead', 30)),
             new OutboxRetention($db, $settings->periodDays('outboxDispatched', 7)),
             new WorkerRetention($db, $settings->periodDays('workersStopped', 7)),
+            new WorkflowRunRetention($db, $settings->periodDays('workflowRuns', 90)),
+            new TableRetention(
+                $db,
+                'deliveriesSucceeded',
+                'integration_deliveries',
+                'createdAt',
+                "outcome IN ('succeeded', 'business_outcome')",
+                $settings->periodDays('deliveriesSucceeded', 14)
+            ),
+            new TableRetention(
+                $db,
+                'deliveriesFailed',
+                'integration_deliveries',
+                'createdAt',
+                "outcome = 'failed'",
+                $settings->periodDays('deliveriesFailed', 30)
+            ),
+            new TableRetention(
+                $db,
+                'webhookInbox',
+                'integration_inbox',
+                'receivedAt',
+                "status IN ('processed', 'ignored')",
+                $settings->periodDays('webhookInbox', 14)
+            ),
+            new TableRetention(
+                $db,
+                'connectionTests',
+                'integration_connection_tests',
+                'dateCreated',
+                'true',
+                $settings->periodDays('connectionTests', 30)
+            ),
         ];
     }
 }

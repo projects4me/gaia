@@ -110,6 +110,8 @@ $models['Integrationinbox'] = array(
         ),
         'workspaceId' => 'index',
         'status' => 'index',
+        // The retention cleanup deletes handled rows by age (Runtime D-011).
+        'status_receivedAt' => array('type' => 'index', 'columns' => array('status', 'receivedAt')),
     ),
     'foriegnKeys' => array(
 

@@ -200,6 +200,12 @@ $models['Workflowrun'] = array(
         'parentRunId' => 'index',
         'chainDateCreated' => array('type' => 'index', 'columns' => array('chain', 'dateCreated')),
         'status' => 'index',
+        // The retention cleanup's question: which finished runs are older than their period (Runtime D-011).
+        'finished_finishedAt' => array(
+            'type' => 'index',
+            'columns' => array('status', 'finishedAt'),
+            'where' => 'status IN (\'completed\', \'failed\', \'cancelled\')',
+        ),
         // An event starts a workflow at a trigger node once (Runtime D-005); runs without an eventId stay apart.
         'workflowId_eventId_triggerNodeId' => array(
             'type' => 'unique',
