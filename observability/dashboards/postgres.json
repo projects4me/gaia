@@ -1,0 +1,581 @@
+{
+  "uid": "p4m-postgres",
+  "title": "Postgres",
+  "tags": [
+    "p4m",
+    "postgres"
+  ],
+  "description": "Postgres per environment, from the postgres-exporter-<env> exporters (observability README: Postgres exporter).",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-store"
+        },
+        "query": "label_values(up{service=~\"postgres-exporter-.+\"}, deployment_environment_name)",
+        "definition": "label_values(pg_up, deployment_environment_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "row",
+      "title": "Connections",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Exporter up",
+      "description": "1 when the environment's exporter reaches its database (pg_up). 0: the database is down or unreachable, the p4m_exporter role or its secret is wrong, or the exporter itself is down or not scraped (up). No data: the exporter is disabled (README: Postgres exporter).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 1,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "max by (deployment_environment_name) (pg_up{deployment_environment_name=~\"$environment\"}) or max by (deployment_environment_name) (up{service=~\"postgres-exporter-.+\", deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{deployment_environment_name}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "value_and_name"
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Connections in use",
+      "description": "Server backends summed over all databases (pg_stat_database numbackends) against the server-wide max_connections. Gaia's budget: web replicas x Apache MaxRequestWorkers + worker connections (gaia README: Database connection budget).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 1,
+        "w": 9,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (deployment_environment_name) (pg_stat_database_numbackends{deployment_environment_name=~\"$environment\", datname!=\"\"})",
+          "legendFormat": "{{deployment_environment_name}} in use"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "B",
+          "expr": "max by (deployment_environment_name) (pg_settings_max_connections{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{deployment_environment_name}} max_connections"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Connections by state",
+      "description": "Client backends by state (pg_stat_activity). A growing 'idle in transaction' holds locks and blocks vacuum.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 15,
+        "y": 1,
+        "w": 9,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (deployment_environment_name, state) (pg_stat_activity_count{deployment_environment_name=~\"$environment\", backend_type=\"client backend\"})",
+          "legendFormat": "{{deployment_environment_name}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 5,
+      "type": "row",
+      "title": "Locks",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Sessions waiting on a lock",
+      "description": "Backends whose wait event is a heavyweight lock (pg_stat_activity wait_event_type Lock), per database; 0 when none waits.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (deployment_environment_name, datname) (pg_stat_activity_count{deployment_environment_name=~\"$environment\", wait_event_type=\"Lock\"}) or sum by (deployment_environment_name, datname) (pg_stat_database_numbackends{deployment_environment_name=~\"$environment\", datname!=\"\"} * 0)",
+          "legendFormat": "{{deployment_environment_name}} {{datname}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Longest transaction waiting on a lock",
+      "description": "Age of the oldest transaction among the backends waiting on a lock.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "max by (deployment_environment_name, datname) (pg_stat_activity_max_tx_duration{deployment_environment_name=~\"$environment\", wait_event_type=\"Lock\"}) or sum by (deployment_environment_name, datname) (pg_stat_database_numbackends{deployment_environment_name=~\"$environment\", datname!=\"\"} * 0)",
+          "legendFormat": "{{deployment_environment_name}} {{datname}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Deadlocks and lock conflicts",
+      "description": "Deadlocks detected, per database, in each interval (pg_stat_database deadlocks).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 8,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "sum by (deployment_environment_name, datname) (increase(pg_stat_database_deadlocks{deployment_environment_name=~\"$environment\", datname!=\"\"}[$__rate_interval]))",
+          "legendFormat": "{{deployment_environment_name}} {{datname}} deadlocks"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 9,
+      "type": "row",
+      "title": "Slow queries",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Longest running transaction",
+      "description": "Age of the oldest open transaction per database and state (pg_stat_activity). Long 'active' ones are slow queries; long 'idle in transaction' ones are a client holding a transaction open.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "max by (deployment_environment_name, datname, state) (pg_stat_activity_max_tx_duration{deployment_environment_name=~\"$environment\", state=~\"active|idle in transaction\", datname!=\"\"}) > 0",
+          "legendFormat": "{{deployment_environment_name}} {{datname}} {{state}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 11,
+      "type": "timeseries",
+      "title": "Slowest statements (mean time per call)",
+      "description": "Top 10 statements by mean execution time over 5 minutes, from pg_stat_statements. Empty unless the extension is installed and the environment's exporter runs with --collector.stat_statements (README: Postgres exporter). Look the queryid up in pg_stat_statements.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 17,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "topk(10, sum by (deployment_environment_name, datname, queryid) (rate(pg_stat_statements_seconds_total{deployment_environment_name=~\"$environment\"}[5m])) / sum by (deployment_environment_name, datname, queryid) (rate(pg_stat_statements_calls_total{deployment_environment_name=~\"$environment\"}[5m])) > 0)",
+          "legendFormat": "{{deployment_environment_name}} {{datname}} {{queryid}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 12,
+      "type": "row",
+      "title": "Table sizes",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 25,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Runtime tables: size",
+      "description": "Size with indexes and TOAST of the runtime tables retention keeps small (postgres/queries.yaml). Steady growth means a retention job has stopped.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "p4m_table_total_bytes{deployment_environment_name=~\"$environment\"}",
+          "legendFormat": "{{deployment_environment_name}} {{table_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "Runtime tables: row estimate",
+      "description": "Planner row estimates (pg_class reltuples, refreshed by autovacuum and ANALYZE) of the same tables.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 26,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "p4m_table_row_estimate{deployment_environment_name=~\"$environment\"}",
+          "legendFormat": "{{deployment_environment_name}} {{table_name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "none",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Database size",
+      "description": "Size of each database on the server (pg_database_size).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "pg_database_size_bytes{deployment_environment_name=~\"$environment\", datname!~\"template.*\"}",
+          "legendFormat": "{{deployment_environment_name}} {{datname}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 16,
+      "type": "bargauge",
+      "title": "Largest tables",
+      "description": "The 10 largest tables (heap plus indexes) in each exporter's database (pg_stat_user_tables).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 34,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "refId": "A",
+          "expr": "topk(10, sum by (deployment_environment_name, datname, relname) (pg_stat_user_tables_table_size_bytes{deployment_environment_name=~\"$environment\"} + pg_stat_user_tables_index_size_bytes{deployment_environment_name=~\"$environment\"}))",
+          "legendFormat": "{{deployment_environment_name}} {{relname}}",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "horizontal",
+        "displayMode": "basic"
+      }
+    }
+  ]
+}

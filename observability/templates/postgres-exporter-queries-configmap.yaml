@@ -1,0 +1,26 @@
+{{- /*
+  The Postgres exporters' custom queries (postgres/queries.yaml), mounted into every exporter at
+  /etc/postgres-exporter (values: postgres-exporter-<env>.extraVolumes). The name is fixed because the exporter
+  subcharts reference it from their values, which are not templated.
+*/ -}}
+{{- /* The environments must match the postgres-exporter-<env> aliases in Chart.yaml. */ -}}
+{{- range $env := list "dev" "qa" }}
+{{- $exporter := index $.Values (printf "postgres-exporter-%s" $env) }}
+{{- if $exporter.enabled }}
+{{- $_ := required (printf "postgres-exporter-%s.config.datasource.host is required when the exporter is enabled" $env) $exporter.config.datasource.host }}
+{{- $_ := required (printf "postgres-exporter-%s.config.datasource.database is required when the exporter is enabled" $env) $exporter.config.datasource.database }}
+{{- end }}
+{{- end }}
+{{- if or (index .Values "postgres-exporter-dev" "enabled") (index .Values "postgres-exporter-qa" "enabled") }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-exporter-queries
+  namespace: {{ .Release.Namespace }}
+  labels:
+    app.kubernetes.io/name: {{ .Chart.Name }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+data:
+  queries.yaml: |-
+{{ .Files.Get "postgres/queries.yaml" | indent 4 }}
+{{- end }}

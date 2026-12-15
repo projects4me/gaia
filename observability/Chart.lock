@@ -11,5 +11,11 @@ dependencies:
 - name: opentelemetry-collector
   repository: https://open-telemetry.github.io/opentelemetry-helm-charts
   version: 0.184.3
-digest: sha256:2cdfffa8d8d6dc3b092da01e0efa0b73df1000eee7b56f069072cfc9eb7510ae
-generated: "2026-12-12T23:07:49.054969999+01:00"
+- name: prometheus-postgres-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 8.4.0
+- name: prometheus-postgres-exporter
+  repository: https://prometheus-community.github.io/helm-charts
+  version: 8.4.0
+digest: sha256:ccd89c7bc5b88466e0bb70d0e3a318682f8a9b54b6a813cd530074e16aac75c6
+generated: "2026-12-15T16:48:42.84409377Z"

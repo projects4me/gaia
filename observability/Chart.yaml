@@ -1,7 +1,8 @@
 apiVersion: v2
 name: observability
 description: >-
-  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs, Grafana and the OpenTelemetry Collector.
+  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs, Grafana, the OpenTelemetry Collector
+  and a Postgres exporter per environment.
   One release (observability) in its own namespace, shared by the dev and qa environments.
 type: application
 version: 0.1.0
@@ -24,3 +25,15 @@ dependencies:
     alias: otel-collector
     version: 0.184.3
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+  # Postgres metrics: one exporter per environment database (README: Postgres exporter). Off unless the environment's
+  # values file enables it.
+  - name: prometheus-postgres-exporter
+    alias: postgres-exporter-dev
+    version: 8.4.0
+    repository: https://prometheus-community.github.io/helm-charts
+    condition: postgres-exporter-dev.enabled
+  - name: prometheus-postgres-exporter
+    alias: postgres-exporter-qa
+    version: 8.4.0
+    repository: https://prometheus-community.github.io/helm-charts
+    condition: postgres-exporter-qa.enabled

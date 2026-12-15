@@ -37,3 +37,19 @@ loki:
 grafana:
   persistence:
     size: 5Gi
+
+# Postgres exporters, one per environment database (README: Postgres exporter). Each needs its environment's Postgres
+# host and database (Gaia's DB_HOST and DB_NAME there) and the p4m_exporter role created in that database's server.
+postgres-exporter-dev:
+  enabled: false
+  config:
+    datasource:
+      host: ""
+      database: ""
+
+postgres-exporter-qa:
+  enabled: false
+  config:
+    datasource:
+      host: ""
+      database: ""
