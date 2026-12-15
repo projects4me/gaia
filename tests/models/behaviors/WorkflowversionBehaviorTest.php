@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Models\Behaviors;
 
+use Gaia\Libraries\Transform\TransformCatalog;
 use Gaia\Libraries\Workflows\WorkflowPublication;
 use Gaia\Libraries\Workflows\WorkflowPublisher;
 use Gaia\MVC\Models\Behaviors\workflowversionBehavior;
@@ -35,6 +36,7 @@ class WorkflowversionBehaviorTest extends TestCase
         $this->assertSame('new', $model->graphHash);
         $this->assertSame('{"nodes":[],"edges":[]}', $model->graph);
         $this->assertSame('user-1', $model->publishedBy);
+        $this->assertSame(TransformCatalog::VERSION, $model->transformCatalogVersion);
     }
 
     public function testAnUnchangedDraftIsRefused()

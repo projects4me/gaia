@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Transform\TransformCatalog;
 use Gaia\MVC\Models\Workflow;
 use Gaia\MVC\Models\Workflowversion;
 use function Gaia\Libraries\Utils\create_guid;
@@ -102,6 +103,7 @@ class WorkflowPublisher
         $version->number = $plan->number();
         $version->graph = $this->snapshots->encode($plan->snapshot());
         $version->graphHash = $plan->hash();
+        $version->transformCatalogVersion = TransformCatalog::VERSION;
         $version->publishedBy = $userId !== null && $userId !== '' ? $userId : null;
         $version->publishedAt = gmdate('Y-m-d H:i:s');
     }
