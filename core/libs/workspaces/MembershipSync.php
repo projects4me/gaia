@@ -82,6 +82,37 @@ class MembershipSync
     }
 
     /**
+     * Make a new agent a member of every live project of its workspace
+     * (Workspaces D-006): the agent works in all of them, as every member of
+     * the workspace does (D-004). A failed write throws, so the agent's create
+     * rolls back with it.
+     *
+     * @param  string|null $userId      The agent's user
+     * @param  string|null $workspaceId The agent's workspace
+     * @return array The memberships the join created
+     * @throws \RuntimeException A membership could not be saved
+     */
+    public function agentCreated($userId, $workspaceId)
+    {
+        return $this->round(function () use ($userId, $workspaceId) {
+            if ($this->isBlank($userId) || $this->isBlank($workspaceId)) {
+                return [];
+            }
+
+            $userId = (string) $userId;
+            $projectIds = $this->memberships->projectIds((string) $workspaceId);
+            $missing = array_diff($projectIds, $this->memberships->projectIdsOfMember($userId, $projectIds));
+
+            $added = [];
+            foreach ($missing as $projectId) {
+                $added[] = $this->memberships->add($projectId, $userId);
+            }
+
+            return $added;
+        });
+    }
+
+    /**
      * Give a project created into a workspace the members of the workspace's
      * other projects.
      *

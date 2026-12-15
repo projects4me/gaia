@@ -1,0 +1,103 @@
+{
+  "apis": [
+    {
+      "id": "agent-create-joins-workspace-projects",
+      "description": "A new agent becomes a member of its workspace's projects (Workspaces D-006): created here into workspace 1, which holds project 001.",
+      "method": "POST",
+      "path": "/api/v1/agent",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "attributes": {
+            "name": "Joining Agent",
+            "email": "joining-agent-{runId}@example.com",
+            "purpose": "Joins its workspace's projects",
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "workspaceId": "api-test-workspace-000001"
+        }
+      },
+      "store": {
+        "runtime.joiningAgentId": "data.id",
+        "runtime.joiningAgentUserId": "data.attributes.userId"
+      }
+    },
+    {
+      "id": "agent-create-joined-agent-is-member-of-workspace-project",
+      "method": "GET",
+      "path": "/api/v1/membership",
+      "resource": "membership",
+      "auth": true,
+      "query": {
+        "query": "((Membership.projectId : api-test-project-001) AND (Membership.userId : {runtime.joiningAgentUserId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.userId": "{runtime.joiningAgentUserId}",
+          "data.0.attributes.projectId": "api-test-project-001"
+        },
+        "jsonPathAbsent": [
+          "data.1"
+        ]
+      },
+      "store": {
+        "runtime.joiningAgentMembershipId": "data.0.id"
+      }
+    },
+    {
+      "id": "agent-create-joined-agent-not-member-elsewhere",
+      "description": "Project 002 is outside every workspace: the new agent is not a member there.",
+      "method": "GET",
+      "path": "/api/v1/membership",
+      "resource": "membership",
+      "auth": true,
+      "query": {
+        "query": "((Membership.projectId : api-test-project-002) AND (Membership.userId : {runtime.joiningAgentUserId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonPathAbsent": [
+          "data.0"
+        ]
+      }
+    },
+    {
+      "id": "agent-create-joined-membership-removed",
+      "description": "Cleanup: remove the membership the join made, so project 001 keeps its seeded members.",
+      "method": "DELETE",
+      "path": "/api/v1/membership/{runtime.joiningAgentMembershipId}",
+      "resource": "membership",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "agent-create-joining-agent-deleted",
+      "method": "DELETE",
+      "path": "/api/v1/agent/{runtime.joiningAgentId}",
+      "resource": "agent",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    }
+  ]
+}

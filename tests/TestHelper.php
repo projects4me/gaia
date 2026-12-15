@@ -108,7 +108,7 @@ $di->set(
 
                     $sqlVariables = $connection->getSQLVariables();
                     if (isset($sqlVariables)) {
-                        $dblogger->debug(print_r($connection->getSQLBindTypes(), 1) . ' ' . join(', ', $sqlVariables));
+                        $dblogger->debug(print_r($connection->getSQLBindTypes(), 1) . ' ' . json_encode($sqlVariables));
                     } else {
                         $dblogger->debug(print_r($connection->getSQLBindTypes(), 1));
                     }

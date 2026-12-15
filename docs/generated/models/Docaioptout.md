@@ -22,7 +22,7 @@
 ## Summary
 
 - behaviours: createdUserBehavior, dateCreatedBehavior, docaioptoutBehavior, softDeleteBehavior
-- acl: group Project via projectId; permissions={"get":"doc.get","create":"doc.get","delete":"doc.get"}; service={"actions":["get"],"kinds":["ares"],"filter":"Docaioptout.deleted = false","ignoreGroups":true}
+- acl: group Project via projectId; permissions={"get":"doc.get","create":"doc.get","delete":"doc.get"}; service={"actions":["get"],"kinds":["ares"],"filter":"Docaioptout.deleted = false AND Docaioptout.projectId IN (SELECT DocaioptoutProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocaioptoutProjectai WHERE DocaioptoutProjectai.enabled = true AND DocaioptoutProjectai.deleted = false)","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\DocaioptoutController
 - routes: DELETE /api/v1/docaioptout, DELETE /api/v1/docaioptout/{id}, GET /api/v1/docaioptout, GET /api/v1/docaioptout/{id}, GET /api/v1/docaioptout/{id}/{relation}, OPTIONS /api/v1/docaioptout, POST /api/v1/docaioptout
 - components: -

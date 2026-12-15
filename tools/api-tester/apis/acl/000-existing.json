@@ -4695,6 +4695,7 @@
     },
     {
       "id": "acl-service-token-ares-docaioptout-list-allowed",
+      "description": "The ares service lists the opt-outs of projects whose AI is on only (rbac D-088): project 002's AI is off.",
       "method": "GET",
       "path": "/api/v1/docaioptout",
       "resource": "docaioptout",
@@ -4707,7 +4708,9 @@
         "status": 200,
         "shape": "jsonapi.collection",
         "idsIncludes": [
-          "{docaioptoutId}",
+          "{docaioptoutId}"
+        ],
+        "idsExcludes": [
           "{otherProjectDocaioptoutId}"
         ]
       },
