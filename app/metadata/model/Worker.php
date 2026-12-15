@@ -8,7 +8,8 @@
  * One worker process of the durable runtime (Runtime D-010): who runs (host, pid, lanes), since when, and when it last
  * reported in. The worker writes its own row (WorkerRegistry) and never checks anything itself; the overdue view reads
  * `lastSeenAt` against the heartbeat deadline. Internal: no controller, no route, no ACL; nothing outside the runtime
- * reads or writes it. Times are UTC; rows are kept.
+ * reads or writes it. Times are UTC; the retention cleanup deletes the rows whose lastSeenAt is older than its period
+ * (Runtime D-008, config/retention.php).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation

@@ -67,7 +67,11 @@ $config['runtime'] = array(
         $runtimeJsonMap('RUNTIME_CONCURRENCY_CAPS')
     ),
     'defaultConcurrencyCap' => $runtimePositiveInt('RUNTIME_DEFAULT_CONCURRENCY_CAP', 1),
-    'timeBudgets' => $runtimeJsonMap('RUNTIME_TIME_BUDGETS'),
+    // retention.cleanup keeps a minute over its own budget (config/retention.php), so it stops before the alarm.
+    'timeBudgets' => array_merge(
+        array('retention.cleanup' => $runtimePositiveInt('RETENTION_TIME_BUDGET_SECONDS', 120) + 60),
+        $runtimeJsonMap('RUNTIME_TIME_BUDGETS')
+    ),
     'defaultTimeBudgetSeconds' => $runtimePositiveInt('RUNTIME_DEFAULT_TIME_BUDGET_SECONDS', 60),
     'shutdownGraceSeconds' => $runtimePositiveInt('RUNTIME_SHUTDOWN_GRACE_SECONDS', 25),
     'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
