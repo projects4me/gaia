@@ -1,0 +1,349 @@
+{
+  "apis": [
+    {
+      "id": "agent-ai-all-projects-create-covers-workspace",
+      "description": "An agent created with AI for all projects becomes the acting agent of every project of its workspace (Docs D-019). Workspace 1 holds project 001.",
+      "method": "POST",
+      "path": "/api/v1/agent",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "attributes": {
+            "name": "Covering Agent",
+            "email": "covering-agent-{runId}@example.com",
+            "workspaceId": "{workspaceId}",
+            "delegationScopes": "[\"doc.get\"]",
+            "aiAllProjects": true
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "aiAllProjects": true
+        }
+      },
+      "store": {
+        "runtime.coveringAgentId": "data.id",
+        "runtime.coveringAgentUserId": "data.attributes.userId"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-takes-over-project-settings",
+      "description": "Project 001's AI settings now name the covering agent and stay enabled; its limits are kept.",
+      "method": "GET",
+      "path": "/api/v1/projectai/api-test-projectai-001",
+      "resource": "projectai",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "agentId": "{runtime.coveringAgentId}",
+          "enabled": true,
+          "userRequestsPerHour": 20
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-new-project-is-covered",
+      "description": "A project created into the workspace gets AI settings with the covering agent.",
+      "method": "POST",
+      "path": "/api/v1/project",
+      "resource": "project",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "project",
+          "attributes": {
+            "name": "Covered Project",
+            "status": "new",
+            "type": "software",
+            "projectManager": "{userId}",
+            "workspaceId": "{workspaceId}",
+            "done": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.coveredProjectId": "data.id"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-new-project-settings",
+      "method": "GET",
+      "path": "/api/v1/projectai",
+      "resource": "projectai",
+      "auth": true,
+      "query": {
+        "query": "((Projectai.projectId : {runtime.coveredProjectId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.agentId": "{runtime.coveringAgentId}",
+          "data.0.attributes.enabled": true
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-new-project-deleted",
+      "description": "Cleanup: delete the covered project.",
+      "method": "DELETE",
+      "path": "/api/v1/project/{runtime.coveredProjectId}",
+      "resource": "project",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-second-agent-refused",
+      "description": "A workspace has at most one agent with AI for all projects.",
+      "method": "POST",
+      "path": "/api/v1/agent",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "attributes": {
+            "name": "Second Covering Agent",
+            "email": "second-covering-agent-{runId}@example.com",
+            "workspaceId": "{workspaceId}",
+            "delegationScopes": "[\"doc.get\"]",
+            "aiAllProjects": true
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "errorEqual": "Another agent of this workspace already has AI for all projects turned on."
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-not-delegable-refused",
+      "description": "An agent without delegation scopes cannot act for the projects. Workspace 2 has no covering agent.",
+      "method": "POST",
+      "path": "/api/v1/agent",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "attributes": {
+            "name": "Undelegable Covering Agent",
+            "email": "undelegable-covering-agent-{runId}@example.com",
+            "workspaceId": "api-test-workspace-000002",
+            "aiAllProjects": true
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "errorEqual": "AI for all projects needs a delegable agent (one with delegation scopes)."
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-clearing-scopes-refused",
+      "description": "While it is on, the agent must stay delegable.",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{runtime.coveringAgentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{runtime.coveringAgentId}",
+          "attributes": {
+            "delegationScopes": "[]"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "AI for all projects needs a delegable agent (one with delegation scopes)."
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-turned-off",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{runtime.coveringAgentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{runtime.coveringAgentId}",
+          "attributes": {
+            "aiAllProjects": false
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "aiAllProjects": false
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-off-disables-project-settings",
+      "description": "Turned off, the agent's projects have AI disabled; the row and its acting agent stay.",
+      "method": "GET",
+      "path": "/api/v1/projectai/api-test-projectai-001",
+      "resource": "projectai",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "agentId": "{runtime.coveringAgentId}",
+          "enabled": false
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-turned-on-again",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{runtime.coveringAgentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{runtime.coveringAgentId}",
+          "attributes": {
+            "aiAllProjects": true
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "aiAllProjects": true
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-on-again-enables-project-settings",
+      "method": "GET",
+      "path": "/api/v1/projectai/api-test-projectai-001",
+      "resource": "projectai",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "agentId": "{runtime.coveringAgentId}",
+          "enabled": true
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-membership-found",
+      "description": "Cleanup: find the membership the workspace join made in project 001.",
+      "method": "GET",
+      "path": "/api/v1/membership",
+      "resource": "membership",
+      "auth": true,
+      "query": {
+        "query": "((Membership.projectId : api-test-project-001) AND (Membership.userId : {runtime.coveringAgentUserId}))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "data.0.attributes.userId": "{runtime.coveringAgentUserId}"
+        }
+      },
+      "store": {
+        "runtime.coveringAgentMembershipId": "data.0.id"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-membership-removed",
+      "method": "DELETE",
+      "path": "/api/v1/membership/{runtime.coveringAgentMembershipId}",
+      "resource": "membership",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-agent-deleted",
+      "method": "DELETE",
+      "path": "/api/v1/agent/{runtime.coveringAgentId}",
+      "resource": "agent",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-delete-disables-project-settings",
+      "description": "Deleting the covering agent disables AI on the projects it acted on.",
+      "method": "GET",
+      "path": "/api/v1/projectai/api-test-projectai-001",
+      "resource": "projectai",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "agentId": "{runtime.coveringAgentId}",
+          "enabled": false
+        }
+      }
+    },
+    {
+      "id": "agent-ai-all-projects-project-settings-restored",
+      "description": "Cleanup: project 001 gets back its seeded AI settings (enabled, acting agent 2).",
+      "method": "PATCH",
+      "path": "/api/v1/projectai/api-test-projectai-001",
+      "resource": "projectai",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "projectai",
+          "id": "api-test-projectai-001",
+          "attributes": {
+            "enabled": true,
+            "agentId": "api-test-agent-000002"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "agentId": "api-test-agent-000002",
+          "enabled": true
+        }
+      }
+    }
+  ]
+}

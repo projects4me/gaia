@@ -324,7 +324,8 @@ $models['Project'] = array(
         'modelIdentifierBehavior',
         'currentUserBehavior',
         'shortCodeBehavior',
-        'projectWorkspaceBehavior'
+        'projectWorkspaceBehavior',
+        'projectAiCoverageBehavior'
     ),
     'acl' => [
         'group' => true,

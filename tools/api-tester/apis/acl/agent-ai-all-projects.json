@@ -1,0 +1,27 @@
+{
+  "apis": [
+    {
+      "id": "acl-agent-ai-all-projects-needs-workspace-admin",
+      "description": "Turning AI for all projects on writes the AI settings of every project of the workspace (Docs D-019), so it needs a workspace admin. The ACL Agent profile may update agents but not workspaces.",
+      "method": "PATCH",
+      "path": "/api/v1/agent/api-test-agent-000002",
+      "resource": "agent",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "api-test-agent-000002",
+          "attributes": {
+            "aiAllProjects": true
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin can turn AI for all projects on or off."
+      },
+      "source": "acl-agent"
+    }
+  ]
+}

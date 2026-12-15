@@ -103,6 +103,18 @@ class Project extends Model
     }
 
     /**
+     * While a save moves the project to another workspace, the workspace it
+     * leaves (null for a legacy project without one); false otherwise. Lets the
+     * after-update behaviours follow the move (Docs D-019).
+     *
+     * @return string|null|false
+     */
+    public function movedFrom()
+    {
+        return $this->movingFrom;
+    }
+
+    /**
      * @return bool
      * @throws \Throwable
      */
