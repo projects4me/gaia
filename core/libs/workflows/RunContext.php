@@ -102,6 +102,14 @@ class RunContext
     public $pins = [];
 
     /**
+     * The Workflowversion the run is pinned to; null for a draft (a test or dry run of the draft). Transform
+     * expressions are evaluated with its catalog version (TransformContext, WorkflowCatalogVersion).
+     *
+     * @var string|null
+     */
+    public $versionId = null;
+
+    /**
      * @var array[] The runs sub-process steps called, launched once the run is saved as waiting.
      */
     private $calls = [];
@@ -212,6 +220,8 @@ class RunContext
             $payload
         );
         $context->pins = SubProcessPins::decode($run['pins'] ?? null);
+        $versionId = (string) ($run['workflowVersionId'] ?? '');
+        $context->versionId = $versionId === '' ? null : $versionId;
 
         return $context;
     }

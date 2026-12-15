@@ -7,10 +7,12 @@
 namespace Gaia\Libraries\Workflows;
 
 /**
- * Evaluates Filter and Switch conditions against a run's values. A
- * condition is `{field, operator, value}`: `field` is a dotted path into
- * the values, `value` may hold an expression, and all conditions of a list
- * must hold (see NodeConfigRules::OPERATORS).
+ * Evaluates Filter and Switch conditions against a run's values, and all
+ * conditions of a list must hold. A condition is either:
+ * - `{field, operator, value}`: `field` is a dotted path into the values,
+ *   `value` may hold a brace expression (see NodeConfigRules::OPERATORS);
+ * - `{expr}`: a transform expression tree that must give a boolean
+ *   (Workflows D-017), evaluated through TransformContext.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -34,31 +36,39 @@ class ConditionEvaluator
     /**
      * The port a Filter takes: `pass` when every condition holds, else `fail`.
      *
-     * @param  array $config
-     * @param  array $values
+     * @param  array                 $config
+     * @param  array                 $values
+     * @param  TransformContext|null $transform How `expr` conditions are evaluated; the values with the current
+     *                                          catalog when null
      * @return string
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
      */
-    public function filter(array $config, array $values)
+    public function filter(array $config, array $values, ?TransformContext $transform = null)
     {
         $conditions = isset($config['conditions']) && is_array($config['conditions']) ? $config['conditions'] : [];
+        $transform = $transform ?: new TransformContext($values);
 
-        return $this->all($conditions, $values) ? 'pass' : 'fail';
+        return $this->all($conditions, $values, $transform, 'conditions') ? 'pass' : 'fail';
     }
 
     /**
      * The port a Switch takes: the key of the first case whose conditions
      * all hold, else the default port.
      *
-     * @param  array $config
-     * @param  array $values
+     * @param  array                 $config
+     * @param  array                 $values
+     * @param  TransformContext|null $transform How `expr` conditions are evaluated; the values with the current
+     *                                          catalog when null
      * @return string
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
      */
-    public function switchPort(array $config, array $values)
+    public function switchPort(array $config, array $values, ?TransformContext $transform = null)
     {
         $cases = isset($config['cases']) && is_array($config['cases']) ? $config['cases'] : [];
-        foreach ($cases as $case) {
+        $transform = $transform ?: new TransformContext($values);
+        foreach ($cases as $i => $case) {
             $conditions = isset($case['conditions']) && is_array($case['conditions']) ? $case['conditions'] : [];
-            if ($conditions !== [] && $this->all($conditions, $values)) {
+            if ($conditions !== [] && $this->all($conditions, $values, $transform, "cases[{$i}].conditions")) {
                 return (string) $case['key'];
             }
         }
@@ -69,14 +79,25 @@ class ConditionEvaluator
     /**
      * Whether every condition holds.
      *
-     * @param  array $conditions
-     * @param  array $values
+     * @param  array                 $conditions
+     * @param  array                 $values
+     * @param  TransformContext|null $transform
+     * @param  string                $path       Where the list is in the node's config, for error messages
      * @return bool
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
      */
-    public function all(array $conditions, array $values)
+    public function all(array $conditions, array $values, ?TransformContext $transform = null, $path = 'conditions')
     {
-        foreach ($conditions as $condition) {
-            if (!is_array($condition) || !$this->holds($condition, $values)) {
+        foreach ($conditions as $i => $condition) {
+            if (!is_array($condition)) {
+                return false;
+            }
+            if (array_key_exists('expr', $condition)) {
+                $transform = $transform ?: new TransformContext($values);
+                if (!$transform->condition($condition['expr'], "{$path}[{$i}].expr")) {
+                    return false;
+                }
+            } elseif (!$this->holds($condition, $values)) {
                 return false;
             }
         }

@@ -236,6 +236,7 @@ class WorkflowDryRun
             $started = microtime(true);
             $context = new RunContext($runId, $meta, $actingUserId, $token['payload']);
             $context->pins = $pins;
+            $context->versionId = $versionId === null || $versionId === '' ? null : (string) $versionId;
             $context->step = ['id' => create_guid(), 'nodeId' => (string) $node['id']];
             $step = [
                 'sequence' => count($steps) + 1,

@@ -185,10 +185,18 @@ class DryRunStep
                 return 'next';
             case NodeKindCatalog::CONDITION:
                 if ($node['kind'] === 'switch') {
-                    return $this->conditions->switchPort($node['config'], $context->values());
+                    return $this->conditions->switchPort(
+                        $node['config'],
+                        $context->values(),
+                        TransformContext::forRun($context)
+                    );
                 }
                 if ($node['kind'] === 'filter') {
-                    return $this->conditions->filter($node['config'], $context->values());
+                    return $this->conditions->filter(
+                        $node['config'],
+                        $context->values(),
+                        TransformContext::forRun($context)
+                    );
                 }
                 break;
             case NodeKindCatalog::FLOW:

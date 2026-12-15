@@ -45,6 +45,11 @@ class WorkflowRunnerTest extends TestCase
     private $carriedOut = [];
 
     /**
+     * @var array The run context's versionId each action saw.
+     */
+    private $versionsSeen = [];
+
+    /**
      * @var array[] The change events raised: [record, on, origin].
      */
     private $raised = [];
@@ -138,6 +143,7 @@ class WorkflowRunnerTest extends TestCase
 
         $this->assertSame('version-1', $this->journal['runs'][0]['workflowVersionId']);
         $this->assertSame([['add_comment', ['body' => 'version one'], 'user-owner']], $this->carriedOut);
+        $this->assertSame(['version-1'], $this->versionsSeen, 'the first segment runs with the pinned version (D-017)');
         $this->assertSame(['trigger', 'comment'], array_column($this->journal['steps'], 'nodeId'));
         $this->assertSame([['run-1', 'completed', null]], $this->journal['finished']);
     }
@@ -445,29 +451,35 @@ class WorkflowRunnerTest extends TestCase
             }
         };
 
-        $actions = new class ($this->carriedOut) extends ActionCatalog {
+        $actions = new class ($this->carriedOut, $this->versionsSeen) extends ActionCatalog {
             private $carriedOut;
+            private $versionsSeen;
 
-            public function __construct(array &$carriedOut)
+            public function __construct(array &$carriedOut, array &$versionsSeen)
             {
                 $this->carriedOut = &$carriedOut;
+                $this->versionsSeen = &$versionsSeen;
             }
 
             public function action($kind)
             {
                 $carriedOut = &$this->carriedOut;
-                return new class ($kind, $carriedOut) extends WorkflowAction {
+                $versionsSeen = &$this->versionsSeen;
+                return new class ($kind, $carriedOut, $versionsSeen) extends WorkflowAction {
                     private $kind;
                     private $carriedOut;
+                    private $versionsSeen;
 
-                    public function __construct($kind, array &$carriedOut)
+                    public function __construct($kind, array &$carriedOut, array &$versionsSeen)
                     {
                         $this->kind = $kind;
                         $this->carriedOut = &$carriedOut;
+                        $this->versionsSeen = &$versionsSeen;
                     }
 
                     public function run(array $config, RunContext $context)
                     {
+                        $this->versionsSeen[] = $context->versionId;
                         if (isset($config['assigneeId'])) {
                             throw new WorkflowStepException("{$config['assigneeId']} is not a member");
                         }
