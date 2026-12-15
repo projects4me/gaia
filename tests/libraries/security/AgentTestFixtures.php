@@ -52,6 +52,38 @@ class AgentTestFixtures
     }
 
     /**
+     * Create a live project in the test workspace (no behaviors run).
+     *
+     * @param  string $id
+     * @param  string $managerId
+     * @return void
+     */
+    public static function ensureProject($id, $managerId)
+    {
+        self::deleteProject($id);
+        \Phalcon\Di\Di::getDefault()->get('db')->execute(
+            "INSERT INTO projects (
+                id, name, \"shortCode\", type, status, \"projectManager\", \"workspaceId\", deleted,
+                \"createdUser\", \"modifiedUser\", \"createdUserName\", \"modifiedUserName\"
+             ) VALUES (?, 'Agent Test Project', ?, 'software', 'active', ?, ?, 0, 'unit', 'unit', 'unit', 'unit')",
+            [$id, strtoupper(substr(md5($id), 0, 6)), $managerId, self::WORKSPACE_ID]
+        );
+    }
+
+    /**
+     * Hard-delete a test project and its memberships.
+     *
+     * @param  string $id
+     * @return void
+     */
+    public static function deleteProject($id)
+    {
+        $db = \Phalcon\Di\Di::getDefault()->get('db');
+        $db->execute('DELETE FROM memberships WHERE "projectId" = ?', [$id]);
+        $db->execute('DELETE FROM projects WHERE id = ?', [$id]);
+    }
+
+    /**
      * Hard-delete a user and its role assignments.
      *
      * @param  string $id
@@ -77,6 +109,7 @@ class AgentTestFixtures
         $db->execute(
             "DELETE FROM agentcredentials WHERE \"agentId\" IN (SELECT id FROM agents WHERE \"userId\" IN ({$agentUsers}))"
         );
+        $db->execute("DELETE FROM memberships WHERE \"userId\" IN ({$agentUsers})");
         $db->execute("DELETE FROM oauth_clients WHERE user_id IN ({$agentUsers})");
         $db->execute("DELETE FROM agents WHERE \"userId\" IN ({$agentUsers})");
         $db->execute("DELETE FROM users WHERE email LIKE 'unit-agent-%@gaia.test'");

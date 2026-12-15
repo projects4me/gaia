@@ -9,6 +9,9 @@ namespace Gaia\Tests\Libraries\Security;
 use PHPUnit\Framework\TestCase;
 use Gaia\Libraries\Agents\AgentLifecycle;
 use Gaia\Libraries\Agents\AgentUserPolicy;
+use Gaia\Libraries\Workspaces\MembershipSync;
+use Gaia\Libraries\Workspaces\WorkspaceMemberships;
+use Gaia\MVC\Models\Membership;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\User;
 
@@ -28,6 +31,11 @@ class AgentLifecycleTest extends TestCase
      */
     public const SPONSOR_ID = 'test-user-agent-sponsor';
 
+    /**
+     * A project of the test workspace.
+     */
+    public const PROJECT_ID = 'unit-agent-project-1';
+
     public static function setUpBeforeClass(): void
     {
         global $currentUser;
@@ -39,12 +47,112 @@ class AgentLifecycleTest extends TestCase
     public static function tearDownAfterClass(): void
     {
         AgentTestFixtures::purge();
+        AgentTestFixtures::deleteProject(self::PROJECT_ID);
         AgentTestFixtures::deleteUser(self::SPONSOR_ID);
     }
 
     protected function setUp(): void
     {
         AgentTestFixtures::purge();
+        AgentTestFixtures::deleteProject(self::PROJECT_ID);
+    }
+
+    public function testCreateMakesTheAgentAMemberOfItsWorkspaceProjects(): void
+    {
+        AgentTestFixtures::ensureProject(self::PROJECT_ID, self::SPONSOR_ID);
+        $committed = null;
+
+        $agent = (new AgentLifecycle())->create([
+            'workspaceId' => AgentTestFixtures::WORKSPACE_ID,
+            'name' => 'Unit Agent Joins',
+            'email' => 'unit-agent-joins@gaia.test',
+        ], function ($agent, array $memberships) use (&$committed) {
+            $committed = [$agent, $memberships];
+        });
+
+        $membership = Membership::findFirst([
+            'conditions' => 'projectId = :projectId: AND userId = :userId:',
+            'bind' => ['projectId' => self::PROJECT_ID, 'userId' => $agent->userId],
+        ]);
+        $this->assertNotEmpty($membership, 'The new agent is a member of its workspace project');
+        $this->assertSame($agent, $committed[0], 'The after-commit callback gets the agent');
+        $this->assertCount(1, $committed[1]);
+        $this->assertSame((string) $membership->id, (string) $committed[1][0]->id);
+    }
+
+    public function testCreateInAWorkspaceWithoutProjectsJoinsNothing(): void
+    {
+        $committed = null;
+
+        $agent = (new AgentLifecycle())->create([
+            'workspaceId' => AgentTestFixtures::WORKSPACE_ID,
+            'name' => 'Unit Agent Alone',
+            'email' => 'unit-agent-alone@gaia.test',
+        ], function ($agent, array $memberships) use (&$committed) {
+            $committed = $memberships;
+        });
+
+        $this->assertSame([], $committed, 'The callback runs with no memberships');
+        $this->assertEmpty(Membership::findFirst([
+            'conditions' => 'userId = :userId:',
+            'bind' => ['userId' => $agent->userId],
+        ]), 'The agent of a workspace without projects is a member of nothing');
+    }
+
+    public function testAFailingAfterCommitCallbackDoesNotFailTheCommittedCreate(): void
+    {
+        $agent = (new AgentLifecycle())->create([
+            'workspaceId' => AgentTestFixtures::WORKSPACE_ID,
+            'name' => 'Unit Agent Announced',
+            'email' => 'unit-agent-announced@gaia.test',
+        ], function () {
+            throw new \RuntimeException('Hermes is down');
+        });
+
+        $this->assertNotEmpty(Agent::findFirstById($agent->id), 'The committed agent is kept');
+    }
+
+    public function testAFailedJoinRollsBackTheAgentAndItsUser(): void
+    {
+        AgentTestFixtures::ensureProject(self::PROJECT_ID, self::SPONSOR_ID);
+        $lifecycle = new class () extends AgentLifecycle {
+            protected function membershipSync()
+            {
+                return new class () extends MembershipSync {
+                    public function agentCreated($userId, $workspaceId)
+                    {
+                        // The first membership is written, then the next one fails.
+                        (new WorkspaceMemberships())->add(AgentLifecycleTest::PROJECT_ID, $userId);
+                        throw new \RuntimeException('Could not add the workspace membership: unit');
+                    }
+                };
+            }
+        };
+        $called = false;
+
+        try {
+            $lifecycle->create([
+                'workspaceId' => AgentTestFixtures::WORKSPACE_ID,
+                'name' => 'Unit Agent Unjoined',
+                'email' => 'unit-agent-unjoined@gaia.test',
+            ], function () use (&$called) {
+                $called = true;
+            });
+            $this->fail('A failed join must fail the create');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('Could not add the workspace membership: unit', $e->getMessage());
+        }
+
+        $this->assertNull(User::findFirstByEmail('unit-agent-unjoined@gaia.test'));
+        $this->assertEmpty(Agent::findFirst([
+            'conditions' => 'name = :name:',
+            'bind' => ['name' => 'Unit Agent Unjoined'],
+        ]));
+        $this->assertEmpty(Membership::findFirst([
+            'conditions' => 'projectId = :projectId:',
+            'bind' => ['projectId' => self::PROJECT_ID],
+        ]), 'The membership written before the failure is rolled back too');
+        $this->assertFalse($called, 'Nothing is announced for a create that rolled back');
     }
 
     public function testCreateMakesAnAgentUserAndItsAgentRow(): void

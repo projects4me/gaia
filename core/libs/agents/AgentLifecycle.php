@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Agents;
 
 use Gaia\Libraries\Security\AclLockoutGuard;
+use Gaia\Libraries\Workspaces\MembershipSync;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\User;
 
@@ -20,6 +21,9 @@ use function Gaia\Libraries\Utils\create_guid;
  *
  * An agent user has no usable password: it is created with a random secret
  * that is hashed and never revealed.
+ *
+ * A new agent joins its workspace (Workspaces D-006): it becomes a member of
+ * every live project of the workspace in the same transaction.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Agents
@@ -52,13 +56,17 @@ class AgentLifecycle
     ];
 
     /**
-     * Create the users row (type Agent) and the agents row in one transaction.
+     * Create the users row (type Agent) and the agents row in one transaction,
+     * and make the agent a member of its workspace's projects in it. A failed
+     * membership write rolls back the agent and its user.
      *
-     * @param  array $attributes Agent fields plus `email` and optional `accountStatus`
+     * @param  array         $attributes  Agent fields plus `email` and optional `accountStatus`
+     * @param  callable|null $afterCommit Called after the commit with the agent and the memberships it got; a failure there is logged
      * @return Agent
      * @throws \Gaia\Exception\Permission When the payload is invalid
+     * @throws \RuntimeException           When a membership could not be saved
      */
-    public function create(array $attributes)
+    public function create(array $attributes, ?callable $afterCommit = null)
     {
         $name = isset($attributes['name']) ? trim((string) $attributes['name']) : '';
         if ($name === '') {
@@ -79,7 +87,7 @@ class AgentLifecycle
             ? (string) $attributes['accountStatus']
             : self::DEFAULT_ACCOUNT_STATUS;
 
-        return $this->transactional(function () use ($attributes, $name, $email, $accountStatus) {
+        $created = $this->transactional(function () use ($attributes, $name, $email, $accountStatus) {
             $user = new User();
             $user->id = create_guid();
             $user->name = $name;
@@ -97,8 +105,47 @@ class AgentLifecycle
             $agent->name = $name;
             $this->save($agent);
 
-            return $agent;
+            $joined = $this->membershipSync()->agentCreated($user->id, $agent->workspaceId);
+
+            return [$agent, $joined];
         });
+
+        list($agent, $joined) = $created;
+        if ($afterCommit !== null) {
+            $this->runAfterCommit($afterCommit, $agent, $joined);
+        }
+
+        return $agent;
+    }
+
+    /**
+     * Run the after-commit callback; the agent is committed, so a failure is
+     * logged and does not fail the create.
+     *
+     * @param  callable $afterCommit
+     * @param  Agent    $agent
+     * @param  array    $joined
+     * @return void
+     */
+    private function runAfterCommit(callable $afterCommit, $agent, array $joined)
+    {
+        global $logger;
+
+        try {
+            $afterCommit($agent, $joined);
+        } catch (\Throwable $e) {
+            if ($logger) {
+                $logger->error('AgentLifecycle::create() after commit | ' . $e->getMessage());
+            }
+        }
+    }
+
+    /**
+     * @return MembershipSync
+     */
+    protected function membershipSync()
+    {
+        return new MembershipSync();
     }
 
     /**

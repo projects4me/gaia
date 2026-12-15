@@ -10,6 +10,8 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Agents\AgentCredentials;
 use Gaia\Libraries\Agents\AgentLifecycle;
 use Gaia\Libraries\Security\AgentEscalationGuard;
+use Gaia\Libraries\Workspaces\WorkspaceAgentAccess;
+use Gaia\MVC\REST\Controllers\Components\AgentWorkspaceJoinComponent;
 use Gaia\MVC\Models\Agent;
 
 /**
@@ -52,7 +54,14 @@ class AgentController extends RestController
             $userAttributes = $acl->authorizeWritableFields('User', $userAttributes, 'create');
         }
 
-        $agent = (new AgentLifecycle())->create($agentAttributes + $userAttributes);
+        global $currentUser;
+        (new WorkspaceAgentAccess())->assertMayCreate(
+            isset($currentUser->id) ? (string) $currentUser->id : null,
+            isset($agentAttributes['workspaceId']) ? $agentAttributes['workspaceId'] : null
+        );
+
+        $join = new AgentWorkspaceJoinComponent();
+        $agent = (new AgentLifecycle())->create($agentAttributes + $userAttributes, [$join, 'announce']);
 
         $this->response->setStatusCode(201, "Created");
         $data = $agent->read(['id' => $agent->id]);
