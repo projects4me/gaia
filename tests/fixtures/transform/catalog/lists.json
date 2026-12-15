@@ -1,0 +1,116 @@
+{
+    "group": "lists",
+    "functions": [
+        {
+            "name": "map",
+            "params": [
+                "list",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "list",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 2
+        },
+        {
+            "name": "filter",
+            "params": [
+                "list",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "list",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 2
+        },
+        {
+            "name": "first",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "any",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "last",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "any",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "count",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "integer",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "sum",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "distinct",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "list",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 3
+        },
+        {
+            "name": "sort",
+            "params": [
+                "list",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "list",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 3
+        },
+        {
+            "name": "flatten",
+            "params": [
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "list",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        }
+    ]
+}

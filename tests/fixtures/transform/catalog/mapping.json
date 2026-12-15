@@ -1,0 +1,70 @@
+{
+    "group": "mapping",
+    "functions": [
+        {
+            "name": "valueMap",
+            "params": [
+                "any",
+                "object",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "any",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "default",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "any",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "pick",
+            "params": [
+                "object",
+                "string"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "object",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "omit",
+            "params": [
+                "object",
+                "string"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "object",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "merge",
+            "params": [
+                "object"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "object",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}

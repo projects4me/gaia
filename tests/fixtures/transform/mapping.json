@@ -1,0 +1,420 @@
+{
+    "group": "mapping",
+    "description": "Mapping functions: valueMap, default, pick, omit and merge (Transform doc §4).",
+    "cases": [
+        {
+            "name": "valueMap hit",
+            "context": {
+                "s": "In Review"
+            },
+            "expression": {
+                "valueMap": [
+                    {
+                        "field": "s"
+                    },
+                    {
+                        "In Review": "review",
+                        "Done": "closed"
+                    },
+                    "open"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "review"
+        },
+        {
+            "name": "valueMap miss uses the default",
+            "context": {
+                "s": "Other"
+            },
+            "expression": {
+                "valueMap": [
+                    {
+                        "field": "s"
+                    },
+                    {
+                        "In Review": "review",
+                        "Done": "closed"
+                    },
+                    "open"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "open"
+        },
+        {
+            "name": "valueMap miss without a default is null",
+            "context": {
+                "s": "b"
+            },
+            "expression": {
+                "valueMap": [
+                    {
+                        "field": "s"
+                    },
+                    {
+                        "object": {
+                            "a": 1
+                        }
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "valueMap null value uses the default",
+            "context": {},
+            "expression": {
+                "valueMap": [
+                    {
+                        "field": "s"
+                    },
+                    {
+                        "a": 1,
+                        "b": 2
+                    },
+                    "d"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "d"
+        },
+        {
+            "name": "valueMap looks up an integer as text",
+            "context": {},
+            "expression": {
+                "valueMap": [
+                    2,
+                    {
+                        "1": "one",
+                        "2": "two"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "two"
+        },
+        {
+            "name": "valueMap looks up a boolean as text",
+            "context": {},
+            "expression": {
+                "valueMap": [
+                    true,
+                    {
+                        "true": "yes",
+                        "false": "no"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "yes"
+        },
+        {
+            "name": "valueMap refuses a list",
+            "context": {},
+            "expression": {
+                "valueMap": [
+                    [
+                        1
+                    ],
+                    {
+                        "a": 1,
+                        "b": 2
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "valueMap[0]"
+            }
+        },
+        {
+            "name": "valueMap table values are expressions",
+            "context": {
+                "x": 9
+            },
+            "expression": {
+                "valueMap": [
+                    "a",
+                    {
+                        "a": {
+                            "field": "x"
+                        },
+                        "b": 2
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 9
+        },
+        {
+            "name": "default of a value",
+            "context": {
+                "a": "v"
+            },
+            "expression": {
+                "default": [
+                    {
+                        "field": "a"
+                    },
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "v"
+        },
+        {
+            "name": "default of null",
+            "context": {},
+            "expression": {
+                "default": [
+                    {
+                        "field": "a"
+                    },
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "x"
+        },
+        {
+            "name": "default keeps false and empty text",
+            "context": {
+                "a": ""
+            },
+            "expression": {
+                "default": [
+                    {
+                        "field": "a"
+                    },
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": ""
+        },
+        {
+            "name": "pick keeps the keys",
+            "context": {
+                "o": {
+                    "a": 1,
+                    "b": 2,
+                    "c": 3
+                }
+            },
+            "expression": {
+                "pick": [
+                    {
+                        "field": "o"
+                    },
+                    "a",
+                    "c"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "a": 1,
+                "c": 3
+            }
+        },
+        {
+            "name": "pick ignores a missing key",
+            "context": {
+                "o": {
+                    "a": 1
+                }
+            },
+            "expression": {
+                "pick": [
+                    {
+                        "field": "o"
+                    },
+                    "z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {}
+        },
+        {
+            "name": "pick of null is null",
+            "context": {},
+            "expression": {
+                "pick": [
+                    {
+                        "field": "o"
+                    },
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "omit drops the keys",
+            "context": {
+                "o": {
+                    "a": 1,
+                    "b": 2,
+                    "c": 3
+                }
+            },
+            "expression": {
+                "omit": [
+                    {
+                        "field": "o"
+                    },
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "a": 1,
+                "c": 3
+            }
+        },
+        {
+            "name": "omit with no match keeps all",
+            "context": {
+                "o": {
+                    "a": 1,
+                    "b": 2
+                }
+            },
+            "expression": {
+                "omit": [
+                    {
+                        "field": "o"
+                    },
+                    "z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "a": 1,
+                "b": 2
+            }
+        },
+        {
+            "name": "merge: the right wins",
+            "context": {
+                "a": {
+                    "x": 1,
+                    "y": 2
+                },
+                "b": {
+                    "y": 3,
+                    "z": 4
+                }
+            },
+            "expression": {
+                "merge": [
+                    {
+                        "field": "a"
+                    },
+                    {
+                        "field": "b"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "x": 1,
+                "y": 3,
+                "z": 4
+            }
+        },
+        {
+            "name": "merge is shallow",
+            "context": {
+                "a": {
+                    "n": {
+                        "p": 1
+                    }
+                },
+                "b": {
+                    "n": {
+                        "q": 2
+                    }
+                }
+            },
+            "expression": {
+                "merge": [
+                    {
+                        "field": "a"
+                    },
+                    {
+                        "field": "b"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "n": {
+                    "q": 2
+                }
+            }
+        },
+        {
+            "name": "merge skips nulls",
+            "context": {
+                "a": {
+                    "x": 1
+                },
+                "b": {
+                    "y": 2
+                }
+            },
+            "expression": {
+                "merge": [
+                    {
+                        "field": "a"
+                    },
+                    {
+                        "field": "none"
+                    },
+                    {
+                        "field": "b"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "x": 1,
+                "y": 2
+            }
+        },
+        {
+            "name": "merge of three",
+            "context": {
+                "a": {
+                    "k": 1
+                },
+                "b": {
+                    "k": 2
+                },
+                "c": {
+                    "k": 3
+                }
+            },
+            "expression": {
+                "merge": [
+                    {
+                        "field": "a"
+                    },
+                    {
+                        "field": "b"
+                    },
+                    {
+                        "field": "c"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "k": 3
+            }
+        }
+    ]
+}
