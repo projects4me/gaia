@@ -1,0 +1,103 @@
+{
+    "group": "dates",
+    "functions": [
+        {
+            "name": "parseDate",
+            "params": [
+                "string",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "datetime",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "formatDate",
+            "params": [
+                "date|datetime",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "string",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "addDuration",
+            "params": [
+                "date|datetime",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "date|datetime",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "diff",
+            "params": [
+                "date|datetime",
+                "date|datetime",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 4,
+            "returns": "integer",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 3
+        },
+        {
+            "name": "startOf",
+            "params": [
+                "date|datetime",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "date|datetime",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "endOf",
+            "params": [
+                "date|datetime",
+                "string",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "date|datetime",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "toTimezone",
+            "params": [
+                "datetime",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "datetime",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}
