@@ -1,8 +1,8 @@
 apiVersion: v2
 name: observability
 description: >-
-  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs, Grafana, the OpenTelemetry Collector
-  and a Postgres exporter per environment.
+  Self-hosted observability stack for Projects4Me: a metrics store, Loki for logs, Grafana, the OpenTelemetry Collector,
+  a Postgres exporter per environment and Tempo for traces.
   One release (observability) in its own namespace, shared by the dev and qa environments.
 type: application
 version: 0.1.0
@@ -25,6 +25,10 @@ dependencies:
     alias: otel-collector
     version: 0.184.3
     repository: https://open-telemetry.github.io/opentelemetry-helm-charts
+  # Traces: single binary, local storage on a volume (README: Tempo).
+  - name: tempo
+    version: 1.24.4
+    repository: https://grafana.github.io/helm-charts
   # Postgres metrics: one exporter per environment database (README: Postgres exporter). Off unless the environment's
   # values file enables it.
   - name: prometheus-postgres-exporter
