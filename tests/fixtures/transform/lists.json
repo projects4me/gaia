@@ -1,0 +1,852 @@
+{
+    "group": "lists",
+    "description": "Bounded list functions: map, filter, first, last, count, sum, distinct, sort and flatten, and the list cap (Transform doc §4, §5).",
+    "cases": [
+        {
+            "name": "map doubles by item",
+            "context": {
+                "xs": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            "expression": {
+                "map": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                1,
+                2,
+                3
+            ]
+        },
+        {
+            "name": "map exposes the index",
+            "context": {
+                "xs": [
+                    "a",
+                    "b",
+                    "c"
+                ]
+            },
+            "expression": {
+                "map": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "index"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                0,
+                1,
+                2
+            ]
+        },
+        {
+            "name": "map of null is null",
+            "context": {},
+            "expression": {
+                "map": [
+                    {
+                        "field": "missing"
+                    },
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "map builds objects",
+            "context": {
+                "xs": [
+                    "a"
+                ]
+            },
+            "expression": {
+                "map": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "object": {
+                            "n": {
+                                "field": "item"
+                            },
+                            "i": {
+                                "field": "index"
+                            }
+                        }
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                {
+                    "n": "a",
+                    "i": 0
+                }
+            ]
+        },
+        {
+            "name": "map of a non-list",
+            "context": {},
+            "expression": {
+                "map": [
+                    "a",
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "map[0]"
+            }
+        },
+        {
+            "name": "filter keeps true",
+            "context": {
+                "xs": [
+                    true,
+                    false,
+                    true
+                ]
+            },
+            "expression": {
+                "filter": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                true,
+                true
+            ]
+        },
+        {
+            "name": "filter drops null conditions",
+            "context": {
+                "xs": [
+                    {
+                        "ok": true
+                    },
+                    {},
+                    {
+                        "ok": false
+                    }
+                ]
+            },
+            "expression": {
+                "filter": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "item.ok"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                {
+                    "ok": true
+                }
+            ]
+        },
+        {
+            "name": "filter refuses a non boolean condition",
+            "context": {
+                "xs": [
+                    1
+                ]
+            },
+            "expression": {
+                "filter": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "filter[1].field"
+            }
+        },
+        {
+            "name": "filter of null is null",
+            "context": {},
+            "expression": {
+                "filter": [
+                    null,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "first",
+            "context": {
+                "xs": [
+                    "a",
+                    "b"
+                ]
+            },
+            "expression": {
+                "first": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "first of an empty list is null",
+            "context": {},
+            "expression": {
+                "first": [
+                    []
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "last",
+            "context": {
+                "xs": [
+                    "a",
+                    "b"
+                ]
+            },
+            "expression": {
+                "last": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "b"
+        },
+        {
+            "name": "last of an empty list is null",
+            "context": {},
+            "expression": {
+                "last": [
+                    []
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "count",
+            "context": {
+                "xs": [
+                    1,
+                    null,
+                    3
+                ]
+            },
+            "expression": {
+                "count": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 3
+        },
+        {
+            "name": "count of a missing list is null",
+            "context": {},
+            "expression": {
+                "count": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "sum of integers",
+            "context": {
+                "xs": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            "expression": {
+                "sum": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 6
+        },
+        {
+            "name": "sum skips nulls",
+            "context": {
+                "xs": [
+                    1,
+                    null,
+                    2
+                ]
+            },
+            "expression": {
+                "sum": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 3
+        },
+        {
+            "name": "sum of an empty list is zero",
+            "context": {},
+            "expression": {
+                "sum": [
+                    []
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "sum with a decimal keeps the larger scale",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        1,
+                        {
+                            "decimal": "0.25"
+                        },
+                        {
+                            "decimal": "2.5"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "3.75"
+            }
+        },
+        {
+            "name": "sum of decimals cancelling",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        {
+                            "decimal": "1.50"
+                        },
+                        {
+                            "decimal": "-1.5"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "0.00"
+            }
+        },
+        {
+            "name": "sum of negative decimals",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        {
+                            "decimal": "-1.5"
+                        },
+                        -2
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "-3.5"
+            }
+        },
+        {
+            "name": "sum carries across digits",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        {
+                            "decimal": "9.99"
+                        },
+                        {
+                            "decimal": "0.01"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "10.00"
+            }
+        },
+        {
+            "name": "sum refuses a string",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        1,
+                        "a"
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "sum[0]"
+            }
+        },
+        {
+            "name": "distinct keeps the first of each",
+            "context": {
+                "xs": [
+                    1,
+                    "1",
+                    1,
+                    2,
+                    2,
+                    null,
+                    null
+                ]
+            },
+            "expression": {
+                "distinct": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                1,
+                "1",
+                2,
+                null
+            ]
+        },
+        {
+            "name": "distinct compares objects as canonical JSON",
+            "context": {
+                "xs": [
+                    {
+                        "a": 1,
+                        "b": 2
+                    },
+                    {
+                        "b": 2,
+                        "a": 1
+                    }
+                ]
+            },
+            "expression": {
+                "distinct": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                {
+                    "a": 1,
+                    "b": 2
+                }
+            ]
+        },
+        {
+            "name": "sort numbers",
+            "context": {
+                "xs": [
+                    10,
+                    2,
+                    -1
+                ]
+            },
+            "expression": {
+                "sort": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                -1,
+                2,
+                10
+            ]
+        },
+        {
+            "name": "sort integers and decimals by value",
+            "context": {},
+            "expression": {
+                "sort": [
+                    [
+                        3,
+                        {
+                            "decimal": "2.5"
+                        },
+                        {
+                            "decimal": "-1"
+                        },
+                        0
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                {
+                    "decimal": "-1"
+                },
+                0,
+                {
+                    "decimal": "2.5"
+                },
+                3
+            ]
+        },
+        {
+            "name": "sort strings in byte order",
+            "context": {
+                "xs": [
+                    "é",
+                    "a",
+                    "B"
+                ]
+            },
+            "expression": {
+                "sort": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "B",
+                "a",
+                "é"
+            ]
+        },
+        {
+            "name": "sort puts nulls last",
+            "context": {
+                "xs": [
+                    "b",
+                    null,
+                    "a"
+                ]
+            },
+            "expression": {
+                "sort": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                "a",
+                "b",
+                null
+            ]
+        },
+        {
+            "name": "sort booleans",
+            "context": {},
+            "expression": {
+                "sort": [
+                    [
+                        true,
+                        false,
+                        true
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                false,
+                true,
+                true
+            ]
+        },
+        {
+            "name": "sort refuses mixed kinds",
+            "context": {},
+            "expression": {
+                "sort": [
+                    [
+                        1,
+                        "a"
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "sort[0]"
+            }
+        },
+        {
+            "name": "sort of null is null",
+            "context": {},
+            "expression": {
+                "sort": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "flatten one level",
+            "context": {
+                "xs": [
+                    [
+                        1,
+                        2
+                    ],
+                    [
+                        [
+                            3
+                        ]
+                    ],
+                    4
+                ]
+            },
+            "expression": {
+                "flatten": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                1,
+                2,
+                [
+                    3
+                ],
+                4
+            ]
+        },
+        {
+            "name": "flatten keeps objects",
+            "context": {},
+            "expression": {
+                "flatten": [
+                    [
+                        {
+                            "object": {
+                                "a": 1
+                            }
+                        },
+                        [
+                            2
+                        ]
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": [
+                {
+                    "a": 1
+                },
+                2
+            ]
+        },
+        {
+            "name": "a list over the cap is a limit error",
+            "context": {
+                "xs": [
+                    1,
+                    2,
+                    3,
+                    4
+                ]
+            },
+            "expression": {
+                "count": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxListLength": 3
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "count[0].field"
+            }
+        },
+        {
+            "name": "flatten over the cap is a limit error",
+            "context": {
+                "xs": [
+                    [
+                        1,
+                        2
+                    ],
+                    [
+                        3,
+                        4
+                    ]
+                ]
+            },
+            "expression": {
+                "flatten": [
+                    {
+                        "field": "xs"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxListLength": 3
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "flatten"
+            }
+        },
+        {
+            "name": "map over the step limit",
+            "context": {
+                "xs": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            "expression": {
+                "map": [
+                    {
+                        "field": "xs"
+                    },
+                    {
+                        "field": "item"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "limits": {
+                "maxSteps": 4
+            },
+            "error": {
+                "code": "limit_exceeded",
+                "path": "map[1].field"
+            }
+        },
+        {
+            "name": "sum of decimals shrinking the digit count",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        {
+                            "decimal": "100.0"
+                        },
+                        {
+                            "decimal": "-99.5"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "0.5"
+            }
+        },
+        {
+            "name": "sum of decimals shrinking to fewer whole digits",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        {
+                            "decimal": "10.5"
+                        },
+                        {
+                            "decimal": "-10.4"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "0.1"
+            }
+        },
+        {
+            "name": "sum of an integer and a decimal shrinking",
+            "context": {},
+            "expression": {
+                "sum": [
+                    [
+                        1000,
+                        {
+                            "decimal": "-999.99"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": {
+                "decimal": "0.01"
+            }
+        }
+    ]
+}
