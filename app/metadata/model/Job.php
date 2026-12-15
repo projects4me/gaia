@@ -17,7 +17,8 @@
  * concurrency key at claim time. `expectBy` is when a timer with business meaning must have run (dueAt plus the
  * timer grace, `NewJob` option `expected`); any failed attempt clears it, and other jobs leave it empty (Clock
  * D-003). `live_expectBy` and `leased_leaseExpiresAt` serve the overdue view (`runtime_overdue`) and the lease
- * reaper, so neither reads history.
+ * reaper, so neither reads history. `terminal_finishedAt` serves the retention cleanup (Runtime D-008), which deletes
+ * finished jobs and their attempts for good after their period (config/retention.php).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -204,6 +205,12 @@ $models['Job'] = array(
             'type' => 'index',
             'columns' => array('lane', 'finishedAt'),
             'where' => 'status = \'dead\'',
+        ),
+        // The retention cleanup's question: which finished jobs of a status are older than its period.
+        'terminal_finishedAt' => array(
+            'type' => 'index',
+            'columns' => array('status', 'finishedAt'),
+            'where' => 'status IN (\'succeeded\', \'cancelled\', \'dead\')',
         ),
         'runId' => 'index',
     ),

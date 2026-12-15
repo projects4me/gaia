@@ -110,6 +110,12 @@ $models['Outbox'] = array(
             'columns' => array('createdAt', 'id'),
             'where' => '"dispatchedAt" IS NULL',
         ),
+        // The retention cleanup's question: which rows were dispatched before its cutoff.
+        'dispatched_dispatchedAt' => array(
+            'type' => 'index',
+            'columns' => array('dispatchedAt'),
+            'where' => '"dispatchedAt" IS NOT NULL',
+        ),
     ),
     'foriegnKeys' => array(),
     'triggers' => array(),

@@ -1,0 +1,37 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Retention;
+
+use Phalcon\Db\Adapter\AdapterInterface;
+
+/**
+ * The one list of retention targets (PP-007), in the order the cleanup runs them, each with its period from
+ * config/retention.php and its default. A new kind of history is cleaned up by adding its target here; the runner does
+ * not change.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Retention
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class RetentionTargets
+{
+    /**
+     * @param  AdapterInterface  $db
+     * @param  RetentionSettings $settings
+     * @return RetentionTarget[]
+     */
+    public static function all(AdapterInterface $db, RetentionSettings $settings): array
+    {
+        return [
+            new JobRetention($db, 'jobsSucceeded', 'succeeded', $settings->periodDays('jobsSucceeded', 7)),
+            new JobRetention($db, 'jobsCancelled', 'cancelled', $settings->periodDays('jobsCancelled', 7)),
+            new JobRetention($db, 'jobsDead', 'dead', $settings->periodDays('jobsDead', 30)),
+            new OutboxRetention($db, $settings->periodDays('outboxDispatched', 7)),
+            new WorkerRetention($db, $settings->periodDays('workersStopped', 7)),
+        ];
+    }
+}

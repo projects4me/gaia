@@ -28,4 +28,12 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
+    // PP-007, Runtime D-008: deletes finished jobs and their attempts, dispatched outbox rows and stopped workers.
+    'retention.cleanup' => [
+        'intervalSeconds' => 86400,
+        'jobKind' => 'retention.cleanup',
+        'lane' => 'bulk',
+        'payload' => [],
+        'misfirePolicy' => 'fire_once',
+    ],
 ];
