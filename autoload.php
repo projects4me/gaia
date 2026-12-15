@@ -102,6 +102,8 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Schedules" => APP_PATH . '/core/libs/schedules/',
         "Gaia\\Libraries\\Runtime" => APP_PATH . '/core/libs/runtime/',
         "Gaia\\Libraries\\Clock" => APP_PATH . '/core/libs/clock/',
+        "Gaia\\Libraries\\Transform" => APP_PATH . '/core/libs/transform/',
+        "Gaia\\Libraries\\Transform\\Functions" => APP_PATH . '/core/libs/transform/functions/',
         "Gaia\\Libraries\\Integrations" => APP_PATH . '/core/libs/integrations/',
         "Gaia\\Libraries\\Serviceusers" => APP_PATH . '/core/libs/serviceusers/',
         "Gaia\\Libraries\\AgentMemory" => APP_PATH . '/core/libs/agentmemory/',
