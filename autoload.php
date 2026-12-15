@@ -120,6 +120,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Telemetry" => APP_PATH . '/core/libs/telemetry/',
         "Gaia\\Libraries\\Integrations\\Http" => APP_PATH . '/core/libs/integrations/http/',
         "Gaia\\Libraries\\Integrations\\Connectors\\GitHub" => APP_PATH . '/core/libs/integrations/connectors/github/',
+        "Gaia\\Libraries\\Integrations\\Jobs" => APP_PATH . '/core/libs/integrations/jobs/',
         "Gaia\\Services" => APP_PATH . '/core/services/',
     ]
 );

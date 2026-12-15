@@ -33,6 +33,7 @@ $config['models'] = [
     'Ideaplan',
     'Ideaplanissue',
     'Integrationconnection',
+    'Integrationconnectiontest',
     'Issue',
     'Issuelink',
     'Issuestatus',

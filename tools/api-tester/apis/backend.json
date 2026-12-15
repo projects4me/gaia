@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 302,
-        "enabled": 266,
-        "disabled": 36,
-        "routeResources": 92,
-        "withMetadata": 68,
+        "total": 304,
+        "enabled": 267,
+        "disabled": 37,
+        "routeResources": 93,
+        "withMetadata": 69,
         "skippedResources": 22
     },
     "apis": [
@@ -2409,6 +2409,44 @@
             },
             "enabled": false,
             "skipReason": "A POST needs a registered connector and its described fields, and a connection never changes workspace, connector key or version (Integrations D-002); PHPUnit, client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationconnectiontest-api-v1-integrationconnectiontest",
+            "method": "GET",
+            "path": "/api/v1/integrationconnectiontest",
+            "resource": "integrationconnectiontest",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-integrationconnectiontest-api-v1-integrationconnectiontest",
+            "method": "POST",
+            "path": "/api/v1/integrationconnectiontest",
+            "resource": "integrationconnectiontest",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "integrationconnectiontest",
+                    "attributes": {
+                        "connectionId": "api-integrationconnectiontest-connec"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {
