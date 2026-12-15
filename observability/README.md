@@ -118,6 +118,19 @@ while auth is off). The ruler evaluates them every minute and remote-writes the 
 | `p4m_http_server_requests:rate1m` | requests per second over 1 minute | `route`, `method`, `status`, `deployment_environment_name` |
 | `p4m_http_server_request_duration_ms:p50_5m`, `:p95_5m`, `:p99_5m` | duration quantiles (ms) over 5 minutes | `route`, `deployment_environment_name` |
 
+**Worker job metrics (Loki recording rules).** Workers (service `gaia-cli`) have no metrics endpoint either. They log
+one `job finished` line per attempt (`lane`, `kind`, `outcome`, `duration_ms`) and one `job lease expired` line per
+lease the reaper takes back; `rules/gaia-workers.yaml` turns them into series. Labels are only lane, kind, outcome and
+environment, never job ids. Outcomes are `succeeded`, `queued` (failed, will retry), `dead`, `released` (given back on
+SIGTERM) and `lost`.
+
+| Series (metrics store) | What | Labels |
+|---|---|---|
+| `p4m_jobs_finished:rate1m` | jobs finished per second over 1 minute | `lane`, `kind`, `outcome`, `deployment_environment_name` |
+| `p4m_jobs_duration_ms:p50_5m`, `:p95_5m`, `:p99_5m` | attempt duration quantiles (ms) over 5 minutes | `kind`, `deployment_environment_name` |
+| `p4m_jobs_retries:rate5m`, `p4m_jobs_dead:rate5m` | retried and dead attempts per second | `lane`, `kind`, `deployment_environment_name` |
+| `p4m_jobs_lease_expired:rate5m` | expired leases per second | `lane`, `kind`, `deployment_environment_name` |
+
 Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yaml` (plain LogQL, not rendered with
 `tpl`). Recorded series start when the rule is loaded; there is no backfill.
 
@@ -128,6 +141,8 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
   `k8s_container_restarts` and `k8s_container_memory_limit_bytes` from the collector's `clusterMetrics` preset.
 - **Logs**: log volume and error-level rate (`detected_level` error, critical or fatal) per service and
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
+- **Workers**: jobs finished, outcome, duration (p50, p95, p99), retries, dead jobs, lease expiries and released jobs per
+  job kind, from the worker series above (variables `environment`, `lane`).
 - **Platform health**: the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
   [clock watchdog](#clock-watchdog)'s Gaia; Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
   rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable

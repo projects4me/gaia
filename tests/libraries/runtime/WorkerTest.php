@@ -577,6 +577,13 @@ class WorkerTest extends TestCase
         $this->assertCount(1, $reaps);
         $this->assertStringContainsString($id, $reaps[0]['job_ids']);
         $this->assertGreaterThanOrEqual(1, $reaps[0]['queued']);
+        $expired = array_values(array_filter($this->logs(), function ($entry) use ($id) {
+            return $entry['msg'] === 'job lease expired' && $entry['job_id'] === $id;
+        }));
+        $this->assertCount(1, $expired);
+        $this->assertSame($this->lane, $expired[0]['lane']);
+        $this->assertSame('test.record', $expired[0]['kind']);
+        $this->assertSame('queued', $expired[0]['outcome']);
     }
 
     /**

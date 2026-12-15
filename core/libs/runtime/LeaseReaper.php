@@ -96,7 +96,7 @@ class LeaseReaper
     /**
      * Reap the expired leases, batch by batch, until none is left, another reaper holds the lock, or MAX_BATCHES ran.
      *
-     * @return array[] The reaped jobs: id, lane and status (queued or dead), in reap order
+     * @return array[] The reaped jobs: id, lane, kind and status (queued or dead), in reap order
      * @throws \LogicException When a transaction is open on the connection
      */
     public function reap(): array
@@ -179,7 +179,7 @@ class LeaseReaper
      * at once.
      *
      * @param array[] $jobs
-     * @return array[] id, lane and status of each
+     * @return array[] id, lane, kind and status of each
      */
     private function expire(array $jobs): array
     {
@@ -187,7 +187,7 @@ class LeaseReaper
         $wake = [];
         foreach ($jobs as $job) {
             $failure = $this->expireOne($job);
-            $reaped[] = ['id' => $job['id'], 'lane' => $job['lane'], 'status' => $failure->status()];
+            $reaped[] = ['id' => $job['id'], 'lane' => $job['lane'], 'kind' => $job['kind'], 'status' => $failure->status()];
             if (!$failure->isDead() && $failure->dueAt() <= new \DateTimeImmutable($job['now'], $this->utc())) {
                 $wake[$job['lane']] = true;
             }
