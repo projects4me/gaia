@@ -75,6 +75,78 @@ class MembershipSyncTest extends TestCase
     }
 
     /**
+     * A new agent joins every project of its workspace it is not yet a member
+     * of (Workspaces D-006), and none of another workspace.
+     *
+     * @return void
+     */
+    public function testANewAgentJoinsEveryProjectOfItsWorkspace()
+    {
+        $store = new InMemoryWorkspaceMemberships(
+            ['p1' => 'w1', 'p2' => 'w1', 'p3' => 'w1', 'p4' => 'w2'],
+            [['p2', 'a1']]
+        );
+
+        $added = (new MembershipSync($store))->agentCreated('a1', 'w1');
+
+        $this->assertSame([['p1', 'a1'], ['p3', 'a1']], $this->pairs($added));
+        $this->assertTrue($store->has('p1', 'a1'));
+        $this->assertTrue($store->has('p3', 'a1'));
+        $this->assertFalse($store->has('p4', 'a1'));
+        $this->assertSame(2, $store->writes);
+    }
+
+    /**
+     * An agent of a workspace without projects, or without a user or a
+     * workspace, joins nothing.
+     *
+     * @return void
+     */
+    public function testAnAgentWithNothingToJoinWritesNothing()
+    {
+        $store = new InMemoryWorkspaceMemberships(['p1' => 'w1'], []);
+        $sync = new MembershipSync($store);
+
+        $this->assertSame([], $sync->agentCreated('a1', 'w9'));
+        $this->assertSame([], $sync->agentCreated('', 'w1'));
+        $this->assertSame([], $sync->agentCreated('a1', null));
+        $this->assertSame(0, $store->writes);
+    }
+
+    /**
+     * The rows an agent's join writes do not start another round: each
+     * project gets one row.
+     *
+     * @return void
+     */
+    public function testAnAgentsJoinIsOneRound()
+    {
+        $store = new InMemoryWorkspaceMemberships(['p1' => 'w1', 'p2' => 'w1'], []);
+        $sync = new MembershipSync($store);
+        $store->onWrite = function ($projectId, $userId) use ($sync) {
+            $sync->created((object) ['projectId' => $projectId, 'userId' => $userId]);
+        };
+
+        $sync->agentCreated('a1', 'w1');
+
+        $this->assertSame(2, $store->writes);
+    }
+
+    /**
+     * A failed write fails the join, so the agent's create rolls back.
+     *
+     * @return void
+     */
+    public function testAFailedJoinThrows()
+    {
+        $store = new InMemoryWorkspaceMemberships(['p1' => 'w1'], []);
+        $store->fail = true;
+
+        $this->expectException(\RuntimeException::class);
+        (new MembershipSync($store))->agentCreated('a1', 'w1');
+    }
+
+    /**
      * Rows the sync writes do not start another round.
      *
      * @return void

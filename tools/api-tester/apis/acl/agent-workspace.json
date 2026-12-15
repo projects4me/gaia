@@ -1,0 +1,28 @@
+{
+  "apis": [
+    {
+      "id": "acl-agent-create-outside-workspace-denied",
+      "description": "A caller with agent.create who is neither a workspace admin nor a member of the workspace cannot create an agent there, since the agent joins every project of it (Workspaces D-006). Workspace 1 holds project 001, and the ACL Agent profile is a member of none of its projects.",
+      "method": "POST",
+      "path": "/api/v1/agent",
+      "resource": "agent",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agent",
+          "attributes": {
+            "name": "ACL Outsider Agent",
+            "email": "acl-outsider-agent-{runId}@example.com",
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin or a member of the workspace can create an agent in it."
+      },
+      "source": "acl-agent"
+    }
+  ]
+}

@@ -5815,6 +5815,25 @@
       }
     },
     {
+      "id": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "case",
+      "key": "acl/acl-agent-create-outside-workspace-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agent-workspace.json",
+        "method": "POST",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": "acl-agent",
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-agent-delete-own-agent-denied",
       "type": "case",
       "key": "acl/acl-agent-delete-own-agent-denied",
@@ -20130,6 +20149,102 @@
           "userId"
         ],
         "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "case",
+      "key": "client/agent-create-joined-agent-is-member-of-workspace-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-workspace.json",
+        "method": "GET",
+        "path": "/api/v1/membership",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.joiningAgentUserId"
+        ],
+        "stores": [
+          "runtime.joiningAgentMembershipId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "case",
+      "key": "client/agent-create-joined-agent-not-member-elsewhere",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-workspace.json",
+        "method": "GET",
+        "path": "/api/v1/membership",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.joiningAgentUserId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-create-joined-membership-removed",
+      "type": "case",
+      "key": "client/agent-create-joined-membership-removed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-workspace.json",
+        "method": "DELETE",
+        "path": "/api/v1/membership/{runtime.joiningAgentMembershipId}",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.joiningAgentMembershipId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-create-joining-agent-deleted",
+      "type": "case",
+      "key": "client/agent-create-joining-agent-deleted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-workspace.json",
+        "method": "DELETE",
+        "path": "/api/v1/agent/{runtime.joiningAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.joiningAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-create-joins-workspace-projects",
+      "type": "case",
+      "key": "client/agent-create-joins-workspace-projects",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-workspace.json",
+        "method": "POST",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.joiningAgentId",
+          "runtime.joiningAgentUserId"
+        ]
       }
     },
     {
@@ -41467,6 +41582,21 @@
         "implements": [],
         "hooks": [
           "afterRead"
+        ]
+      }
+    },
+    {
+      "id": "component:AgentWorkspaceJoin",
+      "type": "component",
+      "key": "AgentWorkspaceJoin",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\AgentWorkspaceJoinComponent",
+        "file": "app/api/v1/controllers/components/AgentWorkspaceJoinComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "announce"
         ]
       }
     },
@@ -80021,6 +80151,41 @@
       "to": "profile:aclNoSetting"
     },
     {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agent"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
+      "from": "case:acl/acl-agent-create-outside-workspace-denied",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:acl/acl-agent-delete-own-agent-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -106644,6 +106809,176 @@
       "from": "case:client/agent-assignment-in-own-workspace",
       "type": "uses_fixture",
       "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "depends_on",
+      "to": "case:client/agent-create-joins-workspace-projects"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "exercises",
+      "to": "route:GET /api/v1/membership"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-is-member-of-workspace-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "asserts",
+      "to": "assertion:jsonPathAbsent"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "depends_on",
+      "to": "case:client/agent-create-joins-workspace-projects"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "exercises",
+      "to": "route:GET /api/v1/membership"
+    },
+    {
+      "from": "case:client/agent-create-joined-agent-not-member-elsewhere",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "depends_on",
+      "to": "case:client/agent-create-joined-agent-is-member-of-workspace-project"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/membership/{id}"
+    },
+    {
+      "from": "case:client/agent-create-joined-membership-removed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "depends_on",
+      "to": "case:client/agent-create-joins-workspace-projects"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-create-joining-agent-deleted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-create-joins-workspace-projects",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:client/agent-create-makes-agent-user",
@@ -162082,6 +162417,11 @@
     },
     {
       "from": "profile:aclAgent",
+      "type": "denies",
+      "to": "permission:workspace.update"
+    },
+    {
+      "from": "profile:aclAgent",
       "type": "grants",
       "to": "permission:agent.create"
     },
@@ -162959,6 +163299,11 @@
       "from": "profile:aclScopedToken",
       "type": "denies",
       "to": "permission:agentcredential.create"
+    },
+    {
+      "from": "profile:aclScopedToken",
+      "type": "denies",
+      "to": "permission:workspace.update"
     },
     {
       "from": "profile:aclScopedToken",

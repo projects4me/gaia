@@ -1649,6 +1649,12 @@ VALUES
   ('atp-acl-no-setting-workspace-update', 'api-test-role-acl-ns', 'workspace.update', 0, NOW(), NOW()),
   ('atp-acl-no-setting-workspace-delete', 'api-test-role-acl-ns', 'workspace.delete', 0, NOW(), NOW());
 
+-- Workspace: the ACL Agent role is no workspace admin, so it may create agents only in workspaces it is a member of
+-- (Workspaces D-006, agaia-5764)
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-acl-agent-workspace-update', 'api-test-role-acl-agent', 'workspace.update', 0, NOW(), NOW());
+
 -- Workspace: seed records (gaia-dev scaffold resource)
 INSERT INTO workspaces (
   id, "name", "description", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
