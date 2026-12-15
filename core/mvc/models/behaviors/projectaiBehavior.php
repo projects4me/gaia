@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Agents\AiSettingValues;
 use Gaia\MVC\Models\Agent;
 use Gaia\MVC\Models\Project;
 use Gaia\MVC\Models\Projectai;
@@ -211,29 +212,25 @@ class projectaiBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * Delegable means a non-empty delegationScopes: not null, '', '[]' or an empty list.
+     * Delegable means a non-empty delegationScopes ({@see AiSettingValues::isDelegable()}).
      *
      * @param  mixed $scopes
      * @return bool
      */
     public static function isDelegable($scopes)
     {
-        if (is_array($scopes)) {
-            return count($scopes) > 0;
-        }
-        return is_string($scopes) && trim($scopes) !== '' && trim($scopes) !== '[]';
+        return AiSettingValues::isDelegable($scopes);
     }
 
     /**
+     * Whether a stored or sent value means on ({@see AiSettingValues::isOn()}).
+     *
      * @param  mixed $value
      * @return bool
      */
     public static function isOn($value)
     {
-        if (is_string($value)) {
-            $value = strtolower(trim($value));
-        }
-        return !in_array($value, [false, 0, '0', 'f', 'false', 'off', 'no', 'n', null, ''], true);
+        return AiSettingValues::isOn($value);
     }
 
     /**

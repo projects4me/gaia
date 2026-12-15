@@ -5031,6 +5031,18 @@
       }
     },
     {
+      "id": "behaviour:agentAiCoverageBehavior",
+      "type": "behaviour",
+      "key": "agentAiCoverageBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\agentAiCoverageBehavior",
+        "file": "core/mvc/models/behaviors/agentAiCoverageBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:agentConfigBehavior",
       "type": "behaviour",
       "key": "agentConfigBehavior",
@@ -5478,6 +5490,18 @@
       }
     },
     {
+      "id": "behaviour:projectAiCoverageBehavior",
+      "type": "behaviour",
+      "key": "projectAiCoverageBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\projectAiCoverageBehavior",
+        "file": "core/mvc/models/behaviors/projectAiCoverageBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:projectWorkspaceBehavior",
       "type": "behaviour",
       "key": "projectWorkspaceBehavior",
@@ -5809,6 +5833,22 @@
         "resource": "issue",
         "enabled": true,
         "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "case",
+      "key": "acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/agent-ai-all-projects.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/api-test-agent-000002",
+        "resource": "agent",
+        "enabled": true,
+        "source": "acl-agent",
         "placeholders": [],
         "stores": []
       }
@@ -20187,6 +20227,321 @@
         "stores": [
           "runtime.workspaceId"
         ]
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-agent-deleted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "DELETE",
+        "path": "/api/v1/agent/{runtime.coveringAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-clearing-scopes-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{runtime.coveringAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-create-covers-workspace",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "POST",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.coveringAgentId",
+          "runtime.coveringAgentUserId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-delete-disables-project-settings",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/api-test-projectai-001",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-membership-found",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-membership-found",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/membership",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentUserId"
+        ],
+        "stores": [
+          "runtime.coveringAgentMembershipId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-membership-removed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "DELETE",
+        "path": "/api/v1/membership/{runtime.coveringAgentMembershipId}",
+        "resource": "membership",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentMembershipId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-new-project-deleted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "DELETE",
+        "path": "/api/v1/project/{runtime.coveredProjectId}",
+        "resource": "project",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveredProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-new-project-is-covered",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "POST",
+        "path": "/api/v1/project",
+        "resource": "project",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "userId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.coveredProjectId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-new-project-settings",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/projectai",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveredProjectId",
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-not-delegable-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "POST",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-off-disables-project-settings",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/api-test-projectai-001",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-on-again-enables-project-settings",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/api-test-projectai-001",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-project-settings-restored",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "PATCH",
+        "path": "/api/v1/projectai/api-test-projectai-001",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-second-agent-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "POST",
+        "path": "/api/v1/agent",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-takes-over-project-settings",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "GET",
+        "path": "/api/v1/projectai/api-test-projectai-001",
+        "resource": "projectai",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-turned-off",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-turned-off",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{runtime.coveringAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "case",
+      "key": "client/agent-ai-all-projects-turned-on-again",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-ai-all-projects.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{runtime.coveringAgentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.coveringAgentId"
+        ],
+        "stores": []
       }
     },
     {
@@ -44499,6 +44854,18 @@
         "length": "15",
         "null": false,
         "fts": true
+      }
+    },
+    {
+      "id": "field:Agent.aiAllProjects",
+      "type": "field",
+      "key": "Agent.aiAllProjects",
+      "attributes": {
+        "label": "LBL_AGENTS_AI_ALL_PROJECTS",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0
       }
     },
     {
@@ -80820,6 +81187,36 @@
       "to": "profile:default"
     },
     {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:acl/acl-agent-ai-all-projects-needs-workspace-admin",
+      "type": "runs_as",
+      "to": "profile:aclAgent"
+    },
+    {
       "from": "case:acl/acl-agent-assign-own-role-denied",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -107506,6 +107903,581 @@
     },
     {
       "from": "case:backend/post-workspace-api-v1-workspace",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-agent-deleted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-clearing-scopes-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-create-covers-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-delete-disables-project-settings",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "exercises",
+      "to": "route:GET /api/v1/membership"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-found",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "covers",
+      "to": "controller:membership"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-membership-found"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/membership/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-membership-removed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-new-project-is-covered"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/project/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-deleted",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "covers",
+      "to": "controller:project"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "exercises",
+      "to": "route:POST /api/v1/project"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-is-covered",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-new-project-is-covered"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-new-project-settings",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-not-delegable-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-off-disables-project-settings",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-on-again-enables-project-settings",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-project-settings-restored",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-second-agent-refused",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "covers",
+      "to": "controller:projectai"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "exercises",
+      "to": "route:GET /api/v1/projectai/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-takes-over-project-settings",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-off",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "depends_on",
+      "to": "case:client/agent-ai-all-projects-create-covers-workspace"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-ai-all-projects-turned-on-again",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -153802,6 +154774,11 @@
     {
       "from": "model:Agent",
       "type": "has_field",
+      "to": "field:Agent.aiAllProjects"
+    },
+    {
+      "from": "model:Agent",
+      "type": "has_field",
       "to": "field:Agent.createdUser"
     },
     {
@@ -153943,6 +154920,11 @@
       "from": "model:Agent",
       "type": "has_relationship",
       "to": "relationship:Agent.workspace"
+    },
+    {
+      "from": "model:Agent",
+      "type": "uses_behaviour",
+      "to": "behaviour:agentAiCoverageBehavior"
     },
     {
       "from": "model:Agent",
@@ -158938,6 +159920,11 @@
       "from": "model:Project",
       "type": "uses_behaviour",
       "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Project",
+      "type": "uses_behaviour",
+      "to": "behaviour:projectAiCoverageBehavior"
     },
     {
       "from": "model:Project",

@@ -31,4 +31,4 @@
 - controller: Gaia\MVC\REST\Controllers\ProjectaiController
 - routes: GET /api/v1/projectai, GET /api/v1/projectai/{id}, GET /api/v1/projectai/{id}/{relation}, OPTIONS /api/v1/projectai, PATCH /api/v1/projectai, PATCH /api/v1/projectai/{id}, POST /api/v1/projectai
 - components: -
-- cases: 20 (acl 7, backend 1, client 12); gaia-dev cases projectai
+- cases: 26 (acl 7, backend 1, client 18); gaia-dev cases projectai

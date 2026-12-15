@@ -60,6 +60,17 @@ $models['Agent'] = array(
             'null' => true,
             'relatedIdentifier' => true
         ),
+        // The agent is the AI (doc assist) agent of every project of its
+        // workspace: Gaia keeps their Projectai rows in step (Docs D-019).
+        // At most one live agent per workspace has it on.
+        'aiAllProjects' => array(
+            'name' => 'aiAllProjects',
+            'label' => 'LBL_AGENTS_AI_ALL_PROJECTS',
+            'type' => 'bool',
+            'length' => '1',
+            'null' => false,
+            'default' => 0,
+        ),
         'sponsorId' => array(
             'name' => 'sponsorId',
             'label' => 'LBL_AGENTS_SPONSOR',
@@ -166,6 +177,12 @@ $models['Agent'] = array(
         'sponsorId' => 'index',
         'workspaceId' => 'index',
         'runtimeId' => 'index',
+        // One AI-for-all-projects agent per workspace, also under a race.
+        'live_aiAllProjects_workspaceId' => array(
+            'type' => 'unique',
+            'columns' => array('workspaceId'),
+            'where' => '"aiAllProjects" = true AND deleted = false',
+        ),
     ),
     'foriegnKeys' => array(
 
@@ -235,7 +252,8 @@ $models['Agent'] = array(
         'softDeleteBehavior',
         'agentConfigBehavior',
         'agentWorkspaceBehavior',
-        'agentRuntimeBehavior'
+        'agentRuntimeBehavior',
+        'agentAiCoverageBehavior'
     ),
     'acl' => [
         // Record scope by sponsor, declared the same way as Userrole's.

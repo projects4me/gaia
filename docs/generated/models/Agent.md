@@ -5,6 +5,7 @@
 <a id="fields"></a>
 ## Fields
 
+- aiAllProjects bool(1) required
 - delegationScopes text
 - maxRunsPerIssue int
 - maxTurns int
@@ -35,9 +36,9 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: agentConfigBehavior, agentRuntimeBehavior, agentWorkspaceBehavior, auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior
+- behaviours: agentAiCoverageBehavior, agentConfigBehavior, agentRuntimeBehavior, agentWorkspaceBehavior, auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior
 - acl: assignment={"field":"sponsorId","condition":"Agent.sponsorId=:userId:"}; service={"actions":["get"],"kinds":["runtime","ares"],"filter":"COALESCE(NULLIF(Agent.runtimeId, ''), (SELECT AgentWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace AgentWorkspace WHERE AgentWorkspace.id = Agent.workspaceId AND AgentWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:) AND Agent.deleted = false AND Agent.delegationScopes IS NOT NULL AND Agent.delegationScopes <> '' AND Agent.delegationScopes <> '[]' AND Agent.userId IN (SELECT DelegableUser.id FROM Gaia\\MVC\\Models\\User DelegableUser WHERE DelegableUser.deleted = 0 AND DelegableUser.type = 'agent' AND LOWER(DelegableUser.accountStatus) IN ('active', 'invited'))"}
 - controller: Gaia\MVC\REST\Controllers\AgentController
 - routes: DELETE /api/v1/agent, DELETE /api/v1/agent/{id}, GET /api/v1/agent, GET /api/v1/agent/{id}, GET /api/v1/agent/{id}/{relation}, OPTIONS /api/v1/agent, PATCH /api/v1/agent, PATCH /api/v1/agent/{id}, POST /api/v1/agent, PUT /api/v1/agent, PUT /api/v1/agent/{id}
 - components: -
-- cases: 40 (acl 14, backend 6, client 20); gaia-dev cases agent
+- cases: 48 (acl 15, backend 6, client 27); gaia-dev cases agent
