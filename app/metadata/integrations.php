@@ -9,7 +9,11 @@
  * the class implementing Gaia\Libraries\Integrations\Connector. ConnectorRegistry reads it. A connection pins a
  * version, so a new version of a connector is added next to the old one, which stays until no connection uses it.
  *
- * Example: 'github' => ['1' => \Gaia\Libraries\Integrations\Connectors\GithubConnector::class],
+ * A connector's class lives under Gaia\Libraries\Integrations\Connectors\<Name>, with its own autoload namespace.
  */
 
-return [];
+return [
+    'github' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\GitHub\GitHubConnector::class,
+    ],
+];
