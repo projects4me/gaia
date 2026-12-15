@@ -1,0 +1,1965 @@
+{
+    "group": "compare",
+    "description": "eq, ne, lt, le, gt, ge, in and between over strings, integers, booleans, dates and datetimes (UTC); null equals only null; mixed types are a type_mismatch.",
+    "cases": [
+        {
+            "name": "eq: equal integers",
+            "context": {},
+            "expression": {
+                "eq": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: equal integers",
+            "context": {},
+            "expression": {
+                "ne": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: equal integers",
+            "context": {},
+            "expression": {
+                "lt": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: equal integers",
+            "context": {},
+            "expression": {
+                "le": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: equal integers",
+            "context": {},
+            "expression": {
+                "gt": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: equal integers",
+            "context": {},
+            "expression": {
+                "ge": [
+                    1,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: smaller integer",
+            "context": {},
+            "expression": {
+                "eq": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: smaller integer",
+            "context": {},
+            "expression": {
+                "ne": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: smaller integer",
+            "context": {},
+            "expression": {
+                "lt": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: smaller integer",
+            "context": {},
+            "expression": {
+                "le": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: smaller integer",
+            "context": {},
+            "expression": {
+                "gt": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: smaller integer",
+            "context": {},
+            "expression": {
+                "ge": [
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: larger integer",
+            "context": {},
+            "expression": {
+                "eq": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: larger integer",
+            "context": {},
+            "expression": {
+                "ne": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: larger integer",
+            "context": {},
+            "expression": {
+                "lt": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: larger integer",
+            "context": {},
+            "expression": {
+                "le": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "gt: larger integer",
+            "context": {},
+            "expression": {
+                "gt": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ge: larger integer",
+            "context": {},
+            "expression": {
+                "ge": [
+                    3,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: negative integers",
+            "context": {},
+            "expression": {
+                "eq": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: negative integers",
+            "context": {},
+            "expression": {
+                "ne": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: negative integers",
+            "context": {},
+            "expression": {
+                "lt": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: negative integers",
+            "context": {},
+            "expression": {
+                "le": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: negative integers",
+            "context": {},
+            "expression": {
+                "gt": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: negative integers",
+            "context": {},
+            "expression": {
+                "ge": [
+                    -5,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: equal strings",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: equal strings",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: equal strings",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: equal strings",
+            "context": {},
+            "expression": {
+                "le": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: equal strings",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: equal strings",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "a",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: strings by bytes",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: strings by bytes",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: strings by bytes",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: strings by bytes",
+            "context": {},
+            "expression": {
+                "le": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: strings by bytes",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: strings by bytes",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "le": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: numeric strings are strings",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "10",
+                    "9"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: upper before lower case",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: upper before lower case",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: upper before lower case",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: upper before lower case",
+            "context": {},
+            "expression": {
+                "le": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: upper before lower case",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: upper before lower case",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "B",
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: booleans",
+            "context": {},
+            "expression": {
+                "eq": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: booleans",
+            "context": {},
+            "expression": {
+                "ne": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: booleans",
+            "context": {},
+            "expression": {
+                "lt": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: booleans",
+            "context": {},
+            "expression": {
+                "le": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: booleans",
+            "context": {},
+            "expression": {
+                "gt": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: booleans",
+            "context": {},
+            "expression": {
+                "ge": [
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: equal booleans",
+            "context": {},
+            "expression": {
+                "eq": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: equal booleans",
+            "context": {},
+            "expression": {
+                "ne": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: equal booleans",
+            "context": {},
+            "expression": {
+                "lt": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: equal booleans",
+            "context": {},
+            "expression": {
+                "le": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: equal booleans",
+            "context": {},
+            "expression": {
+                "gt": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: equal booleans",
+            "context": {},
+            "expression": {
+                "ge": [
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: dates",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: dates",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: dates",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: dates",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: dates",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: dates",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-31",
+                    "2026-02-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: equal dates",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: equal dates",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: equal dates",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: equal dates",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: equal dates",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: equal dates",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-03-04",
+                    "2026-03-04"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: datetimes in UTC",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T10:00:00Z",
+                    "2026-01-01T10:00:01Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: same instant in another offset",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: same instant in another offset",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: same instant in another offset",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: same instant in another offset",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: same instant in another offset",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: same instant in another offset",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T12:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: offset moves the instant",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: offset moves the instant",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: offset moves the instant",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: offset moves the instant",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: offset moves the instant",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: offset moves the instant",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T10:00:00+02:00",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq: offset across midnight",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: offset across midnight",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: offset across midnight",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: offset across midnight",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: offset across midnight",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: offset across midnight",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T23:30:00-02:00",
+                    "2026-01-02T01:30:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: fractions of a second",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne: fractions of a second",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: fractions of a second",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: fractions of a second",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "gt: fractions of a second",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ge: fractions of a second",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T10:00:00.5Z",
+                    "2026-01-01T10:00:00.25Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: seconds are optional",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: seconds are optional",
+            "context": {},
+            "expression": {
+                "ne": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "lt: seconds are optional",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "le: seconds are optional",
+            "context": {},
+            "expression": {
+                "le": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: seconds are optional",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ge: seconds are optional",
+            "context": {},
+            "expression": {
+                "ge": [
+                    "2026-01-01T10:00Z",
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq null with null",
+            "context": {},
+            "expression": {
+                "eq": [
+                    null,
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq missing field with null",
+            "context": {},
+            "expression": {
+                "eq": [
+                    {
+                        "field": "m.missing"
+                    },
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq null with a value",
+            "context": {},
+            "expression": {
+                "eq": [
+                    null,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq value with null",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "a",
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "eq null with empty string",
+            "context": {},
+            "expression": {
+                "eq": [
+                    null,
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne null with null",
+            "context": {},
+            "expression": {
+                "ne": [
+                    null,
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "ne null with a value",
+            "context": {},
+            "expression": {
+                "ne": [
+                    null,
+                    0
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt null is null",
+            "context": {},
+            "expression": {
+                "lt": [
+                    null,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "le null right is null",
+            "context": {},
+            "expression": {
+                "le": [
+                    1,
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "gt null with null is null",
+            "context": {},
+            "expression": {
+                "gt": [
+                    null,
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "ge missing field is null",
+            "context": {},
+            "expression": {
+                "ge": [
+                    {
+                        "field": "m.missing"
+                    },
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "eq integer with string",
+            "context": {},
+            "expression": {
+                "eq": [
+                    1,
+                    "1"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "ne boolean with integer",
+            "context": {},
+            "expression": {
+                "ne": [
+                    true,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "ne"
+            }
+        },
+        {
+            "name": "lt date with datetime",
+            "context": {},
+            "expression": {
+                "lt": [
+                    "2026-01-01",
+                    "2026-01-01T00:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "lt"
+            }
+        },
+        {
+            "name": "gt string with date",
+            "context": {},
+            "expression": {
+                "gt": [
+                    "x",
+                    "2026-01-01"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "gt"
+            }
+        },
+        {
+            "name": "eq list with list",
+            "context": {
+                "l": [
+                    1
+                ]
+            },
+            "expression": {
+                "eq": [
+                    {
+                        "field": "l"
+                    },
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "eq object with null side is still null-safe only for null",
+            "context": {
+                "o": {
+                    "a": 1
+                }
+            },
+            "expression": {
+                "eq": [
+                    {
+                        "field": "o"
+                    },
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "eq with an impossible date",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-02-30",
+                    "2026-02-28"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "eq with an impossible datetime",
+            "context": {},
+            "expression": {
+                "eq": [
+                    "2026-01-01T25:00:00Z",
+                    "2026-01-01T00:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "eq with one argument",
+            "context": {},
+            "expression": {
+                "eq": [
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "eq"
+            }
+        },
+        {
+            "name": "lt with three arguments",
+            "context": {},
+            "expression": {
+                "lt": [
+                    1,
+                    2,
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "lt"
+            }
+        },
+        {
+            "name": "in finds a value",
+            "context": {
+                "l": [
+                    "a",
+                    "b"
+                ]
+            },
+            "expression": {
+                "in": [
+                    "b",
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "in without the value",
+            "context": {
+                "l": [
+                    "a",
+                    "b"
+                ]
+            },
+            "expression": {
+                "in": [
+                    "c",
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "in an empty list",
+            "context": {
+                "l": []
+            },
+            "expression": {
+                "in": [
+                    1,
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "in finds null in a list with null",
+            "context": {
+                "l": [
+                    1,
+                    null
+                ]
+            },
+            "expression": {
+                "in": [
+                    null,
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "in null is not in a list without null",
+            "context": {
+                "l": [
+                    1,
+                    2
+                ]
+            },
+            "expression": {
+                "in": [
+                    {
+                        "field": "m.missing"
+                    },
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "in a null list is null",
+            "context": {},
+            "expression": {
+                "in": [
+                    1,
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "in compares datetimes as instants",
+            "context": {
+                "l": [
+                    "2026-01-01T10:00:00Z"
+                ]
+            },
+            "expression": {
+                "in": [
+                    "2026-01-01T12:00:00+02:00",
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "in a list with a match before another type",
+            "context": {
+                "l": [
+                    1,
+                    "a"
+                ]
+            },
+            "expression": {
+                "in": [
+                    1,
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "in"
+            }
+        },
+        {
+            "name": "in a list of another type",
+            "context": {
+                "l": [
+                    "a"
+                ]
+            },
+            "expression": {
+                "in": [
+                    1,
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "in"
+            }
+        },
+        {
+            "name": "in needs a list",
+            "context": {},
+            "expression": {
+                "in": [
+                    1,
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "in[1]"
+            }
+        },
+        {
+            "name": "in with one argument",
+            "context": {},
+            "expression": {
+                "in": [
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "in"
+            }
+        },
+        {
+            "name": "between inside",
+            "context": {},
+            "expression": {
+                "between": [
+                    5,
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between lower bound is inclusive",
+            "context": {},
+            "expression": {
+                "between": [
+                    1,
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between upper bound is inclusive",
+            "context": {},
+            "expression": {
+                "between": [
+                    10,
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between below",
+            "context": {},
+            "expression": {
+                "between": [
+                    0,
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "between above",
+            "context": {},
+            "expression": {
+                "between": [
+                    11,
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "between dates",
+            "context": {},
+            "expression": {
+                "between": [
+                    "2026-02-15",
+                    "2026-02-01",
+                    "2026-02-28"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between datetimes",
+            "context": {},
+            "expression": {
+                "between": [
+                    "2026-02-15T00:00:00+01:00",
+                    "2026-02-14T23:00:00Z",
+                    "2026-02-15T00:00:00Z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between strings",
+            "context": {},
+            "expression": {
+                "between": [
+                    "m",
+                    "a",
+                    "z"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between null value is null",
+            "context": {},
+            "expression": {
+                "between": [
+                    {
+                        "field": "m.missing"
+                    },
+                    1,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "between null bound is null",
+            "context": {},
+            "expression": {
+                "between": [
+                    5,
+                    null,
+                    10
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "between mixed types",
+            "context": {},
+            "expression": {
+                "between": [
+                    5,
+                    1,
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "between"
+            }
+        },
+        {
+            "name": "between with two arguments",
+            "context": {},
+            "expression": {
+                "between": [
+                    5,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "between"
+            }
+        }
+    ]
+}

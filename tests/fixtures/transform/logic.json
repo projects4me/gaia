@@ -1,0 +1,589 @@
+{
+    "group": "logic",
+    "description": "if, and, or, not, coalesce, isNull and isEmpty: laziness, null handling and arity (Transform doc §4).",
+    "cases": [
+        {
+            "name": "if true branch",
+            "context": {},
+            "expression": {
+                "if": [
+                    true,
+                    "yes",
+                    "no"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "yes"
+        },
+        {
+            "name": "if false branch",
+            "context": {},
+            "expression": {
+                "if": [
+                    false,
+                    "yes",
+                    "no"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "no"
+        },
+        {
+            "name": "if evaluates only the chosen branch",
+            "context": {},
+            "expression": {
+                "if": [
+                    true,
+                    "yes",
+                    {
+                        "eq": [
+                            1,
+                            "a"
+                        ]
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "yes"
+        },
+        {
+            "name": "if other branch unevaluated",
+            "context": {},
+            "expression": {
+                "if": [
+                    false,
+                    {
+                        "eq": [
+                            1,
+                            "a"
+                        ]
+                    },
+                    "no"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "no"
+        },
+        {
+            "name": "if null condition is null",
+            "context": {},
+            "expression": {
+                "if": [
+                    {
+                        "field": "m.missing"
+                    },
+                    "yes",
+                    "no"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "if branch may be null",
+            "context": {},
+            "expression": {
+                "if": [
+                    true,
+                    null,
+                    "no"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "if condition must be boolean",
+            "context": {},
+            "expression": {
+                "if": [
+                    "x",
+                    1,
+                    2
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "if[0]"
+            }
+        },
+        {
+            "name": "if with a missing argument",
+            "context": {},
+            "expression": {
+                "if": [
+                    true,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "if"
+            }
+        },
+        {
+            "name": "and all true",
+            "context": {},
+            "expression": {
+                "and": [
+                    true,
+                    true,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "and one false",
+            "context": {},
+            "expression": {
+                "and": [
+                    true,
+                    false,
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "and short-circuits",
+            "context": {},
+            "expression": {
+                "and": [
+                    false,
+                    {
+                        "eq": [
+                            1,
+                            "a"
+                        ]
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "and null with true is null",
+            "context": {},
+            "expression": {
+                "and": [
+                    true,
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "and null with false is false",
+            "context": {},
+            "expression": {
+                "and": [
+                    {
+                        "field": "m.missing"
+                    },
+                    false
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "and with one argument",
+            "context": {},
+            "expression": {
+                "and": [
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "and"
+            }
+        },
+        {
+            "name": "and argument must be boolean",
+            "context": {},
+            "expression": {
+                "and": [
+                    true,
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "and[1]"
+            }
+        },
+        {
+            "name": "or one true",
+            "context": {},
+            "expression": {
+                "or": [
+                    false,
+                    true,
+                    false
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "or all false",
+            "context": {},
+            "expression": {
+                "or": [
+                    false,
+                    false
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "or short-circuits",
+            "context": {},
+            "expression": {
+                "or": [
+                    true,
+                    {
+                        "eq": [
+                            1,
+                            "a"
+                        ]
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "or null with false is null",
+            "context": {},
+            "expression": {
+                "or": [
+                    false,
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "or null with true is true",
+            "context": {},
+            "expression": {
+                "or": [
+                    {
+                        "field": "m.missing"
+                    },
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "or with no arguments",
+            "context": {},
+            "expression": {
+                "or": []
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "or"
+            }
+        },
+        {
+            "name": "not true",
+            "context": {},
+            "expression": {
+                "not": [
+                    true
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "not false",
+            "context": {},
+            "expression": {
+                "not": [
+                    false
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "not null is null",
+            "context": {},
+            "expression": {
+                "not": [
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "not with no arguments",
+            "context": {},
+            "expression": {
+                "not": []
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "not"
+            }
+        },
+        {
+            "name": "coalesce first not null",
+            "context": {},
+            "expression": {
+                "coalesce": [
+                    {
+                        "field": "m.missing"
+                    },
+                    null,
+                    "a",
+                    "b"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "coalesce keeps false and empty string",
+            "context": {},
+            "expression": {
+                "coalesce": [
+                    null,
+                    false,
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "coalesce stops at the first value",
+            "context": {},
+            "expression": {
+                "coalesce": [
+                    "a",
+                    {
+                        "eq": [
+                            1,
+                            "a"
+                        ]
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "a"
+        },
+        {
+            "name": "coalesce all null",
+            "context": {},
+            "expression": {
+                "coalesce": [
+                    {
+                        "field": "m.missing"
+                    },
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "coalesce with no arguments",
+            "context": {},
+            "expression": {
+                "coalesce": []
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "coalesce"
+            }
+        },
+        {
+            "name": "isNull of null",
+            "context": {},
+            "expression": {
+                "isNull": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isNull of a missing field",
+            "context": {},
+            "expression": {
+                "isNull": [
+                    {
+                        "field": "m.missing"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isNull of empty string",
+            "context": {},
+            "expression": {
+                "isNull": [
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "isNull with no arguments",
+            "context": {},
+            "expression": {
+                "isNull": []
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "isNull"
+            }
+        },
+        {
+            "name": "isEmpty of null",
+            "context": {},
+            "expression": {
+                "isEmpty": [
+                    null
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isEmpty of empty string",
+            "context": {},
+            "expression": {
+                "isEmpty": [
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isEmpty of empty list",
+            "context": {
+                "l": []
+            },
+            "expression": {
+                "isEmpty": [
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isEmpty of empty object",
+            "context": {
+                "o": {}
+            },
+            "expression": {
+                "isEmpty": [
+                    {
+                        "field": "o"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "isEmpty of a list",
+            "context": {
+                "l": [
+                    1
+                ]
+            },
+            "expression": {
+                "isEmpty": [
+                    {
+                        "field": "l"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "isEmpty of a string",
+            "context": {},
+            "expression": {
+                "isEmpty": [
+                    "a"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "isEmpty of zero",
+            "context": {},
+            "expression": {
+                "isEmpty": [
+                    0
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "isEmpty of false",
+            "context": {},
+            "expression": {
+                "isEmpty": [
+                    false
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "isEmpty with no arguments",
+            "context": {},
+            "expression": {
+                "isEmpty": []
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "arity_mismatch",
+                "path": "isEmpty"
+            }
+        }
+    ]
+}
