@@ -1,0 +1,40 @@
+# Loki recording rules for integration calls and webhooks (doc Process Platform — Observability, sections 4.1 and 8).
+# Integration calls run in Gaia's job workers (gaia-cli) and webhooks arrive at Gaia web, so both services are read.
+# Each call writes one integration.call line and each webhook one integration.webhook line
+# (core/libs/integrations/IntegrationLog.php). Labels are connector, operation, outcome and environment: never a
+# connection id (it stays in the log line, for the dashboard's logs panel). Loaded by Loki's rules sidecar from the
+# ConfigMap in templates/loki-rules-configmap.yaml. Not rendered with tpl.
+groups:
+  - name: gaia-integrations
+    interval: 1m
+    rules:
+      # Calls per second over the last minute, by connector, operation, outcome (ok or the failure's error class).
+      - record: p4m_integration_calls:rate1m
+        expr: |
+          sum by (connector, operation, outcome, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector, operation, outcome | event="integration.call" [1m])
+          )
+      # Call duration p95 in milliseconds over the last 5 minutes, by connector and operation.
+      - record: p4m_integration_call_duration_ms:p95_5m
+        expr: |
+          quantile_over_time(0.95,
+            {service_name=~"gaia-.*"} | json event, connector, operation, duration_ms | event="integration.call" | unwrap duration_ms | __error__="" [5m]
+          ) by (connector, operation, deployment_environment_name)
+      # Failed calls per second, by connector and error class (anything but ok).
+      - record: p4m_integration_call_errors:rate1m
+        expr: |
+          sum by (connector, outcome, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector, outcome | event="integration.call" | outcome!="ok" [1m])
+          )
+      # Calls the remote answered with 429 per second, by connector.
+      - record: p4m_integration_call_rate_limited:rate1m
+        expr: |
+          sum by (connector, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector, http_status | event="integration.call" | http_status="429" [1m])
+          )
+      # Webhooks per second, by connector and result (verified, duplicate, rejected, dropped).
+      - record: p4m_integration_webhooks:rate1m
+        expr: |
+          sum by (connector, result, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector, result | event="integration.webhook" [1m])
+          )

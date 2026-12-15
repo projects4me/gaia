@@ -13,6 +13,7 @@ use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\ExecutionContext;
+use Gaia\Libraries\Integrations\IntegrationLog;
 use Gaia\Libraries\Integrations\RemoteResponse;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
@@ -53,6 +54,7 @@ class IntegrationExecution
     private ConnectionCredentials $credentials;
     private ConnectionHealth $connections;
     private DeliveryLog $deliveries;
+    private IntegrationLog $log;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -62,6 +64,7 @@ class IntegrationExecution
      * @param ConnectionCredentials|null $credentials
      * @param ConnectionHealth|null $connections
      * @param DeliveryLog|null $deliveries
+     * @param IntegrationLog|null $log Writes the integration.call line of each attempt
      */
     public function __construct(
         AdapterInterface $db,
@@ -69,7 +72,8 @@ class IntegrationExecution
         ?ExecuteStepResumer $resumer = null,
         ?ConnectionCredentials $credentials = null,
         ?ConnectionHealth $connections = null,
-        ?DeliveryLog $deliveries = null
+        ?DeliveryLog $deliveries = null,
+        ?IntegrationLog $log = null
     ) {
         $this->db = $db;
         $this->registry = $registry;
@@ -77,6 +81,7 @@ class IntegrationExecution
         $this->credentials = $credentials ?? new ConnectionCredentials();
         $this->connections = $connections ?? new ConnectionHealth($db);
         $this->deliveries = $deliveries ?? new DeliveryLog($db);
+        $this->log = $log ?? new IntegrationLog();
     }
 
     /**
@@ -173,12 +178,15 @@ class IntegrationExecution
                 );
             }
         } catch (\Throwable $error) {
-            throw $this->failed($context, $request, $delivery + ['durationMs' => self::since($started)], $text, $error);
+            $durationMs = self::since($started);
+            $this->logCall($job, $request, $row, $durationMs, $error, null);
+            throw $this->failed($context, $request, $delivery + ['durationMs' => $durationMs], $text, $error);
         }
 
+        $durationMs = self::since($started);
         $execute = ExecuteResult::of($result);
         $this->deliveries->record($delivery + self::response($result->response(), $text) + [
-            'durationMs' => self::since($started),
+            'durationMs' => $durationMs,
             'outcome' => $execute->kind(),
             'businessOutcome' => $execute->businessOutcome(),
         ]);
@@ -186,6 +194,53 @@ class IntegrationExecution
         if ($request->stepId() !== null) {
             $this->resumer->resume($request->stepId(), $execute);
         }
+        // Last, so an attempt rolled back by a failed write above is not counted as a good call and then again on retry.
+        $this->logCall($job, $request, $row, $durationMs, null, $result->response());
+    }
+
+    /**
+     * Write the call's telemetry line.
+     *
+     * @param Job $job
+     * @param ExecuteRequest $request
+     * @param array $row The connection row
+     * @param int $durationMs
+     * @param \Throwable|null $error The failure, when the call failed
+     * @param RemoteResponse|null $response The answer of a call that returned
+     * @return void
+     */
+    private function logCall(
+        Job $job,
+        ExecuteRequest $request,
+        array $row,
+        int $durationMs,
+        ?\Throwable $error,
+        ?RemoteResponse $response
+    ): void {
+        $connectorError = $error instanceof ConnectorError ? $error : null;
+        if ($error === null) {
+            $outcome = IntegrationLog::OUTCOME_OK;
+        } elseif (self::timedOut($error)) {
+            $outcome = ExecuteResult::TIMEOUT;
+        } elseif ($connectorError !== null) {
+            $outcome = $connectorError->errorClass();
+        } else {
+            $outcome = $error instanceof JobError ? $error->errorClass() : JobError::RETRYABLE;
+        }
+        if ($connectorError !== null) {
+            $response = $connectorError->response();
+        }
+        $status = $response !== null ? $response->httpStatus() : null;
+        $this->log->call(
+            (string) $row['connectorKey'],
+            $request->operation(),
+            $request->connectionId(),
+            $outcome,
+            $durationMs,
+            $status ?? ($connectorError !== null ? $connectorError->httpStatus() : null),
+            $connectorError !== null ? $connectorError->retryAfter() : null,
+            $job->traceId()
+        );
     }
 
     /**

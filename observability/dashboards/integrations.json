@@ -1,0 +1,352 @@
+{
+  "uid": "p4m-integrations",
+  "title": "Integrations",
+  "tags": [
+    "p4m",
+    "gaia",
+    "loki",
+    "integrations"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "30s",
+  "time": {
+    "from": "now-3h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "loki",
+          "uid": "loki"
+        },
+        "query": "label_values(deployment_environment_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        },
+        "definition": "label_values(deployment_environment_name)"
+      },
+      {
+        "name": "connection_id",
+        "label": "Connection id",
+        "type": "textbox",
+        "query": ".*",
+        "current": {
+          "text": ".*",
+          "value": ".*"
+        }
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Calls per second by connector and operation",
+      "description": "From p4m_integration_calls:rate1m (rules/gaia-integrations.yaml).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, operation, deployment_environment_name) (p4m_integration_calls:rate1m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} {{operation}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Call p95 latency by connector and operation",
+      "description": "From p4m_integration_call_duration_ms:p95_5m.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "p4m_integration_call_duration_ms:p95_5m{deployment_environment_name=~\"$environment\"}",
+          "legendFormat": "{{connector}} {{operation}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Errors per second by connector and class",
+      "description": "Failed calls by error class, from p4m_integration_call_errors:rate1m.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, outcome, deployment_environment_name) (p4m_integration_call_errors:rate1m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} {{outcome}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "429 responses per second by connector",
+      "description": "From p4m_integration_call_rate_limited:rate1m.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, deployment_environment_name) (p4m_integration_call_rate_limited:rate1m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Webhooks per second by connector and result",
+      "description": "verified, rejected or dropped, from p4m_integration_webhooks:rate1m.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, result, deployment_environment_name) (p4m_integration_webhooks:rate1m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} {{result}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "logs",
+      "title": "Integration lines by connection id",
+      "description": "integration.call and integration.webhook lines of one connection; set the Connection id variable.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 24,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{service_name=~\"gaia-.*\"} | json event, connection_id | event=~\"integration\\\\..*\" | connection_id=~\"$connection_id\"",
+          "refId": "A",
+          "queryType": "range"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      }
+    }
+  ],
+  "annotations": {
+    "list": []
+  }
+}

@@ -47,6 +47,7 @@ class IntegrationExecutionTest extends TestCase
     private $control;
     private $work;
     private $app;
+    private ?\Gaia\Libraries\Integrations\IntegrationLog $log = null;
     private string $lane;
     private SettingsCipher $cipher;
     private RecordingStepResumer $resumer;
@@ -101,6 +102,54 @@ class IntegrationExecutionTest extends TestCase
         );
         $this->assertSame(0, (int) $this->row($connection)['failureStreak']);
         $this->assertSame([['step-1', ExecuteResult::SUCCEEDED, ['id' => 'item-a'], null, true]], $this->resumer->calls);
+    }
+
+    /**
+     * One integration.call line per attempt, with the call's fields and no secret, body or header.
+     */
+    public function testEachAttemptWritesOneCallLineWithoutSecrets()
+    {
+        $lines = new \ArrayObject();
+        $logger = $this->createMock(\Phalcon\Logger\LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function ($message, $context) use ($lines) {
+            $lines[] = [$message, $context];
+        });
+        $this->log = new \Gaia\Libraries\Integrations\IntegrationLog($logger);
+        $connection = $this->connection();
+        $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a'], 'key-1', 'step-1'));
+
+        $this->drain();
+
+        $this->assertCount(1, $lines);
+        [$message, $context] = $lines[0];
+        $this->assertSame('integration.call', $message);
+        $this->assertSame(['event', 'connector', 'operation', 'connection_id', 'outcome', 'duration_ms'], array_slice(array_keys($context), 0, 6));
+        $this->assertSame([FakeConnector::KEY, 'create_item', $connection, 'ok'], [$context['connector'], $context['operation'], $context['connection_id'], $context['outcome']]);
+        $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, json_encode($context));
+        $this->assertStringNotContainsString('key-1', json_encode($context));
+    }
+
+    /**
+     * A failed attempt still writes exactly one line, with the failure's class, the HTTP status and the Retry-After.
+     */
+    public function testAFailedAttemptWritesOneCallLineWithItsClassStatusAndRetryAfter()
+    {
+        $lines = new \ArrayObject();
+        $logger = $this->createMock(\Phalcon\Logger\LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function ($message, $context) use ($lines) {
+            $lines[] = $context;
+        });
+        $this->log = new \Gaia\Libraries\Integrations\IntegrationLog($logger);
+        $connection = $this->connection();
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 429, 'retryAfter' => '30'], null, 'step-1'));
+
+        $this->drain();
+
+        $this->assertCount(1, $lines);
+        $this->assertSame(429, $lines[0]['http_status']);
+        $this->assertSame('30', (string) $lines[0]['retry_after']);
+        $this->assertNotSame('ok', $lines[0]['outcome']);
+        $this->assertSame(\Gaia\Libraries\Runtime\JobError::RATE_LIMITED, $lines[0]['outcome']);
     }
 
     /**
@@ -329,7 +378,10 @@ class IntegrationExecutionTest extends TestCase
             $this->work,
             new ConnectorRegistry([FakeConnector::KEY => [FakeConnector::VERSION => $connector]]),
             $withResumer ? $this->resumer : null,
-            new ConnectionCredentials($this->cipher)
+            new ConnectionCredentials($this->cipher),
+            null,
+            null,
+            $this->log
         );
         $worker = new Worker(
             new PostgresJobQueue($this->control, $config),

@@ -13,6 +13,7 @@ use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\HookSecret;
 use Gaia\Libraries\Integrations\HookUrl;
+use Gaia\Libraries\Integrations\IntegrationLog;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Integrations\Webhooks\WebhookInbox;
 use Gaia\Libraries\Integrations\Webhooks\WebhookIntake;
@@ -86,7 +87,7 @@ class WebhookIntakeTest extends TestCase
         return $this->targets($this->connection($over))->target('c1', self::HOOK_SECRET);
     }
 
-    private function intake(bool $duplicate = false): WebhookIntake
+    private function intake(bool $duplicate = false, ?IntegrationLog $telemetry = null): WebhookIntake
     {
         $db = $this->createMock(AdapterInterface::class);
         $db->method('fetchOne')->willReturnCallback(function ($sql, $mode, $params) use ($duplicate) {
@@ -95,12 +96,12 @@ class WebhookIntakeTest extends TestCase
         });
         $registry = ConnectorRegistry::fromFile(__DIR__ . '/fixtures/integrations.php');
 
-        return new class ($registry, new WebhookInbox($db), $this->logged) extends WebhookIntake {
+        return new class ($registry, new WebhookInbox($db), $this->logged, $telemetry) extends WebhookIntake {
             private \ArrayObject $logged;
 
-            public function __construct($registry, $inbox, \ArrayObject $logged)
+            public function __construct($registry, $inbox, \ArrayObject $logged, $telemetry)
             {
-                parent::__construct($registry, $inbox);
+                parent::__construct($registry, $inbox, $telemetry);
                 $this->logged = $logged;
             }
 
@@ -169,6 +170,29 @@ class WebhookIntakeTest extends TestCase
 
         $this->assertSame(WebhookIntake::IGNORED, $intake->accept($this->target(), $this->delivery('item.renamed')));
         $this->assertSame([], $this->inserts);
+    }
+
+    public function testEachDeliveryWritesOneWebhookLineWithItsResult()
+    {
+        $lines = new \ArrayObject();
+        $logger = $this->createMock(\Phalcon\Logger\LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function ($message, $context) use ($lines) {
+            $lines[] = [$message, $context];
+        });
+        $intake = $this->intake(false, new IntegrationLog($logger));
+        $target = $this->target();
+
+        $intake->accept($target, $this->delivery());
+        $intake->accept($target, $this->delivery('item.renamed'));
+        $this->refusal(fn() => $intake->accept($target, $this->delivery('item.created', 'd-1', 'sha256=forged')));
+
+        $this->assertSame([
+            ['integration.webhook', ['event' => 'integration.webhook', 'connector' => FakeConnector::KEY, 'connection_id' => 'c1', 'event_type' => 'item.created', 'result' => 'verified']],
+            ['integration.webhook', ['event' => 'integration.webhook', 'connector' => FakeConnector::KEY, 'connection_id' => 'c1', 'event_type' => 'item.renamed', 'result' => 'dropped']],
+            ['integration.webhook', ['event' => 'integration.webhook', 'connector' => FakeConnector::KEY, 'connection_id' => 'c1', 'result' => 'rejected']],
+        ], $lines->getArrayCopy());
+        $this->assertStringNotContainsString(self::WEBHOOK_SECRET, json_encode($lines->getArrayCopy()));
+        $this->assertStringNotContainsString('forged', json_encode($lines->getArrayCopy()));
     }
 
     public function testTheTargetIsRefusedForEachReason()
