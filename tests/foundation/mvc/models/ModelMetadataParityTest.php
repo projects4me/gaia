@@ -129,6 +129,7 @@ class ModelMetadataParityTest extends TestCase
         'Workflow.notNull.allowWorkflowTriggers' => self::ADDED_NOT_NULL,
         'Workflow.notNull.selfTriggerLimit' => self::ADDED_NOT_NULL,
         'Workflow.notNull.kind' => self::ADDED_NOT_NULL,
+        'Agent.notNull.aiAllProjects' => self::ADDED_NOT_NULL,
 
         'Issuestatus.defaults.textColor' => self::STALE_DEFAULT,
         'User.defaults.type' => self::STALE_DEFAULT,
