@@ -163,7 +163,7 @@ class DryRunStep
         $inputs = [];
         foreach ($config as $name => $setting) {
             try {
-                $inputs[$name] = $this->expressions->resolve($setting, $context->values());
+                $inputs[$name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
             } catch (\Throwable $e) {
                 $inputs[$name] = $setting;
             }
@@ -262,7 +262,7 @@ class DryRunStep
     {
         $request = [];
         foreach ($node['config'] as $name => $setting) {
-            $request[$name] = $this->expressions->resolve($setting, $context->values());
+            $request[$name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
         }
         list($port, $outputs) = $this->outcome($node, $outcomes);
 

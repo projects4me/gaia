@@ -265,7 +265,7 @@ class SubProcessCall
         $this->checkInputs($trigger, array_keys($given));
         $inputs = [];
         foreach ($given as $name => $setting) {
-            $inputs[$name] = $this->expressions->resolve($setting, $context->values());
+            $inputs[$name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
         }
 
         return $inputs;

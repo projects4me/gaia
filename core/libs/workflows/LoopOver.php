@@ -77,7 +77,7 @@ class LoopOver
      */
     public function prepare(array $config, RunContext $context)
     {
-        $items = $this->expressions->resolve($config['items'] ?? null, $context->values());
+        $items = $this->expressions->resolve($config['items'] ?? null, $context->values(), TransformContext::forRun($context));
         if (!is_array($items) || ($items !== [] && array_keys($items) !== range(0, count($items) - 1))) {
             throw new WorkflowStepException('The loop\'s items are not a list.');
         }

@@ -45,7 +45,7 @@ class LoopOverConfig
     public static function error($name, $type, $value)
     {
         if ($type === self::ITEMS) {
-            return is_string($value) && NodeKindCatalog::isExpression($value)
+            return NodeKindCatalog::isExpression($value)
                 ? null : "config.{$name} must be an expression resolving to a list, such as {resource.subtasks}.";
         }
 

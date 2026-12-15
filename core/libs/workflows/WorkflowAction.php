@@ -82,7 +82,7 @@ abstract class WorkflowAction
             return $default;
         }
 
-        return $this->expressions->resolve($config[$name], $context->values());
+        return $this->expressions->resolve($config[$name], $context->values(), TransformContext::forRun($context));
     }
 
     /**
@@ -105,7 +105,7 @@ abstract class WorkflowAction
             $setting = $context->actingUserId;
         }
 
-        return $this->users->select($name, $setting, $context->values(), $this->expressions);
+        return $this->users->select($name, $setting, $context->values(), $this->expressions, TransformContext::forRun($context));
     }
 
     /**

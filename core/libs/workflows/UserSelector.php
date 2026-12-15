@@ -101,12 +101,13 @@ class UserSelector
      * @param  mixed              $setting
      * @param  array              $values  The run's values.
      * @param  ExpressionResolver $expressions
+     * @param  TransformContext|null $transform The run's pinned catalog for a tree; null uses the current one.
      * @return string
      * @throws WorkflowStepException When it names nobody or someone outside the project.
      */
-    public function select($name, $setting, array $values, ExpressionResolver $expressions)
+    public function select($name, $setting, array $values, ExpressionResolver $expressions, $transform = null)
     {
-        $userId = $expressions->resolve(is_string($setting) ? trim($setting) : $setting, $values);
+        $userId = $expressions->resolve(is_string($setting) ? trim($setting) : $setting, $values, $transform);
         if (!is_scalar($userId) || trim((string) $userId) === '') {
             throw new WorkflowStepException("config.{$name} names no user.");
         }
