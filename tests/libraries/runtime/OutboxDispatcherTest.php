@@ -130,6 +130,7 @@ class OutboxDispatcherTest extends TestCase
             $this->assertSame($this->triggers[$run['workflowId']], $run['triggerNodeId']);
             $this->assertSame(7, (int) $run['workflowVersion']);
             $this->assertSame($run['workflowId'] . '-v7', $run['workflowVersionId'], 'pinned to the matched version');
+            $this->assertSame(self::TRACEPARENT, $run['traceparent'], 'the run keeps its trigger trace');
             $this->assertSame('running', $run['status']);
             $this->assertSame('Issue', $run['entityType']);
             $this->assertSame($this->project, $run['projectId']);

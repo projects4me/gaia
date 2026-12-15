@@ -40,7 +40,8 @@ class RunJournal
      * Records a run as running.
      *
      * @param  array $run workflowId, workflowVersion, workflowVersionId, triggerNodeId, eventName, eventId,
-     *                    entityType, entityId, projectId, parentRunId, depth, inputs, pins (optional)
+     *                    entityType, entityId, projectId, parentRunId, depth, inputs, pins (optional),
+     *                    traceparent (optional)
      * @return string The run id.
      */
     public function start(array $run)
@@ -63,6 +64,7 @@ class RunJournal
         $row->status = RunStatus::RUNNING;
         $row->inputs = json_encode($run['inputs']);
         $row->pins = empty($run['pins']) ? null : json_encode($run['pins']);
+        $row->traceparent = RunTrace::normalize(isset($run['traceparent']) ? $run['traceparent'] : null);
         $row->startedAt = self::now();
         $this->save($row);
 

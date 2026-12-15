@@ -117,6 +117,7 @@ class AgentStepTimers
                 'idempotencyKey' => self::key($stepId, $deadline),
                 'runId' => isset($step['runId']) ? (string) $step['runId'] : null,
                 'stepId' => $stepId,
+                'traceparent' => RunTrace::of(isset($step['runId']) ? $step['runId'] : null),
             ]
         ));
     }

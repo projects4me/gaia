@@ -65,6 +65,7 @@ class WorkflowTimerJobs
                 'idempotencyKey' => self::key($stepId),
                 'runId' => (string) $runId,
                 'stepId' => (string) $stepId,
+                'traceparent' => RunTrace::of($runId),
             ]
         ));
     }
