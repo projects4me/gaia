@@ -48,6 +48,14 @@ $models['Workflowrun'] = array(
             'null' => true,
             'relatedIdentifier' => true,
         ),
+        // The values the run's transform steps computed, as a JSON object of name => value (Workflows D-019): run-wide,
+        // a later write of a name winning. Null until a transform step runs.
+        'vars' => array(
+            'name' => 'vars',
+            'label' => 'LBL_WORKFLOW_RUNS_VARS',
+            'type' => 'text',
+            'null' => true,
+        ),
         // The version each workflow the run calls as a sub-process runs, fixed when the run starts: a JSON object of
         // workflowId => {id, number} (Workflows D-011).
         'pins' => array(

@@ -12,8 +12,8 @@ use Gaia\Libraries\Transform\TransformError;
 /**
  * Evaluates transform expressions (Transform language) inside a workflow run (Workflows D-017): the context holds the
  * roots brace expressions read (RunContext::values(): the payload such as `issue`, plus `workflow`, `run` and `step`),
- * `now` (the step's time, ISO 8601 in UTC; expressions never read the clock) and `vars` (empty until the transform
- * node sets them), and expressions are evaluated with the catalog version of the version the run is pinned to
+ * `now` (the step's time, ISO 8601 in UTC; expressions never read the clock) and `vars` (the run's vars, which
+ * transform steps set, D-019; empty until one does), and expressions are evaluated with the catalog version of the version the run is pinned to
  * (WorkflowCatalogVersion), resolved on the first evaluation. A TransformError becomes a WorkflowStepException
  * (`non_retryable`) whose message names where in the node's config the failing node is.
  *
@@ -95,7 +95,7 @@ class TransformContext
     {
         $now = $this->now->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
 
-        return ['now' => $now, 'vars' => []] + $this->values;
+        return ['now' => $now] + $this->values + ['vars' => []];
     }
 
     /**

@@ -23,7 +23,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * a join goes on by `done` once its mode is satisfied (JoinMode) and absorbs the tokens arriving later, and the tokens
  * take their steps one after the other in the order they were opened. A failed step goes on by its error port when it
  * has one (`error:<class>`, then `error`; ErrorPorts), and the next steps read the failure as `error`; otherwise it
- * fails the run. A step after an answered wait reads the answer as `step`. Compensation paths are not dry-run.
+ * fails the run. A step after an answered wait reads the answer as `step`. Transform steps set the dry run's vars,
+ * which the later steps read as `vars` and the result shows (Workflows D-019). Compensation paths are not dry-run.
  *
  * The run is bounded by the step budget (CascadeLimits::maxRunSteps) over all its steps, called workflows' included.
  *
@@ -103,7 +104,8 @@ class WorkflowDryRun
      * @param  array       $outcomes      Node id => the port a waiting step goes on by, or {port, outputs}: the
      *                                    outputs are the actor's answer the next steps read as `step`.
      * @return array runId, workflowId, versionId, triggerNodeId, status, error, refused (whether a node was refused),
-     *               path, steps, answer (what the last waiting step answered), validationErrors
+     *               path, steps, answer (what the last waiting step answered), vars (the run's vars
+     *               at its end, D-019), validationErrors
      * @throws DryRunRefusal When the workflow, version or trigger does not exist, or the workflow would not run for
      *                       the payload's project.
      */
@@ -221,6 +223,8 @@ class WorkflowDryRun
         $answer = null;
         $arrived = [];
         $joined = [];
+        // The run's vars (Workflows D-019): run-wide, as the durable runtime keeps them on the run.
+        $vars = [];
         while ($tokens !== []) {
             $token = array_shift($tokens);
             if ($this->stepsLeft <= 0) {
@@ -238,6 +242,7 @@ class WorkflowDryRun
             $context->pins = $pins;
             $context->versionId = $versionId === null || $versionId === '' ? null : (string) $versionId;
             $context->step = ['id' => create_guid(), 'nodeId' => (string) $node['id']];
+            $context->vars = $vars;
             $step = [
                 'sequence' => count($steps) + 1,
                 'nodeId' => (string) $node['id'],
@@ -274,6 +279,7 @@ class WorkflowDryRun
                 $step['port'] = $taken['port'];
                 $step['outputs'] = $taken['outputs'];
                 $step['effect'] = $taken['effect'];
+                $vars = $context->vars;
                 if ($taken['answered']) {
                     $token['payload']['step'] = $answer = $taken['outputs'];
                 }
@@ -335,6 +341,7 @@ class WorkflowDryRun
             }), 'nodeId'))),
             'steps' => $steps,
             'answer' => $answer,
+            'vars' => $vars,
         ];
     }
 

@@ -23,6 +23,7 @@
 - status varchar(20) required
 - traceparent varchar(55)
 - triggerNodeId varchar(36) required
+- vars text
 - workflowId varchar(36) required
 - workflowVersion int required
 - workflowVersionId varchar(36)

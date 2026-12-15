@@ -164,6 +164,64 @@ class WorkflowStepHandlerTest extends TestCase
     }
 
     /**
+     * A transform step (Workflows D-019) stores its values on the run and on its step; the next step, taken by its own
+     * job, reads them as `vars`. The inline runner journals the same.
+     *
+     * @return void
+     */
+    public function testATransformStepsVarsAreReadByTheNextStepsJob()
+    {
+        $this->nodes[1] = ['id' => 'name', 'name' => 'name', 'category' => 'action', 'kind' => 'transform', 'config' => [
+            'outputs' => ['releaseName' => ['expr' => ['concat' => ['Release ', ['field' => 'resource.type']]]]],
+        ]];
+        $this->nodes[] = ['id' => 'set', 'name' => 'set', 'category' => 'action', 'kind' => 'set_field',
+            'config' => ['field' => 'priority', 'value' => '{vars.releaseName}']];
+        $this->edges[1] = ['id' => 'e2', 'fromNodeId' => 'name', 'fromPort' => 'next', 'toNodeId' => 'set'];
+        $this->edges[0]['toNodeId'] = 'name';
+        $this->edges[] = ['id' => 'e3', 'fromNodeId' => 'set', 'fromPort' => 'next', 'toNodeId' => 'comment'];
+
+        $runId = $this->dispatchAndDrain();
+
+        $run = $this->runRow($runId);
+        $this->assertSame('completed', $run['status']);
+        $this->assertSame(['releaseName' => 'Release Issue'], json_decode($run['vars'], true));
+        $steps = $this->steps($runId);
+        $this->assertSame(['trigger', 'name', 'set', 'comment'], array_column($steps, 'nodeId'));
+        $this->assertSame('next', $steps[1]['port']);
+        $this->assertSame(['releaseName' => 'Release Issue'], json_decode($steps[1]['outputs'], true));
+        $this->assertSame(['field' => 'priority', 'value' => 'Release Issue'], json_decode($steps[2]['inputs'], true));
+        $this->assertSame([1, 2, 3, 4], array_map('intval', array_column($this->jobs($runId), 'sequence')));
+
+        $inline = $this->inlineRun();
+        $this->assertSame($this->comparable($inline), $this->comparable($runId));
+        $this->assertSame(['releaseName' => 'Release Issue'], json_decode($this->runRow($inline)['vars'], true));
+    }
+
+    /**
+     * A transform whose expression fails fails its step non_retryable with the expression's path, and the run with it;
+     * no vars are stored.
+     *
+     * @return void
+     */
+    public function testAFailingTransformFailsTheRun()
+    {
+        $this->nodes[1] = ['id' => 'set', 'name' => 'set', 'category' => 'action', 'kind' => 'transform', 'config' => [
+            'outputs' => ['n' => ['expr' => ['nope' => [1]]]],
+        ]];
+
+        $runId = $this->dispatchAndDrain();
+
+        $run = $this->runRow($runId);
+        $this->assertSame('failed', $run['status']);
+        $this->assertStringStartsWith('outputs.n.expr.nope: unknown_function:', $run['error']);
+        $this->assertNull($run['vars']);
+        $failed = $this->steps($runId)[1];
+        $this->assertSame('failed', $failed['status']);
+        $this->assertSame('non_retryable', json_decode($failed['outputs'], true)['class']);
+        $this->assertSame([], $this->writes($runId));
+    }
+
+    /**
      * A failure after the step's action (here its journal write) rolls the action's change and the journal back
      * together: the job is retried, and the run is still running with no step at that sequence. The retry, with the
      * journal back, applies the change once and completes the run.

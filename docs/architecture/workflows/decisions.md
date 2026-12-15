@@ -183,6 +183,15 @@ records what the code does.
 | Why | One language for conditions and settings, with typed results the brace form cannot give (arithmetic, text and date functions, objects). The `expr` wrapper keeps a literal object distinguishable from a tree without a migration. |
 | Consequences | No migration and no contract change: `config` is JSON. Editor support is Prometheus's. The identifier settings `connection`, `operation`, `eventType` and `toolId` are plain names read at publish time and take no tree (a 422 says so), nor does the `workflowId` of a sub-process. A literal object whose only key is `expr` is read as a tree. |
 
+### D-019 — A transform step computes named values into the run's vars, which later steps read as `vars`
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5803) |
+| Decision | **Node** (Transform language §8; PP-011): the `transform` action (`TransformStep`, side-effect class `pure`, port `next`) takes `outputs`, an object of name => `{"expr": <tree>}`; names are letters, digits and underscores, not starting with a digit. On save (`NodeConfigRules`) the shape is checked and each tree against the current catalog. **Run**: every output is evaluated through `TransformContext` against the run as the step found it (an output does not read another of the same step), then merged into the run's vars (`RunContext::setVars`): run-wide, a later write of a name winning. Steps of one run never run concurrently (concurrency key `run:<id>`, the run row locked by the step job), so the merge needs no further locking. The results are the step's outputs (`Workflowrunstep.outputs`) and the vars are stored on the run (`Workflowrun.vars`, JSON) by `RunJournal::step`; `RunContext::forRun` reads them back, `RunContext::values()` and `TransformContext` expose them as `vars`, so braces (`{vars.releaseName}`) read them too. A failing expression is a `WorkflowStepException` (`non_retryable`) naming `outputs.<name>.expr` and the tree path; the step's error ports apply as for any action, and nothing is merged. **Dry run** (`DryRunStep`, `WorkflowDryRun`): the step runs (it is pure), its outputs are in the trace and the result carries the run's `vars`. |
+| Why | Flows need computed values (a release name, a total) for several later steps without repeating the expression in each setting; one run-wide map keeps that simple, and pure evaluation lets the dry run show the real values. |
+| Consequences | Migration: the nullable text column `workflow_runs.vars`, null until a transform step runs. Vars are shared across parallel branches of a run; the branch whose step runs later wins. A `vars` key in a trigger payload is shadowed by the run's vars. A transform step has no `compensate` port (it changes nothing to undo). A called run (sub-process, loop) has its own vars. The test run (`WorkflowTestRun`) does not evaluate transform steps; the Prometheus editor for the step is separate work. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -193,6 +202,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-15 | D-019: the `transform` action (`TransformStep`; `outputs` of name => `{expr}`, pure, port `next`, no `compensate`), its results merged into the run's vars (`RunContext::setVars`, `RunContext::values`, `TransformContext`), stored on the run by `RunJournal::step` (`Workflowrun.vars`) and on its step as outputs; the dry run runs it and returns `vars` |
 | 2026-12-15 | D-018: settings that take a brace expression also take `{expr: <tree>}` (`NodeKindCatalog::isTree`), checked on save by `NodeConfigRules`, evaluated by `ExpressionResolver` through `TransformContext` with its type kept |
 | 2026-12-15 | D-017: `{expr}` conditions in Filter and Switch: the tree checked on save (`NodeConfigRules`, `ExpressionValidator`), evaluated in `TransformContext` (run values, `now`, `vars`, the pinned catalog version through `RunContext::forRun` and `WorkflowCatalogVersion`), a boolean required, a `TransformError` or a non-boolean result failing the step `non_retryable` with the node path |
 | 2026-12-15 | D-016: the `inbound_webhook` trigger (`connection`, `eventType`; integration flows only, on node save and publish through `InboundWebhookTargets`), the inbox source of the dispatcher lane (`DispatchSource`, `DispatchSources`, `InboxDispatcher`, `InboxRunStarter`): one run per matching flow per inbox row, rows marked `processed` or `ignored`; `Workflowrun.actingUserId` set to the connection's service user and read by `RunContext::forRun` |

@@ -19,7 +19,7 @@ use function Gaia\Libraries\Utils\create_guid;
  * an actor starts its wait, a sub-process asks for the run it calls and waits
  * for it (SubProcessCall), a loop over items starts its first child runs and
  * waits for them all (LoopOver; an empty list goes on by `done`), a connector action asks for its call and waits for
- * its result (ConnectorAction) and a timer waits until its due time (outputs
+ * its result (ConnectorAction), a transform computes values into the run's vars (TransformStep) and a timer waits until its due time (outputs
  * `dueAt`), or goes on by `done` at once when the time has passed. A step
  * that fails is described as failed, with its error class and message as
  * outputs (`class`, `message`; ErrorPorts); it never throws, except when the
@@ -78,6 +78,11 @@ class WorkflowStep
     private $connectors;
 
     /**
+     * @var TransformStep
+     */
+    private $transforms;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
@@ -85,6 +90,7 @@ class WorkflowStep
      * @param SubProcessCall|null $calls
      * @param LoopOver|null       $loops
      * @param ConnectorAction|null $connectors
+     * @param TransformStep|null   $transforms
      */
     public function __construct(
         ?ActionCatalog $actions = null,
@@ -93,7 +99,8 @@ class WorkflowStep
         ?WorkflowTimer $timers = null,
         ?SubProcessCall $calls = null,
         ?LoopOver $loops = null,
-        ?ConnectorAction $connectors = null
+        ?ConnectorAction $connectors = null,
+        ?TransformStep $transforms = null
     ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
@@ -105,6 +112,7 @@ class WorkflowStep
         $this->timers = $timers ?: new WorkflowTimer($this->expressions, $config->timerMaxDays());
         $this->calls = $calls ?: new SubProcessCall(null, null, $this->expressions);
         $this->connectors = $connectors ?: new ConnectorAction(null, $this->expressions);
+        $this->transforms = $transforms ?: new TransformStep();
         $this->loops = $loops
             ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel());
     }
@@ -116,7 +124,7 @@ class WorkflowStep
      * @param  RunContext $context
      * @param  int        $sequence
      * @return array id, sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt,
-     *               finishedAt, durationMs
+     *               finishedAt, durationMs, and for a completed transform step the run's vars (vars)
      * @throws WorkerStopping|JobTimeBudgetExceeded When the worker interrupts the step.
      */
     public function take(array $node, RunContext $context, $sequence)
@@ -153,7 +161,7 @@ class WorkflowStep
             $status = RunStatus::COMPLETED;
         }
 
-        return [
+        $step = [
             'id' => $context->step['id'],
             'sequence' => $sequence,
             'nodeId' => $node['id'],
@@ -168,6 +176,12 @@ class WorkflowStep
             'finishedAt' => RunJournal::now(),
             'durationMs' => (int) round((microtime(true) - $started) * 1000),
         ];
+        if ($error === null && TransformStep::is($node['category'], $node['kind'])) {
+            // The journal stores the run's vars with the step (Workflows D-019).
+            $step['vars'] = $context->vars;
+        }
+
+        return $step;
     }
 
     /**
@@ -205,6 +219,9 @@ class WorkflowStep
             case NodeKindCatalog::ACTION:
                 if ($node['kind'] === NodeKindCatalog::END) {
                     return [null, []];
+                }
+                if (TransformStep::is($node['category'], $node['kind'])) {
+                    return [TransformStep::PORT, $this->transforms->run($node['config'], $context)];
                 }
                 if (ConnectorAction::waits($node['category'], $node['kind'])) {
                     // A connector action waits for its integration.execute call (ConnectorAction).
