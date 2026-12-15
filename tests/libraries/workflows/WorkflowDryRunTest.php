@@ -354,6 +354,49 @@ class WorkflowDryRunTest extends TestCase
         $this->assertSame(['body' => 'Failed: No status Missing.'], $run['steps'][2]['inputs']);
     }
 
+    public function testATransformStepRunsAndTheLaterStepsReadItsVars()
+    {
+        $this->workflow('wf-1', [
+            $this->node('trigger', 'trigger', 'issue.modified'),
+            $this->node('name', 'action', 'transform', ['outputs' => [
+                'releaseName' => ['expr' => ['concat' => ['Release: ', ['field' => 'issue.subject']]]],
+            ]]),
+            $this->node('loud', 'action', 'transform', ['outputs' => [
+                'releaseName' => ['expr' => ['upper' => [['field' => 'vars.releaseName']]]],
+                'status' => ['expr' => ['field' => 'issue.status']],
+            ]]),
+            $this->node('note', 'action', 'add_comment', ['body' => '{vars.releaseName} ({vars.status})']),
+        ], [['trigger', 'next', 'name'], ['name', 'next', 'loud'], ['loud', 'next', 'note']]);
+
+        $run = $this->dryRun()->run('wf-1', null, self::PAYLOAD);
+
+        $this->assertSame('completed', $run['status']);
+        $this->assertSame(['trigger', 'name', 'loud', 'note'], $run['path']);
+        $this->assertSame(['pure', 'pure', 'pure', 'internal_write'], array_column($run['steps'], 'effectClass'));
+        $this->assertSame(['releaseName' => 'Release: Ship it'], $run['steps'][1]['outputs']);
+        $this->assertSame('next', $run['steps'][1]['port']);
+        $this->assertSame(['releaseName' => 'RELEASE: SHIP IT', 'status' => 'New'], $run['steps'][2]['outputs']);
+        $this->assertSame(['body' => 'RELEASE: SHIP IT (New)'], $run['steps'][3]['inputs']);
+        $this->assertSame(['releaseName' => 'RELEASE: SHIP IT', 'status' => 'New'], $run['vars']);
+    }
+
+    public function testAFailingTransformIsANonRetryableStepErrorWithItsPath()
+    {
+        $this->workflow('wf-1', [
+            $this->node('trigger', 'trigger', 'issue.modified'),
+            $this->node('name', 'action', 'transform', ['outputs' => ['n' => ['expr' => ['nope' => [1]]]]]),
+            $this->node('end', 'action', 'end'),
+        ], [['trigger', 'next', 'name'], ['name', 'next', 'end']]);
+
+        $run = $this->dryRun()->run('wf-1', null, self::PAYLOAD);
+
+        $this->assertSame('failed', $run['status']);
+        $this->assertFalse($run['refused']);
+        $this->assertSame('non_retryable', $run['steps'][1]['outputs']['class']);
+        $this->assertStringStartsWith('outputs.n.expr.nope: unknown_function:', $run['error']);
+        $this->assertSame([], $run['vars']);
+    }
+
     public function testAFailedStepWithoutAnErrorPortFailsTheRun()
     {
         $this->workflow('wf-1', [

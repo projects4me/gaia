@@ -39,7 +39,9 @@ final class CompensationPaths
      */
     public static function canCompensate($category, $kind)
     {
-        return $category === NodeKindCatalog::ACTION && $kind !== NodeKindCatalog::END;
+        // A transform step changes nothing outside its run, so there is nothing to undo (Workflows D-019).
+        return $category === NodeKindCatalog::ACTION && $kind !== NodeKindCatalog::END
+            && !TransformStep::is($category, $kind);
     }
 
     /**

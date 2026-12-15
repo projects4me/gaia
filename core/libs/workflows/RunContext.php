@@ -110,6 +110,14 @@ class RunContext
     public $versionId = null;
 
     /**
+     * The run's vars (Workflows D-019): the values its transform steps computed, run-wide, a later write of a name
+     * winning. Steps read them as `vars`; the journal stores them on the run (Workflowrun.vars).
+     *
+     * @var array name => value
+     */
+    public $vars = [];
+
+    /**
      * @var array[] The runs sub-process steps called, launched once the run is saved as waiting.
      */
     private $calls = [];
@@ -222,6 +230,8 @@ class RunContext
         $context->pins = SubProcessPins::decode($run['pins'] ?? null);
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         $context->versionId = $versionId === '' ? null : $versionId;
+        $vars = json_decode((string) ($run['vars'] ?? ''), true);
+        $context->vars = is_array($vars) ? $vars : [];
 
         return $context;
     }
@@ -246,15 +256,26 @@ class RunContext
     }
 
     /**
-     * The values expressions read: the payload plus `workflow` and `run`.
-     * After an actor step the payload also holds `step`: what its actor
-     * answered (see WaitingStepResumer).
+     * The values expressions read: the payload plus `workflow`, `run` and the run's `vars` (which win over a payload
+     * key of that name). After an actor step the payload also holds `step`: what its actor answered (see
+     * WaitingStepResumer).
      *
      * @return array
      */
     public function values()
     {
-        return $this->payload + ['workflow' => $this->workflow, 'run' => ['id' => $this->runId]];
+        return ['vars' => $this->vars] + $this->payload + ['workflow' => $this->workflow, 'run' => ['id' => $this->runId]];
+    }
+
+    /**
+     * Merges values a transform step computed into the run's vars: a name set before is overwritten.
+     *
+     * @param  array $values name => value
+     * @return void
+     */
+    public function setVars(array $values)
+    {
+        $this->vars = $values + $this->vars;
     }
 
     /**

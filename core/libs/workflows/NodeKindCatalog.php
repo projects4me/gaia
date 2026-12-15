@@ -30,6 +30,7 @@ namespace Gaia\Libraries\Workflows;
  * - `inputMap`, `outputMap`: an object of name => value or expression (SubProcessConfig);
  * - `loopItems`: an expression resolving to a list (a loop's items, LoopOverConfig);
  * - `loopMode`: how a loop runs its items, `sequential` or `parallel` (LoopOverConfig);
+ * - `transformOutputs`: a non-empty object of name => `{"expr": <tree>}` (a transform step's outputs, TransformStep);
  * - `retry`: a step's own retry policy, `{maxAttempts, backoffBase, backoffMax}`, capped by the system maximum (see
  *   StepRetryPolicy); every node that can fail takes it.
  *
@@ -203,6 +204,12 @@ class NodeKindCatalog
                     'inputs' => ['inputMap', false],
                 ],
                 'ports' => [ConnectorAction::DONE],
+            ],
+            // Computes named values into the run's vars (Workflows D-019).
+            TransformStep::KIND => [
+                'effect' => SideEffectClass::PURE,
+                'config' => [TransformStep::FIELD => [TransformStep::TYPE, true]],
+                'ports' => [TransformStep::PORT],
             ],
             self::END => ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => []],
         ],

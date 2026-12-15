@@ -118,6 +118,9 @@ class NodeConfigRules
         if ($type === 'conditions') {
             return $this->conditionsError("config.{$name}", $value);
         }
+        if ($type === TransformStep::TYPE) {
+            return TransformStep::error($name, $value) ?? $this->mapTreesError($name, $value);
+        }
         if ($type === 'formFields') {
             return UserTaskForm::error($name, $value);
         }

@@ -72,10 +72,11 @@ class RunJournal
     }
 
     /**
-     * Records a step.
+     * Records a step, and when the step carries the run's vars (a transform step, Workflows D-019) stores them on the
+     * run.
      *
      * @param  string $runId
-     * @param  array  $step id (optional), tokenId (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs
+     * @param  array  $step id (optional), tokenId (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs, vars (optional)
      * @return void
      */
     public function step($runId, array $step)
@@ -97,6 +98,13 @@ class RunJournal
         $row->finishedAt = $step['finishedAt'];
         $row->durationMs = (int) $step['durationMs'];
         $this->save($row);
+        if (isset($step['vars']) && is_array($step['vars'])) {
+            $run = $this->runRow($runId);
+            if ($run) {
+                $run->vars = json_encode($step['vars'], JSON_THROW_ON_ERROR);
+                $this->save($run);
+            }
+        }
     }
 
     /**

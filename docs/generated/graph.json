@@ -58579,6 +58579,16 @@
       }
     },
     {
+      "id": "field:Workflowrun.vars",
+      "type": "field",
+      "key": "Workflowrun.vars",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_VARS",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowrun.workflowId",
       "type": "field",
       "key": "Workflowrun.workflowId",
@@ -165231,6 +165241,11 @@
       "from": "model:Workflowrun",
       "type": "has_field",
       "to": "field:Workflowrun.triggerNodeId"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.vars"
     },
     {
       "from": "model:Workflowrun",

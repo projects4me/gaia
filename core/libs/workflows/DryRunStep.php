@@ -74,12 +74,18 @@ class DryRunStep
     private $calls;
 
     /**
+     * @var TransformStep
+     */
+    private $transforms;
+
+    /**
      * @param NodeKindCatalog    $kinds
      * @param ActionCatalog      $actions     Previews the internal writes.
      * @param ExpressionResolver $expressions
      * @param ConditionEvaluator $conditions
      * @param WorkflowTimer      $timers      Works out when a timer would go on.
      * @param DryRunCalls        $calls       Dry-runs sub-processes and loops.
+     * @param TransformStep|null $transforms  Runs transform steps (they are pure).
      */
     public function __construct(
         NodeKindCatalog $kinds,
@@ -87,7 +93,8 @@ class DryRunStep
         ExpressionResolver $expressions,
         ConditionEvaluator $conditions,
         WorkflowTimer $timers,
-        DryRunCalls $calls
+        DryRunCalls $calls,
+        ?TransformStep $transforms = null
     ) {
         $this->kinds = $kinds;
         $this->actions = $actions;
@@ -95,6 +102,7 @@ class DryRunStep
         $this->conditions = $conditions;
         $this->timers = $timers;
         $this->calls = $calls;
+        $this->transforms = $transforms ?: new TransformStep();
     }
 
     /**
@@ -133,6 +141,10 @@ class DryRunStep
         $class = $this->effectClass($node);
         switch ($class) {
             case SideEffectClass::PURE:
+                if (TransformStep::is($node['category'], $node['kind'])) {
+                    // It sets the dry run's vars on the context, as a run's step does (Workflows D-019).
+                    return self::result(TransformStep::PORT, $this->transforms->run($node['config'], $context));
+                }
                 return self::result($this->pure($node, $context));
             case SideEffectClass::INTERNAL_WRITE:
                 return $this->internalWrite($node, $context, $outcomes, $child);
