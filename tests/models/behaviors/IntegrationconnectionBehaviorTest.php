@@ -149,4 +149,32 @@ class IntegrationconnectionBehaviorTest extends TestCase
         $this->assertTrue($behavior->notify('beforeValidationOnUpdate', $model));
         $this->assertSame($created->credentials, $model->credentials);
     }
+
+    public function testACreateGetsAServerSetServiceUserId()
+    {
+        $model = $this->model($this->values(['serviceUserId' => 'client-chosen']));
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertNotSame('client-chosen', $model->serviceUserId);
+        $this->assertNotEmpty($model->serviceUserId);
+    }
+
+    public function testTheServiceUserIdIsFixedOnceSet()
+    {
+        $stored = $this->values(['status' => 'active', 'failureStreak' => 0, 'credentials' => '{}', 'serviceUserId' => 'su-1']);
+        $model = $this->model(['serviceUserId' => 'su-2'] + $stored, $stored);
+
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertStringContainsString('service user of a connection cannot be changed', $model->messages[0]);
+    }
+
+    public function testAnUpdateGivesAConnectionWithoutAServiceUserOne()
+    {
+        $stored = $this->values(['status' => 'active', 'failureStreak' => 0, 'credentials' => '{}', 'serviceUserId' => null]);
+        $model = $this->model(['serviceUserId' => 'client-chosen'] + $stored, $stored);
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertNotSame('client-chosen', $model->serviceUserId);
+        $this->assertNotEmpty($model->serviceUserId);
+    }
 }

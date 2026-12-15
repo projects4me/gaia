@@ -34,6 +34,14 @@ class User extends Model
     public const TYPE_AGENT = 'agent';
 
     /**
+     * `users.type` of an integration connection's service user (Integrations PP-017): the changes the connection
+     * makes are attributed to it; it never signs in.
+     *
+     * @var string
+     */
+    public const TYPE_INTEGRATION = 'integration';
+
+    /**
      * Flag decides whether to execute hasManyToMany relationship queries
      * separately or not.
      *
@@ -94,5 +102,15 @@ class User extends Model
     public function isAgent()
     {
         return isset($this->type) && strcasecmp((string) $this->type, self::TYPE_AGENT) === 0;
+    }
+
+    /**
+     * Whether this user is an integration connection's service user.
+     *
+     * @return bool
+     */
+    public function isIntegration()
+    {
+        return isset($this->type) && strcasecmp((string) $this->type, self::TYPE_INTEGRATION) === 0;
     }
 }
