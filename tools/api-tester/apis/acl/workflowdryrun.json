@@ -1,0 +1,44 @@
+{
+  "apis": [
+    {
+      "id": "acl-workflowdryrun-list-denied-acl-members",
+      "method": "GET",
+      "path": "/api/v1/workflowdryrun",
+      "resource": "workflowdryrun",
+      "auth": "aclMembers",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    },
+    {
+      "id": "acl-workflowdryrun-create-denied-without-workflow-update",
+      "method": "POST",
+      "path": "/api/v1/workflowdryrun",
+      "resource": "workflowdryrun",
+      "auth": "aclMembers",
+      "body": {
+        "data": {
+          "type": "workflowdryrun",
+          "attributes": {
+            "workflowId": "{workflowId}",
+            "source": "draft",
+            "sample": {
+              "entityId": "{issueId}"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      }
+    }
+  ]
+}

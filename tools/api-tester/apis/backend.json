@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 298,
-        "enabled": 264,
-        "disabled": 34,
-        "routeResources": 90,
-        "withMetadata": 66,
+        "total": 300,
+        "enabled": 265,
+        "disabled": 35,
+        "routeResources": 91,
+        "withMetadata": 67,
         "skippedResources": 22
     },
     "apis": [
@@ -2368,6 +2368,46 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-workflowdryrun-api-v1-workflowdryrun",
+            "method": "GET",
+            "path": "/api/v1/workflowdryrun",
+            "resource": "workflowdryrun",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-workflowdryrun-api-v1-workflowdryrun",
+            "method": "POST",
+            "path": "/api/v1/workflowdryrun",
+            "resource": "workflowdryrun",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "workflowdryrun",
+                    "attributes": {
+                        "workflowId": "{workflowId}",
+                        "source": "api-workflowdryrun-source",
+                        "sample": "API Tester workflowdryrun sample"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST validates a sample and queues a job whose trace is stored (Workflows D-014); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

@@ -96,6 +96,7 @@ $config['models'] = [
     'Workflowrunstep',
     'Runtoken',
     'Workflowversion',
+    'Workflowdryrun',
     'Workspace',
     'Workspacemember',
     'Workspacemilestone'

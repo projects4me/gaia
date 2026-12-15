@@ -371,6 +371,14 @@
             ],
             "identifier": "id"
         },
+        "workflowdryrun": {
+            "path": "/api/:version/workflowdryrun",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "workflowversion": {
             "path": "/api/:version/workflowversion",
             "allowedMethods": [

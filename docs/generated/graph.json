@@ -4053,6 +4053,36 @@
       "attributes": {}
     },
     {
+      "id": "action:workflowdryrun.get",
+      "type": "action",
+      "key": "workflowdryrun.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowdryrun.list",
+      "type": "action",
+      "key": "workflowdryrun.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowdryrun.options",
+      "type": "action",
+      "key": "workflowdryrun.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowdryrun.post",
+      "type": "action",
+      "key": "workflowdryrun.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:workflowdryrun.related",
+      "type": "action",
+      "key": "workflowdryrun.related",
+      "attributes": {}
+    },
+    {
       "id": "action:workflowedge.delete",
       "type": "action",
       "key": "workflowedge.delete",
@@ -5492,6 +5522,18 @@
       "attributes": {
         "class": "Gaia\\MVC\\Models\\Behaviors\\workflowWorkspaceBehavior",
         "file": "core/mvc/models/behaviors/workflowWorkspaceBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
+      "id": "behaviour:workflowdryrunBehavior",
+      "type": "behaviour",
+      "key": "workflowdryrunBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\workflowdryrunBehavior",
+        "file": "core/mvc/models/behaviors/workflowdryrunBehavior.php",
         "hooks": [
           "notify"
         ]
@@ -13824,6 +13866,41 @@
       }
     },
     {
+      "id": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "case",
+      "key": "acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "case",
+      "key": "acl/acl-workflowdryrun-list-denied-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/workflowdryrun.json",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
       "type": "case",
       "key": "acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
@@ -17650,6 +17727,22 @@
       }
     },
     {
+      "id": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "case",
+      "key": "backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-workflowedge-api-v1-workflowedge",
       "type": "case",
       "key": "backend/get-workflowedge-api-v1-workflowedge",
@@ -19548,6 +19641,24 @@
         "stores": [
           "runtime.workflowId"
         ]
+      }
+    },
+    {
+      "id": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "case",
+      "key": "backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
       }
     },
     {
@@ -35343,6 +35454,255 @@
       }
     },
     {
+      "id": "case:client/workflowdryrun-delete-not-routed",
+      "type": "case",
+      "key": "client/workflowdryrun-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflowdryrun/{runtime.dryRunId}",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "case",
+      "key": "client/workflowdryrun-get-reads-it-back",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun/{runtime.dryRunId}",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-list-by-workflow",
+      "type": "case",
+      "key": "client/workflowdryrun-list-by-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-patch-not-routed",
+      "type": "case",
+      "key": "client/workflowdryrun-patch-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflowdryrun/{runtime.dryRunId}",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "case",
+      "key": "client/workflowdryrun-post-needs-a-sample",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "case",
+      "key": "client/workflowdryrun-post-needs-a-source",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "runtime.dryRunFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "case",
+      "key": "client/workflowdryrun-post-queues-the-dry-run",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "runtime.dryRunFlowId"
+        ],
+        "stores": [
+          "runtime.dryRunId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "case",
+      "key": "client/workflowdryrun-post-unknown-version-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "runtime.dryRunFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "case",
+      "key": "client/workflowdryrun-post-unknown-workflow-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun",
+        "resource": "workflowdryrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-setup-edge",
+      "type": "case",
+      "key": "client/workflowdryrun-setup-edge",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunEndId",
+          "runtime.dryRunFlowId",
+          "runtime.dryRunTriggerId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-setup-end",
+      "type": "case",
+      "key": "client/workflowdryrun-setup-end",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunFlowId"
+        ],
+        "stores": [
+          "runtime.dryRunEndId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-setup-trigger",
+      "type": "case",
+      "key": "client/workflowdryrun-setup-trigger",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.dryRunFlowId"
+        ],
+        "stores": [
+          "runtime.dryRunTriggerId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/workflowdryrun-setup-workflow",
+      "type": "case",
+      "key": "client/workflowdryrun-setup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowdryrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.dryRunFlowId"
+        ]
+      }
+    },
+    {
       "id": "case:client/workflowedge-create-rejects-taken-port",
       "type": "case",
       "key": "client/workflowedge-create-rejects-taken-port",
@@ -41668,6 +42028,21 @@
       }
     },
     {
+      "id": "component:WorkflowDryRunQueue",
+      "type": "component",
+      "key": "WorkflowDryRunQueue",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\WorkflowDryRunQueueComponent",
+        "file": "app/api/v1/controllers/components/WorkflowDryRunQueueComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction"
+        ]
+      }
+    },
+    {
       "id": "component:WorkflowPublish",
       "type": "component",
       "key": "WorkflowPublish",
@@ -42630,6 +43005,17 @@
         "rest": true,
         "class": "Gaia\\MVC\\REST\\Controllers\\WorkflowactorstepController",
         "file": "app/api/v1/controllers/WorkflowactorstepController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:workflowdryrun",
+      "type": "controller",
+      "key": "workflowdryrun",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\WorkflowdryrunController",
+        "file": "app/api/v1/controllers/WorkflowdryrunController.php",
         "extends": "RestController"
       }
     },
@@ -54993,6 +55379,160 @@
       }
     },
     {
+      "id": "field:Workflowdryrun.createdUser",
+      "type": "field",
+      "key": "Workflowdryrun.createdUser",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.createdUserName",
+      "type": "field",
+      "key": "Workflowdryrun.createdUserName",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.dateCreated",
+      "type": "field",
+      "key": "Workflowdryrun.dateCreated",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.dateModified",
+      "type": "field",
+      "key": "Workflowdryrun.dateModified",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.deleted",
+      "type": "field",
+      "key": "Workflowdryrun.deleted",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.error",
+      "type": "field",
+      "key": "Workflowdryrun.error",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_ERROR",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.id",
+      "type": "field",
+      "key": "Workflowdryrun.id",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.outcomes",
+      "type": "field",
+      "key": "Workflowdryrun.outcomes",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_OUTCOMES",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.payload",
+      "type": "field",
+      "key": "Workflowdryrun.payload",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_PAYLOAD",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.result",
+      "type": "field",
+      "key": "Workflowdryrun.result",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_RESULT",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.sample",
+      "type": "field",
+      "key": "Workflowdryrun.sample",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_SAMPLE",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.source",
+      "type": "field",
+      "key": "Workflowdryrun.source",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_SOURCE",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.status",
+      "type": "field",
+      "key": "Workflowdryrun.status",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_STATUS",
+        "type": "varchar",
+        "length": "10",
+        "null": false,
+        "default": "queued"
+      }
+    },
+    {
+      "id": "field:Workflowdryrun.workflowId",
+      "type": "field",
+      "key": "Workflowdryrun.workflowId",
+      "attributes": {
+        "label": "LBL_WORKFLOW_DRY_RUNS_WORKFLOW",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
       "id": "field:Workflowedge.createdUser",
       "type": "field",
       "key": "Workflowedge.createdUser",
@@ -59633,6 +60173,28 @@
       }
     },
     {
+      "id": "model:Workflowdryrun",
+      "type": "model",
+      "key": "Workflowdryrun",
+      "attributes": {
+        "file": "app/metadata/model/Workflowdryrun.php",
+        "tableName": "workflow_dry_runs",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "permissions": {
+            "get": "workflow.get",
+            "create": "workflow.update"
+          },
+          "assignment": {
+            "field": "createdUser",
+            "condition": "Workflowdryrun.createdUser=:userId:"
+          }
+        }
+      }
+    },
+    {
       "id": "model:Workflowedge",
       "type": "model",
       "key": "Workflowedge",
@@ -62360,6 +62922,24 @@
       "id": "permission:workflowactorstep.update",
       "type": "permission",
       "key": "workflowactorstep.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:workflowdryrun.create",
+      "type": "permission",
+      "key": "workflowdryrun.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:workflowdryrun.get",
+      "type": "permission",
+      "key": "workflowdryrun.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -65751,6 +66331,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "runId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Workflowdryrun.createdBy",
+      "type": "relationship",
+      "key": "Workflowdryrun.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Workflowdryrun.workflow",
+      "type": "relationship",
+      "key": "Workflowdryrun.workflow",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workflowId",
         "relatedKey": "id"
       }
     },
@@ -70073,6 +70673,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/workflowdryrun",
+      "type": "route",
+      "key": "GET /api/v1/workflowdryrun",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowdryrun",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/workflowdryrun/{id}",
+      "type": "route",
+      "key": "GET /api/v1/workflowdryrun/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowdryrun",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/workflowdryrun/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/workflowdryrun/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowdryrun",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/workflowdryrun/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/workflowedge",
       "type": "route",
       "key": "GET /api/v1/workflowedge",
@@ -71390,6 +72026,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/workflowactorstep"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/workflowdryrun",
+      "type": "route",
+      "key": "OPTIONS /api/v1/workflowdryrun",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowdryrun",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/workflowdryrun"
       }
     },
     {
@@ -73742,6 +74390,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/workflow"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/workflowdryrun",
+      "type": "route",
+      "key": "POST /api/v1/workflowdryrun",
+      "attributes": {
+        "type": "rest",
+        "name": "workflowdryrun",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/workflowdryrun"
       }
     },
     {
@@ -77470,6 +78130,26 @@
       "from": "action:workflowactorstep.related",
       "type": "requires",
       "to": "permission:workflowactorstep.get"
+    },
+    {
+      "from": "action:workflowdryrun.get",
+      "type": "requires",
+      "to": "permission:workflowdryrun.get"
+    },
+    {
+      "from": "action:workflowdryrun.list",
+      "type": "requires",
+      "to": "permission:workflowdryrun.get"
+    },
+    {
+      "from": "action:workflowdryrun.post",
+      "type": "requires",
+      "to": "permission:workflowdryrun.create"
+    },
+    {
+      "from": "action:workflowdryrun.related",
+      "type": "requires",
+      "to": "permission:workflowdryrun.get"
     },
     {
       "from": "action:workflowedge.delete",
@@ -93672,6 +94352,76 @@
       "to": "fixture:workflowactorstepId"
     },
     {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-create-denied-without-workflow-update",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:acl/acl-workflowdryrun-list-denied-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
       "from": "case:acl/acl-workflowedge-create-on-integration-flow-denied-without-workspace-update",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -100482,6 +101232,31 @@
       "to": "fixture:workflowactorstepId"
     },
     {
+      "from": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:backend/get-workflowdryrun-api-v1-workflowdryrun",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-workflowedge-api-v1-workflowedge",
       "type": "asserts",
       "to": "assertion:shape"
@@ -103745,6 +104520,36 @@
       "from": "case:backend/post-workflow-api-v1-workflow",
       "type": "uses_fixture",
       "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-workflowdryrun-api-v1-workflowdryrun",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
     },
     {
       "from": "case:backend/post-workflowedge-api-v1-workflowedge",
@@ -133522,6 +134327,421 @@
       "to": "fixture:userId"
     },
     {
+      "from": "case:client/workflowdryrun-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-delete-not-routed",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-delete-not-routed",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-post-queues-the-dry-run"
+    },
+    {
+      "from": "case:client/workflowdryrun-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-post-queues-the-dry-run"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowdryrun/{id}"
+    },
+    {
+      "from": "case:client/workflowdryrun-get-reads-it-back",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-post-queues-the-dry-run"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-list-by-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-patch-not-routed",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-patch-not-routed",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-post-queues-the-dry-run"
+    },
+    {
+      "from": "case:client/workflowdryrun-patch-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-sample",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-needs-a-source",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-queues-the-dry-run",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-version-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "covers",
+      "to": "controller:workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowdryrun"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-post-unknown-workflow-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-end"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-trigger"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-edge",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-end",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "depends_on",
+      "to": "case:client/workflowdryrun-setup-workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/workflowdryrun-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:client/workflowedge-create-rejects-taken-port",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -147347,6 +148567,41 @@
       "to": "model:Workflowactorstep"
     },
     {
+      "from": "controller:workflowdryrun",
+      "type": "has_action",
+      "to": "action:workflowdryrun.get"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "has_action",
+      "to": "action:workflowdryrun.list"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "has_action",
+      "to": "action:workflowdryrun.options"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "has_action",
+      "to": "action:workflowdryrun.post"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "has_action",
+      "to": "action:workflowdryrun.related"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "serves",
+      "to": "model:Workflowdryrun"
+    },
+    {
+      "from": "controller:workflowdryrun",
+      "type": "uses_component",
+      "to": "component:WorkflowDryRunQueue"
+    },
+    {
       "from": "controller:workflowedge",
       "type": "has_action",
       "to": "action:workflowedge.delete"
@@ -148340,6 +149595,11 @@
       "from": "field:Workflow.modifiedUserName",
       "type": "linked_to",
       "to": "field:Workflow.modifiedUser"
+    },
+    {
+      "from": "field:Workflowdryrun.createdUserName",
+      "type": "linked_to",
+      "to": "field:Workflowdryrun.createdUser"
     },
     {
       "from": "field:Workflowedge.createdUserName",
@@ -157222,6 +158482,111 @@
       "to": "behaviour:softDeleteBehavior"
     },
     {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.createdUser"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.createdUserName"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.dateCreated"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.dateModified"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.deleted"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.error"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.id"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.outcomes"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.payload"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.result"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.sample"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.source"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.status"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_field",
+      "to": "field:Workflowdryrun.workflowId"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_relationship",
+      "to": "relationship:Workflowdryrun.createdBy"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "has_relationship",
+      "to": "relationship:Workflowdryrun.workflow"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflowdryrun",
+      "type": "uses_behaviour",
+      "to": "behaviour:workflowdryrunBehavior"
+    },
+    {
       "from": "model:Workflowedge",
       "type": "has_field",
       "to": "field:Workflowedge.createdUser"
@@ -162102,6 +163467,16 @@
       "to": "model:Workflowrun"
     },
     {
+      "from": "relationship:Workflowdryrun.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Workflowdryrun.workflow",
+      "type": "targets",
+      "to": "model:Workflow"
+    },
+    {
       "from": "relationship:Workflowedge.createdBy",
       "type": "targets",
       "to": "model:User"
@@ -163932,6 +165307,21 @@
       "to": "action:workflowactorstep.related"
     },
     {
+      "from": "route:GET /api/v1/workflowdryrun",
+      "type": "handled_by",
+      "to": "action:workflowdryrun.list"
+    },
+    {
+      "from": "route:GET /api/v1/workflowdryrun/{id}",
+      "type": "handled_by",
+      "to": "action:workflowdryrun.get"
+    },
+    {
+      "from": "route:GET /api/v1/workflowdryrun/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:workflowdryrun.related"
+    },
+    {
       "from": "route:GET /api/v1/workflowedge",
       "type": "handled_by",
       "to": "action:workflowedge.list"
@@ -164480,6 +165870,11 @@
       "from": "route:OPTIONS /api/v1/workflowactorstep",
       "type": "handled_by",
       "to": "action:workflowactorstep.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/workflowdryrun",
+      "type": "handled_by",
+      "to": "action:workflowdryrun.options"
     },
     {
       "from": "route:OPTIONS /api/v1/workflowedge",
@@ -165460,6 +166855,11 @@
       "from": "route:POST /api/v1/workflow",
       "type": "handled_by",
       "to": "action:workflow.post"
+    },
+    {
+      "from": "route:POST /api/v1/workflowdryrun",
+      "type": "handled_by",
+      "to": "action:workflowdryrun.post"
     },
     {
       "from": "route:POST /api/v1/workflowedge",
