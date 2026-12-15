@@ -11,6 +11,9 @@ COPY ./docker/dev/opcache.ini /usr/local/etc/php/conf.d/zz-opcache.ini
 COPY ./docker/php/conf.d/custom.ini /usr/local/etc/php/conf.d/zz-custom.ini
 # display_errors Off and log_errors On, set explicitly so the base image cannot turn them on
 COPY ./docker/php/conf.d/production.ini /usr/local/etc/php/conf.d/zzz-production.ini
+# Access log without query strings: a webhook URL's query holds its secret (Integrations D-007)
+COPY ./docker/apache/gaia-access-log.conf /etc/apache2/conf-available/gaia-access-log.conf
+RUN a2enconf gaia-access-log
 
 ENV HERMES_URL=http://hermes.projects4.me
 

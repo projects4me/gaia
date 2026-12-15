@@ -25,6 +25,11 @@ class ConnectorRegistry
     public const FILE = '/app/metadata/integrations.php';
 
     /**
+     * The DI service that holds the app's registry (IntegrationsServiceProvider registers it).
+     */
+    public const SERVICE = 'connectorRegistry';
+
+    /**
      * @var array<string, array<string, string>> Connector class by version by key, versions oldest first
      */
     private array $classes = [];

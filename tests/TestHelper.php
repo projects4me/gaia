@@ -81,6 +81,9 @@ $di->set(
     new \Gaia\Libraries\Config($di)
 );
 
+// As in public/index.php: the connector registry; tests that need fakes inject their own registry
+$di->register(new \Gaia\Libraries\Integrations\IntegrationsServiceProvider());
+
 // Add any needed services to the DI here
 $di->set(
     'db',

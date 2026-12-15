@@ -1,0 +1,26 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationinbox-list-denied-without-workspace-update",
+      "method": "GET",
+      "path": "/api/v1/integrationinbox",
+      "resource": "integrationinbox",
+      "auth": "aclNoSetting",
+      "expects": {
+        "status": 403,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "acl-integrationinbox-list-allowed-workspace-admin",
+      "method": "GET",
+      "path": "/api/v1/integrationinbox",
+      "resource": "integrationinbox",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection"
+      }
+    }
+  ]
+}

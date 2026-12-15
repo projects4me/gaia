@@ -30,8 +30,8 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  *
  * Operations (external_write): create_release, create_tag (lightweight) and create_issue_comment; a release or tag
  * that already exists is the already_exists outcome. test() reads the installation's permissions and, when a default
- * repository is set, that the installation can see it, writing nothing. Webhooks come in the next slice: until then
- * no trigger is declared and every delivery fails verification.
+ * repository is set, that the installation can see it, writing nothing. Webhooks (deployment_status, release and
+ * push, signed with the connection's webhook secret) are GitHubWebhooks'.
  *
  * Calls go to api.github.com through the guarded client, so an installation that sets an allowlist
  * (INTEGRATIONS_HTTP_ALLOWED_HOSTS) must list api.github.com.
@@ -73,6 +73,7 @@ class GitHubConnector implements Connector
     private ?GitHubApi $api = null;
     private ?GitHubAppAuth $auth = null;
     private ?GitHubOperations $operations = null;
+    private ?GitHubWebhooks $webhooks = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler and a clock.
@@ -181,7 +182,7 @@ class GitHubConnector implements Connector
      */
     public function triggers(): array
     {
-        return [];
+        return $this->webhooks()->triggers();
     }
 
     /**
@@ -273,13 +274,11 @@ class GitHubConnector implements Connector
     }
 
     /**
-     * Webhooks are the next slice: until then no delivery is accepted.
-     *
      * {@inheritdoc}
      */
     public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool
     {
-        return false;
+        return $this->webhooks()->verify($request, $connection);
     }
 
     /**
@@ -287,7 +286,7 @@ class GitHubConnector implements Connector
      */
     public function parseWebhook(WebhookRequest $request, ConnectorConnection $connection): WebhookEvent
     {
-        throw ConnectorError::nonRetryable('The GitHub connector does not take webhooks yet.');
+        return $this->webhooks()->parse($request);
     }
 
     /**
@@ -308,6 +307,15 @@ class GitHubConnector implements Connector
         }
 
         return $missing;
+    }
+
+    private function webhooks(): GitHubWebhooks
+    {
+        if ($this->webhooks === null) {
+            $this->webhooks = new GitHubWebhooks();
+        }
+
+        return $this->webhooks;
     }
 
     private function api(): GitHubApi

@@ -8,6 +8,8 @@ namespace Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Integrations\ConnectionDocumentMasker;
+use Gaia\Libraries\Integrations\HookUrl;
+use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Serviceusers\ConnectionServiceUser;
 use Gaia\Libraries\Utils\TransactionScope;
 use Gaia\MVC\Models\Integrationconnection;
@@ -16,7 +18,8 @@ use Gaia\MVC\Models\Integrationconnection;
  * Integration connection controller (Integrations D-002): standard CRUD. Credentials are masked in every response
  * this controller sends: a client sees which secrets are set, never a value. Saving a connection creates or renames
  * its service user (IntegrationServiceUserComponent) and deleting one deactivates it, in the same transaction
- * (Integrations D-004).
+ * (Integrations D-004). When a create, or a PATCH with `hookSecret: null`, makes a new webhook secret, that response
+ * shows it once, as `hookSecret` and as the connection's `hookUrl`, a path on this API (Integrations D-007).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -60,13 +63,58 @@ class IntegrationconnectionController extends RestController
     }
 
     /**
-     * Mask the credentials in every response this controller sends.
+     * Update one connection. `hookSecret: null` in the body asks for a new webhook secret, which this response shows
+     * once; only this action takes that request, so a collection update or a POST cannot reset the secret unseen.
+     *
+     * @return \Phalcon\Http\Response
+     */
+    public function patchAction()
+    {
+        // The record RestController::patchAction saves is the body's data.id (the PATCH route has no named id).
+        $attributes = $this->extractRequestAttributes();
+        $id = trim((string) ($attributes['id'] ?? ''));
+        if ($id !== '' && array_key_exists('hookSecret', $attributes) && $attributes['hookSecret'] === null) {
+            $this->issuedHookSecrets()->requestReset($id);
+        }
+
+        return parent::patchAction();
+    }
+
+    /**
+     * Mask the credentials in every response this controller sends, and show a webhook secret made by this request.
      *
      * @param  array $data
      * @return \Phalcon\Http\Response
      */
     protected function returnResponse(array $data)
     {
-        return parent::returnResponse(ConnectionDocumentMasker::maskDocument($data));
+        return parent::returnResponse($this->withIssuedHookSecret(ConnectionDocumentMasker::maskDocument($data)));
+    }
+
+    /**
+     * @param  array $document
+     * @return array
+     */
+    private function withIssuedHookSecret(array $document)
+    {
+        if (!isset($document['data']['id'], $document['data']['attributes']) || !is_array($document['data']['attributes'])) {
+            return $document;
+        }
+        $id = trim((string) $document['data']['id']);
+        $secret = $this->issuedHookSecrets()->take($id);
+        if ($secret !== null) {
+            $document['data']['attributes']['hookSecret'] = $secret;
+            $document['data']['attributes']['hookUrl'] = HookUrl::build($id, $secret);
+        }
+
+        return $document;
+    }
+
+    /**
+     * @return IssuedHookSecrets
+     */
+    private function issuedHookSecrets()
+    {
+        return $this->getDI()->getShared(IssuedHookSecrets::SERVICE);
     }
 }

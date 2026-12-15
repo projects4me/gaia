@@ -1,0 +1,349 @@
+{
+  "apis": [
+    {
+      "id": "integrationhook-unknown-connection-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "no-such-connection",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "zen": "Keep it logically awesome."
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-wrong-secret-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "not-the-secret"
+      },
+      "body": {
+        "zen": "Keep it logically awesome."
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-unverified-delivery-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "zen": "Keep it logically awesome."
+      },
+      "headers": {
+        "X-GitHub-Event": "ping",
+        "X-GitHub-Delivery": "api-tester-{runId}"
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-bad-signature-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "action": "published",
+        "release": {
+          "id": 1,
+          "tag_name": "v1.0.0"
+        }
+      },
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-1",
+        "X-Hub-Signature-256": "sha256=0000000000000000000000000000000000000000000000000000000000000000"
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-list-query-value-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection[]": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "action": "published",
+        "release": {
+          "id": 1,
+          "tag_name": "v1.0.0"
+        }
+      },
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-1",
+        "X-Hub-Signature-256": "sha256=e64247b689aedeb562b2c1a624e3eada831af06af76021c0b563bdc4e1ddfa14"
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-signed-list-body-unreadable",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": [
+        1,
+        2
+      ],
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-x",
+        "X-Hub-Signature-256": "sha256=05922af2d080a06dd6ea6139aed9e82d6c833a3445b0bc004d25462b23a98961"
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationhook-signed-release-stored",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "action": "published",
+        "release": {
+          "id": 1,
+          "tag_name": "v1.0.0"
+        }
+      },
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-1",
+        "X-Hub-Signature-256": "sha256=e64247b689aedeb562b2c1a624e3eada831af06af76021c0b563bdc4e1ddfa14"
+      },
+      "expects": {
+        "status": 202,
+        "shape": "json",
+        "jsonEqual": {
+          "meta.status": "stored"
+        }
+      }
+    },
+    {
+      "id": "integrationhook-stored-release-in-inbox",
+      "method": "GET",
+      "path": "/api/v1/integrationinbox",
+      "resource": "integrationinbox",
+      "auth": true,
+      "query": {
+        "query": "((Integrationinbox.connectionId : {runtime.hookConnectionId}))",
+        "limit": 10,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "meta.count": 1,
+          "data.0.attributes.deliveryId": "api-tester-release-1",
+          "data.0.attributes.eventType": "release",
+          "data.0.attributes.status": "received"
+        }
+      }
+    },
+    {
+      "id": "integrationhook-repeated-delivery-duplicate",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "action": "published",
+        "release": {
+          "id": 1,
+          "tag_name": "v1.0.0"
+        }
+      },
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-1",
+        "X-Hub-Signature-256": "sha256=e64247b689aedeb562b2c1a624e3eada831af06af76021c0b563bdc4e1ddfa14"
+      },
+      "expects": {
+        "status": 202,
+        "shape": "json",
+        "jsonEqual": {
+          "meta.status": "duplicate"
+        }
+      }
+    },
+    {
+      "id": "integrationhook-undeclared-ping-ignored",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "zen": "Keep it logically awesome.",
+        "hook_id": 1
+      },
+      "headers": {
+        "X-GitHub-Event": "ping",
+        "X-GitHub-Delivery": "api-tester-ping-1",
+        "X-Hub-Signature-256": "sha256=b7bc3b6bb07debd47c6b2936ee7bc32b624bedabe97cd63215ea627d14e2890d"
+      },
+      "expects": {
+        "status": 202,
+        "shape": "json",
+        "jsonEqual": {
+          "meta.status": "ignored"
+        }
+      }
+    },
+    {
+      "id": "integrationhook-reset-issues-new-secret",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.hookConnectionId}",
+          "attributes": {
+            "hookSecret": null
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesPresent": [
+          "hookSecret",
+          "hookUrl"
+        ]
+      },
+      "store": {
+        "runtime.hookSecretAfterReset": "data.attributes.hookSecret"
+      }
+    },
+    {
+      "id": "integrationhook-old-secret-refused-after-reset",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "body": {
+        "zen": "Keep it logically awesome."
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-collection-patch-cannot-reset",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "collection": [
+          {
+            "id": "{runtime.hookConnectionId}",
+            "hookSecret": null
+          }
+        ]
+      },
+      "expects": {
+        "status": 400,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationhook-new-secret-still-works-after-refused-reset",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecretAfterReset}"
+      },
+      "body": {
+        "action": "published",
+        "release": {
+          "id": 2,
+          "tag_name": "v1.0.1"
+        }
+      },
+      "headers": {
+        "X-GitHub-Event": "release",
+        "X-GitHub-Delivery": "api-tester-release-2",
+        "X-Hub-Signature-256": "sha256=1f875139ebb4c98cd72e7ff0cba243c82aba1a82bfcc7e95df5abc363006ff51"
+      },
+      "expects": {
+        "status": 202,
+        "shape": "json",
+        "jsonEqual": {
+          "meta.status": "stored"
+        }
+      }
+    }
+  ]
+}

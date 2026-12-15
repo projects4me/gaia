@@ -11,6 +11,7 @@ use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\Connectors\GitHub\GitHubAppJwt;
 use Gaia\Libraries\Integrations\Connectors\GitHub\GitHubConnector;
+use Gaia\Libraries\Integrations\Connectors\GitHub\GitHubWebhooks;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\Http\DestinationPolicy;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
@@ -338,12 +339,88 @@ class GitHubConnectorTest extends TestCase
         $this->assertSame(JobError::RETRYABLE, $error->errorClass());
     }
 
-    public function testRefusesWebhooksUntilTheyAreSupported()
+    public function testDeclaresDeploymentStatusReleaseAndPushDeliveries()
+    {
+        $types = array_map(function ($trigger) {
+            return $trigger->eventType();
+        }, $this->connector([])->triggers());
+
+        $this->assertSame(['deployment_status', 'release', 'push'], $types);
+    }
+
+    public function testVerifiesADeliverySignedWithTheWebhookSecret()
     {
         $connector = $this->connector([]);
+        $body = self::body('webhook_release');
 
-        $this->assertSame([], $connector->triggers());
-        $this->assertFalse($connector->verifyWebhook(new WebhookRequest([], '{}'), $this->connection()));
+        $this->assertTrue($connector->verifyWebhook($this->delivery($body), $this->connection()));
+        $this->assertSame([], $this->requests(), 'verification calls nothing');
+    }
+
+    public function testRefusesAnUnsignedTamperedOrWronglySignedDelivery()
+    {
+        $connector = $this->connector([]);
+        $body = self::body('webhook_release');
+        $cases = [
+            'no signature' => new WebhookRequest(['X-GitHub-Event' => 'release', 'X-GitHub-Delivery' => 'd-1'], $body),
+            'tampered body' => $this->delivery($body, ['body' => str_replace('v1.0.0', 'v6.6.6', $body)]),
+            'other secret' => $this->delivery($body, ['secret' => 'not-whsec']),
+            'sha1 form' => $this->delivery($body, ['signature' => 'sha1=' . hash_hmac('sha1', $body, 'whsec')]),
+        ];
+        foreach ($cases as $name => $request) {
+            $this->assertFalse($connector->verifyWebhook($request, $this->connection()), $name);
+        }
+        $this->assertFalse(
+            $connector->verifyWebhook($this->delivery($body), $this->connection(['webhookSecret' => ''])),
+            'a connection without a webhook secret verifies nothing'
+        );
+    }
+
+    public function testReadsTheDeliveryIdTypeAndPayload()
+    {
+        $event = $this->connector([])->parseWebhook($this->delivery(self::body('webhook_release')), $this->connection());
+
+        $this->assertSame('72d3162e-cc78-11e3-81ab-4c9367dc0958', $event->deliveryId());
+        $this->assertSame('release', $event->eventType());
+        $this->assertSame('v1.0.0', $event->payload()['release']['tag_name']);
+    }
+
+    public function testADeliveryWithoutItsHeadersOrAJsonObjectBodyIsUnreadable()
+    {
+        $connector = $this->connector([]);
+        $body = self::body('webhook_release');
+        $cases = [
+            'no delivery id' => new WebhookRequest(['X-GitHub-Event' => 'release'], $body),
+            'no event type' => new WebhookRequest(['X-GitHub-Delivery' => 'd-1'], $body),
+            'not JSON' => new WebhookRequest(['X-GitHub-Event' => 'release', 'X-GitHub-Delivery' => 'd-1'], 'payload=%7B%7D'),
+            'a JSON list' => new WebhookRequest(['X-GitHub-Event' => 'release', 'X-GitHub-Delivery' => 'd-1'], '[1,2]'),
+            'an empty JSON list' => new WebhookRequest(['X-GitHub-Event' => 'release', 'X-GitHub-Delivery' => 'd-1'], '[]'),
+        ];
+        foreach ($cases as $name => $request) {
+            $error = $this->failure(function () use ($connector, $request) {
+                $connector->parseWebhook($request, $this->connection());
+            });
+            $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass(), $name);
+        }
+    }
+
+    /**
+     * A release delivery as GitHub sends it, signed with the connection's webhook secret unless overridden.
+     *
+     * @param string $body
+     * @param array $overrides body, secret or signature
+     * @return WebhookRequest
+     */
+    private function delivery(string $body, array $overrides = []): WebhookRequest
+    {
+        $signature = $overrides['signature'] ?? GitHubWebhooks::signature($body, $overrides['secret'] ?? 'whsec');
+
+        return new WebhookRequest([
+            'X-GitHub-Event' => 'release',
+            'X-GitHub-Delivery' => '72d3162e-cc78-11e3-81ab-4c9367dc0958',
+            'X-Hub-Signature-256' => $signature,
+            'Content-Type' => 'application/json',
+        ], $overrides['body'] ?? $body);
     }
 
     /**

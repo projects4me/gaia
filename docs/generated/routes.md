@@ -503,6 +503,24 @@
 | GET | /api/v1/integrationdelivery/{id}/{relation} | rest | integrationdelivery.related |
 | OPTIONS | /api/v1/integrationdelivery | rest | integrationdelivery.options |
 
+<a id="integrationhook"></a>
+## integrationhook
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| OPTIONS | /api/v1/integrationhook | rest | integrationhook.options |
+| POST | /api/v1/integrationhook | rest | integrationhook.post |
+
+<a id="integrationinbox"></a>
+## integrationinbox
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/integrationinbox | rest | integrationinbox.list |
+| GET | /api/v1/integrationinbox/{id} | rest | integrationinbox.get |
+| GET | /api/v1/integrationinbox/{id}/{relation} | rest | integrationinbox.related |
+| OPTIONS | /api/v1/integrationinbox | rest | integrationinbox.options |
+
 <a id="introspect"></a>
 ## introspect
 

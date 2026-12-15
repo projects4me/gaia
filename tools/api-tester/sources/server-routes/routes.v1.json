@@ -397,6 +397,20 @@
             ],
             "identifier": "id"
         },
+        "integrationinbox": {
+            "path": "/api/:version/integrationinbox",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
+        "integrationhook": {
+            "path": "/api/:version/integrationhook",
+            "allowedMethods": [
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "workflowdryrun": {
             "path": "/api/:version/workflowdryrun",
             "allowedMethods": [

@@ -57,6 +57,15 @@ $models['Integrationconnection'] = array(
             'null' => true,
             'secure' => true,
         ),
+        // The SHA-256 hash of the webhook URL's secret (HookSecret, Integrations D-007); never returned.
+        'hookSecret' => array(
+            'name' => 'hookSecret',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_HOOK_SECRET',
+            'type' => 'varchar',
+            'length' => '64',
+            'null' => true,
+            'secure' => true,
+        ),
         'config' => array(
             'name' => 'config',
             'label' => 'LBL_INTEGRATION_CONNECTIONS_CONFIG',
