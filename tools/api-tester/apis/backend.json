@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 306,
-        "enabled": 269,
+        "total": 307,
+        "enabled": 270,
         "disabled": 37,
-        "routeResources": 94,
-        "withMetadata": 70,
-        "skippedResources": 22
+        "routeResources": 96,
+        "withMetadata": 71,
+        "skippedResources": 23
     },
     "apis": [
         {
@@ -2478,6 +2478,22 @@
             },
             "enabled": false,
             "skipReason": "A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationinbox-api-v1-integrationinbox",
+            "method": "GET",
+            "path": "/api/v1/integrationinbox",
+            "resource": "integrationinbox",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
             "source": "backend-metadata"
         },
         {

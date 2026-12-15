@@ -47,6 +47,7 @@ file_put_contents(
 $skipResources = [
     'forgetpassword' => 'Custom auth endpoint; no model metadata',
     'resetpassword' => 'Custom auth endpoint; requires reset token params',
+    'integrationhook' => 'Anonymous webhook endpoint with a raw, signed body and the connection and hook secret in the query (Integrations D-007); client cases cover it',
     'introspect' => 'Service token introspection (token.introspect scope or X-Ares-Secret); client cases cover it',
     'upload' => 'File upload endpoint; not JSON:API collection CRUD',
     'userimage' => 'Multipart image upload endpoint',

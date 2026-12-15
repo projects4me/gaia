@@ -54,6 +54,79 @@
         "status": 422,
         "shape": "error"
       }
+    },
+    {
+      "id": "integrationconnection-create-shows-hook-url-once",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "github",
+            "connectorVersion": "1",
+            "name": "GitHub hook {runId}",
+            "config": {
+              "appId": "12345",
+              "installationId": "67890"
+            },
+            "credentials": {
+              "privateKey": "not-a-real-key",
+              "webhookSecret": "api-tester-webhook-secret"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.hookConnectionId": "data.id",
+        "runtime.hookSecret": "data.attributes.hookSecret"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesPresent": [
+          "hookSecret",
+          "hookUrl"
+        ]
+      }
+    },
+    {
+      "id": "integrationconnection-read-hides-hook-secret",
+      "method": "GET",
+      "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesAbsent": [
+          "hookSecret",
+          "hookUrl"
+        ]
+      }
+    },
+    {
+      "id": "integrationconnection-hook-secret-cannot-be-chosen",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.hookConnectionId}",
+          "attributes": {
+            "hookSecret": "chosen-by-client"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
     }
   ]
 }

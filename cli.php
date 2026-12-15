@@ -120,6 +120,9 @@ $di->set(
     new \Gaia\Services\ServiceFactory($di)
 );
 
+// Integration services (the connector registry, issued webhook secrets).
+$di->register(new \Gaia\Libraries\Integrations\IntegrationsServiceProvider());
+
 // Create a console application
 $console = new ConsoleApp();
 

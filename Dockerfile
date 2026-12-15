@@ -2,6 +2,9 @@ FROM ghcr.io/projects4me/gaia-env:8.5.12-phalcon5.23.0
 
 COPY ./ /var/www/html
 COPY ./docker/php/conf.d/custom.ini /usr/local/etc/php/conf.d/zz-custom.ini
+# Access log without query strings: a webhook URL's query holds its secret (Integrations D-007)
+COPY ./docker/apache/gaia-access-log.conf /etc/apache2/conf-available/gaia-access-log.conf
+RUN a2enconf gaia-access-log
 
 # Set ownership and permissions for the web root directory
 RUN chown -R www-data:www-data /var/www/html

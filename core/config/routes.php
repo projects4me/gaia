@@ -424,6 +424,20 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationinbox' => array(
+                'path' => '/api/:version/integrationinbox',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
+            'integrationhook' => array(
+                'path' => '/api/:version/integrationhook',
+                'allowedMethods' => array(
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowdryrun' => array(
                 'path' => '/api/:version/workflowdryrun',
                 'allowedMethods' => array(

@@ -1713,6 +1713,42 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationhook.options",
+      "type": "action",
+      "key": "integrationhook.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationhook.post",
+      "type": "action",
+      "key": "integrationhook.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationinbox.get",
+      "type": "action",
+      "key": "integrationinbox.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationinbox.list",
+      "type": "action",
+      "key": "integrationinbox.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationinbox.options",
+      "type": "action",
+      "key": "integrationinbox.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationinbox.related",
+      "type": "action",
+      "key": "integrationinbox.related",
+      "attributes": {}
+    },
+    {
       "id": "action:introspect.options",
       "type": "action",
       "key": "introspect.options",
@@ -8209,6 +8245,38 @@
         "method": "GET",
         "path": "/api/v1/integrationdelivery",
         "resource": "integrationdelivery",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "case",
+      "key": "acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationinbox.json",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox",
+        "resource": "integrationinbox",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationinbox.json",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox",
+        "resource": "integrationinbox",
         "enabled": true,
         "source": null,
         "placeholders": [],
@@ -16459,6 +16527,22 @@
         "placeholders": [
           "integrationdeliveryId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "case",
+      "key": "backend/get-integrationinbox-api-v1-integrationinbox",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox",
+        "resource": "integrationinbox",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -25948,6 +26032,64 @@
       }
     },
     {
+      "id": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "case",
+      "key": "client/integrationconnection-create-shows-hook-url-once",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ]
+      }
+    },
+    {
+      "id": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "case",
+      "key": "client/integrationconnection-hook-secret-cannot-be-chosen",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "case",
+      "key": "client/integrationconnection-read-hides-hook-secret",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/integrationconnectiontest-create-needs-connection",
       "type": "case",
       "key": "client/integrationconnectiontest-create-needs-connection",
@@ -25993,6 +26135,270 @@
         "source": null,
         "placeholders": [
           "integrationdeliveryId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-bad-signature-refused",
+      "type": "case",
+      "key": "client/integrationhook-bad-signature-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "case",
+      "key": "client/integrationhook-collection-patch-cannot-reset",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-list-query-value-refused",
+      "type": "case",
+      "key": "client/integrationhook-list-query-value-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "case",
+      "key": "client/integrationhook-new-secret-still-works-after-refused-reset",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecretAfterReset"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "case",
+      "key": "client/integrationhook-old-secret-refused-after-reset",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "case",
+      "key": "client/integrationhook-repeated-delivery-duplicate",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "case",
+      "key": "client/integrationhook-reset-issues-new-secret",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": [
+          "runtime.hookSecretAfterReset"
+        ]
+      }
+    },
+    {
+      "id": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "case",
+      "key": "client/integrationhook-signed-list-body-unreadable",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-signed-release-stored",
+      "type": "case",
+      "key": "client/integrationhook-signed-release-stored",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "case",
+      "key": "client/integrationhook-stored-release-in-inbox",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox",
+        "resource": "integrationinbox",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "case",
+      "key": "client/integrationhook-undeclared-ping-ignored",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-unknown-connection-refused",
+      "type": "case",
+      "key": "client/integrationhook-unknown-connection-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "case",
+      "key": "client/integrationhook-unverified-delivery-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-wrong-secret-refused",
+      "type": "case",
+      "key": "client/integrationhook-wrong-secret-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
         ],
         "stores": []
       }
@@ -43069,6 +43475,28 @@
       }
     },
     {
+      "id": "controller:integrationhook",
+      "type": "controller",
+      "key": "integrationhook",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationhookController",
+        "file": "app/api/v1/controllers/IntegrationhookController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:integrationinbox",
+      "type": "controller",
+      "key": "integrationinbox",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationinboxController",
+        "file": "app/api/v1/controllers/IntegrationinboxController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:introspect",
       "type": "controller",
       "key": "introspect",
@@ -48177,6 +48605,18 @@
       }
     },
     {
+      "id": "field:Integrationconnection.hookSecret",
+      "type": "field",
+      "key": "Integrationconnection.hookSecret",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_HOOK_SECRET",
+        "type": "varchar",
+        "length": "64",
+        "null": true,
+        "secure": true
+      }
+    },
+    {
       "id": "field:Integrationconnection.id",
       "type": "field",
       "key": "Integrationconnection.id",
@@ -48542,6 +48982,129 @@
         "label": "LBL_INTEGRATIONDELIVERY_RESPONSE_EXCERPT",
         "type": "text",
         "null": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.connectionId",
+      "type": "field",
+      "key": "Integrationinbox.connectionId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.dateCreated",
+      "type": "field",
+      "key": "Integrationinbox.dateCreated",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.dateModified",
+      "type": "field",
+      "key": "Integrationinbox.dateModified",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.deleted",
+      "type": "field",
+      "key": "Integrationinbox.deleted",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Integrationinbox.deliveryId",
+      "type": "field",
+      "key": "Integrationinbox.deliveryId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_DELIVERY_ID",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationinbox.eventType",
+      "type": "field",
+      "key": "Integrationinbox.eventType",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_EVENT_TYPE",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationinbox.id",
+      "type": "field",
+      "key": "Integrationinbox.id",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.payload",
+      "type": "field",
+      "key": "Integrationinbox.payload",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_PAYLOAD",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.receivedAt",
+      "type": "field",
+      "key": "Integrationinbox.receivedAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_RECEIVED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationinbox.status",
+      "type": "field",
+      "key": "Integrationinbox.status",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "received"
+      }
+    },
+    {
+      "id": "field:Integrationinbox.workspaceId",
+      "type": "field",
+      "key": "Integrationinbox.workspaceId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
       }
     },
     {
@@ -60200,6 +60763,23 @@
       }
     },
     {
+      "id": "model:Integrationinbox",
+      "type": "model",
+      "key": "Integrationinbox",
+      "attributes": {
+        "file": "app/metadata/model/Integrationinbox.php",
+        "tableName": "integration_inbox",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "permissions": {
+            "get": "workspace.update"
+          }
+        }
+      }
+    },
+    {
       "id": "model:Issue",
       "type": "model",
       "key": "Issue",
@@ -62543,6 +63123,24 @@
       "id": "permission:integrationdelivery.get",
       "type": "permission",
       "key": "integrationdelivery.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationhook.create",
+      "type": "permission",
+      "key": "integrationhook.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationinbox.get",
+      "type": "permission",
+      "key": "integrationinbox.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -65945,6 +66543,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "jobId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationinbox.connection",
+      "type": "relationship",
+      "key": "Integrationinbox.connection",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "connectionId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationinbox.workspace",
+      "type": "relationship",
+      "key": "Integrationinbox.workspace",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workspaceId",
         "relatedKey": "id"
       }
     },
@@ -70494,6 +71112,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/integrationinbox",
+      "type": "route",
+      "key": "GET /api/v1/integrationinbox",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationinbox",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationinbox/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationinbox/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationinbox",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationinbox/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationinbox/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationinbox",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/issue",
       "type": "route",
       "key": "GET /api/v1/issue",
@@ -72903,6 +73557,30 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationdelivery"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationhook",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationhook",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationhook"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationinbox",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationinbox",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationinbox",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationinbox"
       }
     },
     {
@@ -75471,6 +76149,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/integrationconnectiontest"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/integrationhook",
+      "type": "route",
+      "key": "POST /api/v1/integrationhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationhook",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/integrationhook"
       }
     },
     {
@@ -78249,6 +78939,26 @@
       "from": "action:integrationdelivery.related",
       "type": "requires",
       "to": "permission:integrationdelivery.get"
+    },
+    {
+      "from": "action:integrationhook.post",
+      "type": "requires",
+      "to": "permission:integrationhook.create"
+    },
+    {
+      "from": "action:integrationinbox.get",
+      "type": "requires",
+      "to": "permission:integrationinbox.get"
+    },
+    {
+      "from": "action:integrationinbox.list",
+      "type": "requires",
+      "to": "permission:integrationinbox.get"
+    },
+    {
+      "from": "action:integrationinbox.related",
+      "type": "requires",
+      "to": "permission:integrationinbox.get"
     },
     {
       "from": "action:introspect.post",
@@ -84697,6 +85407,56 @@
     },
     {
       "from": "case:acl/acl-integrationdelivery-list-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "covers",
+      "to": "controller:integrationinbox"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationinbox"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-allowed-workspace-admin",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationinbox"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationinbox"
+    },
+    {
+      "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
     },
@@ -100389,6 +101149,31 @@
       "from": "case:backend/get-integrationdelivery-api-v1-integrationdelivery-id",
       "type": "uses_fixture",
       "to": "fixture:integrationdeliveryId"
+    },
+    {
+      "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "covers",
+      "to": "controller:integrationinbox"
+    },
+    {
+      "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationinbox"
+    },
+    {
+      "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:backend/get-issue-api-v1-issue",
@@ -117626,6 +118411,106 @@
       "to": "fixture:workspaceId"
     },
     {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationconnection-create-shows-hook-url-once",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationconnection-hook-secret-cannot-be-chosen",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "asserts",
+      "to": "assertion:attributesAbsent"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationconnection-read-hides-hook-secret",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/integrationconnectiontest-create-needs-connection",
       "type": "asserts",
       "to": "assertion:shape"
@@ -117709,6 +118594,491 @@
       "from": "case:client/integrationdelivery-list-by-connection",
       "type": "uses_fixture",
       "to": "fixture:integrationdeliveryId"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-bad-signature-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/integrationhook-collection-patch-cannot-reset",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-list-query-value-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "depends_on",
+      "to": "case:client/integrationhook-reset-issues-new-secret"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-new-secret-still-works-after-refused-reset",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-old-secret-refused-after-reset",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-repeated-delivery-duplicate",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationhook-reset-issues-new-secret",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-signed-list-body-unreadable",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-signed-release-stored",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "covers",
+      "to": "controller:integrationinbox"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationinbox"
+    },
+    {
+      "from": "case:client/integrationhook-stored-release-in-inbox",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-undeclared-ping-ignored",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-unknown-connection-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-unverified-delivery-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-wrong-secret-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
     },
     {
       "from": "case:client/introspect-mnemosyne-caller-user-token",
@@ -148611,6 +149981,41 @@
       "to": "model:Integrationdelivery"
     },
     {
+      "from": "controller:integrationhook",
+      "type": "has_action",
+      "to": "action:integrationhook.options"
+    },
+    {
+      "from": "controller:integrationhook",
+      "type": "has_action",
+      "to": "action:integrationhook.post"
+    },
+    {
+      "from": "controller:integrationinbox",
+      "type": "has_action",
+      "to": "action:integrationinbox.get"
+    },
+    {
+      "from": "controller:integrationinbox",
+      "type": "has_action",
+      "to": "action:integrationinbox.list"
+    },
+    {
+      "from": "controller:integrationinbox",
+      "type": "has_action",
+      "to": "action:integrationinbox.options"
+    },
+    {
+      "from": "controller:integrationinbox",
+      "type": "has_action",
+      "to": "action:integrationinbox.related"
+    },
+    {
+      "from": "controller:integrationinbox",
+      "type": "serves",
+      "to": "model:Integrationinbox"
+    },
+    {
       "from": "controller:introspect",
       "type": "has_action",
       "to": "action:introspect.options"
@@ -155458,6 +156863,11 @@
     {
       "from": "model:Integrationconnection",
       "type": "has_field",
+      "to": "field:Integrationconnection.hookSecret"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
       "to": "field:Integrationconnection.id"
     },
     {
@@ -155724,6 +157134,71 @@
       "from": "model:Integrationdelivery",
       "type": "has_relationship",
       "to": "relationship:Integrationdelivery.job"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.connectionId"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.dateCreated"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.dateModified"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.deleted"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.deliveryId"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.eventType"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.id"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.payload"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.receivedAt"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.status"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.workspaceId"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_relationship",
+      "to": "relationship:Integrationinbox.connection"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_relationship",
+      "to": "relationship:Integrationinbox.workspace"
     },
     {
       "from": "model:Issue",
@@ -165461,6 +166936,16 @@
       "to": "model:Job"
     },
     {
+      "from": "relationship:Integrationinbox.connection",
+      "type": "targets",
+      "to": "model:Integrationconnection"
+    },
+    {
+      "from": "relationship:Integrationinbox.workspace",
+      "type": "targets",
+      "to": "model:Workspace"
+    },
+    {
       "from": "relationship:Issue.activities",
       "type": "targets",
       "to": "model:Activity"
@@ -167546,6 +169031,21 @@
       "to": "action:integrationdelivery.related"
     },
     {
+      "from": "route:GET /api/v1/integrationinbox",
+      "type": "handled_by",
+      "to": "action:integrationinbox.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationinbox/{id}",
+      "type": "handled_by",
+      "to": "action:integrationinbox.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationinbox/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationinbox.related"
+    },
+    {
       "from": "route:GET /api/v1/issue",
       "type": "handled_by",
       "to": "action:issue.list"
@@ -168549,6 +170049,16 @@
       "from": "route:OPTIONS /api/v1/integrationdelivery",
       "type": "handled_by",
       "to": "action:integrationdelivery.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationhook",
+      "type": "handled_by",
+      "to": "action:integrationhook.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationinbox",
+      "type": "handled_by",
+      "to": "action:integrationinbox.options"
     },
     {
       "from": "route:OPTIONS /api/v1/introspect",
@@ -169619,6 +171129,11 @@
       "from": "route:POST /api/v1/integrationconnectiontest",
       "type": "handled_by",
       "to": "action:integrationconnectiontest.post"
+    },
+    {
+      "from": "route:POST /api/v1/integrationhook",
+      "type": "handled_by",
+      "to": "action:integrationhook.post"
     },
     {
       "from": "route:POST /api/v1/introspect",

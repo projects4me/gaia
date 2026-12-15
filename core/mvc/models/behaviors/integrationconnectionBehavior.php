@@ -11,10 +11,12 @@ use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionFields;
 use Gaia\Libraries\Integrations\ConnectionStatus;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 use Gaia\MVC\Models\Integrationconnection;
 use Gaia\MVC\Models\User;
 use Gaia\MVC\Models\Workspace;
+use Phalcon\Di\Di;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\BehaviorInterface;
@@ -36,6 +38,11 @@ use function Gaia\Libraries\Utils\create_guid;
  *   auditBehavior records the change, so audits only hold ciphertext;
  * - `serviceUserId` is set by the server (Integrations D-004): a new id on create, and on the first update of a
  *   connection that has none; it never changes after that (422). IntegrationServiceUserComponent creates the user.
+ * - `hookSecret` holds the hash of the webhook URL's secret (HookSecret, Integrations D-007): a new one is made on
+ *   create, and on an update whose request asked for a reset (IntegrationconnectionController marks it in
+ *   IssuedHookSecrets for `PATCH /integrationconnection/<id>` with `hookSecret: null`). Any other change to it is
+ *   refused (422), so no save issues a secret that no response shows. The plain secret is kept in IssuedHookSecrets
+ *   for the response, which shows it once.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -45,18 +52,22 @@ use function Gaia\Libraries\Utils\create_guid;
 class integrationconnectionBehavior extends Behavior implements BehaviorInterface
 {
     public const NOT_ALLOWED = 'Only a workspace admin may change integration connections.';
+    public const HOOK_SECRET_RESET_ONLY = 'hookSecret can only be reset, with PATCH /api/v1/integrationconnection/<id> and hookSecret: null; the new webhook URL is returned once.';
 
     private ?ConnectorRegistry $registry;
     private ?ConnectionCredentials $credentials;
+    private ?IssuedHookSecrets $hookSecrets;
 
     /**
-     * @param ConnectorRegistry|null $registry Injected in tests; the registry file when null
+     * @param ConnectorRegistry|null $registry Injected in tests; the DI's connectorRegistry when null
      * @param ConnectionCredentials|null $credentials Injected in tests
+     * @param IssuedHookSecrets|null $hookSecrets Injected in tests; the DI's issuedHookSecrets when null
      */
-    public function __construct(?ConnectorRegistry $registry = null, ?ConnectionCredentials $credentials = null)
+    public function __construct(?ConnectorRegistry $registry = null, ?ConnectionCredentials $credentials = null, ?IssuedHookSecrets $hookSecrets = null)
     {
         $this->registry = $registry;
         $this->credentials = $credentials;
+        $this->hookSecrets = $hookSecrets;
     }
 
     /**
@@ -95,7 +106,13 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
             $model->writeAttribute('failureStreak', 0);
         }
 
-        return $this->checkOwner($model, true) && $this->checkSettings($model, []);
+        if (!$this->checkOwner($model, true) || !$this->checkSettings($model, [])) {
+            return false;
+        }
+        // Issued last, so a refused create leaves no plain secret waiting for a response.
+        $model->writeAttribute('hookSecret', $this->hookSecrets()->issue((string) $model->readAttribute('id')));
+
+        return true;
     }
 
     /**
@@ -122,7 +139,34 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
             return false;
         }
 
-        return $this->checkOwner($model, false) && $this->checkSettings($model, $snapshot);
+        $reset = $this->hookSecrets()->isResetRequested((string) $model->readAttribute('id'));
+        if (!$this->checkHookSecret($model, $snapshot, $reset) || !$this->checkOwner($model, false) || !$this->checkSettings($model, $snapshot)) {
+            return false;
+        }
+        // Issued last, so a refused update leaves no plain secret waiting for a response.
+        if ($reset) {
+            $model->writeAttribute('hookSecret', $this->hookSecrets()->issue((string) $model->readAttribute('id')));
+        }
+
+        return true;
+    }
+
+    /**
+     * The stored hash must come back unchanged, unless the request asked for a reset and sends null.
+     *
+     * @param  ModelInterface $model
+     * @param  array          $snapshot The stored row
+     * @param  bool           $reset    Whether this request asked for a reset of this connection's secret
+     * @return bool
+     */
+    protected function checkHookSecret($model, array $snapshot, $reset)
+    {
+        $sent = $model->readAttribute('hookSecret');
+        if ($reset ? ($sent === null || $sent === '') : (string) $sent === (string) ($snapshot['hookSecret'] ?? '')) {
+            return true;
+        }
+
+        return $this->reject($model, 'hookSecret', self::HOOK_SECRET_RESET_ONLY);
     }
 
     /**
@@ -288,12 +332,24 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
     }
 
     /**
+     * @return IssuedHookSecrets
+     */
+    protected function hookSecrets(): IssuedHookSecrets
+    {
+        if ($this->hookSecrets === null) {
+            $this->hookSecrets = Di::getDefault()->getShared(IssuedHookSecrets::SERVICE);
+        }
+
+        return $this->hookSecrets;
+    }
+
+    /**
      * @return ConnectorRegistry
      */
     protected function registry(): ConnectorRegistry
     {
         if ($this->registry === null) {
-            $this->registry = ConnectorRegistry::fromFile();
+            $this->registry = Di::getDefault()->getShared(ConnectorRegistry::SERVICE);
         }
 
         return $this->registry;

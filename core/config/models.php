@@ -35,6 +35,7 @@ $config['models'] = [
     'Integrationconnection',
     'Integrationconnectiontest',
     'Integrationdelivery',
+    'Integrationinbox',
     'Issue',
     'Issuelink',
     'Issuestatus',

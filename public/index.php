@@ -238,6 +238,9 @@ try {
         new \Gaia\Services\ServiceFactory($di)
     );
     
+    // Integration services (the connector registry, issued webhook secrets).
+    $di->register(new \Gaia\Libraries\Integrations\IntegrationsServiceProvider());
+
     // Attach all events in event manager.
     $gaiaEventManager = new \Gaia\Events\EventManager();
     $gaiaEventManager->attachEvents();
@@ -275,6 +278,8 @@ try {
 } catch (\Gaia\Exception\BadRequest $e) {
     return $e->handle();
 } catch (\Gaia\Exception\TooManyRequests $e) {
+    return $e->handle();
+} catch (\Gaia\Exception\PayloadTooLarge $e) {
     return $e->handle();
 } catch (\Gaia\Exception\Exception $e) {
     return $e->handle();

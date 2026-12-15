@@ -8,8 +8,8 @@ namespace Gaia\Libraries\Integrations;
 
 /**
  * A connector's limits (Integrations D-001): how long a call may take to connect and in total, how many calls one
- * connection may have running at once, and the HTTP error statuses it treats as retryable beyond the runtime's own
- * (Runtime D-003: 408, 425, 429 and 5xx).
+ * connection may have running at once, the HTTP error statuses it treats as retryable beyond the runtime's own
+ * (Runtime D-003: 408, 425, 429 and 5xx), and the largest inbound webhook body it accepts (Integrations D-007).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -17,6 +17,12 @@ namespace Gaia\Libraries\Integrations;
  */
 final class ConnectorLimits
 {
+    /**
+     * The largest webhook body accepted unless a connector says otherwise: 1 MB (PP-009).
+     */
+    public const DEFAULT_MAX_WEBHOOK_BYTES = 1048576;
+
+    private int $maxWebhookBytes;
     private int $connectTimeoutSeconds;
     private int $totalTimeoutSeconds;
     private int $concurrencyPerConnection;
@@ -33,10 +39,14 @@ final class ConnectorLimits
      * @param int $totalTimeoutSeconds At least the connect timeout
      * @param int $concurrencyPerConnection
      * @param int[] $retryableStatuses Extra 4xx statuses to retry, e.g. 409 for an API that answers it while busy
+     * @param int $maxWebhookBytes The largest webhook body the connector accepts, at least 1
      * @throws \InvalidArgumentException When a value is out of range
      */
-    public function __construct(int $connectTimeoutSeconds = 3, int $totalTimeoutSeconds = 15, int $concurrencyPerConnection = 1, array $retryableStatuses = [])
+    public function __construct(int $connectTimeoutSeconds = 3, int $totalTimeoutSeconds = 15, int $concurrencyPerConnection = 1, array $retryableStatuses = [], int $maxWebhookBytes = self::DEFAULT_MAX_WEBHOOK_BYTES)
     {
+        if ($maxWebhookBytes < 1) {
+            throw new \InvalidArgumentException('The largest webhook body must be at least 1 byte.');
+        }
         if ($connectTimeoutSeconds < 1 || $totalTimeoutSeconds < $connectTimeoutSeconds) {
             throw new \InvalidArgumentException('Timeouts must be at least 1 s, and the total at least the connect timeout.');
         }
@@ -54,6 +64,16 @@ final class ConnectorLimits
         $this->totalTimeoutSeconds = $totalTimeoutSeconds;
         $this->concurrencyPerConnection = $concurrencyPerConnection;
         $this->retryableStatuses = array_keys($statuses);
+        $this->maxWebhookBytes = $maxWebhookBytes;
+    }
+
+    /**
+     * The largest inbound webhook body, in bytes; a longer one is refused before it is verified.
+     * @return int
+     */
+    public function maxWebhookBytes(): int
+    {
+        return $this->maxWebhookBytes;
     }
 
     public function connectTimeoutSeconds(): int

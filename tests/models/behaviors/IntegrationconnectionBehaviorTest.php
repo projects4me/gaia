@@ -8,6 +8,8 @@ namespace Gaia\Tests\Models\Behaviors;
 
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\HookSecret;
+use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Gaia\MVC\Models\Behaviors\integrationconnectionBehavior;
 use PHPUnit\Framework\TestCase;
@@ -24,6 +26,13 @@ class IntegrationconnectionBehaviorTest extends TestCase
 {
     use WorkflowModelStub;
 
+    private IssuedHookSecrets $issued;
+
+    protected function setUp(): void
+    {
+        $this->issued = new IssuedHookSecrets();
+    }
+
     private function behavior(bool $admin = true, bool $nameTaken = false): integrationconnectionBehavior
     {
         if (!function_exists('sodium_crypto_secretbox')) {
@@ -32,13 +41,13 @@ class IntegrationconnectionBehaviorTest extends TestCase
         $registry = ConnectorRegistry::fromFile(__DIR__ . '/../../libraries/integrations/fixtures/integrations.php');
         $credentials = new ConnectionCredentials(new SettingsCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES))));
 
-        return new class ($registry, $credentials, $admin, $nameTaken) extends integrationconnectionBehavior {
+        return new class ($registry, $credentials, $this->issued, $admin, $nameTaken) extends integrationconnectionBehavior {
             private bool $admin;
             private bool $taken;
 
-            public function __construct($registry, $credentials, bool $admin, bool $taken)
+            public function __construct($registry, $credentials, $issued, bool $admin, bool $taken)
             {
-                parent::__construct($registry, $credentials);
+                parent::__construct($registry, $credentials, $issued);
                 $this->admin = $admin;
                 $this->taken = $taken;
             }
@@ -119,10 +128,11 @@ class IntegrationconnectionBehaviorTest extends TestCase
 
     public function testADuplicateNameIsRefused()
     {
-        $model = $this->model($this->values());
+        $model = $this->model($this->values(['id' => 'c-dup']));
 
         $this->assertFalse($this->behavior(true, true)->notify('beforeValidationOnCreate', $model));
         $this->assertStringContainsString('already exists', $model->messages[0]);
+        $this->assertNull($this->issued->take('c-dup'), 'a refused create issues no hook secret');
     }
 
     public function testWorkspaceKeyAndVersionAreFixedAfterCreate()
@@ -176,5 +186,57 @@ class IntegrationconnectionBehaviorTest extends TestCase
         $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $model));
         $this->assertNotSame('client-chosen', $model->serviceUserId);
         $this->assertNotEmpty($model->serviceUserId);
+    }
+
+    public function testACreateIssuesAHookSecretAndStoresOnlyItsHash()
+    {
+        $model = $this->model($this->values(['id' => 'c1', 'hookSecret' => 'chosen-by-client']));
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $secret = $this->issued->take('c1');
+        $this->assertNotNull($secret);
+        $this->assertSame(HookSecret::hash($secret), $model->hookSecret);
+        $this->assertNull($this->issued->take('c1'), 'the plain secret is handed out once');
+    }
+
+    public function testAnUpdateKeepsResetsOrRefusesTheHookSecret()
+    {
+        $stored = $this->values(['id' => 'c2', 'status' => 'active', 'failureStreak' => 0, 'credentials' => '{}', 'hookSecret' => HookSecret::hash('old')]);
+
+        $kept = $this->model(['name' => 'Renamed'] + $stored, $stored);
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $kept));
+        $this->assertSame(HookSecret::hash('old'), $kept->hookSecret);
+        $this->assertNull($this->issued->take('c2'));
+
+        $unasked = $this->model(['hookSecret' => null] + $stored, $stored);
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $unasked), 'a reset the request did not ask for');
+        $this->assertStringContainsString('hookSecret can only be reset', $unasked->messages[0]);
+        $this->assertNull($this->issued->take('c2'));
+
+        $this->issued->requestReset('c2');
+        $reset = $this->model(['hookSecret' => null] + $stored, $stored);
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $reset));
+        $secret = $this->issued->take('c2');
+        $this->assertNotNull($secret);
+        $this->assertSame(HookSecret::hash($secret), $reset->hookSecret);
+
+        $chosen = $this->model(['hookSecret' => 'mine'] + $stored, $stored);
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $chosen), 'a chosen value, even with a reset asked for');
+        $this->assertStringContainsString('hookSecret can only be reset', $chosen->messages[0]);
+    }
+
+    public function testAConnectionWithoutAHookSecretKeepsNoneUntilAResetIsAsked()
+    {
+        $stored = $this->values(['id' => 'c3', 'status' => 'active', 'failureStreak' => 0, 'credentials' => '{}', 'hookSecret' => null]);
+
+        $saved = $this->model(['name' => 'Renamed'] + $stored, $stored);
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $saved));
+        $this->assertNull($saved->hookSecret, 'an ordinary save issues no secret that no response would show');
+        $this->assertNull($this->issued->take('c3'));
+
+        $this->issued->requestReset('c3');
+        $reset = $this->model(['hookSecret' => null] + $stored, $stored);
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $reset));
+        $this->assertSame(HookSecret::hash((string) $this->issued->take('c3')), $reset->hookSecret);
     }
 }

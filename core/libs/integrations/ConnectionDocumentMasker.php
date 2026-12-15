@@ -8,7 +8,8 @@ namespace Gaia\Libraries\Integrations;
 
 /**
  * Hides the credentials of connections in API documents: `credentials` becomes secret name => ['isSet' => bool]
- * (ConnectionCredentials::mask), so no secret and no ciphertext leaves the server.
+ * (ConnectionCredentials::mask), and the stored hash of the webhook secret (`hookSecret`) is left out, so no secret,
+ * ciphertext or hash leaves the server.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -56,6 +57,8 @@ class ConnectionDocumentMasker
         if (array_key_exists('credentials', $resource['attributes'])) {
             $resource['attributes']['credentials'] = ConnectionCredentials::mask($resource['attributes']['credentials']);
         }
+        // Only the hash is stored; the plain secret is shown once, by the controller, when it is made.
+        unset($resource['attributes']['hookSecret']);
 
         return $resource;
     }
