@@ -78,14 +78,38 @@ try {
         return $route === null ? null : $route->getPattern();
     });
 
+    // The request's server span: ended and exported (config/telemetry.php) after the response has gone out.
+    try {
+        $tracing = \Gaia\Libraries\Telemetry\Tracing::fromSettings(
+            \Gaia\Libraries\Telemetry\TracingSettings::fromFile(APP_PATH . '/config/telemetry.php'),
+            'gaia-web',
+            $logger
+        );
+    } catch (\Throwable $e) {
+        // Tracing fails open: a broken telemetry config must not fail the request.
+        $logger->warning('tracing disabled: ' . get_class($e));
+        $tracing = \Gaia\Libraries\Telemetry\Tracing::disabled();
+    }
+    $requestSpan = new \Gaia\Libraries\Telemetry\RequestSpan(
+        $tracing,
+        $traceContext,
+        (string) $_SERVER['REQUEST_METHOD'],
+        (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? $stime)
+    );
+    $requestSpan->register(function () use (&$di) {
+        $route = isset($di) && $di->has('router') ? $di->getShared('router')->getMatchedRoute() : null;
+        return $route === null ? null : $route->getPattern();
+    });
+
     $timer = new executiontime();
 
     //Create a DI
     $di = new FactoryDefault();
 
     // Registered first, so an error anywhere later can put the correlation id in its body
-    // and outbound calls (Ares, Hermes) can send a child traceparent.
+    // and outbound calls (Ares, Hermes) can send a child traceparent, recorded as client spans.
     $di->setShared(\Gaia\Libraries\Telemetry\CurrentTrace::SERVICE, $traceContext);
+    $di->setShared(\Gaia\Libraries\Telemetry\Tracing::SERVICE, $tracing);
 
     //Setup the view component
     $di->set(
@@ -286,6 +310,9 @@ try {
 } catch (\Throwable $e) {
     // Anything else: Phalcon's own exceptions, Gaia's InternalError
     // and PHP errors still answer in JSON.
+    if (isset($requestSpan)) {
+        $requestSpan->recordError($e);
+    }
     $debug = ($GLOBALS['settings']['application']['debug'] ?? false) === true;
     $error = new \Gaia\Exception\PhalconError($e, $debug);
     if (isset($logger)) {

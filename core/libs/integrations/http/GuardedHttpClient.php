@@ -6,10 +6,10 @@
 
 namespace Gaia\Libraries\Integrations\Http;
 
+use Gaia\Libraries\Telemetry\ClientSpanMiddleware;
 use Gaia\Libraries\Telemetry\CurrentTrace;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
-use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Uri;
 use Phalcon\Di\Di;
 use Phalcon\Di\DiInterface;
@@ -379,12 +379,13 @@ class GuardedHttpClient
     }
 
     /**
-     * The Guzzle client for one call.
+     * The Guzzle client for one call, recording a client span per call. The span is named without the URL path,
+     * which may hold ids or tokens of the external system.
      *
      * @return Client
      */
     private function client(): Client
     {
-        return new Client(['handler' => HandlerStack::create($this->handler)]);
+        return new Client(['handler' => ClientSpanMiddleware::stack('integration', false, $this->handler, $this->di)]);
     }
 }

@@ -17,12 +17,15 @@ use Gaia\Libraries\Integrations\Http\ResponseLimitError;
 use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Telemetry\CurrentTrace;
 use Gaia\Libraries\Telemetry\TraceContext;
+use Gaia\Libraries\Telemetry\Tracing;
 use Gaia\Libraries\Workflows\ErrorPorts;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Request;
 use GuzzleHttp\Psr7\Response;
+use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
+use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use Phalcon\Di\Di;
 use PHPUnit\Framework\TestCase;
 
@@ -296,6 +299,26 @@ class GuardedHttpClientTest extends TestCase
         $this->assertSame('delivery-42', $request->getHeaderLine(GuardedHttpClient::IDEMPOTENCY_HEADER));
         $this->assertSame(GuardedHttpClient::USER_AGENT, $request->getHeaderLine('User-Agent'));
         $this->assertSame('{"tag":"v1"}', (string) $request->getBody());
+    }
+
+    public function testRecordsAClientSpanWithTheSentTraceparentAndNoPath()
+    {
+        $exporter = new InMemoryExporter();
+        $context = TraceContext::fromTraceparent('00-' . self::TRACE_ID . '-00f067aa0ba902b7-01');
+        $di = new Di();
+        $di->setShared(CurrentTrace::SERVICE, $context);
+        $di->setShared(Tracing::SERVICE, Tracing::withProcessor(new SimpleSpanProcessor($exporter)));
+        $client = $this->client([new Response(201)], ['api.example' => ['140.82.112.3']], null, [], $di);
+
+        $client->send('POST', 'https://api.example/repos/secret-token/release', ['json' => ['tag' => 'v1']]);
+
+        $sent = explode('-', $this->history[0]['request']->getHeaderLine('traceparent'));
+        $span = $exporter->getSpans()[0];
+        $this->assertSame('POST integration', $span->getName());
+        $this->assertSame($sent[2], $span->getSpanId());
+        $this->assertSame($context->spanId(), $span->getParentSpanId());
+        $this->assertSame(201, $span->getAttributes()->get('http.response.status_code'));
+        $this->assertStringNotContainsString('secret-token', json_encode($span->getAttributes()->toArray()));
     }
 
     public function testTheGuardsTraceAndKeyReplaceTheCallersWhateverTheirCase()

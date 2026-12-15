@@ -3,6 +3,7 @@
 namespace Gaia\Services;
 
 use Gaia\Exception\AresRequestException;
+use Gaia\Libraries\Telemetry\ClientSpanMiddleware;
 use Gaia\Libraries\Telemetry\CurrentTrace;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\GuzzleException;
@@ -67,6 +68,8 @@ class LLM
         $this->client = $client ?: new Client([
             'timeout' => 120.0,
             'connect_timeout' => 5.0,
+            // A client span per call, under the current request's or job's span.
+            'handler' => ClientSpanMiddleware::stack('ares', true),
         ]);
     }
 
