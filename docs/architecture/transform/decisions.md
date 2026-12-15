@@ -9,7 +9,7 @@ language*).
 |-------|-------|
 | Status | Accepted |
 | Scope | Expression trees, their validation and evaluation, limits, the versioned function catalog and the conformance fixtures shared with the JavaScript library |
-| Primary code | `core/libs/transform/ExpressionValidator.php`, `core/libs/transform/ExpressionNode.php`, `core/libs/transform/Evaluator.php`, `core/libs/transform/Evaluation.php`, `core/libs/transform/FunctionCall.php`, `core/libs/transform/ContextValue.php`, `core/libs/transform/TransformTypes.php`, `core/libs/transform/Decimal.php`, `core/libs/transform/FunctionDefinition.php`, `core/libs/transform/FunctionGroup.php`, `core/libs/transform/TransformCatalog.php`, `core/libs/transform/TransformError.php`, `core/libs/transform/TransformLimits.php`, `config/transform.php`, `tests/fixtures/transform/core.json`, `tests/fixtures/transform/catalog/version.json` |
+| Primary code | `core/libs/transform/ExpressionValidator.php`, `core/libs/transform/ExpressionNode.php`, `core/libs/transform/Evaluator.php`, `core/libs/transform/Evaluation.php`, `core/libs/transform/FunctionCall.php`, `core/libs/transform/ContextValue.php`, `core/libs/transform/TransformTypes.php`, `core/libs/transform/Decimal.php`, `core/libs/transform/FunctionDefinition.php`, `core/libs/transform/FunctionGroup.php`, `core/libs/transform/TransformCatalog.php`, `core/libs/transform/TransformError.php`, `core/libs/transform/TransformLimits.php`, `config/transform.php`, `tests/fixtures/transform/core.json`, `tests/fixtures/transform/catalog/version.json`, `core/libs/transform/functions/StringFunctions.php`, `core/libs/transform/functions/TextFunctions.php`, `core/libs/transform/functions/HtmlText.php`, `core/libs/transform/functions/MarkdownText.php` |
 
 ---
 
@@ -45,7 +45,7 @@ language*).
 | | |
 |---|---|
 | Status | Accepted (agaia-5794) |
-| Decision | Every refusal or failure is a `TransformError` with a code (`invalid_expression`, `unknown_function`, `arity_mismatch`, `type_mismatch`, `limit_exceeded`, `unknown_catalog_version`, or a function's own code such as `division_by_zero`) and the JSON path to the failing node. The path follows the tree's JSON: an object key adds `.key` (no dot at the root; `["key"]` when the key is not a plain name), a list index adds `[n]`, so the field reference that is the second argument of a root `concat` is `concat[1].field`, and a literal argument is `concat[1]`. The path is empty for the expression as a whole (an unknown catalog version, a result over the size limit, a scalar root). |
+| Decision | Every refusal or failure is a `TransformError` with a code (`invalid_expression`, `unknown_function`, `arity_mismatch`, `type_mismatch`, `limit_exceeded`, `unknown_catalog_version`, `invalid_argument`, or a function's own code such as `division_by_zero`) and the JSON path to the failing node. The path follows the tree's JSON: an object key adds `.key` (no dot at the root; `["key"]` when the key is not a plain name), a list index adds `[n]`, so the field reference that is the second argument of a root `concat` is `concat[1].field`, and a literal argument is `concat[1]`. The path is empty for the expression as a whole (an unknown catalog version, a result over the size limit, a scalar root). |
 | Why | A path into the tree the editor holds lets dry run and the editor point at the node; the same rule in both implementations lets the fixtures compare errors exactly. |
 | Consequences | Callers turn a `TransformError` into a non-retryable step error; retrying the same expression on the same context fails the same way. |
 
@@ -93,6 +93,24 @@ language*).
 | Decision | `TransformLimits` reads `config/transform.php` (`TRANSFORM_MAX_NODES`, `TRANSFORM_MAX_STEPS`, `TRANSFORM_MAX_LIST_LENGTH`, `TRANSFORM_MAX_OUTPUT_BYTES`); an unset or invalid value falls back to 500 nodes, 10,000 steps, 1,000 list items and 256 KB. Every evaluated node is a step, repeats included, and functions charge extra work. Every list a field or function yields is checked against the list cap, every string a function returns and the result as JSON (UTF-8 bytes, unescaped) against the output size. |
 | Why | No loops or recursion plus these caps bound the time and memory of any evaluation. |
 | Consequences | A limit passed is `limit_exceeded` at the node that passed it, or at the root for the result's size. |
+
+### D-009 — Strings are code points, case mapping is the Unicode default, and nothing is a regex
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5796, doc §6) |
+| Decision | The String group (`StringFunctions`) counts lengths and positions in Unicode code points (`mb_*` in PHP; the JavaScript library iterates code points, never UTF-16 units). `upper` and `lower` use the locale-independent full default case mapping (`ß` to `SS`, `İ` to `i` + U+0307, final sigma). `trim` removes the ECMAScript white space set. `replace`, `split`, `startsWith`, `endsWith` and `contains` match literally. `slugify` lower-cases ASCII letters only and turns every other run into one `-`, with no transliteration. Negative lengths or positions are `invalid_argument` (`TransformError::INVALID_ARGUMENT`); `replace`, `join`, `split` and `padStart` refuse a result over the limits before building it. The exact rules are the cases in `tests/fixtures/transform/strings.json`. |
+| Why | PHP and JavaScript must give the same result (PP-011); code units, locale case mapping, Unicode transliteration tables and PCRE vs JavaScript regex all differ between them. |
+| Consequences | Results are by code point, not grapheme: `truncate` may cut a combining mark from its letter. |
+
+### D-010 — stripHtml and markdownToText are fixed subsets, not parsers
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5796, doc §4) |
+| Decision | `stripHtml` (`HtmlText`) removes comments, `script`/`style` elements with their contents and tags, then decodes `&amp; &lt; &gt; &quot; &#39; &nbsp;` and numeric entities once, keeping white space. `markdownToText` (`MarkdownText`) handles, line by line, heading and list markers, inline code, images, links and `*`/`_` emphasis; everything else stays as written. The ordered rules are in each class's docblock and the cases in `tests/fixtures/transform/text.json`. |
+| Why | An HTML5 or CommonMark parser behaves differently in PHP and in the browser; a short list of ordered rules can be repeated exactly in both. |
+| Consequences | Input outside the subset (tables, block quotes, other entities) passes through unchanged; widening the subset changes behaviour and bumps the catalog version (D-007). Input whose patterns hit the PCRE backtrack or JIT limits fails as `limit_exceeded` rather than returning altered text; tag scans are possessive so a run of `<` without `>` stays linear. |
 
 ---
 
