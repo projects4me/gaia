@@ -10,6 +10,7 @@
 - number int required
 - publishedAt datetime required
 - publishedBy varchar(36)
+- transformCatalogVersion int
 - workflowId varchar(36) required
 - also: deleted, id
 

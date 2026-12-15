@@ -54,6 +54,12 @@ $models['Workflowversion'] = array(
             'length' => '64',
             'null' => false,
         ),
+        'transformCatalogVersion' => array(
+            'name' => 'transformCatalogVersion',
+            'label' => 'LBL_WORKFLOW_VERSIONS_TRANSFORM_CATALOG_VERSION',
+            'type' => 'int',
+            'null' => true,
+        ),
         'publishedBy' => array(
             'name' => 'publishedBy',
             'label' => 'LBL_WORKFLOW_VERSIONS_PUBLISHED_BY',

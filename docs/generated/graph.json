@@ -58885,6 +58885,16 @@
       }
     },
     {
+      "id": "field:Workflowversion.transformCatalogVersion",
+      "type": "field",
+      "key": "Workflowversion.transformCatalogVersion",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_TRANSFORM_CATALOG_VERSION",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowversion.workflowId",
       "type": "field",
       "key": "Workflowversion.workflowId",
@@ -165436,6 +165446,11 @@
       "from": "model:Workflowversion",
       "type": "has_field",
       "to": "field:Workflowversion.publishedBy"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.transformCatalogVersion"
     },
     {
       "from": "model:Workflowversion",
