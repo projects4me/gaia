@@ -72,6 +72,8 @@ class RunLauncher
     public function launch(array $run, $triggerKind, $traceparent = null)
     {
         $run['pins'] = $this->pins->of($run['workflowVersionId']);
+        $traceparent = RunTrace::normalize($traceparent);
+        $run['traceparent'] = $traceparent;
         $runId = $this->runs->start($run);
         if ($runId === null) {
             return null;

@@ -76,7 +76,7 @@ class WorkflowStepQueue
             'idempotencyKey' => $runId . ':' . $sequence,
             'runId' => (string) $runId,
             'concurrencyKey' => self::concurrencyKey($runId),
-            'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
+            'traceparent' => RunTrace::of($runId, $traceparent),
         ];
         if ($retry['maxAttempts'] !== null) {
             $options['maxAttempts'] = $retry['maxAttempts'];

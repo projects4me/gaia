@@ -58557,6 +58557,17 @@
       }
     },
     {
+      "id": "field:Workflowrun.traceparent",
+      "type": "field",
+      "key": "Workflowrun.traceparent",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_TRACEPARENT",
+        "type": "varchar",
+        "length": "55",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowrun.triggerNodeId",
       "type": "field",
       "key": "Workflowrun.triggerNodeId",
@@ -165200,6 +165211,11 @@
       "from": "model:Workflowrun",
       "type": "has_field",
       "to": "field:Workflowrun.status"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.traceparent"
     },
     {
       "from": "model:Workflowrun",

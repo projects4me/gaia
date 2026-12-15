@@ -40,8 +40,8 @@ class EventRuns
      *
      * @param  array $run workflowId, workflowVersion, workflowVersionId, triggerNodeId, eventName, eventId,
      *                    entityType, entityId, projectId, parentRunId, chain, depth, inputs,
-     *                    pins (optional; SubProcessPins), actingUserId (optional; who the steps act as when not
-     *                    the workflow's owner, Workflows D-016)
+     *                    pins (optional; SubProcessPins), traceparent (optional; the trigger's trace),
+     *                    actingUserId (optional; who the steps act as when not the workflow's owner, Workflows D-016)
      * @return string|null The new run's id; null when the event already started this workflow at this trigger.
      */
     public function start(array $run)
@@ -54,9 +54,10 @@ class EventRuns
         $row = $this->db->fetchOne(
             'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
             . ' "eventName", "eventId", "entityType", "entityId", "projectId", "parentRunId", chain, depth, status,'
-            . ' inputs, pins, "actingUserId", "startedAt", "dateCreated", "dateModified", deleted, "lastSequence")'
+            . ' inputs, pins, "actingUserId", traceparent, "startedAt",'
+            . ' "dateCreated", "dateModified", deleted, "lastSequence")'
             // The first step's sequence, 1, is handed out with the run (RunSequence).
-            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, false, 1)'
+            . ' VALUES (?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ?, false, 1)'
             . ' ON CONFLICT ("workflowId", "eventId", "triggerNodeId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
@@ -79,6 +80,7 @@ class EventRuns
                 json_encode($run['inputs'] ?? []),
                 empty($run['pins']) ? null : json_encode($run['pins']),
                 self::textOrNull($run['actingUserId'] ?? null),
+                RunTrace::normalize($run['traceparent'] ?? null),
                 $now,
                 $now,
                 $now,

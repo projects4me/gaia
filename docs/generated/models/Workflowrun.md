@@ -21,6 +21,7 @@
 - projectId varchar(36)
 - startedAt datetime
 - status varchar(20) required
+- traceparent varchar(55)
 - triggerNodeId varchar(36) required
 - workflowId varchar(36) required
 - workflowVersion int required

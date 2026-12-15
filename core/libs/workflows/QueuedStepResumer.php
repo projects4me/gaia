@@ -92,7 +92,7 @@ class QueuedStepResumer implements WaitingStepResumer
                 'idempotencyKey' => (string) $stepId,
                 'stepId' => (string) $stepId,
                 'concurrencyKey' => self::concurrencyKey($stepId),
-                'traceparent' => self::traceparent(),
+                'traceparent' => RunTrace::of(self::runOf($stepId), self::traceparent()),
             ]
         );
         $db = \Phalcon\Di\Di::getDefault()->getShared('db');
@@ -118,13 +118,24 @@ class QueuedStepResumer implements WaitingStepResumer
      */
     private static function concurrencyKey($stepId)
     {
+        $runId = self::runOf($stepId);
+
+        return $runId === null ? null : WorkflowStepQueue::concurrencyKey($runId);
+    }
+
+    /**
+     * @param  string $stepId
+     * @return string|null The run the step belongs to.
+     */
+    private static function runOf($stepId)
+    {
         $step = Workflowrunstep::findFirst([
             'columns' => 'runId',
             'conditions' => 'id = :id:',
             'bind' => ['id' => (string) $stepId],
         ]);
 
-        return $step ? WorkflowStepQueue::concurrencyKey((string) $step->runId) : null;
+        return $step ? (string) $step->runId : null;
     }
 
     /**

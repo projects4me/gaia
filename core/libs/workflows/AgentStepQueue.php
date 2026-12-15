@@ -64,7 +64,7 @@ class AgentStepQueue
                 'idempotencyKey' => (string) $step['id'],
                 'runId' => (string) $step['runId'],
                 'stepId' => (string) $step['id'],
-                'traceparent' => $traceparent === null || $traceparent === '' ? null : (string) $traceparent,
+                'traceparent' => RunTrace::of($step['runId'], $traceparent),
             ]
         ));
     }

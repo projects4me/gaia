@@ -56,6 +56,15 @@ $models['Workflowrun'] = array(
             'type' => 'text',
             'null' => true,
         ),
+        // The W3C traceparent of the trigger that started the run (Observability PP-007): every job of the run carries it,
+        // so the run joins its trace and logs. Null for runs that started before it was stored.
+        'traceparent' => array(
+            'name' => 'traceparent',
+            'label' => 'LBL_WORKFLOW_RUNS_TRACEPARENT',
+            'type' => 'varchar',
+            'length' => '55',
+            'null' => true,
+        ),
         'triggerNodeId' => array(
             'name' => 'triggerNodeId',
             'label' => 'LBL_WORKFLOW_RUNS_TRIGGER_NODE_ID',
