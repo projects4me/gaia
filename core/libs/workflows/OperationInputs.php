@@ -58,7 +58,7 @@ final class OperationInputs
      */
     private static function isExpression($value): bool
     {
-        return is_string($value) && NodeKindCatalog::isExpression($value);
+        return NodeKindCatalog::isExpression($value);
     }
 
     /**

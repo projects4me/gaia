@@ -141,7 +141,7 @@ class ConnectorAction
     {
         $inputs = [];
         foreach (is_array($config['inputs'] ?? null) ? $config['inputs'] : [] as $name => $setting) {
-            $inputs[(string) $name] = $this->expressions->resolve($setting, $context->values());
+            $inputs[(string) $name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
         }
 
         return $inputs;

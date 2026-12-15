@@ -262,7 +262,7 @@ class WorkflowStep
         $inputs = [];
         foreach ($config as $name => $setting) {
             try {
-                $inputs[$name] = $this->expressions->resolve($setting, $context->values());
+                $inputs[$name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
             } catch (\Throwable $e) {
                 $inputs[$name] = $setting;
             }

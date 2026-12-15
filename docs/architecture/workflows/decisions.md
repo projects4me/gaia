@@ -174,6 +174,15 @@ records what the code does.
 | Why | Conditions and transforms share one language, so a condition can say what the three-field form cannot (and, or, comparisons across fields, dates) and an editor and dry run show one model. Validating on save catches a broken tree when it is written; evaluating with the pinned catalog keeps a running workflow's behaviour when the catalog changes (PP-015). A condition that is not a boolean is a mistake in the workflow, not a value to coerce, and retrying cannot fix it. |
 | Consequences | No migration and no contract change: `config` is JSON. A Filter or Switch has no error ports (`ErrorPorts::canFail`), so a failing `expr` fails its token's branch. Settings that take a brace expression accept a tree in agaia-5802; editor support is Prometheus's. |
 
+### D-018 — A setting that takes a brace expression also takes a transform expression tree `{"expr": <tree>}`
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5802) |
+| Decision | **Form** (Transform language §8; PP-011): where a setting takes a brace expression (`{issue.number}`, a template, `{role:Developer}`), it also takes `{"expr": <tree>}`: the `inputs` of a sub-process and a connector action, the `outputs` of a called trigger, a loop's `items`, `until` of a wait, a user task's `title` and `assignee`, and the text and reference settings of the other nodes (a `userList` entry too). An object holding exactly `expr` is a tree (`NodeKindCatalog::isTree`, and `isExpression` is true for it); any other object stays a literal. Brace text keeps working unchanged. **Save** (`NodeConfigRules`): the tree must pass `ExpressionValidator` against the current catalog; a refusal is a 422 naming the setting and the tree's path, e.g. `config.inputs.total.nope: unknown_function: ...`. **Evaluation** (`ExpressionResolver::resolve`): a tree is evaluated through `TransformContext` (D-017) and keeps its type (a number stays a number, a list a list). Steps that run pass `TransformContext::forRun`, so the run's pinned catalog version applies; where only the values are at hand (a called run's outputs, a wait's end time) the current catalog is used. A failing tree is a `WorkflowStepException` naming `expr` and the tree path. |
+| Why | One language for conditions and settings, with typed results the brace form cannot give (arithmetic, text and date functions, objects). The `expr` wrapper keeps a literal object distinguishable from a tree without a migration. |
+| Consequences | No migration and no contract change: `config` is JSON. Editor support is Prometheus's. The identifier settings `connection`, `operation`, `eventType` and `toolId` are plain names read at publish time and take no tree (a 422 says so), nor does the `workflowId` of a sub-process. A literal object whose only key is `expr` is read as a tree. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -184,6 +193,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-15 | D-018: settings that take a brace expression also take `{expr: <tree>}` (`NodeKindCatalog::isTree`), checked on save by `NodeConfigRules`, evaluated by `ExpressionResolver` through `TransformContext` with its type kept |
 | 2026-12-15 | D-017: `{expr}` conditions in Filter and Switch: the tree checked on save (`NodeConfigRules`, `ExpressionValidator`), evaluated in `TransformContext` (run values, `now`, `vars`, the pinned catalog version through `RunContext::forRun` and `WorkflowCatalogVersion`), a boolean required, a `TransformError` or a non-boolean result failing the step `non_retryable` with the node path |
 | 2026-12-15 | D-016: the `inbound_webhook` trigger (`connection`, `eventType`; integration flows only, on node save and publish through `InboundWebhookTargets`), the inbox source of the dispatcher lane (`DispatchSource`, `DispatchSources`, `InboxDispatcher`, `InboxRunStarter`): one run per matching flow per inbox row, rows marked `processed` or `ignored`; `Workflowrun.actingUserId` set to the connection's service user and read by `RunContext::forRun` |
 | 2026-12-15 | D-013: the dry-run executor (`WorkflowDryRun`, `DryRunStep`, `DryRunCalls`, `DryRunSample`, `DryRunRefusal`): a draft or version walked in memory on tokens against a record or outbox-event sample; pure steps run, internal writes preview, agent steps record their request, waits go on by the chosen outcome, sub-processes and loops dry-run their pinned version within the depth limit; other classes and unknown kinds refused; the step budget over the whole dry run; a trace per step, the path and validation errors; no row written |

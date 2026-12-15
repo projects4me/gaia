@@ -40,13 +40,21 @@ class ExpressionResolver
      * The value of a setting: an expression's value, a filled-in template,
      * or the setting itself when it holds no expression.
      *
-     * @param  mixed $setting
-     * @param  array $values
+     * A setting `{"expr": <tree>}` is a transform expression (Workflows D-018): it is evaluated through the
+     * TransformContext and keeps its type.
+     *
+     * @param  mixed                 $setting
+     * @param  array                 $values
+     * @param  TransformContext|null $transform How a tree is evaluated; the values with the current catalog when null
+     *                                          (pass TransformContext::forRun for the run's pinned catalog)
      * @return mixed
-     * @throws WorkflowStepException When a function is unknown.
+     * @throws WorkflowStepException When a function is unknown or a tree fails.
      */
-    public function resolve($setting, array $values)
+    public function resolve($setting, array $values, ?TransformContext $transform = null)
     {
+        if (NodeKindCatalog::isTree($setting)) {
+            return ($transform ?: new TransformContext($values))->evaluate($setting['expr'], 'expr');
+        }
         if (!is_string($setting)) {
             return $setting;
         }

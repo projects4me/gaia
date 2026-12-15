@@ -518,14 +518,30 @@ class NodeKindCatalog
     }
 
     /**
-     * Whether a value is an expression over the event, e.g. `{issue.assigneeId}`.
+     * Whether a value is an expression: a brace expression over the event, e.g. `{issue.assigneeId}`, or a transform
+     * expression tree `{"expr": <tree>}` (Workflows D-018).
      *
-     * @param  string $value
+     * @param  mixed $value
      * @return bool
      */
     public static function isExpression($value)
     {
-        return (bool) preg_match('/^\{[^{}]+\}$/', trim($value));
+        if (self::isTree($value)) {
+            return true;
+        }
+
+        return is_string($value) && (bool) preg_match('/^\{[^{}]+\}$/', trim($value));
+    }
+
+    /**
+     * Whether a value is a transform expression tree: an object holding only `expr`. Any other object is a literal.
+     *
+     * @param  mixed $value
+     * @return bool
+     */
+    public static function isTree($value)
+    {
+        return is_array($value) && array_keys($value) === ['expr'];
     }
 
     /**

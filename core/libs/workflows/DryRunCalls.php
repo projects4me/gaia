@@ -82,7 +82,7 @@ class DryRunCalls
         $this->calls->checkInputs($trigger, array_keys($given));
         $inputs = [];
         foreach ($given as $name => $setting) {
-            $inputs[$name] = $this->expressions->resolve($setting, $context->values());
+            $inputs[$name] = $this->expressions->resolve($setting, $context->values(), TransformContext::forRun($context));
         }
         $payload = $this->payload($context, $inputs, $workflow);
         $run = $child($workflowId, (string) $pin['id'], $payload);
@@ -111,7 +111,7 @@ class DryRunCalls
      */
     public function loop(array $config, RunContext $context, callable $child)
     {
-        $items = $this->expressions->resolve($config['items'] ?? null, $context->values());
+        $items = $this->expressions->resolve($config['items'] ?? null, $context->values(), TransformContext::forRun($context));
         if (!is_array($items) || ($items !== [] && array_keys($items) !== range(0, count($items) - 1))) {
             throw new WorkflowStepException('The loop\'s items are not a list.');
         }

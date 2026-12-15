@@ -145,7 +145,7 @@ class SubProcessConfig
             if (!self::isName((string) $key)) {
                 return "config.{$name}.{$key} must be a name of letters, digits and _.";
             }
-            if (!is_scalar($setting) && $setting !== null) {
+            if (!is_scalar($setting) && $setting !== null && !NodeKindCatalog::isTree($setting)) {
                 return "config.{$name}.{$key} must be a value or an expression.";
             }
         }

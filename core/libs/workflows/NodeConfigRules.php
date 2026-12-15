@@ -30,6 +30,9 @@ class NodeConfigRules
     /**
      * Operators a filter or switch condition may use.
      */
+    /** Identifier settings read as plain text at publish and run time; they never evaluate a tree. */
+    private const LITERAL_ONLY = ['connection', 'operation', 'eventType', 'toolId'];
+
     public const OPERATORS = ['equals', 'notEquals', 'contains', 'in', 'notIn', 'empty', 'notEmpty', 'gt', 'lt'];
 
     /**
@@ -102,6 +105,12 @@ class NodeConfigRules
      */
     private function valueError($name, $type, $value)
     {
+        if (NodeKindCatalog::isTree($value) && in_array($name, self::LITERAL_ONLY, true)) {
+            return "config.{$name} must be a literal name, not an expression tree.";
+        }
+        if (NodeKindCatalog::isTree($value) && ($type === 'string' || $type === LoopOverConfig::ITEMS)) {
+            return $this->treeError("config.{$name}", $value['expr']);
+        }
         $model = NodeKindCatalog::refModel($type);
         if ($model !== null) {
             return $this->refError($name, $model, $value);
@@ -117,6 +126,9 @@ class NodeConfigRules
         }
         if (in_array($type, SubProcessConfig::TYPES, true)) {
             $error = SubProcessConfig::error($name, $type, $value);
+            if ($error === null && in_array($type, [SubProcessConfig::INPUT_MAP, SubProcessConfig::OUTPUT_MAP], true)) {
+                $error = $this->mapTreesError($name, $value);
+            }
             if ($error === null && $type === SubProcessConfig::WORKFLOW && !$this->exists('Workflow', trim($value))) {
                 $error = "config.{$name} must name an existing workflow.";
             }
@@ -175,8 +187,11 @@ class NodeConfigRules
      */
     private function refError($name, $model, $value)
     {
-        if (!$this->isText($value)) {
+        if (!$this->isText($value) && !NodeKindCatalog::isTree($value)) {
             return "config.{$name} must be the id of a {$model} or an expression.";
+        }
+        if (NodeKindCatalog::isTree($value)) {
+            return $this->treeError("config.{$name}", $value['expr']);
         }
         if (NodeKindCatalog::isExpression($value) || $this->exists($model, trim($value))) {
             return null;
@@ -226,10 +241,44 @@ class NodeConfigRules
         if (count($condition) !== 1) {
             return "{$path} is an expr condition and holds only expr.";
         }
+
+        return $this->treeError("{$path}.expr", $condition['expr']);
+    }
+
+    /**
+     * The transform expression trees among a map's values (the map itself is checked by SubProcessConfig).
+     *
+     * @param  string $name
+     * @param  array  $map
+     * @return string|null
+     */
+    private function mapTreesError($name, array $map)
+    {
+        foreach ($map as $key => $setting) {
+            if (NodeKindCatalog::isTree($setting)) {
+                $error = $this->treeError("config.{$name}.{$key}", $setting['expr']);
+                if ($error !== null) {
+                    return $error;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A transform expression tree the current catalog accepts, or the problem with it.
+     *
+     * @param  string $path Where the tree is, for the message
+     * @param  mixed  $tree
+     * @return string|null
+     */
+    private function treeError($path, $tree)
+    {
         try {
-            $this->expressionValidator()->validate($condition['expr'], TransformCatalog::VERSION);
+            $this->expressionValidator()->validate($tree, TransformCatalog::VERSION);
         } catch (TransformError $e) {
-            $where = $e->path() === '' ? "{$path}.expr" : "{$path}.expr.{$e->path()}";
+            $where = $e->path() === '' ? $path : "{$path}.{$e->path()}";
 
             return "{$where}: {$e->errorCode()}: {$e->getMessage()}";
         }
