@@ -55,7 +55,7 @@ $config['serviceClients'] = array(
         // The observability service (Grafana watchdog): reads the runtime's
         // overdue expectations through Gaia (Clock D-004).
         'observability' => array(
-            'scopes' => array('runtimeoverdue.get', 'serviceclient.rotate'),
+            'scopes' => array('runtimeoverdue.get', 'runtimelane.get', 'serviceclient.rotate'),
         ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an

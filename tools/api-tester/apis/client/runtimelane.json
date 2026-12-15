@@ -1,0 +1,42 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "runtimelane-list-one-row-per-lane",
+      "method": "GET",
+      "path": "/api/v1/runtimelane",
+      "resource": "runtimelane",
+      "auth": "serviceObservability",
+      "query": { "limit": 50, "page": 1 },
+      "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["dispatcher", "internal", "external", "agent", "bulk"] }
+    },
+    {
+      "id": "runtimelane-create-not-routed",
+      "method": "POST",
+      "path": "/api/v1/runtimelane",
+      "resource": "runtimelane",
+      "auth": "serviceObservability",
+      "body": { "id": "agent" },
+      "expects": { "status": 404, "shape": "error" }
+    },
+    {
+      "id": "runtimelane-update-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/runtimelane/agent",
+      "resource": "runtimelane",
+      "auth": "serviceObservability",
+      "body": { "readyJobs": 1 },
+      "expects": { "status": 404, "shape": "error" }
+    },
+    {
+      "id": "runtimelane-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/runtimelane/agent",
+      "resource": "runtimelane",
+      "auth": "serviceObservability",
+      "expects": { "status": 404, "shape": "error" }
+    }
+  ]
+}

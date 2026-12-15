@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 307,
+        "total": 308,
         "enabled": 270,
-        "disabled": 37,
-        "routeResources": 96,
+        "disabled": 38,
+        "routeResources": 97,
         "withMetadata": 71,
-        "skippedResources": 23
+        "skippedResources": 24
     },
     "apis": [
         {
@@ -4762,6 +4762,20 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runtimelane-api-v1-runtimelane",
+            "method": "GET",
+            "path": "/api/v1/runtimelane",
+            "resource": "runtimelane",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Service only: the observability service reads the lane view and users are denied (PP-007); acl and client cases cover it",
             "source": "backend-metadata"
         },
         {

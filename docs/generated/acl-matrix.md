@@ -11,8 +11,8 @@
 - An action in a resource permission map (`acl.permissions`, RBAC D-075) shows the grant of the mapped permission; when it lists several, the best grant among them.
 - `gaia-dev acl <resource> [profile]` explains one resource, including field permissions.
 
-<a id="matrix-1-3"></a>
-## Matrix (1/3)
+<a id="matrix-1-4"></a>
+## Matrix (1/4)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -51,8 +51,8 @@
 | image | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | index | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 
-<a id="matrix-2-3"></a>
-## Matrix (2/3)
+<a id="matrix-2-4"></a>
+## Matrix (2/4)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -81,6 +81,7 @@
 | repository | ---- | ---- | ---- | ---- | ---- | -cu- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | resetpassword | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | role | gcud | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
+| runtimelane | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | runtimeoverdue | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | runtoken | ---- | ---- | g--- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | savedsearch | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -89,13 +90,13 @@
 | searchpending | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | serviceclient | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | serviceenrollment | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
-| serviceenrollmenttoken | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 
-<a id="matrix-3-3"></a>
-## Matrix (3/3)
+<a id="matrix-3-4"></a>
+## Matrix (3/4)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| serviceenrollmenttoken | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | setting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | skill | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemnotification | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -129,4 +130,10 @@
 | workflowversion | ---- | ---- | ---- | ---- | ---- | -c-- | ---- | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- |
 | workspace | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | workspacemember | ---- | ---- | ---- | ---- | ---- | g--- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
+
+<a id="matrix-4-4"></a>
+## Matrix (4/4)
+
+| Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | workspacemilestone | ---- | ---- | ---- | ---- | ---- | g--- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |

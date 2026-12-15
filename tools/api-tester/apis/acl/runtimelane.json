@@ -1,0 +1,12 @@
+{
+  "apis": [
+    {"id": "acl-service-token-runtimelane-observability-list", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "serviceObservability", "query": {"limit": 50, "page": 1}, "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["agent", "bulk"]}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-observability-detail", "method": "GET", "path": "/api/v1/runtimelane/agent", "resource": "runtimelane", "auth": "serviceObservability", "expects": {"status": 200, "shape": "jsonapi.resource", "idsIncludes": ["agent"]}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-user-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "aclMembers", "query": {"limit": 50, "page": 1}, "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-agent-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "aclAgent", "query": {"limit": 50, "page": 1}, "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-runtime-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "serviceRuntime", "query": {"limit": 50, "page": 1}, "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-hermes-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "serviceHermes", "query": {"limit": 50, "page": 1}, "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-ares-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "serviceAres", "query": {"limit": 50, "page": 1}, "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"},
+    {"id": "acl-service-token-runtimelane-list-mnemosyne-denied", "method": "GET", "path": "/api/v1/runtimelane", "resource": "runtimelane", "auth": "serviceMnemosyne", "query": {"limit": 50, "page": 1}, "expects": {"status": 401, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-service-token"}
+  ]
+}

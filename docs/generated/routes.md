@@ -798,6 +798,16 @@
 | PUT | /api/v1/role | rest | role.putCollection |
 | PUT | /api/v1/role/{id} | rest | role.put |
 
+<a id="runtimelane"></a>
+## runtimelane
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/runtimelane | rest | runtimelane.list |
+| GET | /api/v1/runtimelane/{id} | rest | runtimelane.get |
+| GET | /api/v1/runtimelane/{id}/{relation} | rest | runtimelane.related |
+| OPTIONS | /api/v1/runtimelane | rest | runtimelane.options |
+
 <a id="runtimeoverdue"></a>
 ## runtimeoverdue
 
