@@ -1,0 +1,24 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/integrationconnectiontest",
+      "resource": "integrationconnectiontest",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "integrationconnectiontest",
+          "attributes": {
+            "connectionId": "no-such-connection"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may test integration connections."
+      }
+    }
+  ]
+}

@@ -382,6 +382,14 @@
             ],
             "identifier": "id"
         },
+        "integrationconnectiontest": {
+            "path": "/api/:version/integrationconnectiontest",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "workflowdryrun": {
             "path": "/api/:version/workflowdryrun",
             "allowedMethods": [
