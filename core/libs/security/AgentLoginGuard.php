@@ -13,7 +13,8 @@ use Gaia\MVC\Models\User;
 
 /**
  * Which OAuth grants a user may sign in with: agents use client_credentials
- * only, people use password (and refresh_token) only.
+ * only, people use password (and refresh_token) only, and an integration's
+ * service user signs in with none (Integrations D-004).
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Foundation
@@ -28,12 +29,18 @@ class AgentLoginGuard
     public const AGENT_PASSWORD_ERROR = 'Agents sign in with their client credentials.';
 
     /**
+     * Error for a password or refresh_token grant by an integration's service user.
+     */
+    public const INTEGRATION_LOGIN_ERROR = 'Integration service users cannot sign in.';
+
+    /**
      * Error for a client_credentials grant by a client that is not an active agent.
      */
     public const CLIENT_NOT_AGENT_ERROR = 'Client credentials are only for active agents.';
 
     /**
-     * Reject a password or refresh_token grant for an agent user.
+     * Reject a password or refresh_token grant for an agent user or an
+     * integration's service user.
      *
      * @param  User $user
      * @return void
@@ -44,11 +51,15 @@ class AgentLoginGuard
         if ($user->isAgent()) {
             throw new UnAuthorized(self::AGENT_PASSWORD_ERROR);
         }
+        if ($user->isIntegration()) {
+            throw new UnAuthorized(self::INTEGRATION_LOGIN_ERROR);
+        }
     }
 
     /**
      * The agent user a client signs in as, or a rejection when the client is
-     * not bound to a live, active agent user.
+     * not bound to a live, active agent user (an integration's service user
+     * never is).
      *
      * @param  string $clientId
      * @return User

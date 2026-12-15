@@ -277,7 +277,7 @@ $models['User'] = array(
             'name' => 'type',
             'label' => 'LBL_USERS_TYPE',
             'type' => 'varchar',
-            'length' => '10',
+            'length' => '20',
             'null' => true,
             'default' => 'human'
         ),

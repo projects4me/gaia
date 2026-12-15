@@ -55,10 +55,35 @@ class AgentUserPolicy
         if (array_key_exists('password', $attributes)) {
             $this->assertPasswordSettable($user);
         }
+
+        if ($user->isIntegration()) {
+            $this->assertIntegrationUserUnchanged($user, $attributes);
+        }
     }
 
     /**
-     * Reject setting a password on an agent user.
+     * An integration's service user follows its connection (ConnectionServiceUser): its name, address and status
+     * cannot be changed through the user endpoint, so a deleted connection's user cannot be made active again.
+     *
+     * @param  User  $user
+     * @param  array $attributes
+     * @return void
+     * @throws \Gaia\Exception\Permission
+     */
+    private function assertIntegrationUserUnchanged(User $user, array $attributes)
+    {
+        foreach (['name', 'email', 'accountStatus'] as $field) {
+            if (array_key_exists($field, $attributes)
+                && (string) $attributes[$field] !== (string) $user->{$field}
+            ) {
+                $this->reject('The ' . $field . ' of an integration service user follows its connection.');
+            }
+        }
+    }
+
+    /**
+     * Reject setting a password on an agent user or an integration's service
+     * user (neither signs in with one).
      *
      * @param  User $user
      * @return void
@@ -68,6 +93,9 @@ class AgentUserPolicy
     {
         if ($user->isAgent()) {
             $this->reject('An agent user cannot have a password.');
+        }
+        if ($user->isIntegration()) {
+            $this->reject('An integration service user cannot have a password.');
         }
     }
 
