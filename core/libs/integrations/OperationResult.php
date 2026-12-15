@@ -9,7 +9,8 @@ namespace Gaia\Libraries\Integrations;
 /**
  * What a successful execute() returns (Integrations D-001): the operation's output, or a business outcome it declares
  * (such as already_exists) with any output that goes with it. A business outcome is a named result the flow can route
- * on, not an error, so the runtime never retries it.
+ * on, not an error, so the runtime never retries it. withResponse() adds what the remote system answered, for the
+ * delivery record (Integrations D-006).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -19,6 +20,7 @@ final class OperationResult
 {
     private ?string $outcome;
     private array $output;
+    private ?RemoteResponse $response = null;
 
     private function __construct(?string $outcome, array $output)
     {
@@ -70,5 +72,29 @@ final class OperationResult
     public function output(): array
     {
         return $this->output;
+    }
+
+    /**
+     * The same result with what the remote system answered.
+     *
+     * @param RemoteResponse $response
+     * @return OperationResult
+     */
+    public function withResponse(RemoteResponse $response): OperationResult
+    {
+        $result = clone $this;
+        $result->response = $response;
+
+        return $result;
+    }
+
+    /**
+     * What the remote system answered, when the connector told it.
+     *
+     * @return RemoteResponse|null
+     */
+    public function response(): ?RemoteResponse
+    {
+        return $this->response;
     }
 }

@@ -398,6 +398,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationdelivery' => array(
+                'path' => '/api/:version/integrationdelivery',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'integrationconnection' => array(
                 'path' => '/api/:version/integrationconnection',
                 'allowedMethods' => array(

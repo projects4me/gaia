@@ -17,7 +17,7 @@ use Gaia\Libraries\Runtime\RetryableJobError;
  * (timeouts, resets, 5xx), rate limited (429 with Retry-After), non-retryable (bad input, 404, 422, unreadable
  * responses) or needs attention (401, 403: credentials or grants a person has to fix). toJobError() gives the job
  * error the worker hands to JobQueue::fail. A declared business outcome is never a ConnectorError: it is an
- * OperationResult.
+ * OperationResult. withResponse() adds what the remote system answered, for the delivery record (Integrations D-006).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -28,6 +28,7 @@ final class ConnectorError extends \RuntimeException
     private string $errorClass;
     private ?string $retryAfter;
     private ?int $httpStatus;
+    private ?RemoteResponse $response = null;
 
     private function __construct(string $errorClass, string $message, ?int $httpStatus, ?string $retryAfter, ?\Throwable $previous)
     {
@@ -138,5 +139,47 @@ final class ConnectorError extends \RuntimeException
             default:
                 return new RetryableJobError($this->getMessage(), $code, $this);
         }
+    }
+
+    /**
+     * The same failure with another message (a masked one): its class, HTTP status, Retry-After, response and cause
+     * are kept.
+     *
+     * @param string $message
+     * @return ConnectorError A new error
+     */
+    public function withMessage(string $message): ConnectorError
+    {
+        $copy = new self($this->errorClass, $message, $this->httpStatus, $this->retryAfter, $this->getPrevious());
+        $copy->response = $this->response;
+
+        return $copy;
+    }
+
+    /**
+     * Add what the remote system answered. An exception cannot be cloned, so this sets it on the error itself.
+     *
+     * @param RemoteResponse $response
+     * @return ConnectorError This error
+     */
+    public function withResponse(RemoteResponse $response): ConnectorError
+    {
+        $this->response = $response;
+
+        return $this;
+    }
+
+    /**
+     * What the remote system answered: the response the connector added, or one with the error's HTTP status.
+     *
+     * @return RemoteResponse|null Null when the connector told neither
+     */
+    public function response(): ?RemoteResponse
+    {
+        if ($this->response === null && $this->httpStatus !== null) {
+            return new RemoteResponse($this->httpStatus);
+        }
+
+        return $this->response;
     }
 }

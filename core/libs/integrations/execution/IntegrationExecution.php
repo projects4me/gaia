@@ -1,0 +1,291 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Integrations\Execution;
+
+use Gaia\Libraries\Integrations\ConnectionCredentials;
+use Gaia\Libraries\Integrations\ConnectionStatus;
+use Gaia\Libraries\Integrations\ConnectorConnection;
+use Gaia\Libraries\Integrations\ConnectorError;
+use Gaia\Libraries\Integrations\ConnectorNotFound;
+use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\ExecutionContext;
+use Gaia\Libraries\Integrations\RemoteResponse;
+use Gaia\Libraries\Runtime\Job;
+use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobError;
+use Gaia\Libraries\Runtime\JobFailure;
+use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\RetryableJobError;
+use Phalcon\Db\Adapter\AdapterInterface;
+
+/**
+ * Runs one attempt of an integration.execute job (Integrations D-006): calls a connection's operation and records the
+ * call.
+ *
+ * - Refuses, as non-retryable, a payload that names no call, a connection that does not exist or is not active, a
+ *   connector or operation the registry does not know, and a step to resume when no resumer is wired.
+ * - A call that returns (output or a declared business outcome) writes its delivery, resets the connection's failure
+ *   streak and resumes the waiting step, all in the job's transaction.
+ * - A call that fails throws the runtime's job error of the connector's class, so the runtime retries it (with backoff,
+ *   or after Retry-After) or makes it dead. Its delivery, and for needs attention the connection's mark, are written
+ *   after the rollback (JobContext::afterFailure). Once the job is dead, the waiting step is resumed with the failure.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Integrations\Execution
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class IntegrationExecution
+{
+    /**
+     * The most a kept remote request id may be, in bytes, so it fits its 255-character column with the truncation mark.
+     */
+    private const REQUEST_ID_BYTES = 240;
+
+    private AdapterInterface $db;
+    private ConnectorRegistry $registry;
+    private ?ExecuteStepResumer $resumer;
+    private ConnectionCredentials $credentials;
+    private ConnectionHealth $connections;
+    private DeliveryLog $deliveries;
+
+    /**
+     * @param AdapterInterface $db The job's connection
+     * @param ConnectorRegistry $registry
+     * @param ExecuteStepResumer|null $resumer Null until the connector_action node wires one; a job with a step is
+     *                                         then refused
+     * @param ConnectionCredentials|null $credentials
+     * @param ConnectionHealth|null $connections
+     * @param DeliveryLog|null $deliveries
+     */
+    public function __construct(
+        AdapterInterface $db,
+        ConnectorRegistry $registry,
+        ?ExecuteStepResumer $resumer = null,
+        ?ConnectionCredentials $credentials = null,
+        ?ConnectionHealth $connections = null,
+        ?DeliveryLog $deliveries = null
+    ) {
+        $this->db = $db;
+        $this->registry = $registry;
+        $this->resumer = $resumer;
+        $this->credentials = $credentials ?? new ConnectionCredentials();
+        $this->connections = $connections ?? new ConnectionHealth($db);
+        $this->deliveries = $deliveries ?? new DeliveryLog($db);
+    }
+
+    /**
+     * @param Job $job
+     * @param JobContext $context
+     * @return void
+     * @throws \Throwable The attempt's failure, for the runtime to retry or make dead
+     */
+    public function run(Job $job, JobContext $context): void
+    {
+        $request = ExecuteRequest::fromPayload($job->payload());
+        if ($request->stepId() !== null && $this->resumer === null) {
+            throw new NonRetryableJobError(
+                'An ' . IntegrationExecuteJob::KIND . ' job names a step to resume, but no step resumer is wired.'
+            );
+        }
+        // A job of a cancelled run makes no call.
+        if ($context->cancelled()) {
+            return;
+        }
+        try {
+            $this->call($job, $context, $request);
+        } catch (\Throwable $error) {
+            if ($request->stepId() !== null) {
+                $context->afterFailure(function (JobFailure $failure) use ($request) {
+                    $this->resumeFailed($request, $failure);
+                });
+            }
+            throw $error;
+        }
+    }
+
+    /**
+     * @param Job $job
+     * @param JobContext $context
+     * @param ExecuteRequest $request
+     * @return void
+     */
+    private function call(Job $job, JobContext $context, ExecuteRequest $request): void
+    {
+        $row = $this->connections->find($request->connectionId());
+        if ($row === null) {
+            throw new NonRetryableJobError("Integration connection {$request->connectionId()} does not exist.");
+        }
+        if ($row['status'] !== ConnectionStatus::ACTIVE) {
+            throw new NonRetryableJobError(
+                "Integration connection {$request->connectionId()} is {$row['status']}, not " . ConnectionStatus::ACTIVE . '.'
+            );
+        }
+        try {
+            $connector = $this->registry->get((string) $row['connectorKey'], (string) $row['connectorVersion']);
+            $operation = $this->registry->operation(
+                (string) $row['connectorKey'],
+                (string) $row['connectorVersion'],
+                $request->operation()
+            );
+        } catch (ConnectorNotFound $notFound) {
+            throw new NonRetryableJobError($notFound->getMessage(), 0, $notFound);
+        }
+        try {
+            $secrets = $this->credentials->open($row['credentials']);
+        } catch (\RuntimeException $sealed) {
+            throw new NonRetryableJobError(
+                "The credentials of integration connection {$request->connectionId()} cannot be opened.",
+                0,
+                $sealed
+            );
+        }
+        $connection = new ConnectorConnection(
+            $request->connectionId(),
+            ConnectionCredentials::decode($row['config']) ?? [],
+            $secrets
+        );
+        $text = new DeliveryText(array_values($secrets));
+        $delivery = [
+            'connectionId' => $request->connectionId(),
+            'jobId' => $job->id(),
+            'attempt' => $job->attempt(),
+            'operation' => $request->operation(),
+        ];
+
+        $started = microtime(true);
+        try {
+            $result = $connector->execute(
+                $request->operation(),
+                $request->input(),
+                new ExecutionContext($connection, $request->idempotencyKey(), $job->traceparent())
+            );
+            if ($result->isBusinessOutcome() && !$operation->declaresOutcome((string) $result->businessOutcome())) {
+                throw ConnectorError::nonRetryable(
+                    "Operation {$request->operation()} returned the business outcome {$result->businessOutcome()},"
+                    . ' which it does not declare.'
+                );
+            }
+        } catch (\Throwable $error) {
+            throw $this->failed($context, $request, $delivery + ['durationMs' => self::since($started)], $text, $error);
+        }
+
+        $execute = ExecuteResult::of($result);
+        $this->deliveries->record($delivery + self::response($result->response(), $text) + [
+            'durationMs' => self::since($started),
+            'outcome' => $execute->kind(),
+            'businessOutcome' => $execute->businessOutcome(),
+        ]);
+        $this->connections->succeeded($request->connectionId());
+        if ($request->stepId() !== null) {
+            $this->resumer->resume($request->stepId(), $execute);
+        }
+    }
+
+    /**
+     * Keep the failed call's delivery, and mark the connection when the call needs attention, once the attempt is
+     * rolled back.
+     *
+     * @param JobContext $context
+     * @param ExecuteRequest $request
+     * @param array $delivery The delivery's columns so far
+     * @param DeliveryText $text
+     * @param \Throwable $error
+     * @return \Throwable What to throw: the runtime's job error of the failure's class, with the masked message
+     */
+    private function failed(
+        JobContext $context,
+        ExecuteRequest $request,
+        array $delivery,
+        DeliveryText $text,
+        \Throwable $error
+    ): \Throwable {
+        $connectorError = $error instanceof ConnectorError ? $error : null;
+        $message = $text->mask($error->getMessage()) ?? get_class($error);
+        $delivery += self::response($connectorError === null ? null : $connectorError->response(), $text) + [
+            'outcome' => ExecuteResult::FAILED,
+            'error' => $message,
+        ];
+        $needsAttention = $connectorError !== null && $connectorError->errorClass() === JobError::NEEDS_ATTENTION;
+        $context->afterFailure(function (JobFailure $failure) use ($delivery, $needsAttention, $request) {
+            $this->inTransaction(function () use ($delivery, $needsAttention, $request, $failure) {
+                $this->deliveries->record($delivery + ['errorClass' => $failure->errorClass()]);
+                if ($needsAttention) {
+                    $this->connections->needsAttention($request->connectionId());
+                }
+            });
+        });
+
+        // The runtime keeps the message on the job, logs it and hands it to the step: thrown masked, so a secret the
+        // remote echoed never leaves the delivery's masking. Any other throwable is retryable, as the runtime treats it.
+        if ($connectorError !== null) {
+            return $connectorError->withMessage($message)->toJobError();
+        }
+
+        return $error instanceof JobError ? $error : new RetryableJobError($message);
+    }
+
+    /**
+     * Resume the waiting step with the failure once the job is dead.
+     *
+     * @param ExecuteRequest $request
+     * @param JobFailure $failure
+     * @return void
+     */
+    private function resumeFailed(ExecuteRequest $request, JobFailure $failure): void
+    {
+        if (!$failure->isDead()) {
+            return;
+        }
+        $result = ExecuteResult::failed($failure->errorClass(), (string) (new DeliveryText([]))->mask($failure->error()));
+        $this->inTransaction(function () use ($request, $result) {
+            $this->resumer->resume((string) $request->stepId(), $result);
+        });
+    }
+
+    /**
+     * @param callable $work
+     * @return void
+     */
+    private function inTransaction(callable $work): void
+    {
+        $this->db->begin();
+        try {
+            $work();
+            $this->db->commit();
+        } catch (\Throwable $error) {
+            $this->db->rollback();
+            throw $error;
+        }
+    }
+
+    /**
+     * @param RemoteResponse|null $response
+     * @param DeliveryText $text
+     * @return array The delivery's response columns
+     */
+    private static function response(?RemoteResponse $response, DeliveryText $text): array
+    {
+        if ($response === null) {
+            return [];
+        }
+
+        return [
+            'httpStatus' => $response->httpStatus(),
+            'remoteRequestId' => $text->mask($response->requestId(), self::REQUEST_ID_BYTES),
+            'responseExcerpt' => $text->mask($response->body()),
+        ];
+    }
+
+    /**
+     * @param float $started
+     * @return int Milliseconds since
+     */
+    private static function since(float $started): int
+    {
+        return max(0, (int) round((microtime(true) - $started) * 1000));
+    }
+}

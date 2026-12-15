@@ -493,6 +493,16 @@
 | OPTIONS | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.options |
 | POST | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.post |
 
+<a id="integrationdelivery"></a>
+## integrationdelivery
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/integrationdelivery | rest | integrationdelivery.list |
+| GET | /api/v1/integrationdelivery/{id} | rest | integrationdelivery.get |
+| GET | /api/v1/integrationdelivery/{id}/{relation} | rest | integrationdelivery.related |
+| OPTIONS | /api/v1/integrationdelivery | rest | integrationdelivery.options |
+
 <a id="introspect"></a>
 ## introspect
 

@@ -1617,6 +1617,23 @@ INSERT INTO job_attempts (id, "jobId", attempt, outcome, "errorClass", error, "d
    'RuntimeException: call failed with token=tok-api-test', 15, NOW())
 ON CONFLICT (id) DO NOTHING;
 
+-- Integrations D-006: a connection of workspace 1 (fake connector, no credentials) and one failed delivery of it, read
+-- by workspace admins only (the no-setting role may not update workspaces).
+INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connectorVersion", name, credentials, config,
+  status, "failureStreak", "ownerId", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName",
+  "dateCreated", "dateModified") VALUES
+  ('api-test-intconn-000001', 'api-test-workspace-000001', 'fake', '1', 'API Test Fake', '{}',
+   '{"baseUrl":"https://fake.example.com"}', 'needs_attention', 1, 'api-test-user-0001', FALSE, 'api-test-user-0001',
+   'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
+INSERT INTO integration_deliveries (id, "connectionId", "jobId", attempt, operation, outcome, "businessOutcome",
+  "errorClass", error, "httpStatus", "remoteRequestId", "responseExcerpt", "durationMs", "createdAt") VALUES
+  ('api-test-intdelivery-000001', 'api-test-intconn-000001', 'api-test-job-000001', 1,
+   'create_item', 'failed', NULL, 'needs_attention', 'Fake system answered 401.', 401, 'req-api-test',
+   '{"message":"Bad credentials"}', 12, NOW())
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
 VALUES
   ('atp-acl-mem-workflowrun-get', 'api-test-role-acl-mem', 'workflowrun.get', 1, NOW(), NOW()),
@@ -2332,6 +2349,7 @@ data = {
     "serviceclientId": "api-test-serviceclient-000001",
     "jobId": "api-test-job-000001",
     "jobattemptId": "api-test-jobattempt-000001",
+    "integrationdeliveryId": "api-test-intdelivery-000001",
     "queuedJobId": "api-test-job-000002",
     "succeededJobId": "api-test-job-000003",
     "runJobId": "api-test-job-000004",

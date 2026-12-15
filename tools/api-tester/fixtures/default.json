@@ -165,6 +165,7 @@
     "serviceclientId": "api-test-serviceclient-000001",
     "jobId": "api-test-job-000001",
     "jobattemptId": "api-test-jobattempt-000001",
+    "integrationdeliveryId": "api-test-intdelivery-000001",
     "queuedJobId": "api-test-job-000002",
     "succeededJobId": "api-test-job-000003",
     "runJobId": "api-test-job-000004",

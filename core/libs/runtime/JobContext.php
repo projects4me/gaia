@@ -7,9 +7,9 @@
 namespace Gaia\Libraries\Runtime;
 
 /**
- * What a running handler may ask of its worker: to keep the job's lease, and to do something once the job's transaction
- * has committed. The lease is renewed on the worker's control connection, outside the handler's transaction, so the
- * renewal is visible at once.
+ * What a running handler may ask of its worker: to keep the job's lease, to do something once the job's transaction
+ * has committed, and to keep a record of a failed attempt that the rollback would otherwise lose. The lease is
+ * renewed on the worker's control connection, outside the handler's transaction, so the renewal is visible at once.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -36,6 +36,11 @@ class JobContext
      * @var callable[]
      */
     private $afterCommit = [];
+
+    /**
+     * @var callable[]
+     */
+    private $afterFailure = [];
 
     /**
      * @param JobQueue $queue The queue on the worker's control connection
@@ -94,5 +99,30 @@ class JobContext
     public function committedCallbacks(): array
     {
         return $this->afterCommit;
+    }
+
+    /**
+     * Do something once a failed attempt has been rolled back and recorded (retried or dead), such as keeping a record
+     * of the attempt or telling a waiting step that the job is dead. The worker calls each callback once, in the order
+     * given, with the JobFailure, on the work connection outside any transaction (a callback that writes opens its
+     * own). Nothing is done when the job succeeds, is given back or is lost. A callback that throws is logged and does
+     * not touch the job, so it must fail open.
+     *
+     * @param callable $callback fn(JobFailure $failure): void
+     * @return void
+     */
+    public function afterFailure(callable $callback): void
+    {
+        $this->afterFailure[] = $callback;
+    }
+
+    /**
+     * The callbacks given to afterFailure, for the worker.
+     *
+     * @return callable[]
+     */
+    public function failureCallbacks(): array
+    {
+        return $this->afterFailure;
     }
 }

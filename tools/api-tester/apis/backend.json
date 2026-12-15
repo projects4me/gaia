@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 304,
-        "enabled": 267,
+        "total": 306,
+        "enabled": 269,
         "disabled": 37,
-        "routeResources": 93,
-        "withMetadata": 69,
+        "routeResources": 94,
+        "withMetadata": 70,
         "skippedResources": 22
     },
     "apis": [
@@ -2367,6 +2367,37 @@
                     204
                 ],
                 "shape": "json"
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationdelivery-api-v1-integrationdelivery",
+            "method": "GET",
+            "path": "/api/v1/integrationdelivery",
+            "resource": "integrationdelivery",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationdelivery-api-v1-integrationdelivery-id",
+            "method": "GET",
+            "path": "/api/v1/integrationdelivery/{integrationdeliveryId}",
+            "resource": "integrationdelivery",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{integrationdeliveryId}"
+                ]
             },
             "source": "backend-metadata"
         },

@@ -89,6 +89,27 @@ class ConnectionCredentials
     }
 
     /**
+     * Open the stored credentials for a connector call (Integrations D-006): each secret decrypted. Only the
+     * integration.execute job does this, and the plain values go nowhere but the ConnectorConnection it builds.
+     *
+     * @param mixed $stored The stored credentials, as JSON text or decoded: secret name => ciphertext
+     * @return array Secret name => plain value; an empty or non-text value is left out
+     * @throws \RuntimeException When no key is configured, or a value is not ours or was tampered with
+     */
+    public function open($stored): array
+    {
+        $plain = [];
+        foreach ((self::decode($stored) ?? []) as $name => $value) {
+            if (!is_string($value) || $value === '') {
+                continue;
+            }
+            $plain[(string) $name] = $this->cipher()->decrypt($value);
+        }
+
+        return $plain;
+    }
+
+    /**
      * What a client sees of stored credentials: each secret name with whether it is set.
      *
      * @param mixed $stored The stored credentials, as JSON text or decoded

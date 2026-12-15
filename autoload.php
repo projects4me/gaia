@@ -121,6 +121,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Integrations\\Http" => APP_PATH . '/core/libs/integrations/http/',
         "Gaia\\Libraries\\Integrations\\Connectors\\GitHub" => APP_PATH . '/core/libs/integrations/connectors/github/',
         "Gaia\\Libraries\\Integrations\\Jobs" => APP_PATH . '/core/libs/integrations/jobs/',
+        "Gaia\\Libraries\\Integrations\\Execution" => APP_PATH . '/core/libs/integrations/execution/',
         "Gaia\\Services" => APP_PATH . '/core/services/',
     ]
 );

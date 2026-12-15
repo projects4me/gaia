@@ -371,6 +371,13 @@
             ],
             "identifier": "id"
         },
+        "integrationdelivery": {
+            "path": "/api/:version/integrationdelivery",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "integrationconnection": {
             "path": "/api/:version/integrationconnection",
             "allowedMethods": [
