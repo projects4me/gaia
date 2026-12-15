@@ -9,7 +9,7 @@
  * client_credentials, and the scopes each kind's client gets when it is
  * created without its own list. Every kind gets serviceclient.rotate, so
  * each service can rotate its own secret. See docs/architecture/rbac/decisions.md
- * (D-062, D-063, D-068, D-072). A kind may list the resources and fields it
+ * (D-062, D-063, D-068, D-072, D-088). A kind may list the resources and fields it
  * indexes (`introspectReadable`), which introspection judges for it (D-085).
  */
 $config['serviceClients'] = array(
@@ -31,8 +31,12 @@ $config['serviceClients'] = array(
         // The Ares AI service: reads the semantic text of searchable records
         // and stores their embeddings (D-072), and lists the records whose
         // embedding is pending (search D-009). Searchable today: issues.
+        // Clio, the doc agent in Ares (D-088): acts for its agent in Ask and Review
+        // (agent.delegate, D-067/D-080) and, for a proactive run, reads the doc,
+        // the people who opted out, the project's AI settings and its agent.
         'ares' => array(
-            'scopes' => array('issue.get', 'issue.update', 'searchpending.get', 'projectai.get', 'serviceclient.rotate'),
+            'scopes' => array('issue.get', 'issue.update', 'searchpending.get', 'projectai.get',
+                'doc.get', 'docaioptout.get', 'agent.get', 'agent.delegate', 'serviceclient.rotate'),
         ),
         // The Mnemosyne knowledge service: checks the tokens of its callers and reads
         // the repositories, workspaces and projects they may see (D-079).

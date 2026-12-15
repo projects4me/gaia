@@ -134,7 +134,8 @@ $models['Docaioptout'] = array(
         'service' => [
             'actions' => ['get'],
             'kinds' => ['ares'],
-            'filter' => 'Docaioptout.deleted = false',
+            // As Doc's ares rule: only projects whose AI is on (rbac D-088).
+            'filter' => "Docaioptout.deleted = false AND Docaioptout.projectId IN (SELECT DocaioptoutProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocaioptoutProjectai WHERE DocaioptoutProjectai.enabled = true AND DocaioptoutProjectai.deleted = false)",
             'ignoreGroups' => true,
         ],
     ],

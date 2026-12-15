@@ -59701,7 +59701,7 @@
             "kinds": [
               "ares"
             ],
-            "filter": "Docaioptout.deleted = false",
+            "filter": "Docaioptout.deleted = false AND Docaioptout.projectId IN (SELECT DocaioptoutProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai DocaioptoutProjectai WHERE DocaioptoutProjectai.enabled = true AND DocaioptoutProjectai.deleted = false)",
             "ignoreGroups": true
           }
         }
@@ -92719,6 +92719,11 @@
       "from": "case:acl/acl-service-token-ares-docaioptout-create-denied",
       "type": "uses_fixture",
       "to": "fixture:membersDocId"
+    },
+    {
+      "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
     },
     {
       "from": "case:acl/acl-service-token-ares-docaioptout-list-allowed",
