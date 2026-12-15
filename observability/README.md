@@ -142,13 +142,13 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
 - **Logs**: log volume and error-level rate (`detected_level` error, critical or fatal) per service and
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
 - **Workers**: jobs finished, outcome, duration (p50, p95, p99), retries, dead jobs, lease expiries and released jobs per
-  job kind, from the worker series above (variables `environment`, `lane`).
-- **Platform health**: the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
+  job kind, from the worker series above (variables `environment`, `lane`), and per lane the queue lag, ready, leased and dead jobs from Gaia's `runtimelane`.
+- **Platform health**: queue lag, ready jobs and dead jobs per lane (see [Queue watchdog](#queue-watchdog)); the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
   [clock watchdog](#clock-watchdog)'s Gaia; Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
   rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable
   `environment`.
 
-**Alert rules** (groups Containers, Telemetry, Gaia web and Runtime clock, evaluated every minute; thresholds under `alerting` in
+**Alert rules** (groups Containers, Telemetry, Gaia web, Runtime clock and Runtime queues, evaluated every minute; thresholds under `alerting` in
 `values.yaml`). All have No data and Error state set to Alerting.
 
 | Rule | Fires when | Values |
@@ -160,6 +160,8 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
 | Gaia web p95 above target | a route's p95 (`p4m_http_server_request_duration_ms:p95_5m`) above 1 s for 5 minutes; no Gaia requests in 5 minutes is No data, so Alerting | `alerting.gaiaWebP95.seconds`, `.for` |
 | Clock stalled | a `clock.tick` overdue row for 2 minutes (the clock missed its ticks); see [Clock watchdog](#clock-watchdog) | `alerting.clockStalled.for` |
 | Expectations overdue: *kind* (one rule per kind: `schedule.fire`, `timer.fire`, `job.lease`, `worker.heartbeat`) | overdue rows of that kind for 2 minutes | `alerting.overdue.kinds`, `.for` |
+| Queue lag: *lane* (one rule per lane of `alerting.queueLag.targets`) | the lane's queue lag (`runtimelane` `lagSeconds`, the age of its oldest ready job) above its target for 5 minutes. Targets: dispatcher, internal and agent 30 s, external 120 s, bulk 900 s | `alerting.queueLag.targets.<lane>`, `alerting.queueLag.for` |
+| Dead jobs: *lane* | any job died in the lane in the last 15 minutes (`deadRecentJobs` above 0), at once | the lane list `alerting.queueLag.targets` |
 
 **Contact point.** One email contact point, `Ops email`, is the default of the notification policy. Set the
 recipients in `alerting.email.addresses` (comma-separated; rendering fails without it). Sending uses the SMTP settings
@@ -171,7 +173,7 @@ the prefix. Set `grafana.sidecar.alerts.reloadURL` to `http://localhost:3000/<pa
 (e.g. `/grafana/`) when `global.routing.mode` is `path`. Dashboards need no reload: Grafana re-reads them from disk.
 
 **Checking after a deploy.** Dashboards *Containers*, *Logs* and *Platform health* appear under Dashboards and show
-data; Alerting → Alert rules lists the ten rules as provisioned. The Loki ruler lists the Gaia recording rules at
+data; Alerting → Alert rules lists the rules as provisioned. The Loki ruler lists the Gaia recording rules at
 `kubectl -n observability exec loki-0 -c loki -- wget -qO- localhost:3100/prometheus/api/v1/rules`, and after a
 minute of Gaia traffic `p4m_http_server_requests:rate1m` answers in Explore on the metrics store. To test the silence alert, scale the collector down
 (`kubectl -n observability rollout pause` is not enough; use
@@ -200,6 +202,21 @@ Gaia stays the only gatekeeper.
 - **Rules** (group Runtime clock): *Clock stalled* (critical) on any `clock.tick` row, with a 2-minute pending
   period so a Hermes rollout does not page; *Expectations overdue: kind* (warning) for each other kind. The `kind`
   label names it.
+
+### Queue watchdog
+
+The lane rules read Gaia's read-only `runtimelane` resource (one row per lane: `lagSeconds`, `readyJobs`, `leasedJobs`,
+`deadRecentJobs`, `deadJobs`) through the same Gaia datasource and `observability` client as the clock watchdog. Each rule asks
+for one lane (`?limit=1&query=((Runtimelane.id : <lane>))`), and a lane's row always exists, so No data and Error mean Gaia
+could not be read and are Alerting. Rules *Queue lag: lane* and *Dead jobs: lane* are in the group Runtime queues; the lane
+label names the lane. The dashboard tables show every lane (`limit=50`). Out of scope here: a circuit-open alert (Reliability phase).
+
+The lane list is `alerting.queueLag.targets`: a lane added to `runtime.lanes` needs its target there. *Dead jobs* reads the
+15-minute window `deadRecentJobs`, so it fires once and resolves after 15 minutes even if the dead jobs are still unhandled
+(`deadJobs` stays above 0 on the dashboard); a second death inside the window does not notify again.
+
+To check it, stop the workers of a lane with a ready job (*Queue lag* fires after its target plus 5 minutes), or make a job
+of a lane die (*Dead jobs* fires within a minute).
 
 **Creating the client.** Service clients are created by enrollment (Gaia RBAC D-066, D-070), so no secret is typed
 by hand into Gaia. Against the Gaia that `gaiaUrl` names (its public URL below):

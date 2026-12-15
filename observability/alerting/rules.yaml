@@ -273,3 +273,95 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
 {{- end }}
+
+  # The queue watchdog (README: Queue watchdog): Gaia's runtimelane resource (one row per lane) through the same Gaia
+  # datasource. A lane's row is always present, so No data and Error mean Gaia could not be read: Alerting.
+  - orgId: 1
+    name: Runtime queues
+    folder: Observability
+    interval: 1m
+    rules:
+{{- range $lane, $seconds := .Values.alerting.queueLag.targets }}
+
+      - uid: p4m-queue-lag-{{ $lane }}
+        title: "Queue lag: {{ $lane }}"
+        condition: C
+        for: {{ $.Values.alerting.queueLag.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+          lane: {{ $lane }}
+        annotations:
+          summary: The oldest ready job of the {{ $lane }} lane has waited more than {{ $seconds }} seconds for {{ $.Values.alerting.queueLag.for }}.
+          description: "Check that workers serve the {{ $lane }} lane (GET /api/v1/runtimelane/{{ $lane }}, observability service token). The Workers and Platform health dashboards show queue lag, ready and leased jobs per lane."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/runtimelane
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Runtimelane.id : {{ $lane }}))" }
+              root_selector: data
+              columns:
+                - { selector: attributes.lagSeconds, text: lag, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [{{ $seconds }}] }
+
+      - uid: p4m-dead-jobs-{{ $lane }}
+        title: "Dead jobs: {{ $lane }}"
+        condition: C
+        for: {{ $.Values.alerting.deadJobs.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+          lane: {{ $lane }}
+        annotations:
+          summary: Jobs died in the {{ $lane }} lane in the last 15 minutes.
+          description: "List them with GET /api/v1/job?query=((Job.status : dead)) as a system administrator and replay or cancel them (Runtime D-008). The Workers and Platform health dashboards show dead jobs per lane."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/runtimelane
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Runtimelane.id : {{ $lane }}))" }
+              root_selector: data
+              columns:
+                - { selector: attributes.deadRecentJobs, text: dead, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+{{- end }}

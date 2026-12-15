@@ -539,6 +539,139 @@
           "sort": "desc"
         }
       }
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Queue lag, ready and leased jobs per lane",
+      "description": "Gaia's runtimelane resource (one row per lane), read with the observability service client; one Gaia, so the environment variable does not apply. Lag is the age in seconds of the oldest ready job. Above the lane's target for 5 minutes fires Queue lag.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.lagSeconds",
+              "text": "lag (s)",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.readyJobs",
+              "text": "ready",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.leasedJobs",
+              "text": "leased",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 11,
+      "type": "table",
+      "title": "Dead jobs per lane",
+      "description": "Gaia's runtimelane resource (one row per lane), read with the observability service client; one Gaia, so the environment variable does not apply. Any job that died in the last 15 minutes fires Dead jobs.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.deadRecentJobs",
+              "text": "dead, last 15 min",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.deadJobs",
+              "text": "dead, all",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
     }
   ]
 }
