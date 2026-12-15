@@ -1,0 +1,52 @@
+# Loki recording rules for Gaia job workers (doc Process Platform — Observability, sections 4.1 and 8, PP-007).
+# Workers are CLI processes (service gaia-cli) without a metrics endpoint: throughput, outcome and duration come from
+# the `job finished` JSON line core/libs/runtime/Worker.php writes per attempt (fields lane, kind, outcome,
+# duration_ms), lease expiries from the `job lease expired` line it writes per reaped lease. Labels are kept to lane,
+# kind, outcome and environment; job ids stay in the log line, never in a label.
+# Outcomes of `job finished`: succeeded, queued (failed, will retry), dead (failed, no attempts left), released
+# (given back on SIGTERM) and lost (the worker no longer held the job).
+# Loaded by Loki's rules sidecar from the ConfigMap in templates/loki-rules-configmap.yaml. Not rendered with tpl.
+groups:
+  - name: gaia-worker-jobs
+    interval: 1m
+    rules:
+      # Jobs finished per second over the last minute. Retries are outcome="queued", dead jobs outcome="dead" and
+      # released jobs outcome="released" of this one series.
+      - record: p4m_jobs_finished:rate1m
+        expr: |
+          sum by (lane, kind, outcome, deployment_environment_name) (
+            rate({service_name="gaia-cli"} | json msg, lane, kind, outcome | msg="job finished" [1m])
+          )
+      # Attempt duration quantiles in milliseconds over the last 5 minutes, by kind and environment.
+      - record: p4m_jobs_duration_ms:p50_5m
+        expr: |
+          quantile_over_time(0.50,
+            {service_name="gaia-cli"} | json msg, kind, duration_ms | msg="job finished" | unwrap duration_ms | __error__="" [5m]
+          ) by (kind, deployment_environment_name)
+      - record: p4m_jobs_duration_ms:p95_5m
+        expr: |
+          quantile_over_time(0.95,
+            {service_name="gaia-cli"} | json msg, kind, duration_ms | msg="job finished" | unwrap duration_ms | __error__="" [5m]
+          ) by (kind, deployment_environment_name)
+      - record: p4m_jobs_duration_ms:p99_5m
+        expr: |
+          quantile_over_time(0.99,
+            {service_name="gaia-cli"} | json msg, kind, duration_ms | msg="job finished" | unwrap duration_ms | __error__="" [5m]
+          ) by (kind, deployment_environment_name)
+      # Retries and dead jobs per second by kind: the failure outcomes of the series above, one series each for alerts.
+      - record: p4m_jobs_retries:rate5m
+        expr: |
+          sum by (lane, kind, deployment_environment_name) (
+            rate({service_name="gaia-cli"} | json msg, lane, kind, outcome | msg="job finished" | outcome="queued" [5m])
+          )
+      - record: p4m_jobs_dead:rate5m
+        expr: |
+          sum by (lane, kind, deployment_environment_name) (
+            rate({service_name="gaia-cli"} | json msg, lane, kind, outcome | msg="job finished" | outcome="dead" [5m])
+          )
+      # Expired leases per second, one per reaped job.
+      - record: p4m_jobs_lease_expired:rate5m
+        expr: |
+          sum by (lane, kind, deployment_environment_name) (
+            rate({service_name="gaia-cli"} | json msg, lane, kind | msg="job lease expired" [5m])
+          )

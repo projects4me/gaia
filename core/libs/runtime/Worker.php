@@ -385,8 +385,8 @@ class Worker
     }
 
     /**
-     * Reap expired leases, logging one line when that changed something. A reap that fails is logged and left to the
-     * next tick: the worker's own jobs do not depend on it.
+     * Reap expired leases, logging one 'job lease expired' line per lease and one summary line when that changed
+     * something. A reap that fails is logged and left to the next tick: the worker's own jobs do not depend on it.
      *
      * @return void
      */
@@ -400,6 +400,15 @@ class Worker
         }
         if ($reaped === []) {
             return;
+        }
+        foreach ($reaped as $row) {
+            $this->logger->warning('job lease expired', [
+                'worker' => $this->name,
+                'job_id' => $row['id'],
+                'lane' => $row['lane'],
+                'kind' => $row['kind'],
+                'outcome' => $row['status'],
+            ]);
         }
         $statuses = array_count_values(array_column($reaped, 'status'));
         $ids = array_column($reaped, 'id');

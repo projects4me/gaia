@@ -83,7 +83,7 @@ class LeaseReaperTest extends TestCase
         $queue->claim($this->lane, 'w1');
         $this->expireLease($id);
 
-        $this->assertSame([['id' => $id, 'lane' => $this->lane, 'status' => 'queued']], $this->own($this->reaper()->reap()));
+        $this->assertSame([['id' => $id, 'lane' => $this->lane, 'kind' => 'test.job', 'status' => 'queued']], $this->own($this->reaper()->reap()));
 
         $job = $this->job($id);
         $this->assertSame('queued', $job['status']);
@@ -135,7 +135,7 @@ class LeaseReaperTest extends TestCase
         $queue->claim($this->lane, 'w1');
         $this->expireLease($id);
 
-        $this->assertSame([['id' => $id, 'lane' => $this->lane, 'status' => 'dead']], $this->own($this->reaper()->reap()));
+        $this->assertSame([['id' => $id, 'lane' => $this->lane, 'kind' => 'test.job', 'status' => 'dead']], $this->own($this->reaper()->reap()));
 
         $job = $this->job($id);
         $this->assertSame('dead', $job['status']);
@@ -167,7 +167,7 @@ class LeaseReaperTest extends TestCase
         $this->expireLease($dead);
         $this->lanesWoken($notifications, 100);
         $reaped = $this->own($this->reaper()->reap());
-        $this->assertSame([['id' => $dead, 'lane' => $this->lane, 'status' => 'dead']], $reaped);
+        $this->assertSame([['id' => $dead, 'lane' => $this->lane, 'kind' => 'test.job', 'status' => 'dead']], $reaped);
         $this->assertSame([], $this->lanesWoken($notifications, 200));
     }
 
