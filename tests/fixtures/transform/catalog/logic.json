@@ -1,0 +1,93 @@
+{
+    "group": "logic",
+    "functions": [
+        {
+            "name": "if",
+            "params": [
+                "boolean",
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "any",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 1
+        },
+        {
+            "name": "and",
+            "params": [
+                "boolean",
+                "boolean"
+            ],
+            "variadic": true,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 1
+        },
+        {
+            "name": "or",
+            "params": [
+                "boolean",
+                "boolean"
+            ],
+            "variadic": true,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 1
+        },
+        {
+            "name": "not",
+            "params": [
+                "boolean"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "coalesce",
+            "params": [
+                "any"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "any",
+            "nullBehaviour": "handle",
+            "lazy": true,
+            "weight": 1
+        },
+        {
+            "name": "isNull",
+            "params": [
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "isEmpty",
+            "params": [
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}

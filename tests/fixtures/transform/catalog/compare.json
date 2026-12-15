@@ -1,0 +1,110 @@
+{
+    "group": "compare",
+    "functions": [
+        {
+            "name": "eq",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "ne",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "lt",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "le",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "gt",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "ge",
+            "params": [
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "in",
+            "params": [
+                "any",
+                "list"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "boolean",
+            "nullBehaviour": "handle",
+            "lazy": false,
+            "weight": 2
+        },
+        {
+            "name": "between",
+            "params": [
+                "any",
+                "any",
+                "any"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "boolean",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}
