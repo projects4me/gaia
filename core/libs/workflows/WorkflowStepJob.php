@@ -638,7 +638,7 @@ class WorkflowStepJob
     private function lockedRun($runId)
     {
         $row = $this->db->fetchOne(
-            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, error, inputs, pins'
+            'SELECT id, "workflowId", "workflowVersion", "workflowVersionId", status, error, inputs, pins, "actingUserId"'
             . ' FROM workflow_runs'
             . ' WHERE id = ? AND deleted = false FOR UPDATE',
             Enum::FETCH_ASSOC,

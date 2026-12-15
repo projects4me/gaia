@@ -190,7 +190,8 @@ class RunContext
      * The context of a stored run: its id and version from the run row, its
      * name and acting user from the workflow (none when the workflow is gone).
      *
-     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion, pins (optional).
+     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion, pins and actingUserId
+     *                              (optional).
      * @param  array|null $workflow The workflow as WorkflowGraphReader::workflow returns it.
      * @param  array      $payload  What the run's steps read.
      * @return self
@@ -207,12 +208,31 @@ class RunContext
                 'kind' => $workflow === null ? null : ($workflow['kind'] ?? null),
                 'workspaceId' => $workflow === null ? null : ($workflow['workspaceId'] ?? null),
             ],
-            $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
+            self::actingUserOf($run, $workflow),
             $payload
         );
         $context->pins = SubProcessPins::decode($run['pins'] ?? null);
 
         return $context;
+    }
+
+    /**
+     * Who a stored run's steps act as: the run's own acting user when it has one (the connection's service user of a
+     * run an inbound webhook started, Workflows D-016), else the workflow's owner or creator; none when the workflow
+     * is gone.
+     *
+     * @param  array      $run
+     * @param  array|null $workflow
+     * @return string
+     */
+    private static function actingUserOf(array $run, $workflow)
+    {
+        if ($workflow === null) {
+            return '';
+        }
+        $own = isset($run['actingUserId']) ? (string) $run['actingUserId'] : '';
+
+        return $own !== '' ? $own : ($workflow['ownerId'] ?: $workflow['createdUser']);
     }
 
     /**

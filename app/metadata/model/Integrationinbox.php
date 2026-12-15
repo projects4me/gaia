@@ -63,6 +63,8 @@ $models['Integrationinbox'] = array(
             'type' => 'text',
             'null' => true,
         ),
+        // received until the dispatcher takes the row, then processed (it started integration flows) or ignored (none
+        // listens to it) (Workflows D-016).
         'status' => array(
             'name' => 'status',
             'label' => 'LBL_INTEGRATION_INBOX_STATUS',

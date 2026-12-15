@@ -36860,6 +36860,24 @@
       }
     },
     {
+      "id": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "case",
+      "key": "client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.flowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflownode-create-rejects-agent-of-other-workspace",
       "type": "case",
       "key": "client/workflownode-create-rejects-agent-of-other-workspace",
@@ -57643,6 +57661,17 @@
         "type": "varchar",
         "length": "36",
         "null": false
+      }
+    },
+    {
+      "id": "field:Workflowrun.actingUserId",
+      "type": "field",
+      "key": "Workflowrun.actingUserId",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_ACTING_USER_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
       }
     },
     {
@@ -138881,6 +138910,41 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "depends_on",
+      "to": "case:client/workflow-create-starts-as-draft"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/workflownode-create-rejects-agent-of-other-workspace",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -163234,6 +163298,11 @@
       "from": "model:Workflowreference",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
+      "to": "field:Workflowrun.actingUserId"
     },
     {
       "from": "model:Workflowrun",

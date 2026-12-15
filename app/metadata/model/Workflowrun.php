@@ -98,6 +98,15 @@ $models['Workflowrun'] = array(
             'length' => '36',
             'null' => true,
         ),
+        // The user the run's steps act as when it is not the workflow's owner: the connection's service user for a run
+        // an inbound webhook started (Workflows D-016). Null for every other run.
+        'actingUserId' => array(
+            'name' => 'actingUserId',
+            'label' => 'LBL_WORKFLOW_RUNS_ACTING_USER_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+        ),
         'parentRunId' => array(
             'name' => 'parentRunId',
             'label' => 'LBL_WORKFLOW_RUNS_PARENT_RUN_ID',

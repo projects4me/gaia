@@ -23,7 +23,7 @@ use Phalcon\Logger\LoggerInterface;
  * @package Gaia\Libraries\Runtime
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class OutboxDispatcher
+class OutboxDispatcher implements DispatchSource
 {
     /**
      * Locks the oldest undispatched row no other dispatcher holds; served by the partial index outbox_undispatched.

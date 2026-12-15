@@ -4,6 +4,8 @@
  * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
  */
 
+use Gaia\Libraries\Runtime\DispatchSources;
+use Gaia\Libraries\Runtime\InboxDispatcher;
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
 use Gaia\Libraries\Runtime\LeaseReaper;
@@ -16,6 +18,7 @@ use Gaia\Libraries\Clock\ScheduleSync;
 use Gaia\Libraries\Runtime\WorkerRegistry;
 use Gaia\Libraries\Runtime\WorkerSignals;
 use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\InboxRunStarter;
 use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
@@ -118,12 +121,20 @@ class WorkerTask extends Task
                 new LeaseReaper($connections->control(), $config),
                 $logger,
                 gethostname() . ':' . getmypid(),
-                // The dispatcher's runs and first-step jobs commit with the row's dispatchedAt on the work connection.
-                new OutboxDispatcher(
-                    $connections->work(),
-                    new EventRunStarter($connections->work(), $work, $logger),
-                    $logger
-                ),
+                // The dispatcher's runs and first-step jobs commit with the row's dispatchedAt (outbox) or status
+                // (integration inbox) on the work connection.
+                new DispatchSources([
+                    new OutboxDispatcher(
+                        $connections->work(),
+                        new EventRunStarter($connections->work(), $work, $logger),
+                        $logger
+                    ),
+                    new InboxDispatcher(
+                        $connections->work(),
+                        new InboxRunStarter($connections->work(), $work, $logger),
+                        $logger
+                    ),
+                ]),
                 // Stuck runs are taken on with the same models and queue the step jobs use.
                 new StuckRunRecovery($connections->work(), $work),
                 $register ? new WorkerRegistry($connections->control(), $config->heartbeatIntervalSeconds()) : null,

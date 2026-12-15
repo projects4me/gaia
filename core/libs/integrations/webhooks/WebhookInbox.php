@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Integrations\Webhooks;
 
 use Gaia\Libraries\Integrations\WebhookEvent;
+use Gaia\Libraries\Runtime\DispatcherWake;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
@@ -15,7 +16,9 @@ use function Gaia\Libraries\Utils\create_guid;
 /**
  * Stores verified webhook deliveries in integration_inbox (Integrations D-007, PP-009), once per connection and
  * delivery id: the unique index on (connectionId, deliveryId) makes a redelivery a no-op. It is one insert with no
- * behaviours, events or other writes, so the endpoint can acknowledge fast.
+ * behaviours, events or other writes, so the endpoint can acknowledge fast; a stored delivery then wakes the
+ * dispatcher lane (a NOTIFY, no write), which starts the integration flows listening to it (InboxDispatcher,
+ * Workflows D-016).
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Webhooks
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
@@ -26,6 +29,16 @@ class WebhookInbox
      * A stored delivery no flow has picked up yet.
      */
     public const RECEIVED = 'received';
+
+    /**
+     * A delivery the dispatcher started at least one integration flow for (Workflows D-016).
+     */
+    public const PROCESSED = 'processed';
+
+    /**
+     * A delivery no Active integration flow listens to; the dispatcher leaves it (Workflows D-016).
+     */
+    public const IGNORED = 'ignored';
 
     /**
      * The longest delivery id and event type the columns hold.
@@ -39,11 +52,18 @@ class WebhookInbox
     private $db;
 
     /**
-     * @param AdapterInterface $db
+     * @var DispatcherWake
      */
-    public function __construct(AdapterInterface $db)
+    private $wake;
+
+    /**
+     * @param AdapterInterface    $db
+     * @param DispatcherWake|null $wake Wakes the dispatcher lane after a stored delivery.
+     */
+    public function __construct(AdapterInterface $db, ?DispatcherWake $wake = null)
     {
         $this->db = $db;
+        $this->wake = $wake ?: new DispatcherWake();
     }
 
     /**
@@ -77,6 +97,26 @@ class WebhookInbox
             ]
         );
 
-        return is_array($row) && !empty($row['id']);
+        $stored = is_array($row) && !empty($row['id']);
+        if ($stored) {
+            $this->wakeDispatcher();
+        }
+
+        return $stored;
+    }
+
+    /**
+     * Tell the dispatcher lane a delivery is waiting (Workflows D-016). It fails open: the delivery is stored, and a
+     * worker's clock tick runs the dispatcher lane anyway.
+     *
+     * @return void
+     */
+    private function wakeDispatcher(): void
+    {
+        try {
+            $this->wake->notify($this->db);
+        } catch (\Throwable $error) {
+            // The tick picks the row up.
+        }
     }
 }

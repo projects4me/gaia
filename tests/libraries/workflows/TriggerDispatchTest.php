@@ -169,7 +169,7 @@ class TriggerDispatchTest extends TestCase
                 $this->byKind = $byKind;
             }
 
-            public function ofKind($kind, ?string $workflowId = null)
+            public function ofKind($kind, ?string $workflowId = null, ?string $workspaceId = null)
             {
                 $nodes = isset($this->byKind[$kind]) ? $this->byKind[$kind] : [];
 

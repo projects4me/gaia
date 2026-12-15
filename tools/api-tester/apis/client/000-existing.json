@@ -6993,6 +6993,34 @@
       }
     },
     {
+      "id": "workflownode-create-inbound-webhook-rejected-in-business-workflow",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.flowId}",
+            "category": "trigger",
+            "kind": "inbound_webhook",
+            "config": {
+              "connection": "GitHub",
+              "eventType": "release"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "Only an integration flow can use an inbound_webhook trigger."
+        }
+      }
+    },
+    {
       "id": "workflownode-create-rejects-invalid-config",
       "method": "POST",
       "path": "/api/v1/workflownode",

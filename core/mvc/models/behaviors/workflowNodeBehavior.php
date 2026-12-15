@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Libraries\Workflows\ConnectorAction;
+use Gaia\Libraries\Workflows\InboundWebhookTargets;
 use Gaia\Libraries\Workflows\NodeConfigRules;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
 use Gaia\Libraries\Workflows\WorkflowGraph;
@@ -164,7 +165,8 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * Only an integration flow may use a connector_action node (Workflows D-005, D-015); publish checks it again.
+     * Only an integration flow may use a connector_action node or an inbound_webhook trigger (Workflows D-005, D-015,
+     * D-016); publish checks it again.
      *
      * @param  ModelInterface $model
      * @param  string         $category
@@ -173,13 +175,16 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
      */
     protected function checkWorkflowKind($model, $category, $kind)
     {
-        if (!NodeKindCatalog::hasOutcomePorts($category, $kind)) {
+        if (!NodeKindCatalog::integrationOnly($category, $kind)) {
             return true;
         }
         $workflow = (new WorkflowGraphReader())->workflow((string) $model->workflowId);
+        $refusal = NodeKindCatalog::hasOutcomePorts($category, $kind)
+            ? ConnectorAction::BUSINESS_REFUSAL
+            : InboundWebhookTargets::BUSINESS_REFUSAL;
 
         return ($workflow !== null && WorkflowKind::isIntegrationFlow($workflow['kind']))
-            || $this->reject($model, 'kind', ConnectorAction::BUSINESS_REFUSAL);
+            || $this->reject($model, 'kind', $refusal);
     }
 
     /**
