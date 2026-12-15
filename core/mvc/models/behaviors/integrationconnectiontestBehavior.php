@@ -16,7 +16,7 @@ use Phalcon\Mvc\Model\BehaviorInterface;
 use Phalcon\Mvc\Model\Behavior;
 
 /**
- * This behavior checks a connection test as it is created (Integrations D-004): only `connectionId` is taken from the
+ * This behavior checks a connection test as it is created (Integrations D-005): only `connectionId` is taken from the
  * request; it must name an existing connection, and the caller must be a workspace admin as for writing a connection
  * (403). The row is stored `queued` with no result, for the job to fill. A test is never changed by a request.
  *

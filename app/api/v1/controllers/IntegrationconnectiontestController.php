@@ -10,7 +10,7 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 
 /**
  * Integrationconnectiontest Controller: start (create) and read tests of an integration connection (Integrations
- * D-004). A test is queued as an `integration.test` job in the save's transaction; the result is read back with GET.
+ * D-005). A test is queued as an `integration.test` job in the save's transaction; the result is read back with GET.
  *
  * @author   Agent Odysseus <agent.odysseus@projects4.me>
  * @package  Foundation

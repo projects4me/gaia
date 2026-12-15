@@ -22,7 +22,7 @@ use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
 /**
- * The `integration.test` job (Integrations D-004, PP-008): a connection test never runs in the request. `queue` adds
+ * The `integration.test` job (Integrations D-005, PP-008): a connection test never runs in the request. `queue` adds
  * the job of a stored Integrationconnectiontest on the external lane, keyed by the test's id so it is queued once and
  * by `connection:<id>` for the connector's per-connection concurrency; the caller does it inside the transaction that
  * saves the row. `run` takes a `queued` row, decrypts the connection's credentials, calls the connector's side-effect-free

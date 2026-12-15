@@ -14,7 +14,7 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 
 /**
- * Runs `integration.test` jobs (Integrations D-004): each runs a stored connection test through ConnectionTestJob,
+ * Runs `integration.test` jobs (Integrations D-005): each runs a stored connection test through ConnectionTestJob,
  * inside the job's transaction.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>

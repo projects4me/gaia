@@ -33,5 +33,5 @@
 - acl: -
 - controller: Gaia\MVC\REST\Controllers\IntegrationconnectionController
 - routes: DELETE /api/v1/integrationconnection, DELETE /api/v1/integrationconnection/{id}, GET /api/v1/integrationconnection, GET /api/v1/integrationconnection/{id}, GET /api/v1/integrationconnection/{id}/{relation}, OPTIONS /api/v1/integrationconnection, PATCH /api/v1/integrationconnection, PATCH /api/v1/integrationconnection/{id}, POST /api/v1/integrationconnection, PUT /api/v1/integrationconnection, PUT /api/v1/integrationconnection/{id}
-- components: -
+- components: IntegrationServiceUser
 - cases: 5 (acl 1, backend 2, client 2); gaia-dev cases integrationconnection

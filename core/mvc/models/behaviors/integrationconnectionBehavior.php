@@ -20,6 +20,8 @@ use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\BehaviorInterface;
 use Phalcon\Mvc\Model\Behavior;
 
+use function Gaia\Libraries\Utils\create_guid;
+
 /**
  * This behavior checks an integration connection as it is saved (Integrations D-003):
  *
@@ -31,7 +33,9 @@ use Phalcon\Mvc\Model\Behavior;
  *   existing user (the caller by default);
  * - `config` and `credentials` are JSON objects that match the connector's described fields (ConnectionFields);
  * - each secret is encrypted on its own and an empty one keeps the stored value (ConnectionCredentials), before
- *   auditBehavior records the change, so audits only hold ciphertext.
+ *   auditBehavior records the change, so audits only hold ciphertext;
+ * - `serviceUserId` is set by the server (Integrations D-004): a new id on create, and on the first update of a
+ *   connection that has none; it never changes after that (422). IntegrationServiceUserComponent creates the user.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -85,6 +89,7 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
         if (!$this->checkConnector($model)) {
             return false;
         }
+        $model->writeAttribute('serviceUserId', create_guid());
         $model->writeAttribute('status', $model->readAttribute('status') ?: ConnectionStatus::ACTIVE);
         if ($model->readAttribute('failureStreak') === null || $model->readAttribute('failureStreak') === '') {
             $model->writeAttribute('failureStreak', 0);
@@ -113,8 +118,32 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
                 return $this->reject($model, $field, "The {$label} of a connection cannot be changed.");
             }
         }
+        if (!$this->checkServiceUser($model, $snapshot)) {
+            return false;
+        }
 
         return $this->checkOwner($model, false) && $this->checkSettings($model, $snapshot);
+    }
+
+    /**
+     * The service user id never changes once set; a connection saved before it had one gets one now.
+     *
+     * @param  ModelInterface $model
+     * @param  array          $snapshot The stored row
+     * @return bool
+     */
+    protected function checkServiceUser($model, array $snapshot)
+    {
+        $stored = (string) ($snapshot['serviceUserId'] ?? '');
+        if ($stored === '') {
+            $model->writeAttribute('serviceUserId', create_guid());
+            return true;
+        }
+        if ($stored !== (string) $model->readAttribute('serviceUserId')) {
+            return $this->reject($model, 'serviceUserId', 'The service user of a connection cannot be changed.');
+        }
+
+        return true;
     }
 
     /**

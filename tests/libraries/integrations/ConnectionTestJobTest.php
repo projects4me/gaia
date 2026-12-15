@@ -17,7 +17,7 @@ use Phalcon\Db\Adapter\AdapterInterface;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests the `integration.test` job (Integrations D-004) with the fake connector and a fake connection.
+ * Tests the `integration.test` job (Integrations D-005) with the fake connector and a fake connection.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Tests\Libraries\Integrations

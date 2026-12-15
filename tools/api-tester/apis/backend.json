@@ -2446,7 +2446,7 @@
                 "shape": "jsonapi.resource"
             },
             "enabled": false,
-            "skipReason": "A POST needs an existing connection and queues a job whose result is stored (Integrations D-004); PHPUnit, client and acl cases cover it",
+            "skipReason": "A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

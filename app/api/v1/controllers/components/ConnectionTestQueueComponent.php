@@ -13,7 +13,7 @@ use Phalcon\Events\Event;
 
 /**
  * Queues the `integration.test` job of a new connection test in the transaction that saves it (Runtime D-001,
- * Integrations D-004), so the row and its job commit together or not at all.
+ * Integrations D-005), so the row and its job commit together or not at all.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\MVC\REST\Controllers\Components

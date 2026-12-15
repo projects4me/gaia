@@ -10,7 +10,7 @@ use Gaia\MVC\Models\Behaviors\integrationconnectiontestBehavior;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Tests integrationconnectiontestBehavior (Integrations D-004) with the lookups replaced, so no database is read.
+ * Tests integrationconnectiontestBehavior (Integrations D-005) with the lookups replaced, so no database is read.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Tests\Models\Behaviors

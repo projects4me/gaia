@@ -5,7 +5,7 @@
  */
 
 /**
- * One test of an integration connection (PP-008, Integrations D-004): the request to run the connector's side-effect-free
+ * One test of an integration connection (PP-008, Integrations D-005): the request to run the connector's side-effect-free
  * `test`, and its result once the `integration.test` job has run. Created by `POST` with `connectionId` (the behaviour
  * checks it and the caller's workspace-admin right; ConnectionTestQueueComponent queues the job in the save's
  * transaction), read with `GET`, never changed or deleted by a request. It holds only the status (`queued`, `passed`,

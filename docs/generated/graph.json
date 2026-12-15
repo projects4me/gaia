@@ -41971,6 +41971,22 @@
       }
     },
     {
+      "id": "component:IntegrationServiceUser",
+      "type": "component",
+      "key": "IntegrationServiceUser",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\IntegrationServiceUserComponent",
+        "file": "app/api/v1/controllers/components/IntegrationServiceUserComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction",
+          "afterUpdateInTransaction"
+        ]
+      }
+    },
+    {
       "id": "component:Issueactivities",
       "type": "component",
       "key": "Issueactivities",
@@ -54067,7 +54083,7 @@
       "attributes": {
         "label": "LBL_USERS_TYPE",
         "type": "varchar",
-        "length": "10",
+        "length": "20",
         "null": true,
         "default": "human"
       }
@@ -147533,6 +147549,11 @@
       "from": "controller:integrationconnection",
       "type": "serves",
       "to": "model:Integrationconnection"
+    },
+    {
+      "from": "controller:integrationconnection",
+      "type": "uses_component",
+      "to": "component:IntegrationServiceUser"
     },
     {
       "from": "controller:integrationconnectiontest",
