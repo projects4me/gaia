@@ -382,6 +382,41 @@ grafana:
           access: proxy
           url: http://loki:3100
           editable: false
+          # Log line -> trace (README: Tempo). Both read structured metadata, not the line: trace_id is the OTLP
+          # record's trace id (logs an SDK sends with a span context), correlation_id the one Gaia's JSON lines carry,
+          # which is the trace id (core/libs/telemetry/TraceContext.php). `$$` keeps Grafana's provisioning from
+          # reading ${__value.raw} as an environment variable.
+          jsonData:
+            derivedFields:
+              - name: Trace
+                matcherType: label
+                matcherRegex: trace_id
+                datasourceUid: tempo
+                url: '$${__value.raw}'
+                urlDisplayLabel: View trace
+              - name: Correlation trace
+                matcherType: label
+                matcherRegex: correlation_id
+                datasourceUid: tempo
+                url: '$${__value.raw}'
+                urlDisplayLabel: View trace
+        # Tempo (README: Tempo). Trace -> logs: the Loki lines carrying the trace id as trace_id or correlation_id,
+        # from a minute before the span to a minute after it.
+        - name: Tempo
+          uid: tempo
+          type: tempo
+          access: proxy
+          url: http://tempo:3200
+          editable: false
+          jsonData:
+            tracesToLogsV2:
+              datasourceUid: loki
+              spanStartTimeShift: -1m
+              spanEndTimeShift: 1m
+              customQuery: true
+              query: '{service_name=~".+"} | trace_id="$${__trace.traceId}" or correlation_id="$${__trace.traceId}"'
+            nodeGraph:
+              enabled: true
         # Gaia's REST API through the Infinity plugin, for the clock watchdog: an OAuth2 client-credentials token of an
         # observability service client, so Gaia authorizes every read (Clock D-004). Grafana fills $GAIA_WATCHDOG_* from
         # the grafana-gaia-watchdog secret (envFromSecrets above); the URL from global.watchdog.gaiaUrl.
@@ -439,8 +474,8 @@ grafana:
 #   - reads container logs from /var/log/pods (preset logsCollection);
 #   - reads node, pod and container metrics from the kubelet (preset kubeletMetrics);
 #   - adds pod metadata (preset kubernetesAttributes).
-# Logs go to Loki's OTLP endpoint, metrics to the metrics store's OTLP receiver. Traces are accepted
-# and only sampled to the debug exporter (the collector's own log) until Tempo arrives in phase 2.
+# Logs go to Loki's OTLP endpoint, metrics to the metrics store's OTLP receiver, traces through tail
+# sampling to Tempo.
 # ---------------------------------------------------------------------------------------------------
 otel-collector:
   # The in-cluster address is the contract instrumentation uses; keep this name.
@@ -454,7 +489,7 @@ otel-collector:
   presets:
     logsCollection:
       enabled: true
-      # The collector's own log carries the sampled traces; keep it out of Loki.
+      # The collector's own log stays out of Loki.
       includeCollectorLogs: false
       # Remember file offsets (file_storage on a hostPath), so a restart resumes instead of
       # skipping what was written while the collector was down.
@@ -581,6 +616,32 @@ otel-collector:
         keys:
           - service.name
 
+      # Traces (README: Tempo): a trace is decided once its spans have stopped arriving for decision_wait, and kept
+      # when any policy matches: a span with an error status, a trace longer than threshold_ms, or the
+      # sampling_percentage share of the rest (by trace id, so every collector agrees). Change the numbers here or per
+      # environment. Every span of a trace must reach the same collector: true while the cluster is one node (the
+      # service is internalTrafficPolicy Local); with more nodes, put a loadbalancing exporter in front.
+      tail_sampling:
+        decision_wait: 10s
+        # Traces held while waiting for a decision; the oldest go first when it is full. Sized for
+        # expected_new_traces_per_sec x decision_wait (~500 live traces) with 10x headroom: at ~20 spans of ~1 KB a
+        # trace that is ~100 MB at the cap, inside memory_limiter's ~410 Mi with the log and metric pipelines.
+        num_traces: 5000
+        expected_new_traces_per_sec: 50
+        policies:
+          - name: errors
+            type: status_code
+            status_code:
+              status_codes: [ERROR]
+          - name: slow
+            type: latency
+            latency:
+              threshold_ms: 2000
+          - name: share-of-the-rest
+            type: probabilistic
+            probabilistic:
+              sampling_percentage: 10
+
       batch:
         send_batch_size: 1024
         send_batch_max_size: 2048
@@ -595,12 +656,19 @@ otel-collector:
       # The metrics store's OTLP receiver (--web.enable-otlp-receiver).
       otlphttp/metrics-store:
         metrics_endpoint: http://metrics-store/api/v1/otlp/v1/metrics
-      # Traces until Tempo (phase 2): one line per batch in the collector's log, first 5 per second
-      # then 1 in 200. Nothing is stored.
-      debug/traces:
-        verbosity: basic
-        sampling_initial: 5
-        sampling_thereafter: 200
+      # Tempo's OTLP gRPC receiver, in-cluster without TLS.
+      otlp/tempo:
+        endpoint: tempo:4317
+        tls:
+          insecure: true
+        # While Tempo restarts (or its volume attaches), retry for up to 2 minutes and hold at most 20 batches
+        # (<= 2048 spans each, ~40 MB) in memory; past that, spans are dropped rather than pressing on memory_limiter.
+        retry_on_failure:
+          enabled: true
+          max_elapsed_time: 120s
+        sending_queue:
+          enabled: true
+          queue_size: 20
 
     service:
       extensions:
@@ -616,8 +684,50 @@ otel-collector:
           exporters: [otlphttp/metrics-store]
         traces:
           receivers: [otlp]
-          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, batch]
-          exporters: [debug/traces]
+          processors: [memory_limiter, k8s_attributes, transform/environment, redaction, tail_sampling, batch]
+          exporters: [otlp/tempo]
+
+# ---------------------------------------------------------------------------------------------------
+# Tempo (upstream chart grafana/tempo): single binary, traces on a local volume. Not exposed; the collector
+# sends to tempo:4317 (OTLP gRPC) and Grafana queries http://tempo:3200. README: Tempo.
+# ---------------------------------------------------------------------------------------------------
+tempo:
+  fullnameOverride: tempo
+
+  tempo:
+    reportingEnabled: false
+    # How long traces are kept (168h = 7 days). The compactor deletes older blocks.
+    retention: 168h
+    # The chart's 1 Gi memory ballast would fill the whole limit below; Tempo runs without one.
+    memBallastSizeMbs: 0
+    # The collector sends OTLP. The chart's Jaeger receivers stay (its Service template requires them); nothing
+    # sends to them and they are not exposed outside the cluster.
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    storage:
+      trace:
+        backend: local
+        local:
+          path: /var/tempo/traces
+        wal:
+          path: /var/tempo/wal
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        cpu: "1"
+        memory: 1Gi
+
+  # The chart mounts the volume at /var/tempo. Size it per environment (values-<env>.yaml).
+  persistence:
+    enabled: true
+    size: 10Gi
 
 # ---------------------------------------------------------------------------------------------------
 # Postgres exporters (upstream chart prometheus-community/prometheus-postgres-exporter, aliased

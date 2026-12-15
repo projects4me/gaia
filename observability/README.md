@@ -10,6 +10,7 @@ apart from `helm/`, which is Gaia's own chart.
 | Loki (single binary, filesystem) | `grafana/loki` 7.7.0 | `http://loki:3100` | no |
 | Grafana | `grafana/grafana` 10.5.15 | `http://grafana` | yes, see [Routing](#routing) |
 | OpenTelemetry Collector (DaemonSet) | `open-telemetry/opentelemetry-collector` 0.184.3 (alias `otel-collector`, collector 0.166.0) | `observability-otel-collector.observability.svc:4317` (gRPC), `:4318` (HTTP) | no |
+| Tempo (single binary, local storage) | `grafana/tempo` 1.24.4 (Tempo 2.9.0) | `http://tempo:3200` (queries), `tempo:4317` (OTLP from the collector) | no |
 | Postgres exporter, one per environment (off unless enabled) | `prometheus-community/prometheus-postgres-exporter` 8.4.0 (aliases `postgres-exporter-dev`, `postgres-exporter-qa`; exporter 0.21.1) | `http://postgres-exporter-<env>` | no |
 
 The metrics store has the OTLP receiver on (`--web.enable-otlp-receiver`), so the OpenTelemetry Collector pushes
@@ -17,10 +18,11 @@ metrics to `http://metrics-store/api/v1/otlp/v1/metrics`. Its bundled node-expor
 alertmanager and pushgateway are off (Grafana does the alerting), and it scrapes only itself and the
 [Postgres exporters](#postgres-exporter).
 
-Grafana gets three provisioned datasources, **Metrics store** (default), **Loki** and **Gaia** (Gaia's REST API through
-the Infinity plugin, for the [clock watchdog](#clock-watchdog)), and anonymous access is off.
+Grafana gets four provisioned datasources, **Metrics store** (default), **Loki**, **Tempo** (see [Tempo](#tempo)) and
+**Gaia** (Gaia's REST API through the Infinity plugin, for the [clock watchdog](#clock-watchdog)), and anonymous access
+is off.
 
-Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting). Not in this chart yet: Tempo.
+Dashboards and alert rules are kept as code, see [Dashboards and alerting](#dashboards-and-alerting).
 
 ## OpenTelemetry Collector
 
@@ -54,7 +56,7 @@ upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets ad
 |---|---|---|---|
 | logs | OTLP, pod logs | memory_limiter, k8s_attributes, transform/environment, transform/json-logs, groupbyattrs/service, redaction, batch | Loki, `http://loki:3100/otlp` |
 | metrics | OTLP, kubelet | memory_limiter, k8s_attributes, transform/environment, redaction, batch | metrics store, `http://metrics-store/api/v1/otlp/v1/metrics` |
-| traces | OTLP | memory_limiter, k8s_attributes, transform/environment, redaction, batch | debug (sampled to the collector's log) |
+| traces | OTLP | memory_limiter, k8s_attributes, transform/environment, redaction, tail_sampling, batch | Tempo, `tempo:4317` (OTLP gRPC) |
 
 - **Environment.** `transform/environment` sets the resource attribute `deployment.environment.name` from the
   namespace suffix: `gaia-dev` → `dev`, `hermes-qa` → `qa` (also `staging`, `prod`). A value the sender sets wins.
@@ -72,8 +74,7 @@ upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets ad
   `password`, `db.password`, `API_KEY`, `apiKey`, `client_secret`, `clientSecret`, `access_token`. Plural keys such
   as `gen_ai.usage.input_tokens` are counts and are kept; keys like `cache.key` are masked too. It does not look inside log bodies. Services stay
   responsible for redacting first; this only catches what slips through.
-- **Traces.** Accepted, so senders get no errors, but not stored until Tempo (phase 2): the debug exporter logs a
-  one-line summary per batch, the first 5 each second and then 1 in 200.
+- **Traces.** Tail-sampled, then sent to Tempo; see [Tempo](#tempo).
 - **Memory.** `memory_limiter` is first in every pipeline, set as a share of the container limit (512 Mi): it
   refuses data above 80 % (~410 Mi) and starts dropping at 55 % (~280 Mi); senders retry. The chart sets
   `GOMEMLIMIT` to 80 % of the limit too.
@@ -94,6 +95,59 @@ In Grafana Explore: `{service_name="otlp-smoke"}` on Loki shows the line with `p
 `deployment_environment_name` = `dev`; `{k8s_namespace_name="gaia-dev"}` shows the Gaia pods' logs;
 `container_cpu_time_seconds_total` or `k8s_pod_memory_working_set_bytes` on the metrics store shows the kubelet
 metrics.
+
+## Tempo
+
+Traces are stored in Tempo (single binary, blocks on its own volume) and read in Grafana through the **Tempo**
+datasource. Tempo is not exposed; only the collector writes to it.
+
+**Tail sampling.** The collector's `tail_sampling` processor holds each trace until no span of it has arrived for
+`decision_wait` (10 s), then keeps it when any policy matches:
+
+| Policy | Keeps | Value (`otel-collector.alternateConfig.processors.tail_sampling.policies`) |
+|---|---|---|
+| `errors` | every trace with a span whose status is Error | `status_code.status_codes: [ERROR]` |
+| `slow` | every trace longer than the threshold (first span start to last span end) | `latency.threshold_ms: 2000` |
+| `share-of-the-rest` | a share of all other traces, chosen by trace id | `probabilistic.sampling_percentage: 10` |
+
+Change them in `values.yaml` or per environment. `num_traces` (5 000) caps the traces held while waiting; the oldest
+are decided first when it fills. Every span of a trace must reach the same collector, which holds while the cluster is
+one node (the collector service is `internalTrafficPolicy: Local`). With more nodes, add a first collector tier with
+the `loadbalancing` exporter keyed on trace id.
+
+**From a log line to its trace.** The Loki datasource has two derived fields that link to Tempo, both read from
+structured metadata: `trace_id` (the OTLP record's trace id, set by an SDK that logs inside a span) and
+`correlation_id` (Gaia's JSON lines; Gaia's correlation id is the trace id, `core/libs/telemetry/TraceContext.php`).
+In Explore, open a log line's details and follow **View trace**. A trace the sampler dropped shows as not found.
+
+**From a trace to its logs.** The Tempo datasource's trace-to-logs link runs
+`{service_name=~".+"} | trace_id="<trace id>" or correlation_id="<trace id>"` on Loki, from a minute before the span to a
+minute after it.
+
+**Retention and size.** 7 days (`tempo.tempo.retention: 168h`) on a 10 Gi volume (`tempo.persistence.size`), both in
+`values-ovh.yaml`. Tempo runs without the chart's memory ballast (`memBallastSizeMbs: 0`; 1 Gi would fill the limit).
+The chart's Jaeger receivers stay on (its Service template needs them) but nothing sends to them.
+
+**Checking it after a deploy.** A trace with an error, and a Gaia-style log line with its id, from inside the cluster:
+
+```sh
+TID=$(head -c16 /dev/urandom | od -An -tx1 | tr -d ' \n')
+kubectl -n observability run otlp-trace-smoke --rm -i --restart=Never --image=curlimages/curl -- \
+  -s -H 'Content-Type: application/json' \
+  http://observability-otel-collector.observability.svc:4318/v1/traces -d '{"resourceSpans":[{"resource":{"attributes":[
+  {"key":"service.name","value":{"stringValue":"otlp-smoke"}}]},"scopeSpans":[{"spans":[{"traceId":"'$TID'",
+  "spanId":"0000000000000001","name":"smoke","kind":2,"startTimeUnixNano":"'$(date +%s)000000000'",
+  "endTimeUnixNano":"'$(date +%s)001000000'","status":{"code":2}}]}]}]}'
+kubectl -n observability run otlp-log-smoke --rm -i --restart=Never --image=curlimages/curl -- \
+  -s -H 'Content-Type: application/json' \
+  http://observability-otel-collector.observability.svc:4318/v1/logs -d '{"resourceLogs":[{"resource":{"attributes":[
+  {"key":"service.name","value":{"stringValue":"otlp-smoke"}}]},"scopeLogs":[{"logRecords":[{"body":{"stringValue":
+  "{\"level\":\"error\",\"msg\":\"trace smoke\",\"service\":\"otlp-smoke\",\"correlation_id\":\"'$TID'\"}"}}]}]}]}'
+echo $TID
+```
+
+After `decision_wait` and a few seconds, the trace id opens in Explore on Tempo; on Loki, `{service_name="otlp-smoke"}`
+shows the line with **View trace**, and the trace's **Logs for this span** finds the line again.
 
 ## Dashboards and alerting
 
@@ -442,6 +496,8 @@ missing. With TLS on, the ingress requests a certificate for the host or domain 
 | Loki retention | 14 days (`336h`) | `loki.loki.limits_config.retention_period` |
 | Loki volume | 20 Gi | `loki.singleBinary.persistence.size` |
 | Grafana volume | 5 Gi | `grafana.persistence.size` |
+| Tempo retention | 7 days (`168h`) | `tempo.tempo.retention` |
+| Tempo volume | 10 Gi | `tempo.persistence.size` |
 
 Loki makes stream labels from a fixed set of resource attributes the collector sends: `service_name`,
 `service_namespace`, `deployment_environment_name`, `k8s_namespace_name`, `k8s_pod_name`, `k8s_container_name` and
@@ -459,10 +515,12 @@ values (ids, users, requests) out of resource attributes.
 | Grafana | 100m, 256 Mi | 500m, 512 Mi |
 | Grafana init (volume chown) | 10m, 16 Mi | 50m, 32 Mi |
 | OpenTelemetry Collector (per node) | 100m, 256 Mi | 500m, 512 Mi |
+| Tempo | 100m, 256 Mi | 1 CPU, 1 Gi |
 | Postgres exporter (each, when on) | 10m, 32 Mi | 100m, 128 Mi |
-| **Total** (both exporters on) | **~700m CPU, ~2 Gi** | **~3.4 CPU, ~4.1 Gi** |
+| **Total** (both exporters on) | **~800m CPU, ~2.3 Gi** | **~4.4 CPU, ~5.1 Gi** |
 
-Requests stay within the doc's 3–4 GB estimate; with both exporters on, the limits add up to slightly more. The Loki
+Requests (~2.3 Gi) stay within the doc's 3–4 GB estimate. The limits add up to more (~5.1 Gi with both exporters and
+Tempo), but they are ceilings and are not expected to be reached together. The Loki
 memcached caches, canary and gateway are off.
 
 The rules sidecar shares the `loki-0` pod, so the pod is Ready only while both containers are. If the sidecar
