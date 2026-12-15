@@ -23,6 +23,12 @@ final class ExecuteResult
     public const BUSINESS_OUTCOME = 'business_outcome';
     public const FAILED = 'failed';
 
+    /**
+     * The failure class of a call that ran out of time; the runtime retries it as retryable, but the step reads it
+     * apart (Workflows D-008, `error:timeout`).
+     */
+    public const TIMEOUT = 'timeout';
+
     private string $kind;
     private array $output;
     private ?string $businessOutcome;
@@ -54,7 +60,7 @@ final class ExecuteResult
     /**
      * The job is dead: its last attempt failed, or its error is never retried.
      *
-     * @param string $errorClass One of the JobError class constants
+     * @param string $errorClass One of the JobError class constants, or TIMEOUT
      * @param string $error The masked message
      * @return ExecuteResult
      */

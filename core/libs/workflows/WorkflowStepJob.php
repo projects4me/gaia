@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Integrations\Execution\IntegrationExecuteJob;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
@@ -67,7 +68,9 @@ use Phalcon\Db\Enum;
  * timer resumes the run by the step's `done` port (TimerStepFiring). A sub-process step that leaves the run waiting
  * launches the run it calls (RunLauncher) in the same transaction and records its id as the step's `call.runId`; that
  * run's end resumes the step (SubProcessReturn, Workflows D-011). A loop-over step launches its first child runs the
- * same way; each child's end launches the next (LoopProgress, Workflows D-012).
+ * same way; each child's end launches the next (LoopProgress, Workflows D-012). A connector action step that leaves the
+ * run waiting queues its integration.execute job in the same transaction; the job's result resumes the step
+ * (ConnectorStepResumer, Workflows D-015).
  *
  * The records a step creates or changes are written to the outbox through
  * WorkflowChangeEvents in the same transaction, with the run as their origin,
@@ -98,6 +101,11 @@ class WorkflowStepJob
      * @var WorkflowStepQueue
      */
     private $jobs;
+
+    /**
+     * @var JobQueue Queues a connector action's integration.execute call
+     */
+    private $queue;
 
     /**
      * @var AgentStepQueue
@@ -188,6 +196,7 @@ class WorkflowStepJob
         ?WorkflowGraphSource $versions = null
     ) {
         $this->db = $db;
+        $this->queue = $jobs;
         $this->jobs = new WorkflowStepQueue($jobs);
         $this->agentJobs = new AgentStepQueue($jobs);
         $this->agentTimers = new AgentStepTimers($jobs);
@@ -525,6 +534,7 @@ class WorkflowStepJob
             // A failed run tells no agent, calls no workflow, and its rolled-back changes raise nothing.
             $context->takeAgentRequests();
             $context->takeCalls();
+            $context->takeConnectorCalls();
             $context->takeChanges();
         }
         $this->db->execute('RELEASE SAVEPOINT ' . self::SAVEPOINT);
@@ -534,7 +544,17 @@ class WorkflowStepJob
         $requests = $context->takeAgentRequests();
         $deadlines = $context->takeDeadlines();
         $calls = $context->takeCalls();
+        $connectorCalls = $context->takeConnectorCalls();
         if ($step['status'] === RunStatus::WAITING) {
+            // A connector action's call is queued with the wait, so its result finds the step waiting (Workflows
+            // D-015); it is keyed apart from the step's resume job, which the step id keys.
+            foreach ($connectorCalls as $request) {
+                $this->queue->enqueue(IntegrationExecuteJob::newJob($request, [
+                    'runId' => $context->runId,
+                    'idempotencyKey' => ConnectorAction::jobKey((string) $request->stepId()),
+                    'traceparent' => $traceparent,
+                ]));
+            }
             // A sub-process's called run is launched with the wait, so its end finds the step waiting.
             foreach ($calls as $call) {
                 $runId = $this->launcher->call($call, $traceparent);

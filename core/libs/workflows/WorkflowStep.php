@@ -18,7 +18,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * trigger goes on, a condition picks its port, an action makes its change,
  * an actor starts its wait, a sub-process asks for the run it calls and waits
  * for it (SubProcessCall), a loop over items starts its first child runs and
- * waits for them all (LoopOver; an empty list goes on by `done`) and a timer waits until its due time (outputs
+ * waits for them all (LoopOver; an empty list goes on by `done`), a connector action asks for its call and waits for
+ * its result (ConnectorAction) and a timer waits until its due time (outputs
  * `dueAt`), or goes on by `done` at once when the time has passed. A step
  * that fails is described as failed, with its error class and message as
  * outputs (`class`, `message`; ErrorPorts); it never throws, except when the
@@ -72,12 +73,18 @@ class WorkflowStep
     private $loops;
 
     /**
+     * @var ConnectorAction
+     */
+    private $connectors;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
      * @param WorkflowTimer|null $timers
      * @param SubProcessCall|null $calls
      * @param LoopOver|null       $loops
+     * @param ConnectorAction|null $connectors
      */
     public function __construct(
         ?ActionCatalog $actions = null,
@@ -85,7 +92,8 @@ class WorkflowStep
         ?UserSelector $users = null,
         ?WorkflowTimer $timers = null,
         ?SubProcessCall $calls = null,
-        ?LoopOver $loops = null
+        ?LoopOver $loops = null,
+        ?ConnectorAction $connectors = null
     ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
@@ -96,6 +104,7 @@ class WorkflowStep
         $config = RuntimeConfig::fromSettings();
         $this->timers = $timers ?: new WorkflowTimer($this->expressions, $config->timerMaxDays());
         $this->calls = $calls ?: new SubProcessCall(null, null, $this->expressions);
+        $this->connectors = $connectors ?: new ConnectorAction(null, $this->expressions);
         $this->loops = $loops
             ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel());
     }
@@ -137,6 +146,7 @@ class WorkflowStep
         } elseif ($node['category'] === NodeKindCatalog::ACTOR
             || ($node['category'] === NodeKindCatalog::TIMER && $port === null)
             || NodeKindCatalog::callsSubProcess($node['category'], $node['kind'])
+            || ConnectorAction::waits($node['category'], $node['kind'])
             || (NodeKindCatalog::loopsOver($node['category'], $node['kind']) && $port === null)) {
             $status = RunStatus::WAITING;
         } else {
@@ -194,6 +204,10 @@ class WorkflowStep
             case NodeKindCatalog::ACTION:
                 if ($node['kind'] === NodeKindCatalog::END) {
                     return [null, []];
+                }
+                if (ConnectorAction::waits($node['category'], $node['kind'])) {
+                    // A connector action waits for its integration.execute call (ConnectorAction).
+                    return [null, $this->connectors->prepare($node['config'], $context)];
                 }
                 return ['next', $this->actions->action($node['kind'])->run($node['config'], $context)];
         }

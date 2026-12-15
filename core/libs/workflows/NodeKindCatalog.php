@@ -37,6 +37,10 @@ namespace Gaia\Libraries\Workflows;
  * only node whose port may lead to several nodes (fanOut), one branch per target; a join waits for the branches of
  * that split as its mode says.
  *
+ * A connector_action (Workflows D-015) also has a port per business outcome its operation declares (hasOutcomePorts):
+ * the catalog does not know the operation, so it accepts any outcome name there and publish checks them against the
+ * operation (ConnectorActionTargets).
+ *
  * An action (other than end) or an actor may also have error ports (errorPorts, ErrorPorts): optional ports a failed
  * step takes instead of failing the run. An action other than end may have the optional `compensate` port
  * (compensatePorts, CompensationPaths): the path that undoes the action when the run fails later.
@@ -183,6 +187,17 @@ class NodeKindCatalog
                 'ports' => ['next'],
             ],
             'call_tool' => ['effect' => SideEffectClass::EXTERNAL_WRITE, 'config' => ['toolId' => ['string', true]], 'ports' => ['next']],
+            // The kind's class is the bound of its operations' (external_read or external_write); the step records
+            // its operation's own (ConnectorAction).
+            ConnectorAction::KIND => [
+                'effect' => SideEffectClass::EXTERNAL_WRITE,
+                'config' => [
+                    'connection' => ['string', true],
+                    'operation' => ['string', true],
+                    'inputs' => ['inputMap', false],
+                ],
+                'ports' => [ConnectorAction::DONE],
+            ],
             self::END => ['effect' => SideEffectClass::PURE, 'config' => [], 'ports' => []],
         ],
         self::TIMER => [
@@ -415,6 +430,20 @@ class NodeKindCatalog
     public function errorPorts($category, $kind)
     {
         return $this->has($category, $kind) && ErrorPorts::canFail($category, $kind) ? ErrorPorts::all() : [];
+    }
+
+    /**
+     * Whether a node of this kind also has a port per business outcome of its operation (Workflows D-015): any name an
+     * outcome may have (OperationDescriptor::NAME_PATTERN) is accepted on an edge; publish checks it is one the
+     * operation declares, and that each declared one is connected (ConnectorActionTargets).
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function hasOutcomePorts($category, $kind)
+    {
+        return $category === self::ACTION && $kind === ConnectorAction::KIND;
     }
 
     /**

@@ -67,6 +67,34 @@ class RunContext
     }
 
     /**
+     * @var \Gaia\Libraries\Integrations\Execution\ExecuteRequest[] Connector calls to queue with the run's wait
+     */
+    private $connectorCalls = [];
+
+    /**
+     * Asks for a connector_action step's integration.execute call to be queued with the run's wait (ConnectorAction),
+     * so its result cannot resume the step before the wait is saved.
+     *
+     * @param  \Gaia\Libraries\Integrations\Execution\ExecuteRequest $request
+     * @return void
+     */
+    public function requestConnectorCall($request)
+    {
+        $this->connectorCalls[] = $request;
+    }
+
+    /**
+     * @return \Gaia\Libraries\Integrations\Execution\ExecuteRequest[] The calls asked for, which are then forgotten
+     */
+    public function takeConnectorCalls()
+    {
+        $calls = $this->connectorCalls;
+        $this->connectorCalls = [];
+
+        return $calls;
+    }
+
+    /**
      * The versions the run's sub-processes call, fixed when it started (SubProcessPins).
      *
      * @var array workflowId => {id, number}
@@ -175,6 +203,9 @@ class RunContext
                 'id' => $run['workflowId'],
                 'name' => $workflow === null ? null : $workflow['name'],
                 'version' => (int) $run['workflowVersion'],
+                // A connector action runs only in an integration flow, on its workspace's connections (Workflows D-015).
+                'kind' => $workflow === null ? null : ($workflow['kind'] ?? null),
+                'workspaceId' => $workflow === null ? null : ($workflow['workspaceId'] ?? null),
             ],
             $workflow === null ? '' : ($workflow['ownerId'] ?: $workflow['createdUser']),
             $payload

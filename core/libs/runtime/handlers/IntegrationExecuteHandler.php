@@ -12,10 +12,12 @@ use Gaia\Libraries\Integrations\Execution\IntegrationExecution;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
 use Gaia\Libraries\Runtime\JobHandler;
+use Gaia\Libraries\Workflows\ConnectorStepResumer;
 
 /**
  * Runs integration.execute jobs (Integrations D-006): one call of a connection's operation, recorded as a delivery,
- * through IntegrationExecution on the job's connection (the shared `db`).
+ * through IntegrationExecution on the job's connection (the shared `db`). A connector_action step waiting on the call
+ * is resumed through ConnectorStepResumer (Workflows D-015).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime\Handlers
@@ -60,7 +62,8 @@ class IntegrationExecuteHandler implements JobHandler
         if ($this->execution === null) {
             $this->execution = new IntegrationExecution(
                 \Phalcon\Di\Di::getDefault()->getShared('db'),
-                ConnectorRegistry::fromFile()
+                ConnectorRegistry::fromFile(),
+                new ConnectorStepResumer()
             );
         }
 
