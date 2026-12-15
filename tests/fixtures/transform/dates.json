@@ -1,0 +1,2305 @@
+{
+    "group": "dates",
+    "description": "Date and time functions: explicit formats and IANA timezones, DST gaps and overlaps, leap years and month ends; only long-stable zones (UTC, Europe/Berlin, America/New_York, Asia/Kolkata, Asia/Tokyo) and past dates so PHP and browser tzdata agree (Transform D-011, D-012).",
+    "cases": [
+        {
+            "name": "parseDate reads local text in the timezone (winter)",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "15/03/2025 14:30",
+                    "dd/MM/yyyy HH:mm",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-15T13:30:00.000Z"
+        },
+        {
+            "name": "parseDate reads local text in the timezone (summer)",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-07-01 09:00",
+                    "yyyy-MM-dd HH:mm",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-01T13:00:00.000Z"
+        },
+        {
+            "name": "parseDate takes the offset from XXX over the timezone",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-07-01T09:00:00+05:30",
+                    "yyyy-MM-dd'T'HH:mm:ssXXX",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-01T03:30:00.000Z"
+        },
+        {
+            "name": "parseDate reads Z and milliseconds",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-01-01T00:00:00.123Z",
+                    "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T00:00:00.123Z"
+        },
+        {
+            "name": "parseDate reads a negative offset",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-01-01 00:00 -03:00",
+                    "yyyy-MM-dd HH:mm XXX",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T03:00:00.000Z"
+        },
+        {
+            "name": "parseDate reads English month and weekday names",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "Wed, 01 Jan 2025",
+                    "EEE, dd MMM yyyy",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-31T15:00:00.000Z"
+        },
+        {
+            "name": "parseDate of a date only is midnight in the timezone",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2024-02-29",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-02-29T00:00:00.000Z"
+        },
+        {
+            "name": "parseDate keeps quoted text and an escaped quote literal",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "05 o'clock 2025-03",
+                    "dd 'o''clock' yyyy-MM",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-05T00:00:00.000Z"
+        },
+        {
+            "name": "parseDate in a DST overlap takes the earlier instant",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-10-26 02:30",
+                    "yyyy-MM-dd HH:mm",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T00:30:00.000Z"
+        },
+        {
+            "name": "parseDate in the New York overlap takes the earlier instant",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-11-02 01:30",
+                    "yyyy-MM-dd HH:mm",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-11-02T05:30:00.000Z"
+        },
+        {
+            "name": "parseDate reads fields from the context",
+            "context": {
+                "remote": {
+                    "created": "24.12.2025 18:00"
+                },
+                "workspace": {
+                    "timezone": "Europe/Berlin"
+                }
+            },
+            "expression": {
+                "parseDate": [
+                    {
+                        "field": "remote.created"
+                    },
+                    "dd.MM.yyyy HH:mm",
+                    {
+                        "field": "workspace.timezone"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-12-24T17:00:00.000Z"
+        },
+        {
+            "name": "parseDate of null is null",
+            "context": {
+                "remote": {}
+            },
+            "expression": {
+                "parseDate": [
+                    {
+                        "field": "remote.missing"
+                    },
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "parseDate refuses a local time in a DST gap",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-30 02:30",
+                    "yyyy-MM-dd HH:mm",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses a local time in the New York gap",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-09 02:30",
+                    "yyyy-MM-dd HH:mm",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses 29 February outside a leap year",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-02-29",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses 31 April",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-04-31",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses year 0000",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "0000-01-01",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses a field shorter than its token",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-3-05",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses text after the format",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05x",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses text shorter than the format",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05",
+                    "yyyy-MM-dd HH:mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses hour 24",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05 24:00",
+                    "yyyy-MM-dd HH:mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses month 13",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-13-05",
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses a weekday that is not the date's",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "Thu, 01 Jan 2025",
+                    "EEE, dd MMM yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate month names are case-sensitive",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "01 JAN 2025",
+                    "dd MMM yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses an offset without a colon",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-01-01 00:00 +0530",
+                    "yyyy-MM-dd HH:mm XXX",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0]"
+            }
+        },
+        {
+            "name": "parseDate refuses a two-letter year token",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "25-03-05",
+                    "yy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate refuses an unquoted letter",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05T10:00",
+                    "yyyy-MM-ddTHH:mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate refuses the 12-hour token",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05 10:00",
+                    "yyyy-MM-dd hh:mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate needs the day in the format",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03",
+                    "yyyy-MM",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate refuses a field named twice",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05 Mar",
+                    "yyyy-MM-dd MMM",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate refuses an unclosed quote",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05 at",
+                    "yyyy-MM-dd 'at",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "parseDate[1]"
+            }
+        },
+        {
+            "name": "parseDate refuses an offset as the timezone",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05",
+                    "yyyy-MM-dd",
+                    "+05:00"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "parseDate[2]"
+            }
+        },
+        {
+            "name": "parseDate refuses an abbreviation as the timezone",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05",
+                    "yyyy-MM-dd",
+                    "EST"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "parseDate[2]"
+            }
+        },
+        {
+            "name": "parseDate refuses an unknown timezone",
+            "context": {},
+            "expression": {
+                "parseDate": [
+                    "2025-03-05",
+                    "yyyy-MM-dd",
+                    "Mars/Olympus_Mons"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "parseDate[2]"
+            }
+        },
+        {
+            "name": "parseDate error at a field argument has the field's path",
+            "context": {
+                "remote": {
+                    "created": "yesterday"
+                }
+            },
+            "expression": {
+                "parseDate": [
+                    {
+                        "field": "remote.created"
+                    },
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "parseDate[0].field"
+            }
+        },
+        {
+            "name": "formatDate writes local time with the offset",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "yyyy-MM-dd HH:mm XXX",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-01 14:00 +02:00"
+        },
+        {
+            "name": "formatDate writes every token",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-01-01T00:00:00Z",
+                    "dd MMM yyyy, EEE HH:mm:ss.SSS XXX",
+                    "Asia/Kolkata"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "01 Jan 2025, Wed 05:30:00.000 +05:30"
+        },
+        {
+            "name": "formatDate gives the local day, which may be the day before",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-01-01T03:00:00Z",
+                    "yyyy-MM-dd",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-31"
+        },
+        {
+            "name": "formatDate crosses a leap month end",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2024-02-29T23:30:00Z",
+                    "yyyy-MM-dd",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-03-01"
+        },
+        {
+            "name": "formatDate writes a zero offset as Z",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-01-01T00:00:00.000Z",
+                    "HH:mmXXX",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "00:00Z"
+        },
+        {
+            "name": "formatDate reads the input's own offset",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00.123456+02:00",
+                    "HH:mm:ss.SSS",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "10:00:00.123"
+        },
+        {
+            "name": "formatDate of a date is the start of that day in the timezone",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-12-25",
+                    "EEE dd MMM yyyy HH:mm XXX",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Thu 25 Dec 2025 00:00 -05:00"
+        },
+        {
+            "name": "formatDate keeps quoted text literal",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "'Week of' dd MMM",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "Week of 01 Jul"
+        },
+        {
+            "name": "formatDate writes two quotes as one",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "HH''mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "12'00"
+        },
+        {
+            "name": "formatDate keeps non-ASCII text literal",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "dd.MM.yyyy — HH:mm",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "01.07.2025 — 12:00"
+        },
+        {
+            "name": "formatDate as the doc's example",
+            "context": {
+                "milestone": {
+                    "endDate": "2025-06-30T23:30:00-04:00"
+                },
+                "workspace": {
+                    "timezone": "America/New_York"
+                }
+            },
+            "expression": {
+                "formatDate": [
+                    {
+                        "field": "milestone.endDate"
+                    },
+                    "yyyy-MM-dd",
+                    {
+                        "field": "workspace.timezone"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-06-30"
+        },
+        {
+            "name": "formatDate of null is null",
+            "context": {
+                "milestone": {
+                    "endDate": null
+                }
+            },
+            "expression": {
+                "formatDate": [
+                    {
+                        "field": "milestone.endDate"
+                    },
+                    "yyyy-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "formatDate writes the year with four digits",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "0099-01-01T00:00:00Z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "0099"
+        },
+        {
+            "name": "formatDate refuses a datetime without an offset",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses a space for T",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01 12:00:00Z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses lower-case t and z",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01t12:00:00z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses a datetime without seconds",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00Z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses a date that does not exist",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-02-30",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses hour 24",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T24:00:00Z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses a leap second",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-06-30T23:59:60Z",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses text that is not a date",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "next tuesday",
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate[0]"
+            }
+        },
+        {
+            "name": "formatDate refuses an unknown token",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "YYYY-MM-dd",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "formatDate[1]"
+            }
+        },
+        {
+            "name": "formatDate refuses a single M",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "d/M/yyyy",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "formatDate[1]"
+            }
+        },
+        {
+            "name": "formatDate refuses the full month name",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "MMMM",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_format",
+                "path": "formatDate[1]"
+            }
+        },
+        {
+            "name": "formatDate refuses an unknown timezone",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "yyyy",
+                    "Europe/Atlantis"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "formatDate[2]"
+            }
+        },
+        {
+            "name": "formatDate refuses an empty timezone",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "2025-07-01T12:00:00Z",
+                    "yyyy",
+                    ""
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "formatDate[2]"
+            }
+        },
+        {
+            "name": "addDuration keeps the month end inside a shorter month",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-31",
+                    "P1M",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-28"
+        },
+        {
+            "name": "addDuration reaches 29 February in a leap year",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2024-01-31",
+                    "P1M",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-02-29"
+        },
+        {
+            "name": "addDuration of a year from 29 February",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2024-02-29",
+                    "P1Y",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-28"
+        },
+        {
+            "name": "addDuration of a negative month",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-03-31",
+                    "-P1M",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-28"
+        },
+        {
+            "name": "addDuration of weeks and days across a year end",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-12-25",
+                    "P1W2D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2026-01-03"
+        },
+        {
+            "name": "addDuration of a day is calendar-aware across DST",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-03-29T12:00:00+01:00",
+                    "P1D",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-30T10:00:00.000Z"
+        },
+        {
+            "name": "addDuration of 24 hours is elapsed time across DST",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-03-29T12:00:00+01:00",
+                    "PT24H",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-30T11:00:00.000Z"
+        },
+        {
+            "name": "addDuration into a DST gap moves forward by the gap",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-03-29T02:30:00+01:00",
+                    "P1D",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-30T01:30:00.000Z"
+        },
+        {
+            "name": "addDuration into a DST overlap takes the earlier instant",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-10-25T02:30:00+02:00",
+                    "P1D",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T00:30:00.000Z"
+        },
+        {
+            "name": "addDuration of a day across the New York fall change",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-11-01T12:00:00-04:00",
+                    "P1D",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-11-02T17:00:00.000Z"
+        },
+        {
+            "name": "addDuration of hours inside a DST overlap stays elapsed",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-10-26T00:30:00Z",
+                    "PT1H",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T01:30:00.000Z"
+        },
+        {
+            "name": "addDuration adds the calendar part before the time part",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-31T10:00:00Z",
+                    "P1M1DT2H30M",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-01T12:30:00.000Z"
+        },
+        {
+            "name": "addDuration of seconds over a minute",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01T00:00:00Z",
+                    "PT90S",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T00:01:30.000Z"
+        },
+        {
+            "name": "addDuration of a negative duration",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-03-01T00:00:00Z",
+                    "-P1DT1H",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-27T23:00:00.000Z"
+        },
+        {
+            "name": "addDuration keeps milliseconds",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01T00:00:00.5Z",
+                    "PT1S",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T00:00:01.500Z"
+        },
+        {
+            "name": "addDuration from now in the context",
+            "context": {
+                "now": "2025-12-15T09:00:00Z"
+            },
+            "expression": {
+                "addDuration": [
+                    {
+                        "field": "now"
+                    },
+                    "P7D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-12-22T09:00:00.000Z"
+        },
+        {
+            "name": "addDuration of a zero duration",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "P0D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01"
+        },
+        {
+            "name": "addDuration of null is null",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    {
+                        "field": "x"
+                    },
+                    "P1D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "addDuration refuses hours on a date",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "PT1H",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses an empty duration",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "P",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses a T with nothing after it",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01T00:00:00Z",
+                    "P1DT",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses a fraction",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "P1.5D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses hours without T",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01T00:00:00Z",
+                    "P1H",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses lower case",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "p1d",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_duration",
+                "path": "addDuration[1]"
+            }
+        },
+        {
+            "name": "addDuration refuses a result after 9999",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "9999-12-31",
+                    "P1D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "addDuration"
+            }
+        },
+        {
+            "name": "addDuration refuses a datetime result after 9999",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "9999-12-31T23:00:00Z",
+                    "PT1H",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "addDuration"
+            }
+        },
+        {
+            "name": "addDuration refuses a result before 0001",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "0001-01-01",
+                    "-P1D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "addDuration"
+            }
+        },
+        {
+            "name": "addDuration refuses an unknown timezone",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-01",
+                    "P1D",
+                    "Nowhere/City"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "addDuration[2]"
+            }
+        },
+        {
+            "name": "addDuration refuses an invalid date",
+            "context": {},
+            "expression": {
+                "addDuration": [
+                    "2025-01-32",
+                    "P1D",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "addDuration[0]"
+            }
+        },
+        {
+            "name": "diff counts a calendar day across DST",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-03-29T12:00:00+01:00",
+                    "2025-03-30T12:00:00+02:00",
+                    "day",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "diff counts the 23 elapsed hours of that day",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-03-29T12:00:00+01:00",
+                    "2025-03-30T12:00:00+02:00",
+                    "hour",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 23
+        },
+        {
+            "name": "diff counts the 25 hours of the fall-back day",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-10-26",
+                    "2025-10-27",
+                    "hour",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 25
+        },
+        {
+            "name": "diff counts whole days only",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T10:00:00Z",
+                    "2025-01-02T09:59:59Z",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff counts days in the timezone",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T23:00:00Z",
+                    "2025-01-02T01:00:00Z",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff is negative when the end is earlier",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-03T09:00:00Z",
+                    "2025-01-01T10:00:00Z",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": -1
+        },
+        {
+            "name": "diff of a partial negative day is zero",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-02T09:00:00Z",
+                    "2025-01-01T10:00:00Z",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff in months from a month end",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-31",
+                    "2025-02-28",
+                    "month",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "diff in months short of the clamped day",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-31",
+                    "2025-02-27",
+                    "month",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff in negative months",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-03-31",
+                    "2025-01-31",
+                    "month",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": -2
+        },
+        {
+            "name": "diff in years from 29 February",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2024-02-29",
+                    "2025-02-28",
+                    "year",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "diff in years a day short",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2000-06-15",
+                    "2025-06-14",
+                    "year",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 24
+        },
+        {
+            "name": "diff in weeks",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01",
+                    "2025-01-15",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 2
+        },
+        {
+            "name": "diff in weeks a day short",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01",
+                    "2025-01-14",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 1
+        },
+        {
+            "name": "diff reads a date as the start of its day in the timezone",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-07-01",
+                    "2025-07-01T12:00:00Z",
+                    "hour",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 21
+        },
+        {
+            "name": "diff in days across the New York spring change",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-03-08",
+                    "2025-03-10",
+                    "day",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 2
+        },
+        {
+            "name": "diff in hours across the New York spring change",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-03-08",
+                    "2025-03-10",
+                    "hour",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 47
+        },
+        {
+            "name": "diff truncates towards zero",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T00:00:59Z",
+                    "2025-01-01T00:00:00Z",
+                    "minute",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff in seconds",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T00:00:59Z",
+                    "2025-01-01T00:00:00Z",
+                    "second",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": -59
+        },
+        {
+            "name": "diff in milliseconds",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T00:00:00.250Z",
+                    "2025-01-01T00:00:01Z",
+                    "millisecond",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 750
+        },
+        {
+            "name": "diff of offsets naming the same instant is zero",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01T05:30:00+05:30",
+                    "2025-01-01T00:00:00Z",
+                    "millisecond",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": 0
+        },
+        {
+            "name": "diff of null is null",
+            "context": {
+                "issue": {}
+            },
+            "expression": {
+                "diff": [
+                    {
+                        "field": "issue.closedAt"
+                    },
+                    "2025-01-01",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "diff refuses a plural unit",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01",
+                    "2025-01-02",
+                    "days",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_unit",
+                "path": "diff[2]"
+            }
+        },
+        {
+            "name": "diff refuses an invalid end",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01",
+                    "2025-1-2",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "diff[1]"
+            }
+        },
+        {
+            "name": "diff refuses an unknown timezone",
+            "context": {},
+            "expression": {
+                "diff": [
+                    "2025-01-01",
+                    "2025-01-02",
+                    "day",
+                    "Local"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "diff[3]"
+            }
+        },
+        {
+            "name": "startOf day in the timezone",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-07-16T10:20:30.400Z",
+                    "day",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-15T22:00:00.000Z"
+        },
+        {
+            "name": "endOf day in the timezone",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-07-16T10:20:30.400Z",
+                    "day",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-16T21:59:59.999Z"
+        },
+        {
+            "name": "startOf the spring-forward day",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-03-30T12:00:00Z",
+                    "day",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-29T23:00:00.000Z"
+        },
+        {
+            "name": "endOf the spring-forward day",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-03-30T12:00:00Z",
+                    "day",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-30T21:59:59.999Z"
+        },
+        {
+            "name": "startOf month across a DST change",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-03-15T12:00:00Z",
+                    "month",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-03-01T05:00:00.000Z"
+        },
+        {
+            "name": "endOf month across a DST change",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-03-15T12:00:00Z",
+                    "month",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-04-01T03:59:59.999Z"
+        },
+        {
+            "name": "startOf week is Monday",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-01-01T12:00:00Z",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-30T00:00:00.000Z"
+        },
+        {
+            "name": "endOf week is Sunday",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-01-01T12:00:00Z",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-05T23:59:59.999Z"
+        },
+        {
+            "name": "startOf year in the timezone",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-06-01T00:00:00Z",
+                    "year",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-31T15:00:00.000Z"
+        },
+        {
+            "name": "endOf year in the timezone",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-06-01T00:00:00Z",
+                    "year",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-12-31T14:59:59.999Z"
+        },
+        {
+            "name": "startOf hour in a half-hour timezone",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-01-01T00:45:00Z",
+                    "hour",
+                    "Asia/Kolkata"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T00:30:00.000Z"
+        },
+        {
+            "name": "startOf hour in a DST overlap keeps its own offset",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-10-26T01:30:00Z",
+                    "hour",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T01:00:00.000Z"
+        },
+        {
+            "name": "endOf hour in a DST overlap keeps its own offset",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-10-26T00:30:00Z",
+                    "hour",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T00:59:59.999Z"
+        },
+        {
+            "name": "startOf minute",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-01-01T10:20:30.400Z",
+                    "minute",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T10:20:00.000Z"
+        },
+        {
+            "name": "endOf second",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-01-01T10:20:30.400Z",
+                    "second",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-01T10:20:30.999Z"
+        },
+        {
+            "name": "startOf month of a date is a date",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-02-14",
+                    "month",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-01"
+        },
+        {
+            "name": "endOf month of a date in a leap year",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2024-02-14",
+                    "month",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-02-29"
+        },
+        {
+            "name": "endOf month of a date",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-02-14",
+                    "month",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-02-28"
+        },
+        {
+            "name": "startOf week of a date",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-01-01",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-30"
+        },
+        {
+            "name": "endOf week of a date",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-01-01",
+                    "week",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-01-05"
+        },
+        {
+            "name": "endOf year of a date",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-05-05",
+                    "year",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-12-31"
+        },
+        {
+            "name": "startOf day of a date is the date",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-05-05",
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-05-05"
+        },
+        {
+            "name": "startOf of null is null",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    {
+                        "field": "x"
+                    },
+                    "day",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "startOf refuses hours for a date",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-05-05",
+                    "hour",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_unit",
+                "path": "startOf[1]"
+            }
+        },
+        {
+            "name": "startOf refuses an unknown unit",
+            "context": {},
+            "expression": {
+                "startOf": [
+                    "2025-05-05",
+                    "quarter",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_unit",
+                "path": "startOf[1]"
+            }
+        },
+        {
+            "name": "endOf refuses milliseconds",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "2025-05-05T00:00:00Z",
+                    "millisecond",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_unit",
+                "path": "endOf[1]"
+            }
+        },
+        {
+            "name": "endOf refuses a result after 9999",
+            "context": {},
+            "expression": {
+                "endOf": [
+                    "9999-12-31T20:00:00Z",
+                    "day",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "endOf"
+            }
+        },
+        {
+            "name": "toTimezone writes local time with the offset",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-07-01T12:00:00Z",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-01T14:00:00.000+02:00"
+        },
+        {
+            "name": "toTimezone may give the day before",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-01-01T00:00:00Z",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-31T19:00:00.000-05:00"
+        },
+        {
+            "name": "toTimezone to a half-hour offset",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-01-01T00:00:00+09:00",
+                    "Asia/Kolkata"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2024-12-31T20:30:00.000+05:30"
+        },
+        {
+            "name": "toTimezone to UTC writes Z",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-07-01T14:00:00+02:00",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-07-01T12:00:00.000Z"
+        },
+        {
+            "name": "toTimezone in a DST overlap keeps the instant's offset",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-10-26T01:30:00Z",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "2025-10-26T02:30:00.000+01:00"
+        },
+        {
+            "name": "toTimezone of null is null",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    {
+                        "field": "x"
+                    },
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": null
+        },
+        {
+            "name": "toTimezone refuses a date",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-07-01",
+                    "UTC"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "toTimezone[0]"
+            }
+        },
+        {
+            "name": "toTimezone refuses an unknown timezone",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "2025-07-01T12:00:00Z",
+                    "Europe/Nowhere"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_timezone",
+                "path": "toTimezone[1]"
+            }
+        },
+        {
+            "name": "a toTimezone result formats back to the same instant",
+            "context": {},
+            "catalogVersion": 1,
+            "expression": {
+                "formatDate": [
+                    {
+                        "toTimezone": [
+                            "2025-07-01T12:00:00Z",
+                            "Asia/Tokyo"
+                        ]
+                    },
+                    "HH:mm XXX",
+                    "UTC"
+                ]
+            },
+            "expect": "12:00 Z"
+        },
+        {
+            "name": "an error in a nested call has its path",
+            "context": {},
+            "catalogVersion": 1,
+            "expression": {
+                "formatDate": [
+                    {
+                        "addDuration": [
+                            "2025-01-01",
+                            "PT1H",
+                            "UTC"
+                        ]
+                    },
+                    "yyyy",
+                    "UTC"
+                ]
+            },
+            "error": {
+                "code": "invalid_duration",
+                "path": "formatDate[0].addDuration[1]"
+            }
+        },
+        {
+            "name": "toTimezone drops the seconds of a historical offset",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "1800-01-01T00:00:00Z",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "1800-01-01T00:53:00.000+00:53"
+        },
+        {
+            "name": "formatDate writes local time and offset of a historical offset alike",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "1800-01-01T00:00:00Z",
+                    "HH:mm:ss XXX",
+                    "Europe/Berlin"
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": "00:53:00 +00:53"
+        },
+        {
+            "name": "formatDate refuses a local year after 9999",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "9999-12-31T23:59:59Z",
+                    "yyyy",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate"
+            }
+        },
+        {
+            "name": "formatDate refuses a local year before 0001",
+            "context": {},
+            "expression": {
+                "formatDate": [
+                    "0001-01-01T00:00:00Z",
+                    "yyyy",
+                    "America/New_York"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "formatDate"
+            }
+        },
+        {
+            "name": "toTimezone refuses a local year after 9999",
+            "context": {},
+            "expression": {
+                "toTimezone": [
+                    "9999-12-31T23:59:59Z",
+                    "Asia/Tokyo"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "invalid_date",
+                "path": "toTimezone"
+            }
+        }
+    ]
+}
