@@ -119,6 +119,8 @@ $models['Integrationdelivery'] = array(
         'id' => 'primary',
         'connectionId' => 'index',
         'jobId' => 'index',
+        // The retention cleanup deletes deliveries by age (Runtime D-011).
+        'createdAt' => 'index',
     ),
     'foriegnKeys' => array(
 
