@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Integrations\IntegrationPayload;
 use Gaia\Libraries\Runtime\JobQueue;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Logger\LoggerInterface;
@@ -70,6 +71,11 @@ class EventRunStarter
     private $logger;
 
     /**
+     * @var IntegrationPayload
+     */
+    private $integration;
+
+    /**
      * @param AdapterInterface         $db      The connection of the dispatcher's transaction.
      * @param JobQueue                 $jobs    Queues on the same connection.
      * @param LoggerInterface|null     $logger  Where refusals are logged; the global logger when null.
@@ -92,6 +98,7 @@ class EventRunStarter
         $this->launcher = new RunLauncher($db, $jobs, new SubProcessPins($this->graph, $versions));
         $this->guard = new LoopGuard();
         $this->budget = new ChainBudget($db);
+        $this->integration = new IntegrationPayload();
     }
 
     /**
@@ -139,7 +146,12 @@ class EventRunStarter
                 'parentRunId' => LoopGuard::parentRunId($payload),
                 'chain' => LoopGuard::root($payload),
                 'depth' => LoopGuard::depth($payload),
-                'inputs' => $payload,
+                // An integration flow reads the event's allowlisted payload (Integrations D-002).
+                'inputs' => $this->integration->inputsFor(
+                    $payload,
+                    WorkflowKind::isIntegrationFlow($workflow['kind'] ?? null),
+                    [LoopGuard::KEY]
+                ),
             // The matched node's kind is the event name (TriggerMatcher matches nodes of that kind).
             ], $eventName, $event['traceparent'] ?? null);
             if ($runId === null) {

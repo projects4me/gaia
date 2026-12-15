@@ -86,6 +86,41 @@ class DryRunSampleTest extends TestCase
         }
     }
 
+    /**
+     * Integrations D-002: a dry run of an integration flow reads the event's integration view, as its run would; a
+     * business workflow's dry run reads today's payload without it.
+     *
+     * @return void
+     */
+    public function testAnOutboxEventGivesAnIntegrationFlowItsIntegrationView()
+    {
+        $eventId = create_guid();
+        $view = ['resource' => ['schemaVersion' => 1, 'id' => 'issue-1'], 'changes' => []];
+        $this->db->execute(
+            'INSERT INTO outbox (id, "eventId", "eventName", "workspaceId", "projectId", "resourceType", "resourceId",'
+            . ' payload, origin, traceparent, "createdAt", "dispatchedAt") VALUES (?, ?, ?, NULL, ?, ?, ?, ?, ?, NULL, ?, NULL)',
+            [
+                create_guid(), $eventId, 'issue.modified', 'project-1', 'Issue', 'issue-1',
+                json_encode(['issue' => ['id' => 'issue-1', 'newColumn' => 'x'], 'integration' => $view]),
+                json_encode(['type' => 'person', 'id' => 'user-1']),
+                '2026-12-15 10:00:00',
+            ]
+        );
+        $trigger = ['kind' => 'issue.modified', 'config' => []];
+
+        $integration = $this->sample->outboxEvent($trigger, $eventId, 'integration_flow');
+        $business = $this->sample->outboxEvent($trigger, $eventId, 'business');
+
+        $this->assertSame($view['resource'], $integration['resource']);
+        $this->assertArrayNotHasKey('issue', $integration);
+        $this->assertSame(['eventName' => 'issue.modified', 'eventId' => $eventId, 'projectId' => 'project-1'], array_intersect_key(
+            $integration,
+            ['eventName' => true, 'eventId' => true, 'projectId' => true]
+        ));
+        $this->assertArrayNotHasKey('integration', $business);
+        $this->assertSame('x', $business['issue']['newColumn']);
+    }
+
     public function testAMissingEventIsRefused()
     {
         $this->expectException(DryRunRefusal::class);

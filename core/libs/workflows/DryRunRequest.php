@@ -62,7 +62,8 @@ class DryRunRequest
      */
     public function prepare($workflowId, $source, $sample, $outcomes)
     {
-        if ($this->drafts->workflow($workflowId) === null) {
+        $workflow = $this->drafts->workflow($workflowId);
+        if ($workflow === null) {
             throw new DryRunRefusal("Workflow {$workflowId} does not exist.", 404);
         }
         $source = is_scalar($source) ? trim((string) $source) : '';
@@ -89,7 +90,7 @@ class DryRunRequest
         }
         $eventId = self::text($sample, 'eventId');
         $payload = $eventId !== null
-            ? $this->samples->outboxEvent($trigger, $eventId)
+            ? $this->samples->outboxEvent($trigger, $eventId, $workflow['kind'] ?? null)
             : $this->samples->record(
                 $trigger,
                 self::text($sample, 'entityType'),

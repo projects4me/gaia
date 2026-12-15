@@ -6,6 +6,8 @@
 
 namespace Gaia\Tests\Controller\Components\Events\WorkflowTriggerPayloads;
 
+use Gaia\Libraries\Integrations\IntegrationPayload;
+use Gaia\Libraries\Integrations\MilestonePayloadBuilder;
 use Gaia\Libraries\Workflows\TriggerEventCatalog;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowTriggerPayloads;
 use PHPUnit\Framework\TestCase;
@@ -85,6 +87,27 @@ class WorkflowTriggerPayloadsTest extends TestCase
         $this->assertSame(['type' => 'milestone', 'id' => 'milestone-1'], $payload['resource']);
         $this->assertSame('Release 1', $payload['milestone']['name']);
         $this->assertSame(['status' => ['before' => 'in_progress', 'after' => 'completed']], $payload['changes']);
+    }
+
+    /**
+     * Integrations D-002: milestone.completed carries the allowlisted milestone, built at event time, and a column
+     * off the allowlist stays out of it.
+     *
+     * @return void
+     */
+    public function testMilestoneCompletedCarriesTheIntegrationView()
+    {
+        $status = ['old' => 'in_progress', 'new' => 'completed'];
+        $milestone = $this->milestone($status);
+        $milestone->newColumn = 'not for integrations';
+
+        $view = $this->of($milestone, TriggerEventCatalog::ON_UPDATE, ['status' => $status])[0][IntegrationPayload::KEY];
+
+        $this->assertSame(array_merge(['schemaVersion'], MilestonePayloadBuilder::FIELDS), array_keys($view['resource']));
+        $this->assertSame(['milestone-1', 'Release 1', 'completed'], [
+            $view['resource']['id'], $view['resource']['name'], $view['resource']['status'],
+        ]);
+        $this->assertSame(['status' => ['before' => 'in_progress', 'after' => 'completed']], $view['changes']);
     }
 
     public function testOtherMilestoneUpdatesRaiseNothing()

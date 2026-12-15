@@ -163,6 +163,59 @@ class OutboxDispatcherTest extends TestCase
     }
 
     /**
+     * Integrations D-002: an integration flow's run reads the event's integration view as `resource` and
+     * `changes`, without the full record; a business workflow's run reads today's payload, without the view.
+     *
+     * @return void
+     */
+    public function testAnIntegrationFlowReadsTheIntegrationViewAndABusinessWorkflowTodaysPayload()
+    {
+        [$integrationFlow, $business] = array_keys($this->triggers);
+        $this->cascade[$integrationFlow] = ['allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0, 'kind' => 'integration_flow'];
+        $this->cascade[$business] = ['allowWorkflowTriggers' => true, 'selfTriggerLimit' => 0, 'kind' => 'business'];
+        $view = [
+            'resource' => ['schemaVersion' => 1, 'id' => 'i-1', 'subject' => 'Ship it'],
+            'changes' => ['status' => ['before' => 'open', 'after' => 'done']],
+        ];
+        $eventId = $this->outbox(['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0], [
+            'occurredAt' => '2026-12-15T10:00:00Z',
+            'actor' => ['id' => '1', 'name' => 'Admin'],
+            'issue' => ['id' => 'i-1', 'subject' => 'Ship it', 'newColumn' => 'not for integrations'],
+            'changes' => ['status' => ['before' => 'open', 'after' => 'done'], 'newColumn' => ['before' => null, 'after' => 'x']],
+            'integration' => $view,
+        ]);
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $inputs = [];
+        foreach ($this->runs() as $run) {
+            $inputs[$run['workflowId']] = json_decode($run['inputs'], true);
+        }
+        $this->assertSame(
+            ['actor', 'changes', 'eventId', 'eventName', 'occurredAt', 'projectId', 'resource'],
+            $this->sortedKeys($inputs[$integrationFlow])
+        );
+        $this->assertSame($view['resource'], $inputs[$integrationFlow]['resource']);
+        $this->assertSame($view['changes'], $inputs[$integrationFlow]['changes']);
+        $this->assertSame($eventId, $inputs[$integrationFlow]['eventId']);
+        $this->assertArrayNotHasKey('integration', $inputs[$business]);
+        $this->assertSame('not for integrations', $inputs[$business]['issue']['newColumn']);
+        $this->assertSame(['type' => 'Issue'], array_intersect_key($inputs[$business]['resource'], ['type' => true]));
+    }
+
+    /**
+     * @param array $values
+     * @return string[]
+     */
+    private function sortedKeys(array $values): array
+    {
+        $keys = array_keys($values);
+        sort($keys);
+
+        return $keys;
+    }
+
+    /**
      * The same row dispatched again (as after a crash between commit and acknowledgement) starts no second run and
      * queues no second step: the run is unique on (workflowId, eventId, triggerNodeId).
      *
@@ -497,10 +550,13 @@ class OutboxDispatcherTest extends TestCase
      * Append an issue.status.changed row for this test's project.
      *
      * @param array $origin
+     * @param array $extra  Further payload keys.
      * @return string The event id
      */
-    private function outbox(array $origin = ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0]): string
-    {
+    private function outbox(
+        array $origin = ['type' => 'person', 'id' => '1', 'chain' => [], 'depth' => 0],
+        array $extra = []
+    ): string {
         $eventId = create_guid();
         $resourceId = create_guid();
         $this->db->execute(
@@ -518,7 +574,7 @@ class OutboxDispatcherTest extends TestCase
                     'eventId' => $eventId,
                     'projectId' => $this->project,
                     'resource' => ['type' => 'Issue', 'id' => $resourceId],
-                ]),
+                ] + $extra),
                 json_encode($origin),
                 self::TRACEPARENT,
                 gmdate('Y-m-d H:i:s'),

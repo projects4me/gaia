@@ -39,7 +39,7 @@ class WorkflowGraphReader implements WorkflowGraphSource
     }
 
     /**
-     * A live workflow's name, status, version, users, scope and cascade settings, or null.
+     * A live workflow's name, status, version, users, scope, cascade settings and kind, or null.
      *
      * @param  string $workflowId
      * @return array|null
@@ -64,6 +64,7 @@ class WorkflowGraphReader implements WorkflowGraphSource
             'scope' => WorkflowScope::decode($workflow->scope),
             'allowWorkflowTriggers' => WorkflowCascade::allows($workflow->allowWorkflowTriggers),
             'selfTriggerLimit' => (int) $workflow->selfTriggerLimit,
+            'kind' => (string) WorkflowKind::orDefault($workflow->kind),
         ];
     }
 

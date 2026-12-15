@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\REST\Controllers\Components\Events;
 
+use Gaia\Libraries\Integrations\IntegrationPayload;
 use Gaia\Libraries\Workflows\TriggerEventCatalog;
 use Gaia\Libraries\Workflows\TriggerPayload;
 use Gaia\MVC\REST\Controllers\Components\Events\Support\LiveEventEnvelope;
@@ -13,7 +14,8 @@ use Gaia\MVC\REST\Controllers\Components\Events\Support\ProjectIdResolver;
 
 /**
  * Builds the workflow trigger events a create or update of a record raises
- * (see TriggerEventCatalog), one payload per event, in TriggerPayload's shape.
+ * (see TriggerEventCatalog), one payload per event, in TriggerPayload's shape,
+ * with the integration view of events that have a payload builder.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\MVC\REST\Controllers\Components\Events
@@ -37,18 +39,26 @@ class WorkflowTriggerPayloads
     private $resolver;
 
     /**
+     * @var IntegrationPayload
+     */
+    private $integration;
+
+    /**
      * @param TriggerEventCatalog|null $catalog
      * @param TriggerPayload|null      $payloads
      * @param ProjectIdResolver|null   $resolver
+     * @param IntegrationPayload|null  $integration Adds the integration view (Integrations D-002).
      */
     public function __construct(
         ?TriggerEventCatalog $catalog = null,
         ?TriggerPayload $payloads = null,
-        ?ProjectIdResolver $resolver = null
+        ?ProjectIdResolver $resolver = null,
+        ?IntegrationPayload $integration = null
     ) {
         $this->catalog = $catalog ?: new TriggerEventCatalog();
         $this->payloads = $payloads ?: new TriggerPayload();
         $this->resolver = $resolver ?: new ProjectIdResolver();
+        $this->integration = $integration ?: new IntegrationPayload();
     }
 
     /**
@@ -76,7 +86,8 @@ class WorkflowTriggerPayloads
         $events = [];
         foreach ($names as $name) {
             $envelope = LiveEventEnvelope::build($name, $projectId, TriggerPayload::recordKey($modelName), $id);
-            $events[] = $this->payloads->forRecord($envelope, $modelName, $record, $audit);
+            $payload = $this->payloads->forRecord($envelope, $modelName, $record, $audit);
+            $events[] = $this->integration->attach($payload, $name, $modelName, $record);
         }
 
         return $events;
