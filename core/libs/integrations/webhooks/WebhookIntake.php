@@ -8,6 +8,7 @@ namespace Gaia\Libraries\Integrations\Webhooks;
 
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\IntegrationLog;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Di\Di;
@@ -31,13 +32,16 @@ class WebhookIntake
 
     private ?ConnectorRegistry $registry;
     private ?WebhookInbox $inbox;
+    private ?IntegrationLog $log;
 
     /**
      * @param ConnectorRegistry|null $registry The DI's connectorRegistry when null
      * @param WebhookInbox|null $inbox On the app's database when null
+     * @param IntegrationLog|null $log Writes the integration.webhook line
      */
-    public function __construct(?ConnectorRegistry $registry = null, ?WebhookInbox $inbox = null)
+    public function __construct(?ConnectorRegistry $registry = null, ?WebhookInbox $inbox = null, ?IntegrationLog $log = null)
     {
+        $this->log = $log ?? new IntegrationLog();
         $this->registry = $registry;
         $this->inbox = $inbox;
     }
@@ -67,14 +71,17 @@ class WebhookIntake
             $verified = false;
         }
         if (!$verified) {
+            $this->logDelivery($target, null, IntegrationLog::REJECTED);
             throw new WebhookRefused(WebhookRefused::BAD_SIGNATURE);
         }
         try {
             $event = $connector->parseWebhook($request, $target->connection());
         } catch (ConnectorError | \InvalidArgumentException $e) {
+            $this->logDelivery($target, null, IntegrationLog::REJECTED);
             throw new WebhookUnreadable($e->getMessage());
         }
         if (mb_strlen($event->deliveryId()) > WebhookInbox::MAX_DELIVERY_ID || mb_strlen($event->eventType()) > WebhookInbox::MAX_EVENT_TYPE) {
+            $this->logDelivery($target, null, IntegrationLog::REJECTED);
             throw new WebhookUnreadable('The delivery id or event type is too long.');
         }
         if ($this->registry()->trigger($target->connectorKey(), $target->connectorVersion(), $event->eventType()) === null) {
@@ -84,10 +91,24 @@ class WebhookIntake
                 'eventType' => $event->eventType(),
                 'deliveryId' => $event->deliveryId(),
             ]);
+            $this->logDelivery($target, $event->eventType(), IntegrationLog::DROPPED);
             return self::IGNORED;
         }
+        $stored = $this->inbox()->record($target->connectionId(), $target->workspaceId(), $event);
+        $this->logDelivery($target, $event->eventType(), $stored ? IntegrationLog::VERIFIED : IntegrationLog::DUPLICATE);
 
-        return $this->inbox()->record($target->connectionId(), $target->workspaceId(), $event) ? self::STORED : self::DUPLICATE;
+        return $stored ? self::STORED : self::DUPLICATE;
+    }
+
+    /**
+     * @param WebhookTarget $target
+     * @param string|null $eventType
+     * @param string $result
+     * @return void
+     */
+    private function logDelivery(WebhookTarget $target, ?string $eventType, string $result): void
+    {
+        $this->log->webhook($target->connectorKey(), $target->connectionId(), $eventType, $result);
     }
 
     /**
