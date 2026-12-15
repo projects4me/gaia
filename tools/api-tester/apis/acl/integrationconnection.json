@@ -1,0 +1,33 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationconnection-create-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "fake",
+            "connectorVersion": "1",
+            "name": "Fake {runId}",
+            "config": {
+              "baseUrl": "https://fake.example.com"
+            },
+            "credentials": {
+              "token": "valid-token"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration connections."
+      }
+    }
+  ]
+}

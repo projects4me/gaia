@@ -465,6 +465,23 @@
 |  |  | system | index.index |
 | ANY | / | app | index.index |
 
+<a id="integrationconnection"></a>
+## integrationconnection
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/integrationconnection | rest | integrationconnection.deleteCollection |
+| DELETE | /api/v1/integrationconnection/{id} | rest | integrationconnection.delete |
+| GET | /api/v1/integrationconnection | rest | integrationconnection.list |
+| GET | /api/v1/integrationconnection/{id} | rest | integrationconnection.get |
+| GET | /api/v1/integrationconnection/{id}/{relation} | rest | integrationconnection.related |
+| OPTIONS | /api/v1/integrationconnection | rest | integrationconnection.options |
+| PATCH | /api/v1/integrationconnection | rest | integrationconnection.patchCollection |
+| PATCH | /api/v1/integrationconnection/{id} | rest | integrationconnection.patch |
+| POST | /api/v1/integrationconnection | rest | integrationconnection.post |
+| PUT | /api/v1/integrationconnection | rest | integrationconnection.putCollection |
+| PUT | /api/v1/integrationconnection/{id} | rest | integrationconnection.put |
+
 <a id="introspect"></a>
 ## introspect
 

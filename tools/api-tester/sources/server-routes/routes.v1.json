@@ -371,6 +371,17 @@
             ],
             "identifier": "id"
         },
+        "integrationconnection": {
+            "path": "/api/:version/integrationconnection",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PUT",
+                "DELETE",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
         "workflowdryrun": {
             "path": "/api/:version/workflowdryrun",
             "allowedMethods": [
