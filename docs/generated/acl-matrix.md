@@ -56,6 +56,7 @@
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| integrationconnection | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | introspect | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | issue | ---- | gcu- | gc-- | g--- | g--- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | issuelink | ---- | ---- | Gc-d | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -89,13 +90,13 @@
 | skill | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemnotification | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | systemnotificationrecipient | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| systemsetting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 
 <a id="matrix-3-3"></a>
 ## Matrix (3/3)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| systemsetting | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | tag | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | tagged | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | timelog | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |

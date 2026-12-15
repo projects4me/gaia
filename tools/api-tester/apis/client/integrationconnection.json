@@ -1,0 +1,59 @@
+{
+  "apis": [
+    {
+      "id": "integrationconnection-create-rejects-unknown-connector",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "no-such-connector",
+            "connectorVersion": "1",
+            "name": "Fake {runId}",
+            "config": {
+              "baseUrl": "https://fake.example.com"
+            },
+            "credentials": {
+              "token": "valid-token"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationconnection-create-needs-workspace",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "connectorKey": "fake",
+            "connectorVersion": "1",
+            "name": "Fake {runId}",
+            "config": {
+              "baseUrl": "https://fake.example.com"
+            },
+            "credentials": {
+              "token": "valid-token"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    }
+  ]
+}

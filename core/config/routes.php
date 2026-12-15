@@ -398,6 +398,17 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationconnection' => array(
+                'path' => '/api/:version/integrationconnection',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PUT',
+                    'DELETE',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowdryrun' => array(
                 'path' => '/api/:version/workflowdryrun',
                 'allowedMethods' => array(

@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 300,
-        "enabled": 265,
-        "disabled": 35,
-        "routeResources": 91,
-        "withMetadata": 67,
+        "total": 302,
+        "enabled": 266,
+        "disabled": 36,
+        "routeResources": 92,
+        "withMetadata": 68,
         "skippedResources": 22
     },
     "apis": [
@@ -2368,6 +2368,47 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationconnection-api-v1-integrationconnection",
+            "method": "GET",
+            "path": "/api/v1/integrationconnection",
+            "resource": "integrationconnection",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-integrationconnection-api-v1-integrationconnection",
+            "method": "POST",
+            "path": "/api/v1/integrationconnection",
+            "resource": "integrationconnection",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "integrationconnection",
+                    "attributes": {
+                        "workspaceId": "{workspaceId}",
+                        "connectorKey": "api-integrationconnection-connectorKey",
+                        "connectorVersion": "api-integrationconne",
+                        "name": "api-integrationconnection-name"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST needs a registered connector and its described fields, and a connection never changes workspace, connector key or version (Integrations D-002); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {
