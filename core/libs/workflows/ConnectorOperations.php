@@ -9,13 +9,15 @@ namespace Gaia\Libraries\Workflows;
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\OperationDescriptor;
+use Gaia\Libraries\Integrations\TriggerDescriptor;
 use Gaia\MVC\Models\Integrationconnection;
 
 /**
  * Finds what a connector_action node names (Workflows D-015): the connection, by its name in the workflow's
  * workspace (names are unique there), and the operation, in the connector version the connection pins. Publish
  * checks a draft with it (ConnectorActionTargets) and a step resolves its call with it (ConnectorAction), so both
- * read the same connection.
+ * read the same connection. An inbound_webhook trigger names a connection and an event type its connector declares
+ * (Workflows D-016; InboundWebhookTargets checks it at publish).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -75,6 +77,27 @@ class ConnectorOperations
                 (string) $connection['connectorKey'],
                 (string) $connection['connectorVersion'],
                 $name
+            );
+        } catch (ConnectorNotFound $notFound) {
+            return null;
+        }
+    }
+
+    /**
+     * The trigger of the connection's connector version for an event type (an inbound_webhook trigger, Workflows
+     * D-016).
+     *
+     * @param  array  $connection As connection() gives it
+     * @param  string $eventType
+     * @return TriggerDescriptor|null Null when the connector is not known or does not declare the event type
+     */
+    public function trigger(array $connection, string $eventType): ?TriggerDescriptor
+    {
+        try {
+            return $this->registry()->trigger(
+                (string) $connection['connectorKey'],
+                (string) $connection['connectorVersion'],
+                $eventType
             );
         } catch (ConnectorNotFound $notFound) {
             return null;

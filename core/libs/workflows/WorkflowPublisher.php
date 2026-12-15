@@ -68,7 +68,8 @@ class WorkflowPublisher
             array_merge(
                 $this->graph->errors($nodes, $edges),
                 $this->targetErrors($workflowId, $nodes),
-                $this->connectorErrors($workflowId, $nodes, $edges)
+                $this->connectorErrors($workflowId, $nodes, $edges),
+                $this->webhookErrors($workflowId, $nodes)
             ),
             $this->latest($workflowId),
             $this->currentVersion($workflowId)
@@ -194,6 +195,19 @@ class WorkflowPublisher
     protected function connectorErrors(string $workflowId, array $nodes, array $edges): array
     {
         return (new ConnectorActionTargets())->errors($workflowId, $nodes, $edges);
+    }
+
+    /**
+     * The problems with the draft's inbound_webhook triggers: the workflow's kind, connections and event types
+     * (InboundWebhookTargets, Workflows D-016).
+     *
+     * @param  string  $workflowId
+     * @param  array[] $nodes
+     * @return string[]
+     */
+    protected function webhookErrors(string $workflowId, array $nodes): array
+    {
+        return (new InboundWebhookTargets())->errors($workflowId, $nodes);
     }
 
     /**

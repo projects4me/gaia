@@ -105,6 +105,12 @@ class NodeKindCatalog
     public const CALLED = 'called';
 
     /**
+     * The trigger kind of an integration flow started by a connection's stored webhook delivery of one event type
+     * (Workflows D-016): the dispatcher starts it from the inbox row (InboxRunStarter), never from an outbox event.
+     */
+    public const INBOUND_WEBHOOK = 'inbound_webhook';
+
+    /**
      * Kinds by category but triggers: each kind lists its config fields
      * (name => [type, required]) and its fixed output ports. `cases` ports
      * come from config. Trigger kinds come from TriggerEventCatalog.
@@ -433,6 +439,19 @@ class NodeKindCatalog
     }
 
     /**
+     * Whether only an integration flow may have a node of this kind (Workflows D-005): a connector_action (D-015) or an
+     * inbound_webhook trigger (D-016).
+     *
+     * @param  string $category
+     * @param  string $kind
+     * @return bool
+     */
+    public static function integrationOnly($category, $kind)
+    {
+        return self::hasOutcomePorts($category, $kind) || ($category === self::TRIGGER && $kind === self::INBOUND_WEBHOOK);
+    }
+
+    /**
      * Whether a node of this kind also has a port per business outcome of its operation (Workflows D-015): any name an
      * outcome may have (OperationDescriptor::NAME_PATTERN) is accepted on an edge; publish checks it is one the
      * operation declares, and that each declared one is connected (ConnectorActionTargets).
@@ -549,6 +568,13 @@ class NodeKindCatalog
             $triggers[self::CALLED] = [
                 'effect' => SideEffectClass::PURE,
                 'config' => ['inputs' => ['nameList', false], 'outputs' => ['outputMap', false]],
+                'ports' => ['next'],
+            ];
+            // A connection by name in the workflow's workspace and an event type its connector declares; publish
+            // checks both (InboundWebhookTargets).
+            $triggers[self::INBOUND_WEBHOOK] = [
+                'effect' => SideEffectClass::PURE,
+                'config' => ['connection' => ['string', true], 'eventType' => ['string', true]],
                 'ports' => ['next'],
             ];
             $kinds = [self::TRIGGER => $triggers] + self::KINDS;

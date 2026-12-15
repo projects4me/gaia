@@ -24,14 +24,15 @@ class ActiveTriggerNodes
      * The trigger nodes of this kind in Active workflows' latest versions.
      *
      * @param  string      $kind       A trigger kind, e.g. `issue.created` or `schedule`.
-     * @param  string|null $workflowId Only this workflow's nodes; every Active workflow's when null
+     * @param  string|null $workflowId  Only this workflow's nodes; every Active workflow's when null
+     * @param  string|null $workspaceId Only the nodes of this workspace's workflows; every workspace's when null
      * @return array[] Each: workflowId, nodeId, config (array), scope (project ids), workspaceId, versionId,
      *                 versionNumber.
      */
-    public function ofKind($kind, ?string $workflowId = null)
+    public function ofKind($kind, ?string $workflowId = null, ?string $workspaceId = null)
     {
         $nodes = [];
-        foreach ($this->latestVersions($workflowId) as $row) {
+        foreach ($this->latestVersions($workflowId, $workspaceId) as $row) {
             $graph = WorkflowVersionGraph::decode($row['graph']);
             foreach ($graph['nodes'] as $node) {
                 if ($node['category'] !== NodeKindCatalog::TRIGGER || $node['kind'] !== (string) $kind) {
@@ -53,18 +54,24 @@ class ActiveTriggerNodes
     }
 
     /**
-     * The latest version of each Active workflow (or of the one asked for), with the workflow's scope and workspace.
+     * The latest version of each Active workflow (or of the one asked for, or of one workspace's), with the
+     * workflow's scope and workspace.
      *
      * @param  string|null $workflowId
+     * @param  string|null $workspaceId
      * @return array[] versionId, versionNumber, graph, workflowId, scope, workspaceId
      */
-    protected function latestVersions(?string $workflowId): array
+    protected function latestVersions(?string $workflowId, ?string $workspaceId = null): array
     {
         $bind = [WorkflowStatus::ACTIVE];
         $only = '';
         if ($workflowId !== null) {
             $only = ' AND w.id = ?';
             $bind[] = $workflowId;
+        }
+        if ($workspaceId !== null) {
+            $only .= ' AND w."workspaceId" = ?';
+            $bind[] = $workspaceId;
         }
 
         return (new Workflowversion())->getReadConnection()->fetchAll(

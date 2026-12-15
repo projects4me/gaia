@@ -1,0 +1,403 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Tests\Libraries\Runtime;
+
+use Gaia\Libraries\Integrations\Webhooks\WebhookInbox;
+use Gaia\Libraries\Runtime\DispatchSources;
+use Gaia\Libraries\Runtime\InboxDispatcher;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Workflows\ActiveTriggerNodes;
+use Gaia\Libraries\Workflows\InboxRunStarter;
+use Gaia\Libraries\Workflows\NodeKindCatalog;
+use Gaia\Libraries\Workflows\RunContext;
+use Gaia\Libraries\Workflows\WorkflowGraphReader;
+use Gaia\Libraries\Workflows\WorkflowKind;
+use Gaia\Libraries\Workflows\WorkflowStatus;
+use Phalcon\Db\Enum;
+use Phalcon\Logger\Adapter\Noop;
+use Phalcon\Logger\Logger;
+use PHPUnit\Framework\TestCase;
+
+use function Gaia\Libraries\Utils\create_guid;
+
+/**
+ * Integration tests for the inbox source of the dispatcher lane (Workflows D-016) on the test database: a stored
+ * webhook delivery starts one run per Active integration flow whose inbound_webhook trigger names its connection and
+ * event type, acting as the connection's service user, and the row is marked processed; a delivery no flow listens to
+ * is marked ignored. The trigger nodes and the workflow reader are stubs that answer only for this test's workspace
+ * and workflows, so the test writes and reads only its own rows (and deletes them afterwards).
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Tests
+ * @category Tests
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class InboxDispatcherTest extends TestCase
+{
+    /**
+     * @var \Phalcon\Db\Adapter\AdapterInterface
+     */
+    private $db;
+
+    /**
+     * @var string
+     */
+    private $workspace;
+
+    /**
+     * @var string
+     */
+    private $connection;
+
+    /**
+     * @var string
+     */
+    private $serviceUser;
+
+    /**
+     * @var array[] The trigger nodes the stub returns: workflowId, nodeId, config, workspaceId
+     */
+    private $nodes;
+
+    /**
+     * @var array workflowId => kind, status of the workflows the stub reader knows
+     */
+    private $workflows;
+
+    /**
+     * @return void
+     */
+    protected function setUp(): void
+    {
+        $this->db = \Phalcon\Di\Di::getDefault()->get('db');
+        $suffix = substr(md5(uniqid('', true)), 0, 12);
+        $this->workspace = 'odt-ws-' . $suffix;
+        $this->connection = create_guid();
+        $this->serviceUser = create_guid();
+        $listens = ['connection' => 'GitHub ' . $suffix, 'eventType' => 'release'];
+        $this->nodes = [
+            $this->node('odt-wf-a-' . $suffix, $listens),
+            $this->node('odt-wf-b-' . $suffix, $listens),
+            // Another event type, another connection, another workspace: none of these match a release.
+            $this->node('odt-wf-c-' . $suffix, ['eventType' => 'push'] + $listens),
+            $this->node('odt-wf-d-' . $suffix, ['connection' => 'Other'] + $listens),
+            $this->node('odt-wf-e-' . $suffix, $listens, 'odt-ws-other-' . $suffix),
+            // Listens, but is a business workflow, or not Active.
+            $this->node('odt-wf-f-' . $suffix, $listens),
+            $this->node('odt-wf-g-' . $suffix, $listens),
+            // Listens to `crash` deliveries, and reading its workflow fails.
+            $this->node('odt-wf-h-' . $suffix, ['eventType' => 'crash'] + $listens),
+        ];
+        $this->workflows = [];
+        foreach ($this->nodes as $node) {
+            $this->workflows[$node['workflowId']] = ['kind' => WorkflowKind::INTEGRATION_FLOW, 'status' => WorkflowStatus::ACTIVE];
+        }
+        $this->workflows['odt-wf-f-' . $suffix]['kind'] = WorkflowKind::BUSINESS;
+        $this->workflows['odt-wf-g-' . $suffix]['status'] = WorkflowStatus::DISABLED;
+        $this->workflows['odt-wf-h-' . $suffix]['throws'] = true;
+
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connectorVersion", name, status,'
+            . ' "failureStreak", "serviceUserId", "createdUser", "createdUserName", "modifiedUser", "modifiedUserName",'
+            . ' "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, false)',
+            [
+                $this->connection, $this->workspace, 'github', '1.0.0', $listens['connection'], 'active',
+                $this->serviceUser, '1', 'admin', '1', 'admin', $now, $now,
+            ]
+        );
+    }
+
+    /**
+     * @return void
+     */
+    protected function tearDown(): void
+    {
+        if ($this->db->isUnderTransaction()) {
+            $this->db->rollback();
+        }
+        $workflows = array_keys($this->workflows);
+        $marks = implode(', ', array_fill(0, count($workflows), '?'));
+        $this->db->execute(
+            "DELETE FROM jobs WHERE \"runId\" IN (SELECT id FROM workflow_runs WHERE \"workflowId\" IN ({$marks}))",
+            $workflows
+        );
+        $this->db->execute("DELETE FROM run_tokens WHERE \"runId\" IN (SELECT id FROM workflow_runs WHERE \"workflowId\" IN ({$marks}))", $workflows);
+        $this->db->execute("DELETE FROM workflow_runs WHERE \"workflowId\" IN ({$marks})", $workflows);
+        $this->db->execute('DELETE FROM integration_inbox WHERE "connectionId" = ?', [$this->connection]);
+        $this->db->execute('DELETE FROM integration_connections WHERE id = ?', [$this->connection]);
+        $this->db->close();
+    }
+
+    /**
+     * Acceptance: a stored release delivery starts exactly one run for each of the two matching flows, pinned to the
+     * matched version, acting as the connection's service user and reading the parsed event; the row is processed.
+     *
+     * @return void
+     */
+    public function testAMatchingDeliveryStartsOneRunPerMatchingFlow()
+    {
+        $inboxId = $this->deliver('release', 'delivery-1');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::PROCESSED, $this->inboxStatus($inboxId));
+        $runs = $this->runs();
+        $this->assertSame([$this->nodes[0]['workflowId'], $this->nodes[1]['workflowId']], array_column($runs, 'workflowId'));
+        foreach ($runs as $run) {
+            $this->assertSame($inboxId, $run['eventId']);
+            $this->assertSame(NodeKindCatalog::INBOUND_WEBHOOK, $run['eventName']);
+            $this->assertSame($run['workflowId'] . '-node', $run['triggerNodeId']);
+            $this->assertSame($run['workflowId'] . '-v3', $run['workflowVersionId']);
+            $this->assertSame(3, (int) $run['workflowVersion']);
+            $this->assertSame($this->serviceUser, $run['actingUserId']);
+            $this->assertNull($run['projectId']);
+            $inputs = json_decode($run['inputs'], true);
+            $this->assertSame('release', $inputs['eventType']);
+            $this->assertSame('delivery-1', $inputs['deliveryId']);
+            $this->assertSame($this->nodes[0]['config']['connection'], $inputs['connection']);
+            $this->assertSame(['action' => 'published', 'release' => ['tag_name' => 'v1.0']], $inputs['event']);
+            $this->assertSame(1, $this->firstSteps($run['id']), 'the first step is queued');
+        }
+    }
+
+    /**
+     * Acceptance: the dispatcher running the same row again (its status put back to received) starts no second run.
+     *
+     * @return void
+     */
+    public function testTheSameRowDispatchedTwiceGivesOneRunPerFlow()
+    {
+        $inboxId = $this->deliver('release', 'delivery-2');
+        $this->dispatcher()->dispatchBatch(100);
+        $this->db->execute('UPDATE integration_inbox SET status = ? WHERE id = ?', [WebhookInbox::RECEIVED, $inboxId]);
+
+        (new DispatchSources([$this->dispatcher()]))->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::PROCESSED, $this->inboxStatus($inboxId));
+        $this->assertCount(2, $this->runs());
+    }
+
+    /**
+     * Acceptance: a delivery of a type no flow listens to starts nothing and is marked ignored.
+     *
+     * @return void
+     */
+    public function testANonMatchingDeliveryIsIgnored()
+    {
+        $inboxId = $this->deliver('deployment_status', 'delivery-3');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::IGNORED, $this->inboxStatus($inboxId));
+        $this->assertSame([], $this->runs());
+    }
+
+    /**
+     * A delivery whose connection was deleted after it was stored starts nothing and is marked ignored.
+     *
+     * @return void
+     */
+    public function testADeliveryOfADeletedConnectionIsIgnored()
+    {
+        $inboxId = $this->deliver('release', 'delivery-4');
+        $this->db->execute('UPDATE integration_connections SET deleted = true WHERE id = ?', [$this->connection]);
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::IGNORED, $this->inboxStatus($inboxId));
+        $this->assertSame([], $this->runs());
+    }
+
+    /**
+     * A row whose dispatch fails is rolled back and stays received for the next wake-up, and does not hold up the
+     * rows behind it.
+     *
+     * @return void
+     */
+    public function testAFailingRowStaysReceivedAndTheNextIsDispatched()
+    {
+        $crash = $this->deliver('crash', 'delivery-5');
+        $release = $this->deliver('release', 'delivery-6');
+
+        $this->assertSame(1, $this->dispatcher()->dispatchBatch(100));
+
+        $this->assertSame(WebhookInbox::RECEIVED, $this->inboxStatus($crash));
+        $this->assertSame(WebhookInbox::PROCESSED, $this->inboxStatus($release));
+        $this->assertCount(2, $this->runs());
+    }
+
+    /**
+     * A connection without its service user starts no flow: the run would act as no one.
+     *
+     * @return void
+     */
+    public function testAConnectionWithoutAServiceUserStartsNothing()
+    {
+        $this->db->execute('UPDATE integration_connections SET "serviceUserId" = NULL WHERE id = ?', [$this->connection]);
+        $inboxId = $this->deliver('release', 'delivery-7');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::IGNORED, $this->inboxStatus($inboxId));
+        $this->assertSame([], $this->runs());
+    }
+
+    /**
+     * The steps of a run a webhook started act as the run's acting user, not the workflow's owner.
+     *
+     * @return void
+     */
+    public function testAStoredRunActsAsItsActingUser()
+    {
+        $workflow = ['name' => 'Flow', 'ownerId' => 'owner-1', 'createdUser' => '1'];
+        $run = ['id' => 'r-1', 'workflowId' => 'wf-1', 'workflowVersion' => 1];
+
+        $this->assertSame($this->serviceUser, RunContext::forRun($run + ['actingUserId' => $this->serviceUser], $workflow, [])->actingUserId);
+        $this->assertSame('owner-1', RunContext::forRun($run + ['actingUserId' => null], $workflow, [])->actingUserId);
+        $this->assertSame('owner-1', RunContext::forRun($run, $workflow, [])->actingUserId);
+    }
+
+    /**
+     * @return InboxDispatcher
+     */
+    private function dispatcher(): InboxDispatcher
+    {
+        $logger = new Logger('test', ['local' => new Noop()]);
+        $nodes = new class ($this->nodes) extends ActiveTriggerNodes {
+            private $nodes;
+
+            public function __construct(array $nodes)
+            {
+                $this->nodes = $nodes;
+            }
+
+            public function ofKind($kind, ?string $workflowId = null, ?string $workspaceId = null)
+            {
+                return $kind === NodeKindCatalog::INBOUND_WEBHOOK ? $this->nodes : [];
+            }
+        };
+        $graph = new class ($this->workflows) extends WorkflowGraphReader {
+            private $workflows;
+
+            public function __construct(array $workflows)
+            {
+                $this->workflows = $workflows;
+            }
+
+            public function workflow($workflowId)
+            {
+                if (!isset($this->workflows[$workflowId])) {
+                    return null;
+                }
+                if (!empty($this->workflows[$workflowId]['throws'])) {
+                    throw new \RuntimeException('workflow unreadable');
+                }
+
+                return $this->workflows[$workflowId] + [
+                    'id' => $workflowId,
+                    'name' => 'Inbox test',
+                    'version' => 3,
+                    'ownerId' => null,
+                    'createdUser' => '1',
+                    'scope' => [],
+                ];
+            }
+        };
+        $jobs = new PostgresJobQueue($this->db, new RuntimeConfig());
+
+        return new InboxDispatcher($this->db, new InboxRunStarter($this->db, $jobs, $logger, $nodes, $graph), $logger);
+    }
+
+    /**
+     * @param  string      $workflowId
+     * @param  array       $config
+     * @param  string|null $workspaceId This test's workspace when null
+     * @return array
+     */
+    private function node(string $workflowId, array $config, ?string $workspaceId = null): array
+    {
+        return [
+            'workflowId' => $workflowId,
+            'nodeId' => $workflowId . '-node',
+            'config' => $config,
+            'scope' => [],
+            'workspaceId' => $workspaceId ?? $this->workspace,
+            'versionId' => $workflowId . '-v3',
+            'versionNumber' => 3,
+        ];
+    }
+
+    /**
+     * Store a delivery for this test's connection, as the webhook endpoint does.
+     *
+     * @param  string $eventType
+     * @param  string $deliveryId
+     * @return string The inbox row's id
+     */
+    private function deliver(string $eventType, string $deliveryId): string
+    {
+        $id = create_guid();
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'INSERT INTO integration_inbox (id, "connectionId", "workspaceId", "deliveryId", "eventType", payload, status,'
+            . ' "receivedAt", "dateCreated", "dateModified", deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false)',
+            [
+                $id, $this->connection, $this->workspace, $deliveryId, $eventType,
+                json_encode(['action' => 'published', 'release' => ['tag_name' => 'v1.0']]),
+                WebhookInbox::RECEIVED, $now, $now, $now,
+            ]
+        );
+
+        return $id;
+    }
+
+    /**
+     * @param  string $inboxId
+     * @return string
+     */
+    private function inboxStatus(string $inboxId): string
+    {
+        return (string) $this->db->fetchOne(
+            'SELECT status FROM integration_inbox WHERE id = ?',
+            Enum::FETCH_ASSOC,
+            [$inboxId]
+        )['status'];
+    }
+
+    /**
+     * The runs of this test's workflows, by workflow id.
+     *
+     * @return array[]
+     */
+    private function runs(): array
+    {
+        $workflows = array_keys($this->workflows);
+
+        return $this->db->fetchAll(
+            'SELECT * FROM workflow_runs WHERE "workflowId" IN (' . implode(', ', array_fill(0, count($workflows), '?'))
+            . ') ORDER BY "workflowId"',
+            Enum::FETCH_ASSOC,
+            $workflows
+        );
+    }
+
+    /**
+     * @param  string $runId
+     * @return int The run's queued first-step jobs
+     */
+    private function firstSteps(string $runId): int
+    {
+        return (int) $this->db->fetchOne(
+            'SELECT COUNT(*) AS steps FROM jobs WHERE "runId" = ? AND kind = ?',
+            Enum::FETCH_ASSOC,
+            [$runId, 'workflow.step']
+        )['steps'];
+    }
+}

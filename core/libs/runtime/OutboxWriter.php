@@ -142,7 +142,7 @@ class OutboxWriter
             ]
         );
         if ($this->db->affectedRows() > 0) {
-            $this->db->execute('NOTIFY ' . self::CHANNEL . ", '" . self::DISPATCHER . "'");
+            (new DispatcherWake())->notify($this->db);
         }
 
         return $eventId;

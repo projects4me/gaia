@@ -33,8 +33,8 @@ use Phalcon\Logger\LoggerInterface;
  * registry) and records a graceful stop (Runtime D-010). It only reports; it never checks itself or the others. `drain`
  * does not register. A registry call that fails is logged and left: the jobs do not depend on it.
  *
- * The dispatcher lane has no jobs of its own: woken for it, the worker hands batches of outbox rows to the
- * OutboxDispatcher until none is left (Runtime D-005).
+ * The dispatcher lane has no jobs of its own: woken for it, the worker hands batches of outbox rows and integration
+ * inbox rows to the dispatcher (OutboxDispatcher, InboxDispatcher) until none is left (Runtime D-005, Workflows D-016).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -109,7 +109,7 @@ class Worker
     private $name;
 
     /**
-     * @var OutboxDispatcher|null
+     * @var DispatchSource|null
      */
     private $dispatcher;
 
@@ -144,7 +144,7 @@ class Worker
      * @param LeaseReaper $reaper On the control connection
      * @param LoggerInterface $logger
      * @param string $name The lease owner, e.g. host:pid
-     * @param OutboxDispatcher|null $dispatcher Runs the dispatcher lane; that lane runs its jobs like any other when null
+     * @param DispatchSource|null $dispatcher Runs the dispatcher lane (the outbox and the integration inbox); that lane runs its jobs like any other when null
      * @param ClockRecovery|null $recovery Takes stuck work on again on clock ticks, after the reap; none when null
      * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
      * @param ScheduleSync|null $scheduleSync Syncs the system and workflow schedules when `run` starts; none when null
@@ -161,7 +161,7 @@ class Worker
         LeaseReaper $reaper,
         LoggerInterface $logger,
         string $name,
-        ?OutboxDispatcher $dispatcher = null,
+        ?DispatchSource $dispatcher = null,
         ?ClockRecovery $recovery = null,
         ?WorkerRegistry $registry = null,
         ?ScheduleSync $scheduleSync = null,
