@@ -1,0 +1,1 @@
+{"id":45678901,"account":{"login":"projects4me","type":"Organization"},"app_id":123456,"target_type":"Organization","repository_selection":"selected","permissions":{"contents":"write","issues":"write","metadata":"read"},"events":["push","release"]}
