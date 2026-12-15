@@ -21,4 +21,11 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
+    'workflowdryrun.cleanup' => [
+        'intervalSeconds' => 86400,
+        'jobKind' => 'workflowdryrun.cleanup',
+        'lane' => 'bulk',
+        'payload' => [],
+        'misfirePolicy' => 'fire_once',
+    ],
 ];

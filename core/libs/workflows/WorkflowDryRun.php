@@ -148,7 +148,7 @@ class WorkflowDryRun
      * @return string
      * @throws DryRunRefusal
      */
-    private static function trigger(array $nodes, $nodeId)
+    public static function trigger(array $nodes, $nodeId)
     {
         $triggers = [];
         foreach ($nodes as $node) {

@@ -1187,6 +1187,17 @@
 | PATCH | /api/v1/workflowactorstep | rest | workflowactorstep.patchCollection |
 | PATCH | /api/v1/workflowactorstep/{id} | rest | workflowactorstep.patch |
 
+<a id="workflowdryrun"></a>
+## workflowdryrun
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/workflowdryrun | rest | workflowdryrun.list |
+| GET | /api/v1/workflowdryrun/{id} | rest | workflowdryrun.get |
+| GET | /api/v1/workflowdryrun/{id}/{relation} | rest | workflowdryrun.related |
+| OPTIONS | /api/v1/workflowdryrun | rest | workflowdryrun.options |
+| POST | /api/v1/workflowdryrun | rest | workflowdryrun.post |
+
 <a id="workflowedge"></a>
 ## workflowedge
 
