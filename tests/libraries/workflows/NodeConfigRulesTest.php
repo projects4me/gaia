@@ -44,6 +44,15 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame([], $this->rules()->errors('condition', 'filter', [
             'conditions' => [['field' => 'issue.priority', 'operator' => 'equals', 'value' => 'High']],
         ]));
+        $this->assertSame([], $this->rules()->errors('condition', 'filter', [
+            'conditions' => [
+                ['field' => 'issue.priority', 'operator' => 'equals', 'value' => 'High'],
+                ['expr' => ['eq' => [['field' => 'issue.status'], 'Done']]],
+            ],
+        ]), 'an expr condition beside a field condition');
+        $this->assertSame([], $this->rules()->errors('condition', 'switch', [
+            'cases' => [['key' => 'done', 'conditions' => [['expr' => ['not' => [['field' => 'issue.open']]]]]]],
+        ]));
         $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'PT15M']));
         $this->assertSame([], $this->rules()->errors('timer', 'delay', ['duration' => 'P30D']), 'the maximum itself');
         $this->assertSame([], $this->rules()->errors('timer', 'wait_until', ['until' => '{issue.endDate}']));
@@ -82,6 +91,12 @@ class NodeConfigRulesTest extends TestCase
             'not a string' => ['action', 'set_status', ['status' => ['Open']], 'config.status must be a non-empty string.'],
             'bad operator' => ['condition', 'filter', ['conditions' => [['field' => 'f', 'operator' => 'like']]],
                 'config.conditions[0].operator must be one of ' . implode(', ', NodeConfigRules::OPERATORS) . '.'],
+            'invalid expr tree' => ['condition', 'filter', ['conditions' => [['expr' => ['and' => [true, ['nope' => []]]]]]],
+                'config.conditions[0].expr.and[1].nope: unknown_function: Unknown function "nope"'],
+            'expr beside field' => ['condition', 'filter', ['conditions' => [['expr' => true, 'field' => 'f', 'operator' => 'empty']]],
+                'config.conditions[0] is an expr condition and holds only expr.'],
+            'invalid expr in a case' => ['condition', 'switch', ['cases' => [['key' => 'a', 'conditions' => [['expr' => ['eq' => [1]]]]]]],
+                'config.cases[0].conditions[0].expr.eq: arity_mismatch: "eq" takes 2 arguments, not 1'],
             'conditions not a list' => ['condition', 'filter', ['conditions' => ['field' => 'f']],
                 'config.conditions must be a non-empty list of conditions.'],
             'duplicate case' => ['condition', 'switch', ['cases' => [$case('a'), $case('a')]],

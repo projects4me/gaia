@@ -8,12 +8,18 @@ namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Clock\MisfirePolicy;
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Transform\ExpressionValidator;
+use Gaia\Libraries\Transform\TransformCatalog;
+use Gaia\Libraries\Transform\TransformError;
+use Gaia\Libraries\Transform\TransformLimits;
 
 /**
  * Checks a workflow node's config against the fields its kind takes (see
  * `NodeKindCatalog`): required fields are present, each value has its
  * field's type, a referenced user or agent exists, and no unknown field is
- * sent.
+ * sent. A Filter or Switch condition is `{field, operator, value}` or
+ * `{expr}`, a transform expression tree checked against the current catalog
+ * (Workflows D-017).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -30,6 +36,11 @@ class NodeConfigRules
      * @var NodeKindCatalog
      */
     private $catalog;
+
+    /**
+     * @var ExpressionValidator|null Built on the first expr condition, then reused.
+     */
+    private $expressionValidator;
 
     /**
      * @param NodeKindCatalog|null $catalog
@@ -185,12 +196,42 @@ class NodeConfigRules
             return "{$path} must be a non-empty list of conditions.";
         }
         foreach ($value as $i => $condition) {
+            if (is_array($condition) && array_key_exists('expr', $condition)) {
+                $error = $this->exprError("{$path}[{$i}]", $condition);
+                if ($error !== null) {
+                    return $error;
+                }
+                continue;
+            }
             if (!is_array($condition) || !isset($condition['field']) || !$this->isText($condition['field'])) {
                 return "{$path}[{$i}].field is required.";
             }
             if (!isset($condition['operator']) || !in_array($condition['operator'], self::OPERATORS, true)) {
                 return "{$path}[{$i}].operator must be one of " . implode(', ', self::OPERATORS) . '.';
             }
+        }
+
+        return null;
+    }
+
+    /**
+     * An `{expr}` condition: nothing else beside the tree, and a tree the current catalog accepts.
+     *
+     * @param  string $path
+     * @param  array  $condition
+     * @return string|null
+     */
+    private function exprError($path, array $condition)
+    {
+        if (count($condition) !== 1) {
+            return "{$path} is an expr condition and holds only expr.";
+        }
+        try {
+            $this->expressionValidator()->validate($condition['expr'], TransformCatalog::VERSION);
+        } catch (TransformError $e) {
+            $where = $e->path() === '' ? "{$path}.expr" : "{$path}.expr.{$e->path()}";
+
+            return "{$where}: {$e->errorCode()}: {$e->getMessage()}";
         }
 
         return null;
@@ -272,6 +313,18 @@ class NodeConfigRules
     private function isList($value)
     {
         return is_array($value) && ($value === [] || array_keys($value) === range(0, count($value) - 1));
+    }
+
+    /**
+     * @return ExpressionValidator
+     */
+    protected function expressionValidator()
+    {
+        if ($this->expressionValidator === null) {
+            $this->expressionValidator = new ExpressionValidator(TransformCatalog::discover(), TransformLimits::fromSettings());
+        }
+
+        return $this->expressionValidator;
     }
 
     /**

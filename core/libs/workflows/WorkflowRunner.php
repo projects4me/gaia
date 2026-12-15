@@ -150,6 +150,7 @@ class WorkflowRunner implements WorkflowEngine
             $workflow['ownerId'] ?: $workflow['createdUser'],
             $payload
         );
+        $context->versionId = (string) $version['id'];
 
         $this->carryOn($context, function () use ($version, $triggerNodeId, $context) {
             return $this->walk($version['id'], (string) $triggerNodeId, $context, 1);
