@@ -7,6 +7,7 @@
 namespace Gaia\MVC\REST\Controllers\Components\Events\Support;
 
 use Gaia\Libraries\Events\EventRegistry;
+use Gaia\Libraries\Telemetry\ClientSpanMiddleware;
 use Gaia\Libraries\Telemetry\CurrentTrace;
 
 /**
@@ -141,6 +142,8 @@ class HermesPublisher
             $client = $this->httpClient ?: new \GuzzleHttp\Client(array(
                 'timeout' => 2.0,
                 'connect_timeout' => 0.5,
+                // A client span per publish, under the current request's or job's span.
+                'handler' => ClientSpanMiddleware::stack('hermes', true),
             ));
             $client->post($this->publishUrl(), array(
                 'headers' => array(

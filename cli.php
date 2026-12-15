@@ -28,6 +28,25 @@ $di = new CliDI();
 
 $di->setShared(\Gaia\Libraries\Telemetry\CurrentTrace::SERVICE, $traceContext);
 
+// Spans (a worker's job attempts, their outbound calls) go to the OTLP endpoint of config/telemetry.php, in batches
+// while the process runs and the rest when it exits; off when no endpoint is set.
+try {
+    $tracing = \Gaia\Libraries\Telemetry\Tracing::fromSettings(
+        \Gaia\Libraries\Telemetry\TracingSettings::fromFile(APP_PATH . '/config/telemetry.php'),
+        'gaia-cli',
+        $logger,
+        true
+    );
+} catch (\Throwable $e) {
+    // Tracing fails open: a broken telemetry config must not stop the command.
+    $logger->warning('tracing disabled: ' . get_class($e));
+    $tracing = \Gaia\Libraries\Telemetry\Tracing::disabled();
+}
+$di->setShared(\Gaia\Libraries\Telemetry\Tracing::SERVICE, $tracing);
+register_shutdown_function(function () use ($tracing) {
+    $tracing->shutdown();
+});
+
 $di->set('db', function () use ($loggerFactory) {
     $config = $GLOBALS['settings']['database']->toArray();
     $connection = \Gaia\Db\Factory\ConnectionFactory::create($config);

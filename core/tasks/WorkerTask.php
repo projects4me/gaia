@@ -13,6 +13,8 @@ use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
+use Gaia\Libraries\Telemetry\JobSpan;
+use Gaia\Libraries\Telemetry\Tracing;
 use Gaia\Libraries\Runtime\WorkerConnections;
 use Gaia\Libraries\Clock\ScheduleSync;
 use Gaia\Libraries\Runtime\WorkerRegistry;
@@ -150,7 +152,9 @@ class WorkerTask extends Task
                 // Data brought in line with new rules once per start, also only by a long-running worker.
                 $register
                     ? [new WorkflowVersionBackfill($connections->control()), new RunTokenBackfill($connections->control())]
-                    : []
+                    : [],
+                // One span per job attempt, in the job's trace (cli.php registers the tracer).
+                new JobSpan(Tracing::current($di), $di)
             );
             $use($worker, $lanes);
         } finally {

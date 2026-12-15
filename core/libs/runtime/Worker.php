@@ -8,6 +8,8 @@ namespace Gaia\Libraries\Runtime;
 
 use Gaia\Libraries\Clock\ScheduleSync;
 use Phalcon\Db\Adapter\AdapterInterface;
+use Gaia\Libraries\Telemetry\JobSpan;
+use Gaia\Libraries\Telemetry\Tracing;
 use Phalcon\Logger\LoggerInterface;
 
 /**
@@ -134,6 +136,11 @@ class Worker
     private $startupTasks;
 
     /**
+     * @var JobSpan
+     */
+    private $jobSpan;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -149,6 +156,7 @@ class Worker
      * @param WorkerRegistry|null $registry Where `run` registers and reports in; none when null
      * @param ScheduleSync|null $scheduleSync Syncs the system and workflow schedules when `run` starts; none when null
      * @param StartupTask[] $startupTasks Run once when `run` starts, after the schedule sync
+     * @param JobSpan|null $jobSpan Records a span per job attempt; none (tracing off) when null
      */
     public function __construct(
         JobQueue $control,
@@ -165,7 +173,8 @@ class Worker
         ?ClockRecovery $recovery = null,
         ?WorkerRegistry $registry = null,
         ?ScheduleSync $scheduleSync = null,
-        array $startupTasks = []
+        array $startupTasks = [],
+        ?JobSpan $jobSpan = null
     ) {
         $this->control = $control;
         $this->work = $work;
@@ -182,6 +191,7 @@ class Worker
         $this->registry = $registry;
         $this->scheduleSync = $scheduleSync;
         $this->startupTasks = $startupTasks;
+        $this->jobSpan = $jobSpan ?? new JobSpan(Tracing::disabled());
     }
 
     /**
@@ -458,6 +468,22 @@ class Worker
      */
     private function runJob(Job $job): void
     {
+        $this->jobSpan->begin($job->id(), $job->lane(), $job->kind(), $job->attempt(), $job->traceparent());
+        try {
+            $this->attempt($job);
+        } finally {
+            $this->jobSpan->end();
+        }
+    }
+
+    /**
+     * Run one attempt of a job in its own transaction and record its outcome.
+     *
+     * @param Job $job
+     * @return void
+     */
+    private function attempt(Job $job): void
+    {
         $startedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $started = microtime(true);
         $this->logger->info('job started', $this->logContext($job, ['attempt' => $job->attempt()]));
@@ -629,6 +655,7 @@ class Worker
      */
     private function finished(Job $job, float $started, string $outcome, ?string $error = null, array $extra = []): void
     {
+        $this->jobSpan->outcome($outcome);
         $context = $this->logContext($job, [
             'outcome' => $outcome,
             'duration_ms' => (int) round((microtime(true) - $started) * 1000),
