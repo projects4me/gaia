@@ -12,7 +12,8 @@ use Gaia\Libraries\Integrations\OperationResult;
 
 /**
  * Runs the GitHub connector's operations against a repository with the connection's installation token: create a
- * release, create a (lightweight) tag, comment on an issue or pull request. The repository is the input's
+ * release, create a (lightweight) tag, comment on an issue or pull request. Each operation's call is built once by
+ * request(), which both running it and previewing it use (Integrations D-010). The repository is the input's
  * owner/repository, else the connection's default. A release or tag that already exists is the already_exists
  * business outcome, with the existing record where GitHub returns it.
  *
@@ -39,6 +40,30 @@ class GitHubOperations
     }
 
     /**
+     * The call an operation makes, built and checked from its input without any network I/O: what execute sends and
+     * preview shows.
+     *
+     * @param string $operation One of GitHubConnector's OP_ constants
+     * @param array $input
+     * @param ConnectorConnection $connection
+     * @return GitHubRequest
+     * @throws ConnectorError Non-retryable when the operation is unknown or the input is not valid
+     */
+    public function request(string $operation, array $input, ConnectorConnection $connection): GitHubRequest
+    {
+        switch ($operation) {
+            case GitHubConnector::OP_CREATE_RELEASE:
+                return $this->releaseRequest($input, $connection);
+            case GitHubConnector::OP_CREATE_TAG:
+                return $this->tagRequest($input, $connection);
+            case GitHubConnector::OP_CREATE_ISSUE_COMMENT:
+                return $this->issueCommentRequest($input, $connection);
+            default:
+                throw ConnectorError::nonRetryable('The GitHub connector has no operation ' . var_export($operation, true) . '.');
+        }
+    }
+
+    /**
      * POST /repos/{owner}/{repo}/releases.
      *
      * @param array $input tag_name, and optionally name, body, target_commitish, draft, prerelease,
@@ -49,25 +74,12 @@ class GitHubOperations
      */
     public function createRelease(array $input, ConnectorConnection $connection): OperationResult
     {
+        $request = $this->releaseRequest($input, $connection);
         $repo = $this->repositoryPath($input, $connection);
-        $tag = $this->tagName($input, 'tag_name');
-        $payload = ['tag_name' => $tag];
-        foreach (['name', 'body', 'target_commitish'] as $field) {
-            if (isset($input[$field])) {
-                $payload[$field] = $this->optionalString($input, $field);
-            }
-        }
-        foreach (['draft', 'prerelease', 'generate_release_notes'] as $field) {
-            if (isset($input[$field])) {
-                if (!is_bool($input[$field])) {
-                    throw ConnectorError::nonRetryable("create_release: {$field} must be true or false.");
-                }
-                $payload[$field] = $input[$field];
-            }
-        }
+        $tag = $request->body()['tag_name'];
 
         $token = $this->auth->installationToken($connection);
-        $response = $this->api->send('POST', "{$repo}/releases", $token, $payload);
+        $response = $this->api->sendRequest($request, $token);
         if ($response->saysAlreadyExists()) {
             $existing = $this->api->send('GET', "{$repo}/releases/tags/" . rawurlencode($tag), $token);
 
@@ -90,16 +102,14 @@ class GitHubOperations
      */
     public function createTag(array $input, ConnectorConnection $connection): OperationResult
     {
+        $request = $this->tagRequest($input, $connection);
         $repo = $this->repositoryPath($input, $connection);
-        $tag = $this->tagName($input, 'tag');
-        $sha = $this->requiredString($input, 'sha');
-        if (!preg_match('/^[0-9a-f]{40}([0-9a-f]{24})?$/i', $sha)) {
-            throw ConnectorError::nonRetryable('create_tag: sha must be a full commit SHA.');
-        }
+        $tag = $input['tag'];
+        $sha = $input['sha'];
         $ref = 'refs/tags/' . $tag;
 
         $token = $this->auth->installationToken($connection);
-        $response = $this->api->send('POST', "{$repo}/git/refs", $token, ['ref' => $ref, 'sha' => $sha]);
+        $response = $this->api->sendRequest($request, $token);
         if ($response->saysAlreadyExists()) {
             return $this->existingTag($repo, $tag, $sha, $token);
         }
@@ -147,14 +157,10 @@ class GitHubOperations
      */
     public function createIssueComment(array $input, ConnectorConnection $connection): OperationResult
     {
-        $repo = $this->repositoryPath($input, $connection);
-        $number = $input['issue_number'] ?? null;
-        if (!is_int($number) || $number < 1) {
-            throw ConnectorError::nonRetryable('create_issue_comment: issue_number must be a positive integer.');
-        }
-        $body = $this->requiredString($input, 'body');
+        $request = $this->issueCommentRequest($input, $connection);
+        $number = $input['issue_number'];
 
-        $response = $this->api->send('POST', "{$repo}/issues/{$number}/comments", $this->auth->installationToken($connection), ['body' => $body]);
+        $response = $this->api->sendRequest($request, $this->auth->installationToken($connection));
         if (!$response->isSuccess()) {
             throw $this->api->failure($response, "Commenting on issue {$number}");
         }
@@ -164,6 +170,59 @@ class GitHubOperations
             'id' => (int) ($comment['id'] ?? 0),
             'html_url' => (string) ($comment['html_url'] ?? ''),
         ]);
+    }
+
+    /**
+     * @throws ConnectorError Non-retryable when the input is not valid
+     */
+    private function releaseRequest(array $input, ConnectorConnection $connection): GitHubRequest
+    {
+        $repo = $this->repositoryPath($input, $connection);
+        $payload = ['tag_name' => $this->tagName($input, 'tag_name')];
+        foreach (['name', 'body', 'target_commitish'] as $field) {
+            if (isset($input[$field])) {
+                $payload[$field] = $this->optionalString($input, $field);
+            }
+        }
+        foreach (['draft', 'prerelease', 'generate_release_notes'] as $field) {
+            if (isset($input[$field])) {
+                if (!is_bool($input[$field])) {
+                    throw ConnectorError::nonRetryable("create_release: {$field} must be true or false.");
+                }
+                $payload[$field] = $input[$field];
+            }
+        }
+
+        return new GitHubRequest('POST', "{$repo}/releases", $payload);
+    }
+
+    /**
+     * @throws ConnectorError Non-retryable when the input is not valid
+     */
+    private function tagRequest(array $input, ConnectorConnection $connection): GitHubRequest
+    {
+        $repo = $this->repositoryPath($input, $connection);
+        $tag = $this->tagName($input, 'tag');
+        $sha = $this->requiredString($input, 'sha');
+        if (!preg_match('/^[0-9a-f]{40}([0-9a-f]{24})?$/i', $sha)) {
+            throw ConnectorError::nonRetryable('create_tag: sha must be a full commit SHA.');
+        }
+
+        return new GitHubRequest('POST', "{$repo}/git/refs", ['ref' => 'refs/tags/' . $tag, 'sha' => $sha]);
+    }
+
+    /**
+     * @throws ConnectorError Non-retryable when the input is not valid
+     */
+    private function issueCommentRequest(array $input, ConnectorConnection $connection): GitHubRequest
+    {
+        $repo = $this->repositoryPath($input, $connection);
+        $number = $input['issue_number'] ?? null;
+        if (!is_int($number) || $number < 1) {
+            throw ConnectorError::nonRetryable('create_issue_comment: issue_number must be a positive integer.');
+        }
+
+        return new GitHubRequest('POST', "{$repo}/issues/{$number}/comments", ['body' => $this->requiredString($input, 'body')]);
     }
 
     /**

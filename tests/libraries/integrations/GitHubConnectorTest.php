@@ -18,6 +18,7 @@ use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\Http\HostResolver;
 use Gaia\Libraries\Integrations\Http\HttpLimits;
 use Gaia\Libraries\Integrations\WebhookRequest;
+use Gaia\Libraries\Telemetry\LogRedactor;
 use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Workflows\SideEffectClass;
 use GuzzleHttp\Exception\ConnectException;
@@ -221,6 +222,46 @@ class GitHubConnectorTest extends TestCase
         $this->assertSame(['body' => 'Released v1.0.0'], json_decode((string) $this->requests()[1]->getBody(), true));
     }
 
+    /**
+     * Each operation's preview is the request execute sends (Integrations D-010), with the token masked, and is built
+     * without any HTTP call: no token exchange either.
+     */
+    public function testPreviewOfEachOperationIsTheRequestExecuteSends()
+    {
+        $cases = [
+            ['create_release', ['tag_name' => 'v1.0.0', 'name' => 'v1.0.0', 'draft' => false, 'generate_release_notes' => true], 'release'],
+            ['create_tag', ['tag' => 'v1.0.0', 'sha' => self::SHA, 'owner' => 'projects4me', 'repository' => 'other'], 'ref'],
+            ['create_issue_comment', ['issue_number' => 7, 'body' => 'Released v1.0.0'], 'comment'],
+        ];
+        foreach ($cases as [$operation, $input, $fixture]) {
+            $this->connector([$this->recorded(201, 'access_token'), $this->recorded(201, $fixture)])->execute($operation, $input, $this->context());
+            $sent = $this->requests()[1];
+
+            $preview = $this->connector([])->preview($operation, $input, $this->context());
+
+            $this->assertSame([], $this->requests(), "{$operation} previews without a call");
+            $this->assertSame($sent->getMethod(), $preview->method(), $operation);
+            $this->assertSame((string) $sent->getUri(), $preview->url(), $operation);
+            $this->assertSame(json_decode((string) $sent->getBody(), true), $preview->body(), $operation);
+            $this->assertSame([
+                'Accept' => $sent->getHeaderLine('Accept'),
+                'Authorization' => 'Bearer ' . LogRedactor::MASK,
+                'X-GitHub-Api-Version' => $sent->getHeaderLine('X-GitHub-Api-Version'),
+            ], $preview->headers(), $operation);
+            $this->assertStringNotContainsString(self::TOKEN, json_encode($preview->toArray()), $operation);
+        }
+    }
+
+    /**
+     * A connection's secret value is masked wherever the input put it.
+     */
+    public function testPreviewMasksTheConnectionsSecrets()
+    {
+        $preview = $this->connector([])->preview('create_issue_comment', ['issue_number' => 7, 'body' => 'the secret is whsec-value'], $this->context(['webhookSecret' => 'whsec-value']));
+
+        $this->assertSame(['body' => 'the secret is ' . LogRedactor::MASK], $preview->body());
+    }
+
     public function testBadInputFailsNonRetryableWithoutACall()
     {
         $cases = [
@@ -244,6 +285,10 @@ class GitHubConnectorTest extends TestCase
             });
             $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass(), $operation . ' ' . json_encode($input));
             $this->assertSame([], $this->requests());
+            $previewError = $this->failure(function () use ($connector, $operation, $input, $config) {
+                $connector->preview($operation, $input, $this->context($config));
+            });
+            $this->assertSame($error->getMessage(), $previewError->getMessage(), 'preview ' . $operation . ' ' . json_encode($input));
         }
     }
 

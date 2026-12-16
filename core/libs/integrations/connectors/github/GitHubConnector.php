@@ -17,6 +17,7 @@ use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Runtime\JobError;
@@ -271,6 +272,16 @@ class GitHubConnector implements Connector
             default:
                 throw ConnectorError::nonRetryable('The GitHub connector has no operation ' . var_export($operation, true) . '.');
         }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview
+    {
+        $connection = $context->connection();
+
+        return $this->api()->preview($this->runner()->request($operation, $input, $connection), $connection->secretValues());
     }
 
     /**

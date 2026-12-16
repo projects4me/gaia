@@ -71,6 +71,19 @@ interface Connector
     public function execute(string $operation, array $input, ExecutionContext $context): OperationResult;
 
     /**
+     * The request execute() would send for the same arguments, masked (Integrations D-010): built by the same code
+     * execute() uses, with no network I/O and no token fetch, so a dry run can record a write or show a read without
+     * calling the external system.
+     *
+     * @param string $operation An operation name from operations()
+     * @param array $input Input matching the operation's input schema
+     * @param ExecutionContext $context The connection, idempotency key and trace context of the call
+     * @return RequestPreview
+     * @throws ConnectorError Non-retryable when the operation is unknown or the input is not valid
+     */
+    public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview;
+
+    /**
      * Whether an inbound delivery carries the connector's valid signature for this connection.
      *
      * @param WebhookRequest $request

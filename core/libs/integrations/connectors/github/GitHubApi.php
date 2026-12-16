@@ -13,6 +13,8 @@ use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\Http\HttpNetworkError;
 use Gaia\Libraries\Integrations\Http\HttpTimeoutError;
 use Gaia\Libraries\Integrations\Http\ResponseLimitError;
+use Gaia\Libraries\Integrations\RequestPreview;
+use Gaia\Libraries\Telemetry\LogRedactor;
 
 /**
  * The GitHub REST API transport: sends one call to api.github.com through the guarded client with GitHub's media type
@@ -65,11 +67,7 @@ class GitHubApi
      */
     public function send(string $method, string $path, string $bearer, ?array $json = null): GitHubResponse
     {
-        $options = ['headers' => [
-            'Accept' => 'application/vnd.github+json',
-            'Authorization' => 'Bearer ' . $bearer,
-            'X-GitHub-Api-Version' => self::API_VERSION,
-        ]];
+        $options = ['headers' => self::headers($bearer)];
         if ($json !== null) {
             $options['json'] = $json;
         }
@@ -102,6 +100,44 @@ class GitHubApi
         }
 
         return new GitHubResponse($response->getStatusCode(), $body, $headers);
+    }
+
+    /**
+     * Send one call an operation built and return its response, whatever its status.
+     *
+     * @param GitHubRequest $request
+     * @param string $bearer The installation token
+     * @return GitHubResponse
+     * @throws ConnectorError When the call could not be made or its answer cannot be read
+     */
+    public function sendRequest(GitHubRequest $request, string $bearer): GitHubResponse
+    {
+        return $this->send($request->method(), $request->path(), $bearer, $request->body());
+    }
+
+    /**
+     * What sendRequest would send, with the bearer masked and the connection's secrets masked; sends nothing.
+     *
+     * @param GitHubRequest $request
+     * @param string[] $secrets The connection's secret values
+     * @return RequestPreview
+     */
+    public function preview(GitHubRequest $request, array $secrets): RequestPreview
+    {
+        return new RequestPreview($request->method(), self::BASE_URL . $request->path(), self::headers(LogRedactor::MASK), $request->body(), $secrets);
+    }
+
+    /**
+     * @param string $bearer
+     * @return array<string, string> The headers every call carries
+     */
+    private static function headers(string $bearer): array
+    {
+        return [
+            'Accept' => 'application/vnd.github+json',
+            'Authorization' => 'Bearer ' . $bearer,
+            'X-GitHub-Api-Version' => self::API_VERSION,
+        ];
     }
 
     /**

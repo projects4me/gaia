@@ -16,6 +16,7 @@ use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Integrations\TriggerDescriptor;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
@@ -28,7 +29,10 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * - `create_item` (external_write, idempotent, outcome already_exists): returns `{id: "item-<name>"}`; with
  *   `exists: true` it ends in already_exists with the same id; with `status: <4xx/5xx>` (and `retryAfter`) it fails as
  *   that HTTP response would (ConnectorError::fromHttpStatus with this connector's limits, where 409 is retryable).
- * - `get_item` (external_read): returns `{id, name}` from the input.
+ * - `get_item` (external_read, sample output `{id: "item-sample"}`): returns `{id, name}` from the input.
+ * - preview(): `create_item` is `POST https://fake.example/items` with `{name}`, `get_item` is
+ *   `GET https://fake.example/items/<id>`, both with `Authorization: Bearer <token secret>` masked; an unknown
+ *   operation fails non-retryable. Previews are not recorded in calls().
  * - test(): the credentials are valid when the `token` secret is `valid-token`; the `scopes` config (comma separated)
  *   must hold `items:read` and `items:write`.
  * - Webhooks: signed with `X-Fake-Signature: sha256=<HMAC-SHA256 of the body with the webhookSecret secret>`, delivery
@@ -87,7 +91,10 @@ class FakeConnector implements Connector
                 'get_item',
                 ['type' => 'object', 'properties' => ['id' => ['type' => 'string']], 'required' => ['id']],
                 $item,
-                SideEffectClass::EXTERNAL_READ
+                SideEffectClass::EXTERNAL_READ,
+                [],
+                false,
+                ['id' => 'item-sample']
             ),
         ];
     }
@@ -141,6 +148,23 @@ class FakeConnector implements Connector
                     : OperationResult::success(['id' => $id]);
             case 'get_item':
                 return OperationResult::success(['id' => (string) ($input['id'] ?? ''), 'name' => 'Item']);
+            default:
+                throw ConnectorError::nonRetryable("Fake system has no operation {$operation}.");
+        }
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview
+    {
+        $connection = $context->connection();
+        $headers = ['Authorization' => 'Bearer ' . (string) $connection->secret('token')];
+        switch ($operation) {
+            case 'create_item':
+                return new RequestPreview('POST', 'https://fake.example/items', $headers, ['name' => (string) ($input['name'] ?? '')], $connection->secretValues());
+            case 'get_item':
+                return new RequestPreview('GET', 'https://fake.example/items/' . rawurlencode((string) ($input['id'] ?? '')), $headers, null, $connection->secretValues());
             default:
                 throw ConnectorError::nonRetryable("Fake system has no operation {$operation}.");
         }
