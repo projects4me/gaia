@@ -50862,6 +50862,17 @@
       }
     },
     {
+      "id": "field:Job.groupKey",
+      "type": "field",
+      "key": "Job.groupKey",
+      "attributes": {
+        "label": "LBL_JOB_GROUP_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
       "id": "field:Job.id",
       "type": "field",
       "key": "Job.id",
@@ -52813,6 +52824,60 @@
       }
     },
     {
+      "id": "field:Runtimekey.cap",
+      "type": "field",
+      "key": "Runtimekey.cap",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_CAP",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runtimekey.heldUntil",
+      "type": "field",
+      "key": "Runtimekey.heldUntil",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_HELD_UNTIL",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runtimekey.id",
+      "type": "field",
+      "key": "Runtimekey.id",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Runtimekey.key",
+      "type": "field",
+      "key": "Runtimekey.key",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimekey.reason",
+      "type": "field",
+      "key": "Runtimekey.reason",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_REASON",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
       "id": "field:Runtimelane.deadJobs",
       "type": "field",
       "key": "Runtimelane.deadJobs",
@@ -52829,6 +52894,17 @@
       "key": "Runtimelane.deadRecentJobs",
       "attributes": {
         "label": "LBL_RUNTIME_LANE_DEAD_RECENT_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.heldJobs",
+      "type": "field",
+      "key": "Runtimelane.heldJobs",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_HELD_JOBS",
         "type": "int",
         "length": "11",
         "null": false
@@ -62061,6 +62137,19 @@
       "attributes": {
         "file": "app/metadata/model/Role.php",
         "tableName": "roles",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
+      "id": "model:Runtimekey",
+      "type": "model",
+      "key": "Runtimekey",
+      "attributes": {
+        "file": "app/metadata/model/Runtimekey.php",
+        "tableName": "runtime_keys",
         "isView": false,
         "registered": true,
         "hasMetadata": true,
@@ -160221,6 +160310,11 @@
     {
       "from": "model:Job",
       "type": "has_field",
+      "to": "field:Job.groupKey"
+    },
+    {
+      "from": "model:Job",
+      "type": "has_field",
       "to": "field:Job.id"
     },
     {
@@ -161529,6 +161623,31 @@
       "to": "behaviour:softDeleteBehavior"
     },
     {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.cap"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.heldUntil"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.id"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.key"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.reason"
+    },
+    {
       "from": "model:Runtimelane",
       "type": "has_field",
       "to": "field:Runtimelane.deadJobs"
@@ -161537,6 +161656,11 @@
       "from": "model:Runtimelane",
       "type": "has_field",
       "to": "field:Runtimelane.deadRecentJobs"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.heldJobs"
     },
     {
       "from": "model:Runtimelane",

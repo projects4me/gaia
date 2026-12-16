@@ -12,7 +12,7 @@ namespace Gaia\Libraries\Runtime;
  *
  * Options: priority (lower first, default 100), dueAt (not before, default now), maxAttempts (default: the kind's
  * maxAttempts in config/runtime.php), idempotencyKey (unique among live jobs), concurrencyKey (capped leases per
- * key), runId, stepId, traceparent, expected (true for a timer with business meaning: the queue sets its expectBy to
+ * key), groupKey (a second concurrency key, capped and held the same way, other than concurrencyKey; Runtime D-013), runId, stepId, traceparent, expected (true for a timer with business meaning: the queue sets its expectBy to
  * dueAt plus the configured timer grace, so the overdue view reports it when it has not run by then; Clock D-003).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
@@ -31,6 +31,7 @@ class NewJob
         'kind' => 60,
         'idempotencyKey' => 255,
         'concurrencyKey' => 255,
+        'groupKey' => 255,
         'runId' => 36,
         'stepId' => 36,
         'traceparent' => 55,
@@ -79,6 +80,11 @@ class NewJob
     /**
      * @var string|null
      */
+    private $groupKey;
+
+    /**
+     * @var string|null
+     */
     private $runId;
 
     /**
@@ -115,6 +121,9 @@ class NewJob
 
         foreach ($options as $name => $value) {
             $this->option((string) $name, $value);
+        }
+        if ($this->groupKey !== null && $this->groupKey === $this->concurrencyKey) {
+            throw new \InvalidArgumentException('The job options concurrencyKey and groupKey must differ.');
         }
     }
 
@@ -197,6 +206,14 @@ class NewJob
     }
 
     /**
+     * @return string|null The job's second concurrency key
+     */
+    public function groupKey(): ?string
+    {
+        return $this->groupKey;
+    }
+
+    /**
      * @return string|null
      */
     public function runId(): ?string
@@ -257,6 +274,7 @@ class NewJob
                 return;
             case 'idempotencyKey':
             case 'concurrencyKey':
+            case 'groupKey':
             case 'runId':
             case 'stepId':
             case 'traceparent':

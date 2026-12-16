@@ -21,6 +21,10 @@ use function Gaia\Libraries\Utils\create_guid;
  * jobs (a new snapshot, taken after the lock) decides how many more it may lease, and one UPDATE leases the chosen
  * jobs. A key another claimer is busy with is skipped, like a locked row.
  *
+ * A job may carry two concurrency keys, concurrencyKey and groupKey (Runtime D-013); it is claimed only when neither is
+ * held and both are under their cap. A key's cap is its own row in `runtime_keys`, else its longest configured prefix's,
+ * else the default; a key counts the leased jobs carrying it in either column.
+ *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
@@ -56,21 +60,57 @@ class PostgresJobQueue implements JobQueue
         . ' WHERE a."jobId" = jobs.id AND a.attempt = 1)) END';
 
     /**
-     * The due, unlocked jobs of a lane in claim order, skipping concurrency keys already at their cap. Served by the
-     * partial index jobs_claim. Parameters: lane, caps by key prefix (JSON), default cap, ids to skip (JSON), batch.
+     * Whether no key of the job j is held now (Runtime D-013).
      */
-    public const CLAIM_CANDIDATES = 'SELECT j.id, j."concurrencyKey" FROM jobs j'
+    private const NOT_HELD = 'NOT EXISTS (SELECT 1 FROM runtime_keys h'
+        . ' WHERE h."key" IN (j."concurrencyKey", j."groupKey") AND h."heldUntil" > ' . self::NOW . ')';
+
+    /**
+     * The due, unlocked jobs of a lane in claim order, skipping jobs with a held key or a key already at its cap (each
+     * key's leased jobs, in either key column (two counts, one per partial index), against its runtime_keys cap, else its longest prefix's, else the
+     * default). Served by the partial index jobs_claim. Parameters: lane, caps by key prefix (JSON), default cap, the
+     * same two again (for groupKey), ids to skip (JSON), batch.
+     */
+    public const CLAIM_CANDIDATES = 'SELECT j.id, j."concurrencyKey", j."groupKey" FROM jobs j'
         . ' WHERE j.lane = ? AND j.status = \'queued\' AND j."dueAt" <= ' . self::NOW
         . ' AND (j."concurrencyKey" IS NULL OR ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."concurrencyKey"'
-        . ') < COALESCE(('
+        . ') + ('
+        . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."concurrencyKey"'
+        . ') < COALESCE('
+        . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."concurrencyKey"), ('
         . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
         . ' WHERE starts_with(j."concurrencyKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
         . '), CAST(? AS int)))'
+        . ' AND (j."groupKey" IS NULL OR ('
+        . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."groupKey"'
+        . ') + ('
+        . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."groupKey"'
+        . ') < COALESCE('
+        . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."groupKey"), ('
+        . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
+        . ' WHERE starts_with(j."groupKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
+        . '), CAST(? AS int)))'
+        . ' AND ' . self::NOT_HELD
         . ' AND j.id NOT IN (SELECT jsonb_array_elements_text(CAST(? AS jsonb)))'
         . ' ORDER BY j.priority, j."dueAt"'
         . ' FOR UPDATE OF j SKIP LOCKED'
         . ' LIMIT CAST(? AS int)';
+
+    /**
+     * The longest concurrency key, the length of jobs.concurrencyKey, jobs.groupKey and runtime_keys.key.
+     */
+    private const KEY_LENGTH = 255;
+
+    /**
+     * The largest cap runtime_keys.cap (int) stores.
+     */
+    private const MAX_CAP = 2147483647;
+
+    /**
+     * The latest hold kept (9999-12-31 23:59:59 UTC): a later time is held until then, i.e. until releaseKey.
+     */
+    private const MAX_HOLD = 253402300799;
 
     /**
      * @var AdapterInterface
@@ -156,6 +196,9 @@ class PostgresJobQueue implements JobQueue
 
         $this->db->begin();
         try {
+            // The candidate query's per-row checks (caps and holds of two keys) push its estimate past
+            // jit_above_cost, and compiling it costs far more than the short claim it serves.
+            $this->db->execute('SET LOCAL jit = off');
             $jobs = $this->fill($lane, $worker, $batch);
             $this->db->commit();
         } catch (\Throwable $e) {
@@ -425,10 +468,10 @@ class PostgresJobQueue implements JobQueue
         $row = $this->db->fetchOne(
             'WITH due AS (SELECT COALESCE(CAST(? AS timestamp), ' . self::NOW . ') AS at)'
             . ' INSERT INTO jobs (id, lane, kind, priority, status, "dueAt", "expectBy", attempts, "maxAttempts",'
-            . ' "idempotencyKey", "concurrencyKey", "runId", "stepId", payload, traceparent, "createdAt")'
+            . ' "idempotencyKey", "concurrencyKey", "groupKey", "runId", "stepId", payload, traceparent, "createdAt")'
             . ' SELECT ?, ?, ?, CAST(? AS int), \'queued\', due.at,'
             . ' due.at + make_interval(secs => CAST(? AS int)), 0,'
-            . ' CAST(? AS int), ?, ?, ?, ?, ?, ?, ' . self::NOW . ' FROM due'
+            . ' CAST(? AS int), ?, ?, ?, ?, ?, ?, ?, ' . self::NOW . ' FROM due'
             . ' ON CONFLICT ("idempotencyKey") WHERE status IN (\'queued\', \'leased\') DO NOTHING'
             . ' RETURNING *, "dueAt" <= ' . self::NOW . ' AS "dueNow"',
             Enum::FETCH_ASSOC,
@@ -443,6 +486,7 @@ class PostgresJobQueue implements JobQueue
                 $job->maxAttempts() ?? $this->config->retry($job->kind())->maxAttempts(),
                 $job->idempotencyKey(),
                 $job->concurrencyKey(),
+                $job->groupKey(),
                 $job->runId(),
                 $job->stepId(),
                 $job->payload(),
@@ -487,17 +531,22 @@ class PostgresJobQueue implements JobQueue
      * @param string $lane
      * @param int $batch
      * @param string[] $skipped Ids already read and passed over by this claim
-     * @return array[] id and concurrencyKey of each
+     * @return array[] id, concurrencyKey and groupKey of each
      */
     private function candidates(string $lane, int $batch, array $skipped): array
     {
+        $caps = json_encode((object) $this->config->concurrencyCaps());
+        $default = $this->config->defaultConcurrencyCap();
+
         return $this->db->fetchAll(
             self::CLAIM_CANDIDATES,
             Enum::FETCH_ASSOC,
             [
                 $lane,
-                json_encode((object) $this->config->concurrencyCaps()),
-                $this->config->defaultConcurrencyCap(),
+                $caps,
+                $default,
+                $caps,
+                $default,
                 json_encode($skipped),
                 $batch,
             ]
@@ -505,31 +554,50 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
-     * The ids of the candidates to lease: every job without a concurrency key, and the jobs of a key this claim holds
-     * the lock of, as many as the key's cap leaves room for.
+     * The ids of the candidates to lease: every job without a concurrency key, and the jobs whose every key this claim
+     * holds the lock of, as many as each key's room allows.
      *
      * @param array[] $candidates
      * @return string[]
      */
     private function choose(array $candidates): array
     {
-        $keys = array_values(array_unique(array_filter(array_column($candidates, 'concurrencyKey'), function ($key) {
-            return $key !== null && $key !== '';
-        })));
+        $keysOf = [];
+        foreach ($candidates as $candidate) {
+            $keysOf[$candidate['id']] = self::keysOf($candidate);
+        }
+        $keys = $keysOf === [] ? [] : array_values(array_unique(array_merge(...array_values($keysOf))));
         $room = $this->room($this->lockKeys($keys));
 
         $chosen = [];
         foreach ($candidates as $candidate) {
-            $key = $candidate['concurrencyKey'];
-            if ($key === null || $key === '') {
-                $chosen[] = $candidate['id'];
-            } elseif (($room[$key] ?? 0) > 0) {
-                $room[$key]--;
-                $chosen[] = $candidate['id'];
+            $jobKeys = $keysOf[$candidate['id']];
+            foreach ($jobKeys as $key) {
+                if (($room[$key] ?? 0) < 1) {
+                    continue 2;
+                }
             }
+            foreach ($jobKeys as $key) {
+                $room[$key]--;
+            }
+            $chosen[] = $candidate['id'];
         }
 
         return $chosen;
+    }
+
+    /**
+     * @param array $job A row with concurrencyKey and groupKey
+     * @return string[] Its distinct, non-empty concurrency keys
+     */
+    private static function keysOf(array $job): array
+    {
+        return array_values(array_unique(array_filter(
+            [$job['concurrencyKey'] ?? null, $job['groupKey'] ?? null],
+            function ($key) {
+                return $key !== null && $key !== '';
+            }
+        )));
     }
 
     /**
@@ -554,8 +622,9 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
-     * How many more jobs of each locked key may be leased: its cap less the jobs leased now. Counted after the keys
-     * are locked, so the count sees every lease another claimer committed.
+     * How many more jobs of each locked key may be leased: none when the key is held, else its cap (its runtime_keys
+     * row's, else the configured one) less the jobs carrying it that are leased now. Counted after the keys are
+     * locked, so the count sees every lease another claimer committed.
      *
      * @param string[] $keys
      * @return int[] key => room
@@ -565,20 +634,21 @@ class PostgresJobQueue implements JobQueue
         if ($keys === []) {
             return [];
         }
-        $leased = [];
         $rows = $this->db->fetchAll(
-            'SELECT "concurrencyKey" AS k, COUNT(*) AS n FROM jobs WHERE status = \'leased\''
-            . ' AND "concurrencyKey" IN (SELECT jsonb_array_elements_text(CAST(? AS jsonb))) GROUP BY "concurrencyKey"',
+            'SELECT k, r.cap, CASE WHEN r."heldUntil" > ' . self::NOW . ' THEN 1 ELSE 0 END AS held,'
+            . ' (SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = k)'
+            . ' + (SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = k) AS leased'
+            . ' FROM jsonb_array_elements_text(CAST(? AS jsonb)) AS k'
+            . ' LEFT JOIN runtime_keys r ON r."key" = k',
             Enum::FETCH_ASSOC,
             [json_encode($keys)]
         );
-        foreach ($rows as $row) {
-            $leased[$row['k']] = (int) $row['n'];
-        }
 
         $room = [];
-        foreach ($keys as $key) {
-            $room[$key] = $this->config->concurrencyCap($key) - ($leased[$key] ?? 0);
+        foreach ($rows as $row) {
+            $key = $row['k'];
+            $cap = $row['cap'] === null ? $this->config->concurrencyCap($key) : (int) $row['cap'];
+            $room[$key] = (int) $row['held'] === 1 ? 0 : $cap - (int) $row['leased'];
         }
 
         return $room;
@@ -610,6 +680,102 @@ class PostgresJobQueue implements JobQueue
         });
 
         return $rows;
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function setKeyCap(string $key, ?int $cap): void
+    {
+        $this->requireKey($key);
+        if ($cap !== null && ($cap < 1 || $cap > self::MAX_CAP)) {
+            throw new \InvalidArgumentException('A concurrency key\'s cap is from 1 to ' . self::MAX_CAP . '.');
+        }
+
+        if ($cap === null) {
+            $this->db->execute('UPDATE runtime_keys SET cap = NULL WHERE "key" = ?', [$key]);
+            $this->forgetEmptyKey($key);
+        } else {
+            $this->db->execute(
+                'INSERT INTO runtime_keys (id, "key", cap) VALUES (?, ?, CAST(? AS int))'
+                . ' ON CONFLICT ("key") DO UPDATE SET cap = EXCLUDED.cap',
+                [create_guid(), $key, $cap]
+            );
+        }
+        $this->notifyOpenLanes();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function holdKey(string $key, \DateTimeInterface $until, string $reason): void
+    {
+        $this->requireKey($key);
+        if (trim($reason) === '' || mb_strlen($reason) > self::KEY_LENGTH) {
+            throw new \InvalidArgumentException('A hold needs a reason of at most ' . self::KEY_LENGTH . ' characters.');
+        }
+        if ($until->getTimestamp() <= time()) {
+            // A hold that has already run out holds nothing: leave no row behind that no call would clean up.
+            $this->releaseKey($key);
+            return;
+        }
+
+        $this->db->execute(
+            'INSERT INTO runtime_keys (id, "key", "heldUntil", reason) VALUES (?, ?, CAST(? AS timestamp), ?)'
+            . ' ON CONFLICT ("key") DO UPDATE SET "heldUntil" = EXCLUDED."heldUntil", reason = EXCLUDED.reason',
+            [create_guid(), $key, gmdate('Y-m-d H:i:s', min($until->getTimestamp(), self::MAX_HOLD)), $reason]
+        );
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function releaseKey(string $key): void
+    {
+        $this->requireKey($key);
+        $this->db->execute('UPDATE runtime_keys SET "heldUntil" = NULL, reason = NULL WHERE "key" = ?', [$key]);
+        $this->forgetEmptyKey($key);
+        $this->notifyOpenLanes();
+    }
+
+    /**
+     * Delete the key's row when it has neither a cap nor a hold left.
+     *
+     * @param string $key
+     * @return void
+     */
+    private function forgetEmptyKey(string $key): void
+    {
+        $this->db->execute(
+            'DELETE FROM runtime_keys WHERE "key" = ? AND cap IS NULL AND "heldUntil" IS NULL',
+            [$key]
+        );
+    }
+
+    /**
+     * Wake the workers of every open lane: a key's jobs may be on any of them.
+     *
+     * @return void
+     */
+    private function notifyOpenLanes(): void
+    {
+        foreach ($this->config->lanes() as $lane) {
+            if ($this->config->isOpenLane($lane)) {
+                $this->notify($lane);
+            }
+        }
+    }
+
+    /**
+     * @param string $key
+     * @return void
+     * @throws \InvalidArgumentException
+     */
+    private function requireKey(string $key): void
+    {
+        if ($key === '' || mb_strlen($key) > self::KEY_LENGTH) {
+            throw new \InvalidArgumentException('A concurrency key has 1 to ' . self::KEY_LENGTH . ' characters.');
+        }
     }
 
     /**

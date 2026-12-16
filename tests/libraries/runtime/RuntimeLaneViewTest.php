@@ -49,6 +49,7 @@ class RuntimeLaneViewTest extends TestCase
     protected function tearDown(): void
     {
         $this->db->execute('DELETE FROM jobs WHERE kind = ?', [$this->tag]);
+        $this->db->execute('DELETE FROM runtime_keys WHERE starts_with("key", ?)', [$this->tag]);
         $this->db->close();
     }
 
@@ -110,6 +111,39 @@ class RuntimeLaneViewTest extends TestCase
     }
 
     /**
+     * A due job with a held key, in either key column, is held rather than ready and adds no lag; once the hold has
+     * run out it is ready again (Runtime D-013).
+     *
+     * @return void
+     */
+    public function testHeldJobsAreNotReadyNorLagging()
+    {
+        $held = $this->tag . ':held';
+        $this->db->execute(
+            'INSERT INTO runtime_keys (id, "key", "heldUntil", reason) VALUES (?, ?, ?, \'test\')',
+            [md5(uniqid('', true)), $held, gmdate('Y-m-d H:i:s', strtotime('+1 hour'))]
+        );
+        $before = $this->lane();
+        $this->job('queued', '-400 days', null, $held);
+        $this->job('queued', '-400 days', null, null, $held);
+        $this->job('queued', '+1 hour', null, $held);
+        $after = $this->lane();
+
+        $this->assertSame(2, $after['heldJobs'] - $before['heldJobs']);
+        $this->assertSame($before['readyJobs'], $after['readyJobs']);
+        $this->assertLessThan(400 * 86400, $after['lagSeconds']);
+
+        $this->db->execute(
+            'UPDATE runtime_keys SET "heldUntil" = ? WHERE "key" = ?',
+            [gmdate('Y-m-d H:i:s', strtotime('-1 second')), $held]
+        );
+        $expired = $this->lane();
+        $this->assertSame($before['heldJobs'], $expired['heldJobs']);
+        $this->assertSame(2, $expired['readyJobs'] - $before['readyJobs']);
+        $this->assertGreaterThanOrEqual(400 * 86400, $expired['lagSeconds']);
+    }
+
+    /**
      * Dead jobs count in the total; only those that died in the last 15 minutes count as recent.
      *
      * @return void
@@ -158,13 +192,21 @@ class RuntimeLaneViewTest extends TestCase
      * @param string $status
      * @param string $dueAt A relative time, as strtotime reads it
      * @param string|null $finishedAt A relative time
+     * @param string|null $concurrencyKey
+     * @param string|null $groupKey
      * @return void
      */
-    private function job(string $status, string $dueAt, ?string $finishedAt = null): void
-    {
+    private function job(
+        string $status,
+        string $dueAt,
+        ?string $finishedAt = null,
+        ?string $concurrencyKey = null,
+        ?string $groupKey = null
+    ): void {
         $this->db->execute(
             'INSERT INTO jobs (id, lane, kind, priority, status, "dueAt", attempts, "maxAttempts", "finishedAt",'
-            . ' "createdAt") VALUES (?, ?, ?, 100, ?, ?, 0, 3, ?, (now() AT TIME ZONE \'UTC\'))',
+            . ' "concurrencyKey", "groupKey", "createdAt")'
+            . ' VALUES (?, ?, ?, 100, ?, ?, 0, 3, ?, ?, ?, (now() AT TIME ZONE \'UTC\'))',
             [
                 md5(uniqid('', true)),
                 self::LANE,
@@ -172,6 +214,8 @@ class RuntimeLaneViewTest extends TestCase
                 $status,
                 gmdate('Y-m-d H:i:s', strtotime($dueAt)),
                 $finishedAt === null ? null : gmdate('Y-m-d H:i:s', strtotime($finishedAt)),
+                $concurrencyKey,
+                $groupKey,
             ]
         );
     }

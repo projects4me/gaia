@@ -12,7 +12,8 @@
  *   run:<runId> (WorkflowStepQueue) and are capped at 1, so a run's steps and resumes take turns. The connector calls
  *   of one integration connection share connection:<connectionId> (IntegrationExecuteJob, Integrations D-006), capped
  *   by RUNTIME_CONNECTION_CONCURRENCY_CAP (1 by default, the ConnectorLimits default). The environment may set other
- *   prefixes, and overrides run: or connection: only by naming it.
+ *   prefixes, and overrides run: or connection: only by naming it. A key's own cap in runtime_keys
+ *   (JobQueue::setKeyCap, Runtime D-013) beats its prefix's; a job's groupKey is capped the same way.
  * - defaultConcurrencyCap: the cap of a key no prefix matches.
  * - timeBudgets: how long a job of a kind may run, in seconds, by kind, as JSON, e.g. {"integration.poll": 120}.
  * - defaultTimeBudgetSeconds: the budget of a kind not listed.

@@ -136,4 +136,40 @@ interface JobQueue
      * @return bool
      */
     public function cancelRequested(string $jobId): bool;
+
+    /**
+     * Set the cap of one exact concurrency key (Runtime D-013): how many jobs carrying it, as concurrencyKey or
+     * groupKey, may be leased at once. It overrides the cap of the key's prefix; null removes it, so the prefix cap
+     * (else the default cap) applies again. Wakes the open lanes, since a raised cap leaves room for queued jobs.
+     *
+     * @param string $key
+     * @param int|null $cap From 1 to 2147483647, or null
+     * @return void
+     * @throws \InvalidArgumentException When the key is empty or too long, or the cap is out of range
+     */
+    public function setKeyCap(string $key, ?int $cap): void;
+
+    /**
+     * Hold a concurrency key until a time (Runtime D-013): no job carrying it is claimed before then, and its jobs stay
+     * queued. A far future time holds it until releaseKey; a time already past releases it. Holding a held key again
+     * replaces its time and reason. A hold that runs out needs no call: every clock tick makes the workers claim
+     * every lane.
+     *
+     * @param string $key
+     * @param \DateTimeInterface $until
+     * @param string $reason Why, e.g. circuit_open
+     * @return void
+     * @throws \InvalidArgumentException When the key or the reason is empty or too long
+     */
+    public function holdKey(string $key, \DateTimeInterface $until, string $reason): void;
+
+    /**
+     * Release a held concurrency key, so its jobs are claimed again, and wake the open lanes. Releasing a key that is
+     * not held changes nothing.
+     *
+     * @param string $key
+     * @return void
+     * @throws \InvalidArgumentException When the key is empty or too long
+     */
+    public function releaseKey(string $key): void;
 }

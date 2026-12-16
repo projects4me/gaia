@@ -76,6 +76,7 @@ class PostgresJobQueueTest extends TestCase
             [$this->lane, $this->otherLane]
         );
         $this->db->execute('DELETE FROM jobs WHERE lane IN (?, ?)', [$this->lane, $this->otherLane]);
+        $this->db->execute('DELETE FROM runtime_keys WHERE starts_with("key", ?)', [$this->lane]);
         $this->db->close();
         $this->other->close();
     }
@@ -181,7 +182,7 @@ class PostgresJobQueueTest extends TestCase
         $held = $this->other->fetchAll(
             PostgresJobQueue::CLAIM_CANDIDATES,
             Enum::FETCH_ASSOC,
-            [$this->lane, '{}', 1, '[]', 3]
+            [$this->lane, '{}', 1, '{}', 1, '[]', 3]
         );
         $heldIds = array_column($held, 'id');
         $this->other->execute(
@@ -271,6 +272,185 @@ class PostgresJobQueueTest extends TestCase
     }
 
     /**
+     * The jobs of a held key, whichever key column carries it, stay queued and are not claimed; once the key is
+     * released they are, and the release wakes the open lanes. A hold that has run out holds nothing.
+     *
+     * @return void
+     */
+    public function testHeldKeyIsNotClaimedUntilReleased()
+    {
+        $queue = $this->queue(['concurrencyCaps' => [$this->lane . ':connection:' => 5]]);
+        $key = $this->lane . ':connection:1';
+        $this->db->begin();
+        $queue->holdKey($key, new \DateTimeImmutable('+10 years'), 'circuit_open');
+        $this->db->commit();
+        $first = $this->enqueue($queue, ['concurrencyKey' => $key, 'priority' => 1]);
+        $grouped = $this->enqueue($queue, ['groupKey' => $key, 'concurrencyKey' => $this->lane . ':x', 'priority' => 2]);
+        $free = $this->enqueue($queue, ['priority' => 3]);
+
+        $this->assertSame([$free['id']], array_column($queue->claim($this->lane, 'w1'), 'id'));
+        $this->assertSame('queued', $this->job($first['id'])['status']);
+        $this->assertSame('circuit_open', $this->db->fetchColumn(
+            'SELECT reason FROM runtime_keys WHERE "key" = ?',
+            [$key]
+        ));
+
+        $listener = $this->listener();
+        $listener->exec('LISTEN ' . PostgresJobQueue::CHANNEL);
+        $queue->releaseKey($key);
+        $this->assertContains($this->lane, $this->notifications($listener));
+        $this->assertSame(0, (int) $this->db->fetchColumn('SELECT COUNT(*) FROM runtime_keys WHERE "key" = ?', [$key]));
+
+        $this->assertSame([$first['id'], $grouped['id']], array_column($queue->claim($this->lane, 'w1'), 'id'));
+
+        $queue->holdKey($key, new \DateTimeImmutable('-1 second'), 'circuit_open');
+        $this->assertSame(
+            0,
+            (int) $this->db->fetchColumn('SELECT COUNT(*) FROM runtime_keys WHERE "key" = ?', [$key]),
+            'a hold already past leaves no row'
+        );
+        $queue->holdKey($key, new \DateTimeImmutable('@' . PHP_INT_MAX), 'circuit_open');
+        $this->assertSame('9999-12-31 23:59:59', $this->db->fetchColumn(
+            'SELECT "heldUntil" FROM runtime_keys WHERE "key" = ?',
+            [$key]
+        ), 'a time past what Postgres stores holds until 9999');
+        $this->db->execute(
+            'UPDATE runtime_keys SET "heldUntil" = (now() AT TIME ZONE \'UTC\') - interval \'1 second\' WHERE "key" = ?',
+            [$key]
+        );
+        $late = $this->enqueue($queue, ['concurrencyKey' => $this->lane . ':connection:2', 'groupKey' => $key]);
+        $this->db->begin();
+        $queue->succeed($first['id'], 'w1', new \DateTimeImmutable());
+        $this->db->commit();
+        $this->assertSame([$late['id']], array_column($queue->claim($this->lane, 'w1'), 'id'), 'an expired hold');
+    }
+
+    /**
+     * A key's own cap beats the cap of its prefix, both ways, and removing it gives the prefix cap back.
+     *
+     * @return void
+     */
+    public function testExactKeyCapBeatsThePrefixCap()
+    {
+        $prefix = $this->lane . ':conn:';
+        $queue = $this->queue(['concurrencyCaps' => [$prefix => 1]]);
+        $queue->setKeyCap($prefix . 'wide', 3);
+        $queue->setKeyCap($prefix . 'narrow', 1);
+        for ($i = 0; $i < 4; $i++) {
+            $this->enqueue($queue, ['concurrencyKey' => $prefix . 'wide']);
+            $this->enqueue($queue, ['concurrencyKey' => $prefix . 'other']);
+        }
+
+        $claimed = $queue->claim($this->lane, 'w1', 10);
+        $byKey = array_count_values(array_column($claimed, 'concurrencyKey'));
+        $this->assertSame(3, $byKey[$prefix . 'wide']);
+        $this->assertSame(1, $byKey[$prefix . 'other']);
+        $this->assertSame([], $queue->claim($this->lane, 'w2'), 'every key is at its cap');
+
+        $queue->setKeyCap($prefix . 'other', 2);
+        $this->assertSame(
+            [$prefix . 'other'],
+            array_column($queue->claim($this->lane, 'w2', 10), 'concurrencyKey'),
+            'a raised cap leaves room'
+        );
+
+        $queue->setKeyCap($prefix . 'wide', null);
+        $queue->setKeyCap($prefix . 'other', null);
+        $this->assertSame(
+            1,
+            (int) $this->db->fetchColumn(
+                'SELECT COUNT(*) FROM runtime_keys WHERE starts_with("key", ?)',
+                [$prefix]
+            ),
+            'only the narrow key keeps a row'
+        );
+    }
+
+    /**
+     * A job whose group key is at its cap waits while a job of another group is claimed; the group key counts the
+     * leased jobs carrying it whatever their own concurrency key.
+     *
+     * @return void
+     */
+    public function testGroupKeyAtItsCapWaitsWhileAnotherGroupIsClaimed()
+    {
+        $workspace = $this->lane . ':workspace:';
+        $queue = $this->queue(['concurrencyCaps' => [$workspace => 1, $this->lane . ':connection:' => 5]]);
+        $first = $this->enqueue($queue, [
+            'concurrencyKey' => $this->lane . ':connection:1',
+            'groupKey' => $workspace . 'a',
+            'priority' => 1,
+        ]);
+        $waiting = $this->enqueue($queue, [
+            'concurrencyKey' => $this->lane . ':connection:2',
+            'groupKey' => $workspace . 'a',
+            'priority' => 2,
+        ]);
+        $otherGroup = $this->enqueue($queue, [
+            'concurrencyKey' => $this->lane . ':connection:3',
+            'groupKey' => $workspace . 'b',
+            'priority' => 3,
+        ]);
+
+        $this->assertSame([$first['id']], array_column($queue->claim($this->lane, 'w1', 1), 'id'));
+        $this->assertSame([$otherGroup['id']], array_column($queue->claim($this->lane, 'w2', 5), 'id'));
+        $this->assertSame('queued', $this->job($waiting['id'])['status']);
+        $this->assertSame($workspace . 'a', $this->job($waiting['id'])['groupKey']);
+
+        $this->db->begin();
+        $queue->succeed($first['id'], 'w1', new \DateTimeImmutable());
+        $this->db->commit();
+        $this->assertSame([$waiting['id']], array_column($queue->claim($this->lane, 'w1'), 'id'));
+    }
+
+    /**
+     * A key, a cap and a hold reason are checked before anything is written, and a job's two keys must differ.
+     *
+     * @return void
+     */
+    public function testKeySettingsAreChecked()
+    {
+        $queue = $this->queue();
+        foreach ([
+            function () use ($queue) {
+                $queue->setKeyCap('', 1);
+            },
+            function () use ($queue) {
+                $queue->setKeyCap($this->lane . ':k', 0);
+            },
+            function () use ($queue) {
+                $queue->setKeyCap($this->lane . ':k', 2147483648);
+            },
+            function () use ($queue) {
+                $queue->holdKey($this->lane . ':k', new \DateTimeImmutable('+1 hour'), '  ');
+            },
+            function () use ($queue) {
+                $queue->holdKey(str_repeat('k', 256), new \DateTimeImmutable(), 'r');
+            },
+            function () use ($queue) {
+                $queue->holdKey($this->lane . ':k', new \DateTimeImmutable(), '');
+            },
+            function () use ($queue) {
+                $queue->releaseKey('');
+            },
+            function () {
+                new NewJob($this->lane, 'test.job', [], ['concurrencyKey' => 'same', 'groupKey' => 'same']);
+            },
+        ] as $i => $call) {
+            try {
+                $call();
+                $this->fail("call {$i} was not refused");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        $this->assertSame(
+            0,
+            (int) $this->db->fetchColumn('SELECT COUNT(*) FROM runtime_keys WHERE starts_with("key", ?)', [$this->lane])
+        );
+    }
+
+    /**
      * Jobs are claimed lowest priority first, then earliest dueAt; a job due later is not claimed, nor a job of
      * another lane.
      *
@@ -305,7 +485,7 @@ class PostgresJobQueueTest extends TestCase
         $plan = $this->db->fetchAll(
             'EXPLAIN ' . PostgresJobQueue::CLAIM_CANDIDATES,
             Enum::FETCH_NUM,
-            [$this->lane, '{}', 1, '[]', 10]
+            [$this->lane, '{}', 1, '{}', 1, '[]', 10]
         );
         $this->db->rollback();
 
