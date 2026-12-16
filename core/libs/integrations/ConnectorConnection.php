@@ -60,6 +60,16 @@ final class ConnectorConnection
     }
 
     /**
+     * The connection's credential values, for masking them wherever they could show (RequestPreview, DeliveryText).
+     *
+     * @return string[]
+     */
+    public function secretValues(): array
+    {
+        return array_values(array_map('strval', $this->secrets));
+    }
+
+    /**
      * Keeps the credentials out of dumps and logs.
      *
      * @return array

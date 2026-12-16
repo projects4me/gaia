@@ -11,7 +11,10 @@ use Gaia\Libraries\Integrations\ConnectorConnection;
 use Gaia\Libraries\Integrations\ConnectorDescription;
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
+use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\OperationDescriptor;
+use Gaia\Libraries\Integrations\RequestPreview;
+use Gaia\Libraries\Telemetry\LogRedactor;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Workflows\SideEffectClass;
@@ -124,6 +127,77 @@ class ConnectorContractTest extends TestCase
     }
 
     /**
+     * A read declares the sample output a dry run uses; an operation without one returns null.
+     *
+     * @return void
+     */
+    public function testOperationSampleOutput()
+    {
+        $operations = [];
+        foreach ((new FakeConnector())->operations() as $operation) {
+            $operations[$operation->name()] = $operation->sampleOutput();
+        }
+
+        $this->assertSame(['create_item' => null, 'get_item' => ['id' => 'item-sample']], $operations);
+    }
+
+    /**
+     * A preview masks the connection's secret values, sensitive headers and body keys, and credentials in free text.
+     *
+     * @return void
+     */
+    public function testRequestPreviewIsMasked()
+    {
+        $preview = new RequestPreview(
+            'post',
+            'https://fake.example/items?access_token=abc&q=1',
+            ['Authorization' => 'Bearer shh-token', 'X-Api-Key' => 'k1', 'Accept' => 'application/json'],
+            ['name' => 'uses shh-token', 'password' => 'p', 'nested' => ['clientSecret' => 'c', 'list' => ['shh-token']]],
+            ['shh-token', '']
+        );
+
+        $mask = LogRedactor::MASK;
+        $this->assertSame('POST', $preview->method());
+        $this->assertSame("https://fake.example/items?access_token={$mask}&q=1", $preview->url());
+        $this->assertSame(['Authorization' => "Bearer {$mask}", 'X-Api-Key' => $mask, 'Accept' => 'application/json'], $preview->headers());
+        $this->assertSame(['name' => "uses {$mask}", 'password' => $mask, 'nested' => ['clientSecret' => $mask, 'list' => [$mask]]], $preview->body());
+        $this->assertNull((new RequestPreview('GET', 'https://fake.example/items/1', [], null))->body());
+    }
+
+    /**
+     * A preview keeps long strings whole, so it shows what a run sends, and masks credentials written into body text.
+     *
+     * @return void
+     */
+    public function testRequestPreviewKeepsLongBodiesAndMasksCredentialsInBodyText()
+    {
+        $long = str_repeat('a', LogRedactor::MAX_STRING_BYTES + 100);
+        $preview = new RequestPreview('POST', 'https://fake.example/items', [], ['body' => $long, 'note' => 'send Bearer abc.def and password=xyz']);
+
+        $mask = LogRedactor::MASK;
+        $this->assertSame($long, $preview->body()['body']);
+        $this->assertSame("send Bearer {$mask} and password={$mask}", $preview->body()['note']);
+    }
+
+    /**
+     * The fake connector previews its operations with its token masked and records no call.
+     *
+     * @return void
+     */
+    public function testPreview()
+    {
+        $connector = new FakeConnector();
+        $context = new ExecutionContext(new ConnectorConnection('c1', [], ['token' => 'valid-token']));
+
+        $preview = $connector->preview('create_item', ['name' => 'a'], $context);
+
+        $this->assertSame(['method' => 'POST', 'url' => 'https://fake.example/items', 'headers' => ['Authorization' => 'Bearer ' . LogRedactor::MASK], 'body' => ['name' => 'a']], $preview->toArray());
+        $this->assertSame([], $connector->calls());
+        $this->expectException(ConnectorError::class);
+        $connector->preview('nope', [], $context);
+    }
+
+    /**
      * The connection gives its config and secrets, but keeps the secrets out of dumps and serialization.
      *
      * @return void
@@ -136,6 +210,7 @@ class ConnectorContractTest extends TestCase
         $this->assertSame('x', $connection->config('missing', 'x'));
         $this->assertSame('shh', $connection->secret('token'));
         $this->assertNull($connection->secret('missing'));
+        $this->assertSame(['shh'], $connection->secretValues());
         $this->assertStringNotContainsString('shh', print_r($connection, true));
 
         $this->expectException(\LogicException::class);

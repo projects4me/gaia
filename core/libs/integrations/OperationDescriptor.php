@@ -11,7 +11,8 @@ use Gaia\Libraries\Workflows\SideEffectClass;
 /**
  * One typed operation of a connector (Integrations D-001): its name, the JSON schemas of its input and output, its
  * side-effect class (external_read or external_write, so its steps run on the external lane), the business outcomes it
- * may return instead of an output (such as already_exists) and whether it honours an idempotency key.
+ * may return instead of an output (such as already_exists), whether it honours an idempotency key and, for a read, a
+ * sample output a dry run uses in place of calling the external system (Integrations D-010).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -39,6 +40,7 @@ final class OperationDescriptor
      */
     private array $businessOutcomes;
     private bool $idempotent;
+    private ?array $sampleOutput;
 
     /**
      * @param string $name
@@ -47,9 +49,11 @@ final class OperationDescriptor
      * @param string $sideEffect One of SIDE_EFFECTS
      * @param string[] $businessOutcomes Named results that are not errors, e.g. already_exists
      * @param bool $idempotent Whether a repeat with the same idempotency key has no further effect
+     * @param array|null $sampleOutput An output matching the output schema that a dry run of a read uses instead of
+     *                                 calling the external system; null when the operation has none
      * @throws \InvalidArgumentException When a value is not valid
      */
-    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false)
+    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false, ?array $sampleOutput = null)
     {
         if (!preg_match(self::NAME_PATTERN, $name)) {
             throw new \InvalidArgumentException('Invalid operation name ' . var_export($name, true) . '.');
@@ -69,6 +73,7 @@ final class OperationDescriptor
         $this->sideEffect = $sideEffect;
         $this->businessOutcomes = $outcomes;
         $this->idempotent = $idempotent;
+        $this->sampleOutput = $sampleOutput;
     }
 
     public function name(): string
@@ -110,5 +115,13 @@ final class OperationDescriptor
     public function isIdempotent(): bool
     {
         return $this->idempotent;
+    }
+
+    /**
+     * @return array|null The output a dry run of this operation uses, or null when it declares none
+     */
+    public function sampleOutput(): ?array
+    {
+        return $this->sampleOutput;
     }
 }
