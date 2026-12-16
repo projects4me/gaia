@@ -1,0 +1,6 @@
+{
+  "apis": [
+    {"id": "acl-setting-limits-update-denied-without-setting", "method": "PATCH", "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898", "resource": "setting", "auth": "aclNoSetting", "body": {"data": {"type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": {"settingValue": "20"}}}, "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-setting"},
+    {"id": "acl-setting-limits-unchanged-after-denied-update", "method": "GET", "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898", "resource": "setting", "auth": true, "expects": {"status": 200, "shape": "jsonapi.resource", "jsonEqual": {"data.meta.limit.effective": 15}}, "source": "acl-setting"}
+  ]
+}

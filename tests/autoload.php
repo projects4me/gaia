@@ -15,6 +15,7 @@ $loader->setNamespaces(
     "Gaia\\Tests\\Libraries\\Workflows" => APP_PATH . '/tests/libraries/workflows',
     "Gaia\\Tests\\Libraries\\Integrations" => APP_PATH . '/tests/libraries/integrations',
     "Gaia\\Tests\\Libraries\\Transform" => APP_PATH . '/tests/libraries/transform',
+    "Gaia\\Tests\\Libraries\\Limits" => APP_PATH . '/tests/libraries/limits',
     "Gaia\\Tests\\Tools\\GaiaDev" => APP_PATH . '/tests/tools/gaia-dev',
     "GaiaDev" => APP_PATH . '/tools/gaia-dev/src',
     "Gaia\\Tests\\Tools\\ApiTester" => APP_PATH . '/tests/tools/api-tester',
