@@ -26,7 +26,7 @@ class ConnectorStepResumerTest extends TestCase
     public function testAnOutputResumesByDone()
     {
         $this->assertSame(
-            [['resume', 's-1', 'done', ['id' => 'x']]],
+            [['resume', 's-1', 'done', ['id' => 'x'], null]],
             $this->resumed(ExecuteResult::of(OperationResult::success(['id' => 'x'])))
         );
     }
@@ -34,7 +34,7 @@ class ConnectorStepResumerTest extends TestCase
     public function testABusinessOutcomeResumesByItsPort()
     {
         $this->assertSame(
-            [['resume', 's-1', 'already_exists', ['id' => 'x']]],
+            [['resume', 's-1', 'already_exists', ['id' => 'x'], null]],
             $this->resumed(ExecuteResult::of(OperationResult::outcome('already_exists', ['id' => 'x'])))
         );
     }
@@ -42,17 +42,24 @@ class ConnectorStepResumerTest extends TestCase
     public function testAFailureResumesWithItsClass()
     {
         $this->assertSame(
-            [['fail', 's-1', 'needs_attention', 'Refused.']],
+            [['fail', 's-1', 'needs_attention', 'Refused.', null]],
             $this->resumed(ExecuteResult::failed('needs_attention', 'Refused.'))
         );
         $this->assertSame(
-            [['fail', 's-1', 'timeout', 'Too slow.']],
+            [['fail', 's-1', 'timeout', 'Too slow.', null]],
             $this->resumed(ExecuteResult::failed(ExecuteResult::TIMEOUT, 'Too slow.'))
         );
         $this->assertSame(
-            [['fail', 's-1', 'retryable', 'Slow down.']],
+            [['fail', 's-1', 'retryable', 'Slow down.', null]],
             $this->resumed(ExecuteResult::failed('rate_limited', 'Slow down.'))
         );
+    }
+
+    public function testACallsTimeIsPassedOnToTheStep()
+    {
+        $result = ExecuteResult::of(OperationResult::success(['id' => 'x']))->withDurationMs(240);
+
+        $this->assertSame([['resume', 's-1', 'done', ['id' => 'x'], 240]], $this->resumed($result));
     }
 
     /**
@@ -64,14 +71,14 @@ class ConnectorStepResumerTest extends TestCase
         $queued = new class extends QueuedStepResumer {
             public $calls = [];
 
-            public function resume($stepId, $port, array $outputs)
+            public function resume($stepId, $port, array $outputs, $externalMs = null)
             {
-                $this->calls[] = ['resume', $stepId, $port, $outputs];
+                $this->calls[] = ['resume', $stepId, $port, $outputs, $externalMs];
             }
 
-            public function fail($stepId, $class, $message)
+            public function fail($stepId, $class, $message, $externalMs = null)
             {
-                $this->calls[] = ['fail', $stepId, $class, $message];
+                $this->calls[] = ['fail', $stepId, $class, $message, $externalMs];
             }
         };
         (new ConnectorStepResumer($queued))->resume('s-1', $result);

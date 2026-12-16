@@ -139,6 +139,31 @@ class ConnectorActionRunTest extends TestCase
     }
 
     /**
+     * Acceptance (Workflows D-013): a connector step records the time its call took when it resumes and the size of
+     * its payload; a pure step records no database writes.
+     */
+    public function testStepsRecordTheirCostMeasures()
+    {
+        $runId = $this->start(['name' => 'alpha']);
+
+        $this->drain(['internal', 'external', 'internal']);
+
+        $call = $this->stepAt($runId, 'call');
+        $delivery = $this->db->fetchOne(
+            'SELECT "durationMs" FROM integration_deliveries WHERE "connectionId" = ?',
+            Enum::FETCH_ASSOC,
+            [$this->connectionId]
+        );
+        $this->assertNotNull($call['externalMs']);
+        $this->assertSame((int) $delivery['durationMs'], (int) $call['externalMs']);
+        $this->assertSame(strlen($call['inputs']) + strlen($call['outputs']), (int) $call['payloadBytes']);
+        $finished = $this->stepAt($runId, 'finished');
+        $this->assertEquals(0, $finished['dbWrites']);
+        $this->assertNotNull($finished['dbWrites']);
+        $this->assertNull($finished['externalMs']);
+    }
+
+    /**
      * Acceptance: a business outcome the operation declares resumes the step by its own port.
      */
     public function testABusinessOutcomeContinuesTheRunOnItsPort()

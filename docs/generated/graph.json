@@ -58876,6 +58876,16 @@
       }
     },
     {
+      "id": "field:Workflowrunstep.dbWrites",
+      "type": "field",
+      "key": "Workflowrunstep.dbWrites",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUN_STEPS_DB_WRITES",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowrunstep.deleted",
       "type": "field",
       "key": "Workflowrunstep.deleted",
@@ -58906,6 +58916,16 @@
       "attributes": {
         "label": "LBL_WORKFLOW_RUN_STEPS_ERROR",
         "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowrunstep.externalMs",
+      "type": "field",
+      "key": "Workflowrunstep.externalMs",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUN_STEPS_EXTERNAL_MS",
+        "type": "int",
         "null": true
       }
     },
@@ -58970,6 +58990,16 @@
       "attributes": {
         "label": "LBL_WORKFLOW_RUN_STEPS_OUTPUTS",
         "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowrunstep.payloadBytes",
+      "type": "field",
+      "key": "Workflowrunstep.payloadBytes",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUN_STEPS_PAYLOAD_BYTES",
+        "type": "int",
         "null": true
       }
     },
@@ -165870,6 +165900,11 @@
     {
       "from": "model:Workflowrunstep",
       "type": "has_field",
+      "to": "field:Workflowrunstep.dbWrites"
+    },
+    {
+      "from": "model:Workflowrunstep",
+      "type": "has_field",
       "to": "field:Workflowrunstep.deleted"
     },
     {
@@ -165881,6 +165916,11 @@
       "from": "model:Workflowrunstep",
       "type": "has_field",
       "to": "field:Workflowrunstep.error"
+    },
+    {
+      "from": "model:Workflowrunstep",
+      "type": "has_field",
+      "to": "field:Workflowrunstep.externalMs"
     },
     {
       "from": "model:Workflowrunstep",
@@ -165911,6 +165951,11 @@
       "from": "model:Workflowrunstep",
       "type": "has_field",
       "to": "field:Workflowrunstep.outputs"
+    },
+    {
+      "from": "model:Workflowrunstep",
+      "type": "has_field",
+      "to": "field:Workflowrunstep.payloadBytes"
     },
     {
       "from": "model:Workflowrunstep",

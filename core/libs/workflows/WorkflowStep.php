@@ -83,6 +83,11 @@ class WorkflowStep
     private $transforms;
 
     /**
+     * @var StepWriteMeter
+     */
+    private $writes;
+
+    /**
      * @param ActionCatalog|null $actions
      * @param ActorCatalog|null  $actors
      * @param UserSelector|null  $users
@@ -91,6 +96,7 @@ class WorkflowStep
      * @param LoopOver|null       $loops
      * @param ConnectorAction|null $connectors
      * @param TransformStep|null   $transforms
+     * @param StepWriteMeter|null  $writes
      */
     public function __construct(
         ?ActionCatalog $actions = null,
@@ -100,7 +106,8 @@ class WorkflowStep
         ?SubProcessCall $calls = null,
         ?LoopOver $loops = null,
         ?ConnectorAction $connectors = null,
-        ?TransformStep $transforms = null
+        ?TransformStep $transforms = null,
+        ?StepWriteMeter $writes = null
     ) {
         $users = $users ?: new UserSelector();
         $this->expressions = new ExpressionResolver($users->functions());
@@ -113,6 +120,7 @@ class WorkflowStep
         $this->calls = $calls ?: new SubProcessCall(null, null, $this->expressions);
         $this->connectors = $connectors ?: new ConnectorAction(null, $this->expressions);
         $this->transforms = $transforms ?: new TransformStep();
+        $this->writes = $writes ?: new StepWriteMeter();
         $this->loops = $loops
             ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel());
     }
@@ -124,12 +132,14 @@ class WorkflowStep
      * @param  RunContext $context
      * @param  int        $sequence
      * @return array id, sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt,
-     *               finishedAt, durationMs, and for a completed transform step the run's vars (vars)
+     *               finishedAt, durationMs, dbWrites (null outside a transaction), and for a completed
+     *               transform step the run's vars (vars)
      * @throws WorkerStopping|JobTimeBudgetExceeded When the worker interrupts the step.
      */
     public function take(array $node, RunContext $context, $sequence)
     {
         $started = microtime(true);
+        $writtenBefore = $this->writes->written();
         $startedAt = RunJournal::now();
         $context->step = ['id' => create_guid(), 'nodeId' => (string) $node['id']];
         $port = null;
@@ -175,6 +185,8 @@ class WorkflowStep
             'startedAt' => $startedAt,
             'finishedAt' => RunJournal::now(),
             'durationMs' => (int) round((microtime(true) - $started) * 1000),
+            // The rows the step wrote in its transaction (Workflows D-013); null when none is open.
+            'dbWrites' => $this->writes->since($writtenBefore),
         ];
         if ($error === null && TransformStep::is($node['category'], $node['kind'])) {
             // The journal stores the run's vars with the step (Workflows D-019).
