@@ -40,6 +40,11 @@ spec:
           {{- end }}
           - name: RUNTIME_WORKER_CONNECTIONS
             value: {{ .connections | default $.Values.workerConnections | default 2 | quote }}
+          {{- with $.Values.workerMetricsStoreUrl }}
+          # Where the worker reads the web p95 for backpressure (Reliability §4.3); unset turns that signal off.
+          - name: RUNTIME_METRICS_STORE_URL
+            value: {{ . | quote }}
+          {{- end }}
         {{- with .resources | default $.Values.workerResources }}
         resources:
           {{- toYaml . | nindent 10 }}

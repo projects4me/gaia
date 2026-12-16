@@ -41,6 +41,9 @@
  * - schedules (Clock D-002): misfirePolicy is the policy of a schedule defined without one (fire_once, fire_all or skip;
  *   fire_once when unknown); fireAllMax is the most missed slots one fire of a fire_all schedule runs, the rest stay
  *   due.
+ * - metricsStoreUrl: the metrics store's base URL (e.g. http://metrics-store.observability.svc.cluster.local), where
+ *   workers read the web p95 for backpressure (Reliability §4.3). Empty turns that signal off: workers never throttle on
+ *   web latency.
  */
 $runtimePositiveInt = function ($name, $default) {
     $value = filter_var(getenv($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -94,6 +97,7 @@ $config['runtime'] = array(
         'misfirePolicy' => getenv('RUNTIME_SCHEDULE_MISFIRE_POLICY') ?: 'fire_once',
         'fireAllMax' => $runtimePositiveInt('RUNTIME_SCHEDULE_FIRE_ALL_MAX', 100),
     ),
+    'metricsStoreUrl' => getenv('RUNTIME_METRICS_STORE_URL') ?: '',
     'retry' => array(
         'baseSeconds' => getenv('RUNTIME_RETRY_BASE_SECONDS'),
         'factor' => getenv('RUNTIME_RETRY_FACTOR'),

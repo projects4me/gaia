@@ -172,6 +172,13 @@ class RuntimeConfig
     private $retryLimits;
 
     /**
+     * The metrics store's base URL, without a trailing slash; empty when backpressure reads no web latency.
+     *
+     * @var string
+     */
+    private $metricsStoreUrl;
+
+    /**
      * @param array $config The `runtime` entry of the settings (see config/runtime.php)
      */
     public function __construct(array $config = [])
@@ -246,6 +253,7 @@ class RuntimeConfig
             'maxBackoffSeconds' => self::positive($limits['maxBackoffSeconds'] ?? null, RetrySettings::LIMIT_MAX_BACKOFF_SECONDS),
         ];
         $this->retry = new RetrySettings($retry);
+        $this->metricsStoreUrl = rtrim(trim((string) ($config['metricsStoreUrl'] ?? '')), '/');
     }
 
     /**
@@ -364,6 +372,16 @@ class RuntimeConfig
     public function workerConnections(): int
     {
         return $this->workerConnections;
+    }
+
+    /**
+     * The metrics store's base URL, where backpressure reads the web p95 (Reliability §4.3); empty when it is off.
+     *
+     * @return string
+     */
+    public function metricsStoreUrl(): string
+    {
+        return $this->metricsStoreUrl;
     }
 
     /**

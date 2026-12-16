@@ -56,6 +56,20 @@ class RuntimeConfigTest extends TestCase
     }
 
     /**
+     * The metrics store URL is empty (off) by default and kept without a trailing slash.
+     *
+     * @return void
+     */
+    public function testMetricsStoreUrl()
+    {
+        $this->assertSame('', (new RuntimeConfig())->metricsStoreUrl());
+        $this->assertSame(
+            'http://metrics-store.observability',
+            (new RuntimeConfig(['metricsStoreUrl' => ' http://metrics-store.observability/ ']))->metricsStoreUrl()
+        );
+    }
+
+    /**
      * The heartbeat's write interval and deadline default to 30 s and 2 min, and fall back when invalid.
      *
      * @return void

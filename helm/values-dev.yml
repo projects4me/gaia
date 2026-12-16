@@ -28,6 +28,9 @@ resources: {}
 # connections is RUNTIME_WORKER_CONNECTIONS (database connections per worker process; see the README's budget).
 workerTerminationGracePeriodSeconds: 35
 workerConnections: 2
+# The observability chart's metrics store (observability/values.yaml, service metrics-store in the observability
+# namespace): workers read the recorded web p95 there for backpressure. Empty turns that signal off.
+workerMetricsStoreUrl: http://metrics-store.observability.svc.cluster.local
 workerResources: {}
 workers:
   - name: dispatch
