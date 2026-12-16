@@ -34,6 +34,7 @@ final class ExecuteResult
     private ?string $businessOutcome;
     private ?string $errorClass;
     private ?string $error;
+    private ?int $durationMs = null;
 
     private function __construct(string $kind, array $output, ?string $businessOutcome, ?string $errorClass, ?string $error)
     {
@@ -115,5 +116,27 @@ final class ExecuteResult
     public function error(): ?string
     {
         return $this->error;
+    }
+
+    /**
+     * The result with the time its call took (Workflows D-013).
+     *
+     * @param int $durationMs
+     * @return ExecuteResult
+     */
+    public function withDurationMs(int $durationMs): ExecuteResult
+    {
+        $copy = clone $this;
+        $copy->durationMs = max(0, $durationMs);
+
+        return $copy;
+    }
+
+    /**
+     * @return int|null How long the call took; null when it is not known (a job that died with no call to time).
+     */
+    public function durationMs(): ?int
+    {
+        return $this->durationMs;
     }
 }

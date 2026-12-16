@@ -119,6 +119,26 @@ $models['Workflowrunstep'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // What the step cost (Workflows D-013): database writes in its transaction, time waiting on a connector call,
+        // and the size of its inputs and outputs JSON. Null for steps written before these were measured.
+        'dbWrites' => array(
+            'name' => 'dbWrites',
+            'label' => 'LBL_WORKFLOW_RUN_STEPS_DB_WRITES',
+            'type' => 'int',
+            'null' => true,
+        ),
+        'externalMs' => array(
+            'name' => 'externalMs',
+            'label' => 'LBL_WORKFLOW_RUN_STEPS_EXTERNAL_MS',
+            'type' => 'int',
+            'null' => true,
+        ),
+        'payloadBytes' => array(
+            'name' => 'payloadBytes',
+            'label' => 'LBL_WORKFLOW_RUN_STEPS_PAYLOAD_BYTES',
+            'type' => 'int',
+            'null' => true,
+        ),
         'dateCreated' => array(
             'name' => 'dateCreated',
             'label' => 'LBL_WORKFLOW_RUN_STEPS_DATE_CREATED',

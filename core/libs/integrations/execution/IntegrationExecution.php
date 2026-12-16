@@ -184,7 +184,7 @@ class IntegrationExecution
         }
 
         $durationMs = self::since($started);
-        $execute = ExecuteResult::of($result);
+        $execute = ExecuteResult::of($result)->withDurationMs($durationMs);
         $this->deliveries->record($delivery + self::response($result->response(), $text) + [
             'durationMs' => $durationMs,
             'outcome' => $execute->kind(),

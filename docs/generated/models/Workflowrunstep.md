@@ -6,13 +6,16 @@
 ## Fields
 
 - category varchar(20) required
+- dbWrites int
 - durationMs int required
 - error text
+- externalMs int
 - finishedAt datetime
 - inputs text
 - kind varchar(50) required
 - nodeId varchar(36) required
 - outputs text
+- payloadBytes int
 - port varchar(50)
 - runId varchar(36) required
 - sequence int required

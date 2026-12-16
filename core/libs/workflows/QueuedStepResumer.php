@@ -52,9 +52,10 @@ class QueuedStepResumer implements WaitingStepResumer
      * Queues in the caller's open transaction (see ActorSteps::settle), or in
      * one of its own when none is open.
      */
-    public function resume($stepId, $port, array $outputs)
+    public function resume($stepId, $port, array $outputs, $externalMs = null)
     {
-        $this->queue($stepId, ['stepId' => (string) $stepId, 'port' => (string) $port, 'outputs' => $outputs]);
+        $payload = ['stepId' => (string) $stepId, 'port' => (string) $port, 'outputs' => $outputs];
+        $this->queue($stepId, self::timed($payload, $externalMs));
     }
 
     /**
@@ -65,14 +66,29 @@ class QueuedStepResumer implements WaitingStepResumer
      * @param  string $stepId
      * @param  string $class   The failure's class (ErrorPorts)
      * @param  string $message
+     * @param  int|null $externalMs The time the connector call took, when known (Workflows D-013).
      * @return void
      */
-    public function fail($stepId, $class, $message)
+    public function fail($stepId, $class, $message, $externalMs = null)
     {
-        $this->queue($stepId, [
+        $this->queue($stepId, self::timed([
             'stepId' => (string) $stepId,
             WorkflowResumeJob::FAILURE => ['class' => (string) $class, 'message' => (string) $message],
-        ]);
+        ], $externalMs));
+    }
+
+    /**
+     * @param  array    $payload
+     * @param  int|null $externalMs
+     * @return array The payload with the connector call's time, when there is one.
+     */
+    private static function timed(array $payload, $externalMs)
+    {
+        if ($externalMs !== null) {
+            $payload[WorkflowResumeJob::EXTERNAL_MS] = (int) $externalMs;
+        }
+
+        return $payload;
     }
 
     /**

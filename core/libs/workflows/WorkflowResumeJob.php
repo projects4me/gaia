@@ -48,6 +48,11 @@ class WorkflowResumeJob
     public const FAILURE = 'failure';
 
     /**
+     * The payload key of the time (ms) a connector step's call took, recorded on the step (Workflows D-013).
+     */
+    public const EXTERNAL_MS = 'externalMs';
+
+    /**
      * @var RunCompensation
      */
     private $compensation;
@@ -123,6 +128,8 @@ class WorkflowResumeJob
     public function take(array $payload, $traceparent = null)
     {
         list($stepId, $port, $outputs, $failure) = self::parsed($payload);
+        $externalMs = isset($payload[self::EXTERNAL_MS]) && is_numeric($payload[self::EXTERNAL_MS])
+            ? max(0, (int) $payload[self::EXTERNAL_MS]) : null;
 
         $waiting = $this->journal->waitingStep($stepId);
         if ($waiting === null || !$this->lockLiveRun($waiting['run']['id'])) {
@@ -140,10 +147,10 @@ class WorkflowResumeJob
         $versionId = (string) ($run['workflowVersionId'] ?? '');
         if ($failure !== null) {
             $port = $versionId === '' ? null : $this->errorPort($versionId, $step['nodeId'], $failure['class']);
-            if (!$this->journal->failWaiting($stepId, $port, $failure['class'], $failure['message'])) {
+            if (!$this->journal->failWaiting($stepId, $port, $failure['class'], $failure['message'], $externalMs)) {
                 return null;
             }
-        } elseif (!$this->journal->answer($stepId, $port, $outputs)) {
+        } elseif (!$this->journal->answer($stepId, $port, $outputs, $externalMs)) {
             return null;
         }
         $token = $this->tokens->adopt($run['id'], $step['tokenId'] ?? null, $step['nodeId'], TokenStatus::WAITING);

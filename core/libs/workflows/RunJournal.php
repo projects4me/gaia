@@ -76,7 +76,7 @@ class RunJournal
      * run.
      *
      * @param  string $runId
-     * @param  array  $step id (optional), tokenId (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs, vars (optional)
+     * @param  array  $step id (optional), tokenId (optional), sequence, nodeId, category, kind, status, port, inputs, outputs, error, startedAt, finishedAt, durationMs, dbWrites (optional), vars (optional)
      * @return void
      */
     public function step($runId, array $step)
@@ -97,6 +97,8 @@ class RunJournal
         $row->startedAt = $step['startedAt'];
         $row->finishedAt = $step['finishedAt'];
         $row->durationMs = (int) $step['durationMs'];
+        $row->dbWrites = isset($step['dbWrites']) ? (int) $step['dbWrites'] : null;
+        $row->payloadBytes = self::payloadBytes($row->inputs, $row->outputs);
         $this->save($row);
         if (isset($step['vars']) && is_array($step['vars'])) {
             $run = $this->runRow($runId);
@@ -175,9 +177,10 @@ class RunJournal
      * @param  string $stepId
      * @param  string $port    The port the run goes on by.
      * @param  array  $outputs Added to what the step recorded when it started.
+     * @param  int|null $externalMs The time its connector call took, for a connector step (Workflows D-013).
      * @return bool False when the step no longer waits.
      */
-    public function answer($stepId, $port, array $outputs)
+    public function answer($stepId, $port, array $outputs, $externalMs = null)
     {
         $step = Workflowrunstep::findFirst(['conditions' => 'id = :id:', 'bind' => ['id' => (string) $stepId]]);
         if (!$step) {
@@ -185,7 +188,7 @@ class RunJournal
         }
         $started = json_decode((string) $step->outputs, true);
 
-        return $this->settle($step, RunStatus::COMPLETED, $port, (is_array($started) ? $started : []) + $outputs, null);
+        return $this->settle($step, RunStatus::COMPLETED, $port, (is_array($started) ? $started : []) + $outputs, null, $externalMs);
     }
 
     /**
@@ -198,9 +201,10 @@ class RunJournal
      * @param  string|null $port    The error port the run goes on by; null when the failure fails the run.
      * @param  string      $class   The failure's class (ErrorPorts).
      * @param  string      $message
+     * @param  int|null    $externalMs The time its connector call took, when known (Workflows D-013).
      * @return bool False when the step no longer waits.
      */
-    public function failWaiting($stepId, $port, $class, $message)
+    public function failWaiting($stepId, $port, $class, $message, $externalMs = null)
     {
         $step = Workflowrunstep::findFirst(['conditions' => 'id = :id:', 'bind' => ['id' => (string) $stepId]]);
         if (!$step) {
@@ -212,7 +216,8 @@ class RunJournal
             RunStatus::FAILED,
             $port,
             ['class' => (string) $class, 'message' => (string) $message],
-            (string) $message
+            (string) $message,
+            $externalMs
         );
     }
 
@@ -224,11 +229,13 @@ class RunJournal
      * @param  string|null     $port
      * @param  array           $outputs
      * @param  string|null     $error
+     * @param  int|null        $externalMs
      * @return bool False when the step no longer waits.
      */
-    private function settle($step, $status, $port, array $outputs, $error)
+    private function settle($step, $status, $port, array $outputs, $error, $externalMs = null)
     {
         $stepId = (string) $step->id;
+        $encoded = json_encode($outputs);
         $db = \Phalcon\Di\Di::getDefault()->get('db');
         // The step and its run change together, or a failed run write would
         // leave a completed step that no retry finds.
@@ -236,14 +243,17 @@ class RunJournal
         try {
             $db->execute(
                 'UPDATE workflow_run_steps SET "status" = ?, "port" = ?, "outputs" = ?, "error" = ?, "finishedAt" = ?,'
-                . ' "durationMs" = ?, "dateModified" = ? WHERE id = ? AND "status" = ?',
+                . ' "durationMs" = ?, "externalMs" = ?, "payloadBytes" = ?, "dateModified" = ?'
+                . ' WHERE id = ? AND "status" = ?',
                 [
                     $status,
                     $port === null || $port === '' ? null : (string) $port,
-                    json_encode($outputs),
+                    $encoded,
                     $error,
                     self::now(),
                     max(0, (time() - strtotime($step->startedAt . ' UTC')) * 1000),
+                    $externalMs === null ? null : max(0, (int) $externalMs),
+                    self::payloadBytes($step->inputs, $encoded),
                     self::now(),
                     (string) $stepId,
                     RunStatus::WAITING,
@@ -446,6 +456,18 @@ class RunJournal
             }, $row->getMessages());
             throw new \RuntimeException('Could not write the workflow run history: ' . implode(' ', $messages));
         }
+    }
+
+    /**
+     * The size of a step's inputs and outputs JSON in bytes (Workflows D-013).
+     *
+     * @param  string|null $inputs
+     * @param  string|null $outputs
+     * @return int
+     */
+    private static function payloadBytes($inputs, $outputs)
+    {
+        return strlen((string) $inputs) + strlen((string) $outputs);
     }
 
     /**

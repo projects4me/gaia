@@ -47,7 +47,8 @@ class ConnectorStepResumer implements ExecuteStepResumer
             $this->resumer->fail(
                 $stepId,
                 in_array($class, ErrorPorts::CLASSES, true) ? $class : ErrorPorts::RETRYABLE,
-                (string) $result->error()
+                (string) $result->error(),
+                $result->durationMs()
             );
 
             return;
@@ -55,6 +56,6 @@ class ConnectorStepResumer implements ExecuteStepResumer
         $port = $result->kind() === ExecuteResult::BUSINESS_OUTCOME
             ? (string) $result->businessOutcome()
             : ConnectorAction::DONE;
-        $this->resumer->resume($stepId, $port, $result->output());
+        $this->resumer->resume($stepId, $port, $result->output(), $result->durationMs());
     }
 }
