@@ -39,6 +39,14 @@ jobs:
         docker run -d --name gaia-ci --network host           -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -v "$RUNNER_TEMP:$RUNNER_TEMP"           -w "$GITHUB_WORKSPACE"           gaia-env:ci sleep infinity
         docker exec gaia-ci php -v
 
+    # The gaia-env image has no bcmath yet (Decimal needs it); remove this step once the image
+    # is rebuilt with it in projects4me/docker-images.
+    - name: Enable bcmath in the gaia-ci container
+      shell: bash
+      run: |
+        docker exec gaia-ci docker-php-ext-install bcmath
+        docker exec gaia-ci php -m | grep -x bcmath
+
     - name: Cache Composer packages
       id: composer-packages
       uses: actions/cache@v5
@@ -133,6 +141,14 @@ jobs:
         mkdir -p logs output
         docker run -d --name gaia-ci --network host           -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" -v "$RUNNER_TEMP:$RUNNER_TEMP"           -w "$GITHUB_WORKSPACE"           gaia-env:ci sleep infinity
         docker exec gaia-ci php -v
+
+    # The gaia-env image has no bcmath yet (Decimal needs it); remove this step once the image
+    # is rebuilt with it in projects4me/docker-images.
+    - name: Enable bcmath in the gaia-ci container
+      shell: bash
+      run: |
+        docker exec gaia-ci docker-php-ext-install bcmath
+        docker exec gaia-ci php -m | grep -x bcmath
 
     - name: Cache Composer packages
       id: composer-packages

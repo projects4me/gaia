@@ -23,6 +23,24 @@ final class Decimal implements \JsonSerializable
     private const PATTERN = '/^-?(0|[1-9][0-9]*)(\.[0-9]+)?$/D';
 
     /**
+     * The longest decimal string accepted or produced; bounds bcmath's work per call.
+     */
+    public const MAX_LENGTH = 100;
+
+    public const DOWN = 'down';
+
+    public const UP = 'up';
+
+    public const HALF_UP = 'halfUp';
+
+    public const HALF_EVEN = 'halfEven';
+
+    /**
+     * The rounding modes.
+     */
+    public const MODES = [self::HALF_UP, self::HALF_EVEN, self::DOWN, self::UP];
+
+    /**
      * @var string
      */
     private $digits;
@@ -41,7 +59,7 @@ final class Decimal implements \JsonSerializable
      */
     public static function isValid($digits): bool
     {
-        return is_string($digits) && preg_match(self::PATTERN, $digits) === 1;
+        return is_string($digits) && strlen($digits) <= self::MAX_LENGTH && preg_match(self::PATTERN, $digits) === 1;
     }
 
     /**
@@ -55,7 +73,157 @@ final class Decimal implements \JsonSerializable
             throw new \InvalidArgumentException('Not a decimal: ' . $digits);
         }
 
-        return new self($digits);
+        return self::result($digits);
+    }
+
+    /**
+     * @param int $value
+     * @return Decimal The integer as a decimal of scale 0
+     */
+    public static function fromInt(int $value): Decimal
+    {
+        return new self((string) $value);
+    }
+
+    /**
+     * @return int Digits after the point, as written
+     */
+    public function scale(): int
+    {
+        $point = strpos($this->digits, '.');
+
+        return $point === false ? 0 : strlen($this->digits) - $point - 1;
+    }
+
+    /**
+     * @return bool
+     */
+    public function isZero(): bool
+    {
+        return bccomp($this->digits, '0', $this->scale()) === 0;
+    }
+
+    /**
+     * @return bool Whether the value has no fraction (`12.00` is whole)
+     */
+    public function isWhole(): bool
+    {
+        return bccomp($this->digits, bcadd($this->digits, '0', 0), $this->scale()) === 0;
+    }
+
+    /**
+     * @param Decimal $other
+     * @return int -1, 0 or 1 by value, whatever the scales
+     */
+    public function compare(Decimal $other): int
+    {
+        return bccomp($this->digits, $other->digits, max($this->scale(), $other->scale()));
+    }
+
+    /**
+     * @return Decimal The absolute value, same scale
+     */
+    public function abs(): Decimal
+    {
+        return new self(ltrim($this->digits, '-'));
+    }
+
+    /**
+     * @param Decimal $other
+     * @return Decimal The exact sum, at the larger scale
+     */
+    public function add(Decimal $other): Decimal
+    {
+        $scale = max($this->scale(), $other->scale());
+
+        return self::result(bcadd($this->digits, $other->digits, $scale));
+    }
+
+    /**
+     * @param Decimal $other
+     * @return Decimal The exact difference, at the larger scale
+     */
+    public function subtract(Decimal $other): Decimal
+    {
+        $scale = max($this->scale(), $other->scale());
+
+        return self::result(bcsub($this->digits, $other->digits, $scale));
+    }
+
+    /**
+     * @param Decimal $other
+     * @return Decimal The exact product, at the sum of the scales
+     * @throws \OverflowException When the product would pass MAX_LENGTH characters
+     */
+    public function multiply(Decimal $other): Decimal
+    {
+        if (strlen($this->digits) + strlen($other->digits) > self::MAX_LENGTH) {
+            throw new \OverflowException('The product is too long');
+        }
+        return self::result(bcmul($this->digits, $other->digits, $this->scale() + $other->scale()));
+    }
+
+    /**
+     * @param Decimal $other Not zero
+     * @param int     $scale The scale of the quotient
+     * @return Decimal The quotient rounded half up (ties away from zero) to the scale
+     * @throws \DivisionByZeroError When the divisor is zero
+     */
+    public function divide(Decimal $other, int $scale): Decimal
+    {
+        if ($other->isZero()) {
+            throw new \DivisionByZeroError('Division by zero');
+        }
+        // One digit more than asked, cut off: enough to decide a half-up round
+        $quotient = self::result(bcdiv($this->digits, $other->digits, $scale + 1));
+
+        return $quotient->round($scale, self::HALF_UP);
+    }
+
+    /**
+     * Round to a scale. `down` is toward zero and `up` away from it; halves go
+     * away from zero (`halfUp`) or to the even neighbour (`halfEven`). A scale
+     * at or above the value's own only pads zeros.
+     *
+     * @param int    $scale
+     * @param string $mode  One of MODES
+     * @return Decimal
+     * @throws \InvalidArgumentException For an unknown mode
+     */
+    public function round(int $scale, string $mode): Decimal
+    {
+        if (!in_array($mode, self::MODES, true)) {
+            throw new \InvalidArgumentException('Unknown rounding mode: ' . $mode);
+        }
+        if ($scale >= $this->scale()) {
+            return self::result(bcadd($this->digits, '0', $scale));
+        }
+        $cut = bcadd($this->digits, '0', $scale);
+        $rest = bcsub($this->digits, $cut, $this->scale());
+        if (bccomp($rest, '0', $this->scale()) === 0) {
+            return self::result($cut);
+        }
+        $step = ltrim($this->digits, '-') === $this->digits ? '1' : '-1';
+        $unit = bcdiv($step, bcpow('10', (string) $scale, 0), $scale);
+        $half = bccomp(ltrim($rest, '-'), bcdiv('5', bcpow('10', (string) ($scale + 1), 0), $scale + 1), $this->scale());
+        $odd = (int) substr(str_replace('.', '', $cut), -1) % 2 === 1;
+        $away = [
+            self::DOWN => false,
+            self::UP => true,
+            self::HALF_UP => $half >= 0,
+            self::HALF_EVEN => $half > 0 || ($half === 0 && $odd),
+        ][$mode];
+
+        return self::result($away ? bcadd($cut, $unit, $scale) : $cut);
+    }
+
+    /**
+     * @param string $digits bcmath output, which may be `-0.00`
+     * @return Decimal
+     */
+    private static function result(string $digits): Decimal
+    {
+        return new self(preg_match('/^-0(\.0+)?$/D', $digits) === 1 ? substr($digits, 1) : $digits);
     }
 
     /**
@@ -75,132 +243,20 @@ final class Decimal implements \JsonSerializable
     }
 
     /**
-     * The exact sum of two decimals, with the larger scale of the two.
-     *
      * @param Decimal $other
-     * @return Decimal
+     * @return Decimal The exact sum, at the larger scale (same as add)
      */
     public function plus(Decimal $other): Decimal
     {
-        $scale = max($this->scale(), $other->scale());
-        $left = $this->scaled($scale);
-        $right = $other->scaled($scale);
-        if ($left[0] === $right[0]) {
-            $sign = $left[0];
-            $magnitude = self::addMagnitudes($left[1], $right[1]);
-        } elseif (self::compareMagnitudes($left[1], $right[1]) >= 0) {
-            $sign = $left[0];
-            $magnitude = self::subtractMagnitudes($left[1], $right[1]);
-        } else {
-            $sign = $right[0];
-            $magnitude = self::subtractMagnitudes($right[1], $left[1]);
-        }
-        $magnitude = str_pad(ltrim($magnitude, '0'), $scale + 1, '0', STR_PAD_LEFT);
-        $whole = substr($magnitude, 0, strlen($magnitude) - $scale);
-        $fraction = $scale > 0 ? '.' . substr($magnitude, -$scale) : '';
-        $negative = $sign === '-' && trim($magnitude, '0') !== '';
-
-        return new self(($negative ? '-' : '') . $whole . $fraction);
+        return $this->add($other);
     }
 
     /**
      * @param Decimal $other
-     * @return int -1, 0 or 1 as this decimal is less than, equal to or greater than the other
+     * @return int -1, 0 or 1 by value (same as compare)
      */
     public function compareTo(Decimal $other): int
     {
-        $scale = max($this->scale(), $other->scale());
-        $left = $this->scaled($scale);
-        $right = $other->scaled($scale);
-        $leftZero = trim($left[1], '0') === '';
-        $rightZero = trim($right[1], '0') === '';
-        if ($leftZero && $rightZero) {
-            return 0;
-        }
-        $leftSign = $leftZero ? '+' : $left[0];
-        $rightSign = $rightZero ? '+' : $right[0];
-        if ($leftSign !== $rightSign) {
-            return $leftSign === '-' ? -1 : 1;
-        }
-        $order = self::compareMagnitudes($left[1], $right[1]);
-
-        return $leftSign === '-' ? -$order : $order;
-    }
-
-    /**
-     * @return int The digits after the point
-     */
-    private function scale(): int
-    {
-        $point = strpos($this->digits, '.');
-
-        return $point === false ? 0 : strlen($this->digits) - $point - 1;
-    }
-
-    /**
-     * @param int $scale
-     * @return array{0: string, 1: string} The sign and the digits without the point, padded to the scale
-     */
-    private function scaled(int $scale): array
-    {
-        $sign = $this->digits[0] === '-' ? '-' : '+';
-        $plain = ltrim($this->digits, '-');
-        $point = strpos($plain, '.');
-        $whole = $point === false ? $plain : substr($plain, 0, $point);
-        $fraction = $point === false ? '' : substr($plain, $point + 1);
-
-        return [$sign, $whole . str_pad($fraction, $scale, '0')];
-    }
-
-    /**
-     * @param string $left  Digits
-     * @param string $right Digits
-     * @return string
-     */
-    private static function addMagnitudes(string $left, string $right): string
-    {
-        $length = max(strlen($left), strlen($right));
-        $left = str_pad($left, $length, '0', STR_PAD_LEFT);
-        $right = str_pad($right, $length, '0', STR_PAD_LEFT);
-        $result = '';
-        $carry = 0;
-        for ($index = $length - 1; $index >= 0; $index--) {
-            $sum = (int) $left[$index] + (int) $right[$index] + $carry;
-            $result = ($sum % 10) . $result;
-            $carry = intdiv($sum, 10);
-        }
-
-        return $carry > 0 ? $carry . $result : $result;
-    }
-
-    /**
-     * @param string $larger  Digits, not less than the other
-     * @param string $smaller Digits
-     * @return string
-     */
-    private static function subtractMagnitudes(string $larger, string $smaller): string
-    {
-        $smaller = str_pad($smaller, strlen($larger), '0', STR_PAD_LEFT);
-        $result = '';
-        $borrow = 0;
-        for ($index = strlen($larger) - 1; $index >= 0; $index--) {
-            $difference = (int) $larger[$index] - (int) $smaller[$index] - $borrow;
-            $borrow = $difference < 0 ? 1 : 0;
-            $result = ($difference + 10 * $borrow) . $result;
-        }
-
-        return $result;
-    }
-
-    /**
-     * @param string $left  Digits
-     * @param string $right Digits
-     * @return int
-     */
-    private static function compareMagnitudes(string $left, string $right): int
-    {
-        $length = max(strlen($left), strlen($right));
-
-        return strcmp(str_pad($left, $length, '0', STR_PAD_LEFT), str_pad($right, $length, '0', STR_PAD_LEFT)) <=> 0;
+        return $this->compare($other);
     }
 }

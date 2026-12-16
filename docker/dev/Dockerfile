@@ -4,6 +4,9 @@ FROM ${ENV_IMAGE}
 
 COPY ./ /var/www/html
 
+# bcmath for the transform language's exact decimals (built into the env image from its next release)
+RUN php -m | grep -qi '^bcmath$' || docker-php-ext-install bcmath
+
 # Deployed image only: OPcache on (built into PHP 8.5, so only enabled when not already loaded), Xdebug and xhprof not loaded (the env-dev base loads them)
 RUN (php -m | grep -qi 'zend opcache' || docker-php-ext-enable opcache) \
     && rm -f /usr/local/etc/php/conf.d/*xdebug*.ini /usr/local/etc/php/conf.d/*xhprof*.ini
