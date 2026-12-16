@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Integrations\Execution\RuntimeKeyCaps;
 use Gaia\Libraries\Limits\LimitCatalog;
 use Gaia\Libraries\Limits\LimitSettingValidator;
 use Gaia\Libraries\Limits\SystemLimitValues;
@@ -135,7 +136,12 @@ class settingBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * A saved limit is seen by this process's resolver at once.
+     * The limits whose effective value the runtime keeps as a key cap (RuntimeKeyCaps).
+     */
+    private const CONCURRENCY_LIMITS = ['connection.concurrency', 'workspace.externalConcurrency'];
+
+    /**
+     * A saved limit is seen by this process's resolver at once, and a concurrency limit's key caps are rewritten.
      *
      * @param  ModelInterface $model
      * @return void
@@ -144,6 +150,9 @@ class settingBehavior extends Behavior implements BehaviorInterface
     {
         if ($this->isLimit($model)) {
             SystemLimitValues::forget();
+            if (in_array((string) $model->name, self::CONCURRENCY_LIMITS, true)) {
+                RuntimeKeyCaps::onSharedConnection()->syncAll();
+            }
         }
     }
 

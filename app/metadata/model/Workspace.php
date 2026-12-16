@@ -278,6 +278,7 @@ $models['Workspace'] = array(
         'modifiedUserBehavior',
         'workspaceManagerBehavior',
         'limitsBehavior',
+        'runtimeKeyCapsBehavior',
         'softDeleteBehavior',
         'workspaceRuntimeBehavior',
         'workspaceShortCodeBehavior',

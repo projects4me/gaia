@@ -26,6 +26,8 @@ use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
+use Gaia\Libraries\Integrations\Execution\RuntimeKeyCaps;
+use Gaia\Libraries\Integrations\Execution\RuntimeKeyCapsSync;
 use Gaia\Libraries\Workflows\WorkflowVersionBackfill;
 use Phalcon\Cli\Task;
 
@@ -152,7 +154,11 @@ class WorkerTask extends Task
                     : null,
                 // Data brought in line with new rules once per start, also only by a long-running worker.
                 $register
-                    ? [new WorkflowVersionBackfill($connections->control()), new RunTokenBackfill($connections->control())]
+                    ? [
+                        new WorkflowVersionBackfill($connections->control()),
+                        new RunTokenBackfill($connections->control()),
+                        new RuntimeKeyCapsSync(new RuntimeKeyCaps(new PostgresJobQueue($connections->control(), $config))),
+                    ]
                     : [],
                 // One span per job attempt, in the job's trace (cli.php registers the tracer).
                 new JobSpan(Tracing::current($di), $di),

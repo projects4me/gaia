@@ -105,15 +105,16 @@ class LimitResolverTest extends TestCase
 
     public function testALayerTheKeyDoesNotAllowIsIgnored(): void
     {
-        // external.connectTimeoutSeconds may be set by the connector only; connection.concurrency by the connection only.
+        // external.connectTimeoutSeconds may be set by the connector only; connection.concurrency by the connector
+        // and the connection, not by the workflow.
         $scope = LimitScope::system()
             ->withConnection(['external.connectTimeoutSeconds' => 1])
-            ->withWorkflow(['external.connectTimeoutSeconds' => 2])
+            ->withWorkflow(['external.connectTimeoutSeconds' => 2, 'connection.concurrency' => 9])
             ->withConnector(['connection.concurrency' => 7]);
         $resolver = $this->resolver(['external.connectTimeoutSeconds' => '4']);
 
         $this->assertSame(4, $resolver->effective('external.connectTimeoutSeconds', $scope));
-        $this->assertSame(2, $resolver->effective('connection.concurrency', $scope));
+        $this->assertSame(7, $resolver->effective('connection.concurrency', $scope));
     }
 
     public function testAnInvalidLayerValueIsIgnored(): void
@@ -156,7 +157,7 @@ class LimitResolverTest extends TestCase
         $this->assertSame(5, $resolver->effective('external.connectTimeoutSeconds', $scope));
         $this->assertSame(20, $resolver->effective('external.totalTimeoutSeconds', $scope));
         $this->assertSame(2048, $resolver->effective('inbound.payloadBytes', $scope));
-        $this->assertSame(2, $resolver->effective('connection.concurrency', $scope));
+        $this->assertSame(4, $resolver->effective('connection.concurrency', $scope));
     }
 
     public function testAFactorTakesFractions(): void

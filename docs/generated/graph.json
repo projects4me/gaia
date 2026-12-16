@@ -5574,6 +5574,18 @@
       }
     },
     {
+      "id": "behaviour:runtimeKeyCapsBehavior",
+      "type": "behaviour",
+      "key": "runtimeKeyCapsBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\runtimeKeyCapsBehavior",
+        "file": "core/mvc/models/behaviors/runtimeKeyCapsBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:searchIndexBehavior",
       "type": "behaviour",
       "key": "searchIndexBehavior",
@@ -160646,6 +160658,11 @@
     {
       "from": "model:Integrationconnection",
       "type": "uses_behaviour",
+      "to": "behaviour:runtimeKeyCapsBehavior"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
     {
@@ -167517,6 +167534,11 @@
       "from": "model:Workspace",
       "type": "uses_behaviour",
       "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Workspace",
+      "type": "uses_behaviour",
+      "to": "behaviour:runtimeKeyCapsBehavior"
     },
     {
       "from": "model:Workspace",

@@ -31,16 +31,27 @@ final class IntegrationExecuteJob
     public const CONCURRENCY_PREFIX = 'connection:';
 
     /**
+     * The group key prefix of a workspace's calls (Integrations D-006); its cap is workspace.externalConcurrency.
+     */
+    public const GROUP_PREFIX = 'workspace:';
+
+    /**
      * The job of one call.
      *
      * @param ExecuteRequest $request What to call, and the step to resume
-     * @param array $options NewJob options (runId, traceparent, maxAttempts, idempotencyKey, ...); the lane, kind and
-     *                       concurrency key are this job's own
+     * @param array $options NewJob options (runId, traceparent, maxAttempts, idempotencyKey, ...); the lane, kind,
+     *                       concurrency key and group key are this job's own. workspaceId, when given, is the
+     *                       connection's workspace, whose external calls share the group key workspace:<id>
      * @return NewJob
      */
     public static function newJob(ExecuteRequest $request, array $options = []): NewJob
     {
         $options['concurrencyKey'] = self::concurrencyKey($request->connectionId());
+        $workspaceId = (string) ($options['workspaceId'] ?? '');
+        unset($options['workspaceId']);
+        if ($workspaceId !== '') {
+            $options['groupKey'] = self::groupKey($workspaceId);
+        }
         if ($request->stepId() !== null) {
             $options['stepId'] = $request->stepId();
         }
@@ -55,5 +66,14 @@ final class IntegrationExecuteJob
     public static function concurrencyKey(string $connectionId): string
     {
         return self::CONCURRENCY_PREFIX . $connectionId;
+    }
+
+    /**
+     * @param string $workspaceId
+     * @return string
+     */
+    public static function groupKey(string $workspaceId): string
+    {
+        return self::GROUP_PREFIX . $workspaceId;
     }
 }

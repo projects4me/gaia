@@ -30,7 +30,7 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, limitsBehavior, modifiedUserBehavior, softDeleteBehavior, workspaceActivityBehavior, workspaceManagerBehavior, workspaceRuntimeBehavior, workspaceShortCodeBehavior
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, limitsBehavior, modifiedUserBehavior, runtimeKeyCapsBehavior, softDeleteBehavior, workspaceActivityBehavior, workspaceManagerBehavior, workspaceRuntimeBehavior, workspaceShortCodeBehavior
 - acl: service=[{"actions":["get"],"kinds":["runtime"],"filter":"Workspace.deleted = false AND Workspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)"},{"actions":["get"],"kinds":["mnemosyne"],"filter":"Workspace.deleted = false","ignoreGroups":true}]
 - controller: Gaia\MVC\REST\Controllers\WorkspaceController
 - routes: DELETE /api/v1/workspace, DELETE /api/v1/workspace/{id}, GET /api/v1/workspace, GET /api/v1/workspace/{id}, GET /api/v1/workspace/{id}/{relation}, OPTIONS /api/v1/workspace, PATCH /api/v1/workspace, PATCH /api/v1/workspace/{id}, POST /api/v1/workspace, PUT /api/v1/workspace, PUT /api/v1/workspace/{id}

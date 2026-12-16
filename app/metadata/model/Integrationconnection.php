@@ -210,6 +210,7 @@ $models['Integrationconnection'] = array(
     'behaviors' => array(
         'integrationconnectionBehavior',
         'limitsBehavior',
+        'runtimeKeyCapsBehavior',
         'auditBehavior',
         'dateCreatedBehavior',
         'dateModifiedBehavior',

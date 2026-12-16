@@ -115,6 +115,7 @@ final class LimitScope
             'external.connectTimeoutSeconds' => $limits->connectTimeoutSeconds(),
             'external.totalTimeoutSeconds' => $limits->totalTimeoutSeconds(),
             'inbound.payloadBytes' => $limits->maxWebhookBytes(),
+            'connection.concurrency' => $limits->concurrencyPerConnection(),
         ]);
     }
 

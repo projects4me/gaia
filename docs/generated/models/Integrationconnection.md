@@ -31,7 +31,7 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, integrationconnectionBehavior, limitsBehavior, modifiedUserBehavior, softDeleteBehavior
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, integrationconnectionBehavior, limitsBehavior, modifiedUserBehavior, runtimeKeyCapsBehavior, softDeleteBehavior
 - acl: -
 - controller: Gaia\MVC\REST\Controllers\IntegrationconnectionController
 - routes: DELETE /api/v1/integrationconnection, DELETE /api/v1/integrationconnection/{id}, GET /api/v1/integrationconnection, GET /api/v1/integrationconnection/{id}, GET /api/v1/integrationconnection/{id}/{relation}, OPTIONS /api/v1/integrationconnection, PATCH /api/v1/integrationconnection, PATCH /api/v1/integrationconnection/{id}, POST /api/v1/integrationconnection, PUT /api/v1/integrationconnection, PUT /api/v1/integrationconnection/{id}

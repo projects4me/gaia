@@ -144,7 +144,7 @@ final class LimitCatalog
             new L('backoff.maxSeconds', L::UNIT_SECONDS, 900, 1, 3600, [L::LAYER_CONNECTOR]),
             new L('circuit.pauseAfterFailures', L::UNIT_COUNT, 5, 1, 20, [L::LAYER_CONNECTOR]),
             new L('circuit.disableAfterFailures', L::UNIT_COUNT, 40, 1, 100, [L::LAYER_CONNECTOR]),
-            new L('connection.concurrency', L::UNIT_COUNT, 2, 1, 10, [L::LAYER_CONNECTION]),
+            new L('connection.concurrency', L::UNIT_COUNT, 2, 1, 10, [L::LAYER_CONNECTOR, L::LAYER_CONNECTION]),
             new L('workspace.externalConcurrency', L::UNIT_COUNT, 4, 1, 20, [L::LAYER_WORKSPACE]),
             new L('workflow.runsPerHour', L::UNIT_COUNT, 1000, 1, 10000, [L::LAYER_WORKFLOW]),
             new L('workflow.itemsPerRun', L::UNIT_COUNT, 1000, 1, 10000, [L::LAYER_WORKFLOW]),
