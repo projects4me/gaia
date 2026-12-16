@@ -13,7 +13,8 @@
  *   live schedule.fire job for its nextDueAt (or no nextDueAt at all). expectedBy is nextDueAt plus the grace when that
  *   has passed, else the schedule's dateModified (its fire job should have been there since its last change).
  * - timer.fire (Job): a queued job whose expectBy has passed (an expected timer, NewJob option `expected`). Once
- *   claimed it has run; a stuck run is a job.lease, and a failed attempt clears expectBy.
+ *   claimed it has run; a stuck run is a job.lease, and a failed attempt clears expectBy. A job with a held
+ *   concurrency key (runtime_keys, Runtime D-013) waits on purpose and is not reported.
  * - job.lease (Job): a leased job whose leaseExpiresAt plus the lease grace has passed (the lease reaper is behind).
  * - clock.tick (Clocktick): a clock subscriber whose last tick is older than 3 times its tick interval (a fixed
  *   factor: three missed ticks, whatever the interval).
@@ -62,6 +63,8 @@ FROM (
     LEFT JOIN projects p ON p.id = r."projectId"
     WHERE j."expectBy" < (now() AT TIME ZONE 'UTC')
         AND j.status = 'queued'
+        AND NOT EXISTS (SELECT 1 FROM runtime_keys k
+            WHERE k."key" IN (j."concurrencyKey", j."groupKey") AND k."heldUntil" > (now() AT TIME ZONE 'UTC'))
     UNION ALL
     SELECT 'job.lease'::varchar, 'Job'::varchar, j.id::varchar,
         COALESCE(NULLIF(w."workspaceId", ''), NULLIF(p."workspaceId", ''))::varchar,

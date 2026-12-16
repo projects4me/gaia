@@ -88,6 +88,22 @@ class Job
     }
 
     /**
+     * @return string|null The job's concurrency key
+     */
+    public function concurrencyKey(): ?string
+    {
+        return self::key($this->row['concurrencyKey'] ?? null);
+    }
+
+    /**
+     * @return string|null The job's second concurrency key (Runtime D-013)
+     */
+    public function groupKey(): ?string
+    {
+        return self::key($this->row['groupKey'] ?? null);
+    }
+
+    /**
      * @return string|null
      */
     public function runId(): ?string
@@ -132,5 +148,14 @@ class Job
     public function row(): array
     {
         return $this->row;
+    }
+
+    /**
+     * @param mixed $key
+     * @return string|null The key, or null when the column is empty
+     */
+    private static function key($key): ?string
+    {
+        return $key === null || $key === '' ? null : (string) $key;
     }
 }

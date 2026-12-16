@@ -57,6 +57,7 @@ $config['models'] = [
     'Projectai',
     'Repository',
     'Role',
+    'Runtimekey',
     'Runtimelane',
     'Runtimeoverdue',
     'Savedsearch',

@@ -7,6 +7,7 @@
 
 - deadJobs int(11) required
 - deadRecentJobs int(11) required
+- heldJobs int(11) required
 - lagSeconds int(11) required
 - leasedJobs int(11) required
 - readyJobs int(11) required

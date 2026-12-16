@@ -13,8 +13,9 @@
  * Status: queued, leased, succeeded, failed (will retry), dead (no attempts left), cancelled. `cancelRequestedAt` flags
  * a leased job whose run was cancelled; its handler stops at its next safe point. Times are UTC.
  * Indexes: `claim` serves the claim query (lane, priority, dueAt among queued jobs); `live_idempotencyKey` makes
- * the idempotency key unique among live (queued or leased) jobs; `leased_concurrencyKey` counts the leased jobs of a
- * concurrency key at claim time. `expectBy` is when a timer with business meaning must have run (dueAt plus the
+ * the idempotency key unique among live (queued or leased) jobs; `leased_concurrencyKey` and `leased_groupKey` count the
+ * leased jobs of a concurrency key at claim time. `groupKey` is a second concurrency key, capped and held like the
+ * first (Runtime D-013, `runtime_keys`). `expectBy` is when a timer with business meaning must have run (dueAt plus the
  * timer grace, `NewJob` option `expected`); any failed attempt clears it, and other jobs leave it empty (Clock
  * D-003). `live_expectBy` and `leased_leaseExpiresAt` serve the overdue view (`runtime_overdue`) and the lease
  * reaper, so neither reads history. `terminal_finishedAt` serves the retention cleanup (Runtime D-008), which deletes
@@ -106,6 +107,14 @@ $models['Job'] = array(
             'length' => '255',
             'null' => true,
         ),
+        // A second concurrency key (Runtime D-013), e.g. workspace:<id> beside connection:<id>; capped the same way.
+        'groupKey' => array(
+            'name' => 'groupKey',
+            'label' => 'LBL_JOB_GROUP_KEY',
+            'type' => 'varchar',
+            'length' => '255',
+            'null' => true,
+        ),
         'leaseOwner' => array(
             'name' => 'leaseOwner',
             'label' => 'LBL_JOB_LEASE_OWNER',
@@ -186,6 +195,11 @@ $models['Job'] = array(
         'leased_concurrencyKey' => array(
             'type' => 'index',
             'columns' => array('concurrencyKey'),
+            'where' => 'status = \'leased\'',
+        ),
+        'leased_groupKey' => array(
+            'type' => 'index',
+            'columns' => array('groupKey'),
             'where' => 'status = \'leased\'',
         ),
         // The overdue view's timer.fire question: which live timers are past their expectBy.

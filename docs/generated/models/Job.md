@@ -12,6 +12,7 @@
 - dueAt datetime required
 - expectBy datetime
 - finishedAt datetime
+- groupKey varchar(255)
 - idempotencyKey varchar(255)
 - kind varchar(60) required
 - lane varchar(20) required
