@@ -6,6 +6,7 @@
 ## Fields
 
 - description text
+- limits text
 - managerId varchar(36)
 - name varchar(100) required
 - runtimeId varchar(36)
@@ -29,9 +30,9 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, modifiedUserBehavior, softDeleteBehavior, workspaceActivityBehavior, workspaceManagerBehavior, workspaceRuntimeBehavior, workspaceShortCodeBehavior
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, limitsBehavior, modifiedUserBehavior, softDeleteBehavior, workspaceActivityBehavior, workspaceManagerBehavior, workspaceRuntimeBehavior, workspaceShortCodeBehavior
 - acl: service=[{"actions":["get"],"kinds":["runtime"],"filter":"Workspace.deleted = false AND Workspace.runtimeId IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:)"},{"actions":["get"],"kinds":["mnemosyne"],"filter":"Workspace.deleted = false","ignoreGroups":true}]
 - controller: Gaia\MVC\REST\Controllers\WorkspaceController
 - routes: DELETE /api/v1/workspace, DELETE /api/v1/workspace/{id}, GET /api/v1/workspace, GET /api/v1/workspace/{id}, GET /api/v1/workspace/{id}/{relation}, OPTIONS /api/v1/workspace, PATCH /api/v1/workspace, PATCH /api/v1/workspace/{id}, POST /api/v1/workspace, PUT /api/v1/workspace, PUT /api/v1/workspace/{id}
 - components: -
-- cases: 69 (acl 9, backend 6, client 53, live 1); gaia-dev cases workspace
+- cases: 75 (acl 9, backend 6, client 59, live 1); gaia-dev cases workspace

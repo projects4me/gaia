@@ -5453,6 +5453,18 @@
       }
     },
     {
+      "id": "behaviour:limitsBehavior",
+      "type": "behaviour",
+      "key": "limitsBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\limitsBehavior",
+        "file": "core/mvc/models/behaviors/limitsBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:membershipAgentWorkspaceBehavior",
       "type": "behaviour",
       "key": "membershipAgentWorkspaceBehavior",
@@ -8710,6 +8722,100 @@
         "enabled": true,
         "source": "acl-group",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-limits-workflow-cleanup",
+      "type": "case",
+      "key": "acl/acl-limits-workflow-cleanup",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/limits-overrides.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclLimitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/limits-overrides.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "case",
+      "key": "acl/acl-limits-workflow-create-without-override-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/limits-overrides.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.aclLimitsFlowId"
+        ]
+      }
+    },
+    {
+      "id": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "case",
+      "key": "acl/acl-limits-workflow-patch-other-fields-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclLimitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.aclLimitsFlowId"
+        ],
         "stores": []
       }
     },
@@ -29181,6 +29287,336 @@
       }
     },
     {
+      "id": "case:client/limits-connection-above-maximum-rejected",
+      "type": "case",
+      "key": "client/limits-connection-above-maximum-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-connection-cleanup",
+      "type": "case",
+      "key": "client/limits-connection-cleanup",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "DELETE",
+        "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-connection-create-with-override",
+      "type": "case",
+      "key": "client/limits-connection-create-with-override",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.limitsConnectionId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/limits-connection-get-shows-effective",
+      "type": "case",
+      "key": "client/limits-connection-get-shows-effective",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "case",
+      "key": "client/limits-connection-key-of-another-layer-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-connection-unknown-key-rejected",
+      "type": "case",
+      "key": "client/limits-connection-unknown-key-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "case",
+      "key": "client/limits-workflow-above-maximum-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-cleanup",
+      "type": "case",
+      "key": "client/limits-workflow-cleanup",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "DELETE",
+        "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-create-with-override",
+      "type": "case",
+      "key": "client/limits-workflow-create-with-override",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.limitsFlowId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-get-shows-effective",
+      "type": "case",
+      "key": "client/limits-workflow-get-shows-effective",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "GET",
+        "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "case",
+      "key": "client/limits-workflow-key-of-another-layer-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "case",
+      "key": "client/limits-workflow-unknown-key-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.limitsFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "case",
+      "key": "client/limits-workspace-above-maximum-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-clear-override",
+      "type": "case",
+      "key": "client/limits-workspace-clear-override",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-get-shows-effective",
+      "type": "case",
+      "key": "client/limits-workspace-get-shows-effective",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "GET",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "case",
+      "key": "client/limits-workspace-key-of-another-layer-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-patch-override",
+      "type": "case",
+      "key": "client/limits-workspace-patch-override",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "case",
+      "key": "client/limits-workspace-unknown-key-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/limits-overrides.json",
+        "method": "PATCH",
+        "path": "/api/v1/workspace/{workspaceId}",
+        "resource": "workspace",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/list-issuestatus-rejected-creates-saved-nothing",
       "type": "case",
       "key": "client/list-issuestatus-rejected-creates-saved-nothing",
@@ -49403,6 +49839,16 @@
       }
     },
     {
+      "id": "field:Integrationconnection.limits",
+      "type": "field",
+      "key": "Integrationconnection.limits",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_LIMITS",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
       "id": "field:Integrationconnection.modifiedUser",
       "type": "field",
       "key": "Integrationconnection.modifiedUser",
@@ -57587,6 +58033,16 @@
       }
     },
     {
+      "id": "field:Workflow.limits",
+      "type": "field",
+      "key": "Workflow.limits",
+      "attributes": {
+        "label": "LBL_WORKFLOWS_LIMITS",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflow.modifiedUser",
       "type": "field",
       "key": "Workflow.modifiedUser",
@@ -59245,6 +59701,16 @@
         "length": "36",
         "null": false,
         "identifier": true
+      }
+    },
+    {
+      "id": "field:Workspace.limits",
+      "type": "field",
+      "key": "Workspace.limits",
+      "attributes": {
+        "label": "LBL_WORKSPACES_LIMITS",
+        "type": "text",
+        "null": true
       }
     },
     {
@@ -87269,6 +87735,176 @@
     },
     {
       "from": "case:acl/acl-jobattempt-denied-acl-no-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "depends_on",
+      "to": "case:acl/acl-limits-workflow-create-without-override-allowed"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-cleanup",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-create-without-override-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "depends_on",
+      "to": "case:acl/acl-limits-workflow-create-without-override-allowed"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-other-fields-allowed",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "depends_on",
+      "to": "case:acl/acl-limits-workflow-create-without-override-allowed"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:acl/acl-limits-workflow-patch-override-denied-without-workspace-update",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
     },
@@ -125308,6 +125944,641 @@
       "to": "fixture:jobId"
     },
     {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-connection-create-with-override"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/limits-connection-above-maximum-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "depends_on",
+      "to": "case:client/limits-connection-create-with-override"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/limits-connection-cleanup",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-connection-create-with-override",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "depends_on",
+      "to": "case:client/limits-connection-create-with-override"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/limits-connection-get-shows-effective",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-connection-create-with-override"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/limits-connection-key-of-another-layer-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-connection-create-with-override"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/limits-connection-unknown-key-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-workflow-create-with-override"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/limits-workflow-above-maximum-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "depends_on",
+      "to": "case:client/limits-workflow-create-with-override"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/limits-workflow-cleanup",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-create-with-override",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "depends_on",
+      "to": "case:client/limits-workflow-create-with-override"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/limits-workflow-get-shows-effective",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-workflow-create-with-override"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/limits-workflow-key-of-another-layer-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "depends_on",
+      "to": "case:client/limits-workflow-create-with-override"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workflow/{id}"
+    },
+    {
+      "from": "case:client/limits-workflow-unknown-key-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-above-maximum-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-clear-override",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "exercises",
+      "to": "route:GET /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-get-shows-effective",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-key-of-another-layer-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-patch-override",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "covers",
+      "to": "controller:workspace"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/workspace/{id}"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/limits-workspace-unknown-key-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:client/list-issuestatus-rejected-creates-saved-nothing",
       "type": "asserts",
       "to": "assertion:jsonPathAbsent"
@@ -159275,6 +160546,11 @@
     {
       "from": "model:Integrationconnection",
       "type": "has_field",
+      "to": "field:Integrationconnection.limits"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
       "to": "field:Integrationconnection.modifiedUser"
     },
     {
@@ -159356,6 +160632,11 @@
       "from": "model:Integrationconnection",
       "type": "uses_behaviour",
       "to": "behaviour:integrationconnectionBehavior"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "uses_behaviour",
+      "to": "behaviour:limitsBehavior"
     },
     {
       "from": "model:Integrationconnection",
@@ -164945,6 +166226,11 @@
     {
       "from": "model:Workflow",
       "type": "has_field",
+      "to": "field:Workflow.limits"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "has_field",
       "to": "field:Workflow.modifiedUser"
     },
     {
@@ -165046,6 +166332,11 @@
       "from": "model:Workflow",
       "type": "uses_behaviour",
       "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Workflow",
+      "type": "uses_behaviour",
+      "to": "behaviour:limitsBehavior"
     },
     {
       "from": "model:Workflow",
@@ -166115,6 +167406,11 @@
     {
       "from": "model:Workspace",
       "type": "has_field",
+      "to": "field:Workspace.limits"
+    },
+    {
+      "from": "model:Workspace",
+      "type": "has_field",
       "to": "field:Workspace.managerId"
     },
     {
@@ -166211,6 +167507,11 @@
       "from": "model:Workspace",
       "type": "uses_behaviour",
       "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Workspace",
+      "type": "uses_behaviour",
+      "to": "behaviour:limitsBehavior"
     },
     {
       "from": "model:Workspace",

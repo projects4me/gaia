@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Limits;
 
 use Gaia\Libraries\Integrations\ConnectorLimits;
+use Phalcon\Mvc\ModelInterface;
 
 /**
  * What is in play when a limit is resolved: the override values of the connector, workspace, connection, workflow
@@ -43,6 +44,52 @@ final class LimitScope
     public static function system(): self
     {
         return new self();
+    }
+
+    /**
+     * The scope of a workspace: its own `limits` override (Limits D-002).
+     *
+     * @param ModelInterface $workspace
+     * @return self
+     */
+    public static function forWorkspace(ModelInterface $workspace): self
+    {
+        return self::system()->withWorkspace(self::overridesOf($workspace));
+    }
+
+    /**
+     * The scope of a workflow: its workspace's override, when given, then its own.
+     *
+     * @param ModelInterface $workflow
+     * @param ModelInterface|null $workspace The workflow's workspace; null leaves that layer out
+     * @return self
+     */
+    public static function forWorkflow(ModelInterface $workflow, ?ModelInterface $workspace = null): self
+    {
+        $scope = $workspace !== null ? self::forWorkspace($workspace) : self::system();
+
+        return $scope->withWorkflow(self::overridesOf($workflow));
+    }
+
+    /**
+     * The scope of a connection: its connector's defaults and its workspace's override, when given, then its own.
+     *
+     * @param ModelInterface $connection
+     * @param ModelInterface|null $workspace The connection's workspace; null leaves that layer out
+     * @param ConnectorLimits|null $connectorLimits The connector's limits(); null leaves that layer out
+     * @return self
+     */
+    public static function forConnection(
+        ModelInterface $connection,
+        ?ModelInterface $workspace = null,
+        ?ConnectorLimits $connectorLimits = null
+    ): self {
+        $scope = $workspace !== null ? self::forWorkspace($workspace) : self::system();
+        if ($connectorLimits !== null) {
+            $scope = $scope->withConnectorLimits($connectorLimits);
+        }
+
+        return $scope->withConnection(self::overridesOf($connection));
     }
 
     /**
@@ -101,6 +148,15 @@ final class LimitScope
     public function value(string $layer, string $key)
     {
         return $this->overrides[$layer][$key] ?? null;
+    }
+
+    /**
+     * @param ModelInterface $record
+     * @return array
+     */
+    private static function overridesOf(ModelInterface $record): array
+    {
+        return LimitOverrides::read($record->readAttribute('limits'));
     }
 
     /**

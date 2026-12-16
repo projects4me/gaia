@@ -137,6 +137,14 @@ $models['Workflow'] = array(
             'type' => 'datetime',
             'null' => true,
         ),
+        // Limits D-002: this record's overrides of the limits catalog, a JSON object of key => number;
+        // null overrides nothing. limitsBehavior validates it and needs workspace.update to change it.
+        'limits' => array(
+            'name' => 'limits',
+            'label' => 'LBL_WORKFLOWS_LIMITS',
+            'type' => 'text',
+            'null' => true,
+        ),
         'deleted' => array(
             'name' => 'deleted',
             'label' => 'LBL_WORKFLOWS_DELETED',
@@ -215,6 +223,7 @@ $models['Workflow'] = array(
         'modifiedUserBehavior',
         'softDeleteBehavior',
         'workflowKindBehavior',
+        'limitsBehavior',
         'workflowBehavior',
         'workflowWorkspaceBehavior'
     ),

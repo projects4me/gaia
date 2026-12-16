@@ -7,6 +7,8 @@
 namespace  Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Limits\EffectiveLimitsMeta;
+use Gaia\Libraries\Limits\LimitDefinition;
 use Gaia\Libraries\Workspaces\WorkspaceDeleteGate;
 use Gaia\Libraries\Workspaces\WorkspaceDeleteRefusal;
 
@@ -41,5 +43,18 @@ class WorkspaceController extends RestController
         }
 
         return parent::deleteAction();
+    }
+
+    /**
+     * Add each workspace's effective limits to every response this controller sends (Limits D-002).
+     *
+     * @param  array $data
+     * @return \Phalcon\Http\Response
+     */
+    protected function returnResponse(array $data)
+    {
+        return parent::returnResponse(
+            EffectiveLimitsMeta::addTo($data, 'workspace', LimitDefinition::LAYER_WORKSPACE)
+        );
     }
 }

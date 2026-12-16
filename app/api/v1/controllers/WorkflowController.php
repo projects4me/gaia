@@ -7,6 +7,8 @@
 namespace  Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Limits\EffectiveLimitsMeta;
+use Gaia\Libraries\Limits\LimitDefinition;
 
 /**
  * Workflow Controller
@@ -24,4 +26,17 @@ class WorkflowController extends RestController
      * @var array
      */
     public $uses = array('WorkflowSchedules');
+
+    /**
+     * Add each workflow's effective limits to every response this controller sends (Limits D-002).
+     *
+     * @param  array $data
+     * @return \Phalcon\Http\Response
+     */
+    protected function returnResponse(array $data)
+    {
+        return parent::returnResponse(
+            EffectiveLimitsMeta::addTo($data, 'workflow', LimitDefinition::LAYER_WORKFLOW)
+        );
+    }
 }

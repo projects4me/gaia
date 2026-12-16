@@ -380,21 +380,40 @@ class Asserter
     }
 
     /**
-     * Reads a top-level key, or a nested one by dotted path (e.g. meta.unreadCount).
+     * Reads a top-level key, or a nested one by dotted path (e.g. meta.unreadCount). A key that itself holds dots
+     * (e.g. `data.meta.effectiveLimits.workflow.runsPerHour`) is found too: each step tries the longest key first.
      */
     private function jsonValue($json, $key)
     {
         if (is_array($json) && array_key_exists($key, $json)) {
             return $json[$key];
         }
-        $value = $json;
-        foreach (explode('.', $key) as $part) {
-            if (!is_array($value) || !array_key_exists($part, $value)) {
-                return null;
-            }
-            $value = $value[$part];
+        return $this->dottedValue($json, explode('.', $key));
+    }
+
+    /**
+     * @param  mixed    $value
+     * @param  string[] $parts The rest of the path
+     * @return mixed Null when the path is not there
+     */
+    private function dottedValue($value, array $parts)
+    {
+        if ($parts === []) {
+            return $value;
         }
-        return $value;
+        if (!is_array($value)) {
+            return null;
+        }
+        for ($length = count($parts); $length > 0; $length--) {
+            $key = implode('.', array_slice($parts, 0, $length));
+            if (array_key_exists($key, $value)) {
+                $found = $this->dottedValue($value[$key], array_slice($parts, $length));
+                if ($found !== null) {
+                    return $found;
+                }
+            }
+        }
+        return null;
     }
 
     /**

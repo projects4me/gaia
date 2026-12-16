@@ -147,6 +147,14 @@ $models['Integrationconnection'] = array(
             'type' => 'datetime',
             'null' => true,
         ),
+        // Limits D-002: this record's overrides of the limits catalog, a JSON object of key => number;
+        // null overrides nothing. limitsBehavior validates it and needs workspace.update to change it.
+        'limits' => array(
+            'name' => 'limits',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_LIMITS',
+            'type' => 'text',
+            'null' => true,
+        ),
         'deleted' => array(
             'name' => 'deleted',
             'label' => 'LBL_INTEGRATION_CONNECTIONS_DELETED',
@@ -201,6 +209,7 @@ $models['Integrationconnection'] = array(
     ),
     'behaviors' => array(
         'integrationconnectionBehavior',
+        'limitsBehavior',
         'auditBehavior',
         'dateCreatedBehavior',
         'dateModifiedBehavior',
