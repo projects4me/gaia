@@ -6,6 +6,9 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Integrations\ConnectionCredentials;
+use Gaia\Libraries\Integrations\ConnectorConnection;
+use Gaia\Libraries\Integrations\Connector;
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\OperationDescriptor;
@@ -102,6 +105,47 @@ class ConnectorOperations
         } catch (ConnectorNotFound $notFound) {
             return null;
         }
+    }
+
+    /**
+     * The connector class of the connection's connector version, to preview a call with.
+     *
+     * @param  array $connection As connection() gives it
+     * @return Connector|null Null when the connector is not known
+     */
+    public function connector(array $connection): ?Connector
+    {
+        try {
+            return $this->registry()->get((string) $connection['connectorKey'], (string) $connection['connectorVersion']);
+        } catch (ConnectorNotFound $notFound) {
+            return null;
+        }
+    }
+
+    /**
+     * The connection as a connector reads it, with its status and its opened credentials, for a call that sends
+     * nothing (a dry run previews with the real secrets so they are masked as a real request's are).
+     *
+     * @param  string $id
+     * @return array|null {status, connection: ConnectorConnection}; null when there is no live connection
+     * @throws \RuntimeException When the credentials cannot be opened
+     */
+    public function openConnection(string $id): ?array
+    {
+        $row = Integrationconnection::findFirst([
+            'columns' => 'id, status, config, credentials',
+            'conditions' => 'id = :id: AND deleted = false',
+            'bind' => ['id' => $id],
+        ]);
+        if (!$row) {
+            return null;
+        }
+        $secrets = (new ConnectionCredentials())->open($row->credentials);
+
+        return [
+            'status' => (string) $row->status,
+            'connection' => new ConnectorConnection($id, ConnectionCredentials::decode($row->config) ?? [], $secrets),
+        ];
     }
 
     /**

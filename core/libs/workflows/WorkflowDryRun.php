@@ -209,7 +209,13 @@ class WorkflowDryRun
             $incoming[$edge['toNodeId']] = ($incoming[$edge['toNodeId']] ?? 0) + 1;
         }
         $runId = create_guid();
-        $meta = ['id' => $workflow['id'], 'name' => $workflow['name'], 'version' => $workflow['version']];
+        $meta = [
+            'id' => $workflow['id'],
+            'name' => $workflow['name'],
+            'version' => $workflow['version'],
+            'kind' => $workflow['kind'] ?? null,
+            'workspaceId' => $workflow['workspaceId'] ?? null,
+        ];
         $actingUserId = $workflow['ownerId'] ?: $workflow['createdUser'];
         $child = function ($workflowId, $calledVersionId, array $calledPayload) use ($outcomes) {
             return $this->called($workflowId, $calledVersionId, $calledPayload, $outcomes);

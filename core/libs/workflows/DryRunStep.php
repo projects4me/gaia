@@ -14,12 +14,14 @@ namespace Gaia\Libraries\Workflows;
  *   (ask a user, user task) records the wait; a sub-process or loop over items dry-runs the workflow it calls
  *   (DryRunCalls);
  * - agent: a 'Run agent' step records the request it would send;
+ * - external_read, external_write: a connector step records the request its operation would send, masked, and goes on
+ *   without calling the connection (DryRunConnectorStep);
  * - wait: a timer records when it would go on.
  *
  * A step that waits (an actor or a timer) goes on at once by the outcome the caller chose for its node, with the
  * outputs the caller gave as the actor's answer, or else by its first port.
  *
- * Any other node is refused (DryRunRefusal): a class or a kind this class does not know (external reads and writes,
+ * Any other node is refused (DryRunRefusal): a class or a kind this class does not know (the other external steps,
  * or a kind added later) is never carried out, so it cannot write by accident.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -79,6 +81,11 @@ class DryRunStep
     private $transforms;
 
     /**
+     * @var DryRunConnectorStep
+     */
+    private $connectors;
+
+    /**
      * @param NodeKindCatalog    $kinds
      * @param ActionCatalog      $actions     Previews the internal writes.
      * @param ExpressionResolver $expressions
@@ -86,6 +93,7 @@ class DryRunStep
      * @param WorkflowTimer      $timers      Works out when a timer would go on.
      * @param DryRunCalls        $calls       Dry-runs sub-processes and loops.
      * @param TransformStep|null $transforms  Runs transform steps (they are pure).
+     * @param DryRunConnectorStep|null $connectors Records connector steps' requests.
      */
     public function __construct(
         NodeKindCatalog $kinds,
@@ -94,7 +102,8 @@ class DryRunStep
         ConditionEvaluator $conditions,
         WorkflowTimer $timers,
         DryRunCalls $calls,
-        ?TransformStep $transforms = null
+        ?TransformStep $transforms = null,
+        ?DryRunConnectorStep $connectors = null
     ) {
         $this->kinds = $kinds;
         $this->actions = $actions;
@@ -103,6 +112,7 @@ class DryRunStep
         $this->timers = $timers;
         $this->calls = $calls;
         $this->transforms = $transforms ?: new TransformStep();
+        $this->connectors = $connectors ?: new DryRunConnectorStep(new ConnectorOperations(), $expressions);
     }
 
     /**
@@ -148,6 +158,14 @@ class DryRunStep
                 return self::result($this->pure($node, $context));
             case SideEffectClass::INTERNAL_WRITE:
                 return $this->internalWrite($node, $context, $outcomes, $child);
+            case SideEffectClass::EXTERNAL_READ:
+            case SideEffectClass::EXTERNAL_WRITE:
+                if (ConnectorAction::waits($node['category'], $node['kind'])) {
+                    $taken = $this->connectors->take($node, $context, $outcomes);
+
+                    return self::result($taken['port'], $taken['outputs'], $taken['effect'], true);
+                }
+                break;
             case SideEffectClass::AGENT:
                 if ($node['category'] === NodeKindCatalog::ACTOR) {
                     return $this->answered($node, $context, $outcomes, self::AGENT_REQUEST);
