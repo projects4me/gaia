@@ -82,6 +82,27 @@ class DryRunConnectorStepTest extends TestCase
         $this->assertStringNotContainsString('secret-token', json_encode($step));
     }
 
+    public function testTheResultReportsTheEgressAndTheCostOfTheStep()
+    {
+        $this->flow('create_item', ['name' => 'Item one'], [['call', 'done', 'end']]);
+
+        $run = $this->dryRun()->run('wf-1', null, self::PAYLOAD);
+
+        $this->assertSame(1, count($run['egress']));
+        $egress = $run['egress'][0];
+        $this->assertSame('call', $egress['stepId']);
+        $this->assertSame('c-1', $egress['connectionId']);
+        $this->assertSame('create_item', $egress['operation']);
+        $this->assertContains(['path' => 'body.name', 'value' => 'Item one'], $egress['fields']);
+        $this->assertStringNotContainsString('secret-token', json_encode($run['egress']));
+        $cost = $run['steps'][1]['cost'];
+        $this->assertSame(1, $cost['externalCalls']);
+        $this->assertSame(strlen(json_encode(['name' => 'Item one'])), $cost['payloadBytes']);
+        $this->assertSame(0, $cost['dbWrites']);
+        $this->assertSame(1, $run['cost']['externalCalls']);
+        $this->assertSame($cost['payloadBytes'], $run['cost']['payloadBytes']);
+    }
+
     public function testAWriteGoesOnByTheChosenBusinessOutcome()
     {
         $this->flow('create_item', ['name' => 'a'], [['call', 'done', 'end'], ['call', 'already_exists', 'end']]);

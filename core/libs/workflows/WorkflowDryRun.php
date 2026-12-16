@@ -28,8 +28,9 @@ use function Gaia\Libraries\Utils\create_guid;
  *
  * The run is bounded by the step budget (CascadeLimits::maxRunSteps) over all its steps, called workflows' included.
  *
- * The result is the trace of each step (node, token, inputs, outputs, effect, error, duration), the path taken and,
- * for the graph run, its validation errors (WorkflowGraph::errors), which do not stop the dry run.
+ * The result is the trace of each step (node, token, inputs, outputs, effect, error, duration, cost), the path taken, the
+ * egress and total cost (DryRunReport) and, for the graph run, its validation errors (WorkflowGraph::errors), which do
+ * not stop the dry run.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -105,7 +106,7 @@ class WorkflowDryRun
      *                                    outputs are the actor's answer the next steps read as `step`.
      * @return array runId, workflowId, versionId, triggerNodeId, status, error, refused (whether a node was refused),
      *               path, steps, answer (what the last waiting step answered), vars (the run's vars
-     *               at its end, D-019), validationErrors
+     *               at its end, D-019), egress and cost (DryRunReport), validationErrors
      * @throws DryRunRefusal When the workflow, version or trigger does not exist, or the workflow would not run for
      *                       the payload's project.
      */
@@ -263,6 +264,7 @@ class WorkflowDryRun
                 'effect' => null,
                 'error' => null,
                 'durationMs' => 0,
+                'cost' => DryRunReport::none(),
             ];
 
             if ($node['category'] === NodeKindCatalog::FLOW && $node['kind'] === NodeKindCatalog::JOIN) {
@@ -293,6 +295,7 @@ class WorkflowDryRun
                 $step['status'] = RunStatus::FAILED;
                 $step['error'] = $refusal->getMessage();
                 $step['durationMs'] = self::since($started);
+                $step['cost'] = DryRunReport::cost($step['effect'], $step['durationMs']);
                 $steps[] = $step;
                 list($status, $error, $refused) = [RunStatus::FAILED, $refusal->getMessage(), true];
                 break;
@@ -307,6 +310,7 @@ class WorkflowDryRun
                 $step['port'] = self::errorPort($node, $next, $failure['class']);
                 if ($step['port'] === null) {
                     $step['durationMs'] = self::since($started);
+                    $step['cost'] = DryRunReport::cost($step['effect'], $step['durationMs']);
                     $steps[] = $step;
                     list($status, $error) = [RunStatus::FAILED, $failure['message']];
                     break;
@@ -314,6 +318,7 @@ class WorkflowDryRun
                 $token['payload']['error'] = $failure;
             }
             $step['durationMs'] = self::since($started);
+            $step['cost'] = DryRunReport::cost($step['effect'], $step['durationMs']);
             $steps[] = $step;
 
             $targets = $step['port'] === null ? [] : ($next[$node['id']][$step['port']] ?? []);
@@ -348,6 +353,8 @@ class WorkflowDryRun
             'steps' => $steps,
             'answer' => $answer,
             'vars' => $vars,
+            'egress' => DryRunReport::egress($steps),
+            'cost' => DryRunReport::total($steps),
         ];
     }
 

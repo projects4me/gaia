@@ -12,6 +12,11 @@
  * seven days. Reads are authorized by workflow.get and creates by workflow.update (permission map, RBAC D-075); a
  * user reads the dry runs they started.
  *
+ * The `result` JSON is the WorkflowDryRun trace. Besides the steps it has `egress` (one entry per recorded external
+ * request: stepId, connectionId, connector, operation, fields: [{path, value}], values masked as the request preview is)
+ * and `cost` (durationMs, dbWrites, externalCalls, payloadBytes, totalled over the steps; each step has its own `cost`).
+ * Results stored before these keys existed lack them (DryRunReport, Workflows D-013).
+ *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
  * @category Metadata
