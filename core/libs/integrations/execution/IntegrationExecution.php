@@ -10,6 +10,7 @@ use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionStatus;
 use Gaia\Libraries\Integrations\ConnectorConnection;
 use Gaia\Libraries\Integrations\ConnectorError;
+use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\ExecutionContext;
@@ -17,9 +18,12 @@ use Gaia\Libraries\Integrations\IntegrationLog;
 use Gaia\Libraries\Integrations\RemoteResponse;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobDeferred;
 use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Workflows\StepTimeoutError;
 use Phalcon\Db\Adapter\AdapterInterface;
@@ -28,13 +32,16 @@ use Phalcon\Db\Adapter\AdapterInterface;
  * Runs one attempt of an integration.execute job (Integrations D-006): calls a connection's operation and records the
  * call.
  *
- * - Refuses, as non-retryable, a payload that names no call, a connection that does not exist or is not active, a
+ * - Defers, without a call, a job whose connection an admin paused or disabled or whose circuit is open and not yet
+ *   due (D-009): the worker holds the connection's key and gives the job back to the queue.
+ * - Refuses, as non-retryable, a payload that names no call, a connection that does not exist or needs attention, a
  *   connector or operation the registry does not know, and a step to resume when no resumer is wired.
  * - A call that returns (output or a declared business outcome) writes its delivery, resets the connection's failure
- *   streak and resumes the waiting step, all in the job's transaction.
+ *   streak (closing its circuit) and resumes the waiting step, all in the job's transaction.
  * - A call that fails throws the runtime's job error of the connector's class, so the runtime retries it (with backoff,
  *   or after Retry-After) or makes it dead. Its delivery, and for needs attention the connection's mark, are written
- *   after the rollback (JobContext::afterFailure). Once the job is dead, the waiting step is resumed with the failure:
+ *   after the rollback (JobContext::afterFailure), with the circuit breaker's count of a failure that is not
+ *   rate-limited. Once the job is dead, the waiting step is resumed with the failure:
  *   its runtime class, or `timeout` when the last attempt ran out of time.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
@@ -55,6 +62,8 @@ class IntegrationExecution
     private ConnectionHealth $connections;
     private DeliveryLog $deliveries;
     private IntegrationLog $log;
+    private CircuitBreaker $circuit;
+    private ConnectionKeyHolds $holds;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -65,6 +74,8 @@ class IntegrationExecution
      * @param ConnectionHealth|null $connections
      * @param DeliveryLog|null $deliveries
      * @param IntegrationLog|null $log Writes the integration.call line of each attempt
+     * @param CircuitBreaker|null $circuit Defaults to the breaker on $db
+     * @param ConnectionKeyHolds|null $holds Decides when a job waits; defaults to holds on $db
      */
     public function __construct(
         AdapterInterface $db,
@@ -73,7 +84,9 @@ class IntegrationExecution
         ?ConnectionCredentials $credentials = null,
         ?ConnectionHealth $connections = null,
         ?DeliveryLog $deliveries = null,
-        ?IntegrationLog $log = null
+        ?IntegrationLog $log = null,
+        ?CircuitBreaker $circuit = null,
+        ?ConnectionKeyHolds $holds = null
     ) {
         $this->db = $db;
         $this->registry = $registry;
@@ -82,6 +95,8 @@ class IntegrationExecution
         $this->connections = $connections ?? new ConnectionHealth($db);
         $this->deliveries = $deliveries ?? new DeliveryLog($db);
         $this->log = $log ?? new IntegrationLog();
+        $this->circuit = $circuit ?? new CircuitBreaker($db);
+        $this->holds = $holds ?? new ConnectionKeyHolds($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
     }
 
     /**
@@ -104,6 +119,9 @@ class IntegrationExecution
         }
         try {
             $this->call($job, $context, $request);
+        } catch (JobDeferred $deferred) {
+            // Not a failure: the job waits queued and resumes nothing.
+            throw $deferred;
         } catch (\Throwable $error) {
             if ($request->stepId() !== null) {
                 $timedOut = self::timedOut($error);
@@ -126,6 +144,10 @@ class IntegrationExecution
         $row = $this->connections->find($request->connectionId());
         if ($row === null) {
             throw new NonRetryableJobError("Integration connection {$request->connectionId()} does not exist.");
+        }
+        $deferral = $this->holds->deferral($row);
+        if ($deferral !== null) {
+            throw $deferral;
         }
         if ($row['status'] !== ConnectionStatus::ACTIVE) {
             throw new NonRetryableJobError(
@@ -180,7 +202,14 @@ class IntegrationExecution
         } catch (\Throwable $error) {
             $durationMs = self::since($started);
             $this->logCall($job, $request, $row, $durationMs, $error, null);
-            throw $this->failed($context, $request, $delivery + ['durationMs' => $durationMs], $text, $error);
+            throw $this->failed(
+                $context,
+                $request,
+                $delivery + ['durationMs' => $durationMs],
+                $text,
+                $error,
+                $connector->limits()
+            );
         }
 
         $durationMs = self::since($started);
@@ -190,7 +219,7 @@ class IntegrationExecution
             'outcome' => $execute->kind(),
             'businessOutcome' => $execute->businessOutcome(),
         ]);
-        $this->connections->succeeded($request->connectionId());
+        $this->circuit->succeeded($request->connectionId());
         if ($request->stepId() !== null) {
             $this->resumer->resume($request->stepId(), $execute);
         }
@@ -244,14 +273,15 @@ class IntegrationExecution
     }
 
     /**
-     * Keep the failed call's delivery, and mark the connection when the call needs attention, once the attempt is
-     * rolled back.
+     * Keep the failed call's delivery, count the failure on the circuit unless it was rate-limited, and mark the
+     * connection when the call needs attention, once the attempt is rolled back.
      *
      * @param JobContext $context
      * @param ExecuteRequest $request
      * @param array $delivery The delivery's columns so far
      * @param DeliveryText $text
      * @param \Throwable $error
+     * @param ConnectorLimits $limits The connector's limits, for the circuit's threshold
      * @return \Throwable What to throw: the runtime's job error of the failure's class, with the masked message
      */
     private function failed(
@@ -259,7 +289,8 @@ class IntegrationExecution
         ExecuteRequest $request,
         array $delivery,
         DeliveryText $text,
-        \Throwable $error
+        \Throwable $error,
+        ConnectorLimits $limits
     ): \Throwable {
         $connectorError = $error instanceof ConnectorError ? $error : null;
         $message = $text->mask($error->getMessage()) ?? get_class($error);
@@ -268,9 +299,12 @@ class IntegrationExecution
             'error' => $message,
         ];
         $needsAttention = $connectorError !== null && $connectorError->errorClass() === JobError::NEEDS_ATTENTION;
-        $context->afterFailure(function (JobFailure $failure) use ($delivery, $needsAttention, $request) {
-            $this->inTransaction(function () use ($delivery, $needsAttention, $request, $failure) {
+        $context->afterFailure(function (JobFailure $failure) use ($delivery, $needsAttention, $request, $limits) {
+            $this->inTransaction(function () use ($delivery, $needsAttention, $request, $failure, $limits) {
                 $this->deliveries->record($delivery + ['errorClass' => $failure->errorClass()]);
+                if ($failure->errorClass() !== JobError::RATE_LIMITED) {
+                    $this->circuit->failed($request->connectionId(), $limits);
+                }
                 if ($needsAttention) {
                     $this->connections->needsAttention($request->connectionId());
                 }

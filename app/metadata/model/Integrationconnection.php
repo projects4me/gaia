@@ -87,6 +87,35 @@ $models['Integrationconnection'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // Integrations D-009: the connection's circuit breaker, written only by CircuitBreaker (not by a save).
+        // closed or open; open with circuitRetryAt passed is half-open, when one probe call may run.
+        'circuitState' => array(
+            'name' => 'circuitState',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_CIRCUIT_STATE',
+            'type' => 'varchar',
+            'length' => '20',
+            'null' => false,
+            'default' => 'closed',
+        ),
+        'circuitOpenedAt' => array(
+            'name' => 'circuitOpenedAt',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_CIRCUIT_OPENED_AT',
+            'type' => 'datetime',
+            'null' => true,
+        ),
+        'circuitRetryAt' => array(
+            'name' => 'circuitRetryAt',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_CIRCUIT_RETRY_AT',
+            'type' => 'datetime',
+            'null' => true,
+        ),
+        'circuitOpenings' => array(
+            'name' => 'circuitOpenings',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_CIRCUIT_OPENINGS',
+            'type' => 'int',
+            'null' => false,
+            'default' => 0,
+        ),
         'serviceUserId' => array(
             'name' => 'serviceUserId',
             'label' => 'LBL_INTEGRATION_CONNECTIONS_SERVICE_USER_ID',

@@ -11,6 +11,7 @@ use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionFields;
 use Gaia\Libraries\Integrations\ConnectionStatus;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\Execution\CircuitBreaker;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 use Gaia\MVC\Models\Integrationconnection;
@@ -105,6 +106,7 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
         if ($model->readAttribute('failureStreak') === null || $model->readAttribute('failureStreak') === '') {
             $model->writeAttribute('failureStreak', 0);
         }
+        $this->keepCircuit($model, []);
 
         if (!$this->checkOwner($model, true) || !$this->checkSettings($model, [])) {
             return false;
@@ -138,6 +140,7 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
         if (!$this->checkServiceUser($model, $snapshot)) {
             return false;
         }
+        $this->keepCircuit($model, $snapshot);
 
         $reset = $this->hookSecrets()->isResetRequested((string) $model->readAttribute('id'));
         if (!$this->checkHookSecret($model, $snapshot, $reset) || !$this->checkOwner($model, false) || !$this->checkSettings($model, $snapshot)) {
@@ -149,6 +152,22 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
         }
 
         return true;
+    }
+
+    /**
+     * The circuit fields are the system's (Integrations D-009): a save keeps the stored ones, and a new connection
+     * starts closed, whatever the request sent.
+     *
+     * @param  ModelInterface $model
+     * @param  array          $snapshot The stored row; empty on create
+     * @return void
+     */
+    protected function keepCircuit($model, array $snapshot)
+    {
+        $defaults = ['circuitState' => CircuitBreaker::CLOSED, 'circuitOpenedAt' => null, 'circuitRetryAt' => null, 'circuitOpenings' => 0];
+        foreach ($defaults as $field => $default) {
+            $model->writeAttribute($field, array_key_exists($field, $snapshot) ? $snapshot[$field] : $default);
+        }
     }
 
     /**

@@ -11,10 +11,11 @@ use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
 /**
- * Reads a connection for a connector call and keeps its health (Integrations D-006), on the caller's connection so the
- * writes join its transaction: a call that needs attention (401, 403) sets the connection needs_attention and adds one
- * to failureStreak; a call that returns resets failureStreak. The writes skip the model's behaviours on purpose: they
- * are the system's, not an admin's edit, so they need no workspace-admin check and leave no audit entry.
+ * Reads a connection for a connector call and marks it when a call needs a person (Integrations D-006), on the caller's
+ * connection so the write joins its transaction: a call that needs attention (401, 403) sets the connection
+ * needs_attention. The failure streak and the circuit are CircuitBreaker's (D-009). The write skips the model's
+ * behaviours on purpose: it is the system's, not an admin's edit, so it needs no workspace-admin check and leaves no
+ * audit entry.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Execution
@@ -36,13 +37,14 @@ class ConnectionHealth
      * A live connection's row.
      *
      * @param string $connectionId
-     * @return array|null id, workspaceId, connectorKey, connectorVersion, credentials, config, status, failureStreak;
-     *                    null when there is no live connection with the id
+     * @return array|null id, workspaceId, connectorKey, connectorVersion, credentials, config, status, failureStreak,
+     *                    circuitState, circuitRetryAt; null when there is no live connection with the id
      */
     public function find(string $connectionId): ?array
     {
         $row = $this->db->fetchOne(
-            'SELECT id, "workspaceId", "connectorKey", "connectorVersion", credentials, config, status, "failureStreak"'
+            'SELECT id, "workspaceId", "connectorKey", "connectorVersion", credentials, config, status, "failureStreak",'
+            . ' "circuitState", "circuitRetryAt"'
             . ' FROM integration_connections WHERE id = ? AND deleted = false',
             Enum::FETCH_ASSOC,
             [$connectionId]
@@ -52,9 +54,8 @@ class ConnectionHealth
     }
 
     /**
-     * A call needed a person's attention: set the connection needs_attention and count the failure. Written after
-     * the attempt's rollback, so only an active connection is marked: one an admin paused, disabled or deleted
-     * meanwhile keeps that state, and a second late failure does not count again.
+     * A call needed a person's attention: set the connection needs_attention. Written after the attempt's rollback,
+     * so only an active connection is marked: one an admin paused, disabled or deleted meanwhile keeps that state.
      *
      * @param string $connectionId
      * @return void
@@ -62,23 +63,9 @@ class ConnectionHealth
     public function needsAttention(string $connectionId): void
     {
         $this->db->execute(
-            'UPDATE integration_connections SET status = ?, "failureStreak" = COALESCE("failureStreak", 0) + 1,'
+            'UPDATE integration_connections SET status = ?,'
             . ' "dateModified" = (now() AT TIME ZONE \'UTC\') WHERE id = ? AND deleted = false AND status = ?',
             [ConnectionStatus::NEEDS_ATTENTION, $connectionId, ConnectionStatus::ACTIVE]
-        );
-    }
-
-    /**
-     * A call returned: reset the failure streak.
-     *
-     * @param string $connectionId
-     * @return void
-     */
-    public function succeeded(string $connectionId): void
-    {
-        $this->db->execute(
-            'UPDATE integration_connections SET "failureStreak" = 0 WHERE id = ? AND "failureStreak" <> 0',
-            [$connectionId]
         );
     }
 }

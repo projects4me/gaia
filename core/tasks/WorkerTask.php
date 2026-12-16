@@ -26,6 +26,7 @@ use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
+use Gaia\Libraries\Integrations\Execution\ConnectionKeyHolds;
 use Gaia\Libraries\Integrations\Execution\RuntimeKeyCaps;
 use Gaia\Libraries\Integrations\Execution\RuntimeKeyCapsSync;
 use Gaia\Libraries\Workflows\WorkflowVersionBackfill;
@@ -157,7 +158,13 @@ class WorkerTask extends Task
                     ? [
                         new WorkflowVersionBackfill($connections->control()),
                         new RunTokenBackfill($connections->control()),
-                        new RuntimeKeyCapsSync(new RuntimeKeyCaps(new PostgresJobQueue($connections->control(), $config))),
+                        new RuntimeKeyCapsSync(
+                            new RuntimeKeyCaps(new PostgresJobQueue($connections->control(), $config)),
+                            new ConnectionKeyHolds(
+                                $connections->control(),
+                                new PostgresJobQueue($connections->control(), $config)
+                            )
+                        ),
                     ]
                     : [],
                 // One span per job attempt, in the job's trace (cli.php registers the tracer).

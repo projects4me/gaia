@@ -49716,6 +49716,49 @@
       }
     },
     {
+      "id": "field:Integrationconnection.circuitOpenedAt",
+      "type": "field",
+      "key": "Integrationconnection.circuitOpenedAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_CIRCUIT_OPENED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnection.circuitOpenings",
+      "type": "field",
+      "key": "Integrationconnection.circuitOpenings",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_CIRCUIT_OPENINGS",
+        "type": "int",
+        "null": false,
+        "default": 0
+      }
+    },
+    {
+      "id": "field:Integrationconnection.circuitRetryAt",
+      "type": "field",
+      "key": "Integrationconnection.circuitRetryAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_CIRCUIT_RETRY_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnection.circuitState",
+      "type": "field",
+      "key": "Integrationconnection.circuitState",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_CIRCUIT_STATE",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "closed"
+      }
+    },
+    {
       "id": "field:Integrationconnection.config",
       "type": "field",
       "key": "Integrationconnection.config",
@@ -160494,6 +160537,26 @@
       "from": "model:Ideaplanissue",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.circuitOpenedAt"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.circuitOpenings"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.circuitRetryAt"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.circuitState"
     },
     {
       "from": "model:Integrationconnection",
