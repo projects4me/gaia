@@ -111,6 +111,10 @@ jobs:
     services:
       postgres:
         image: pgvector/pgvector:pg16
+        # Logged-in pull: anonymous Docker Hub pulls from shared GitHub runners hit 429 rate limits.
+        credentials:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_DB: pr4m
           POSTGRES_USER: nouman
