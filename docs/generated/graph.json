@@ -33455,6 +33455,24 @@
       }
     },
     {
+      "id": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "case",
+      "key": "client/serviceclient-patch-scope-outside-kind-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/serviceclient/{serviceclientId}",
+        "resource": "serviceclient",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "serviceclientId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/serviceclient-rotate-by-user-refused",
       "type": "case",
       "key": "client/serviceclient-rotate-by-user-refused",
@@ -132899,6 +132917,36 @@
     },
     {
       "from": "case:client/serviceclient-patch-other-field-rejected",
+      "type": "uses_fixture",
+      "to": "fixture:serviceclientId"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "covers",
+      "to": "controller:serviceclient"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/serviceclient/{id}"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/serviceclient-patch-scope-outside-kind-rejected",
       "type": "uses_fixture",
       "to": "fixture:serviceclientId"
     },

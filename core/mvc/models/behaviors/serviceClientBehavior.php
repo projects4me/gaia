@@ -19,7 +19,8 @@ use Phalcon\Mvc\Model\Behavior;
  * `scopes` is a JSON list of scope names (a list sent as JSON is stored as
  * its JSON text). A client created without scopes gets its kind's default
  * scopes (`ServiceClientScopes::defaultsFor`). `kind` and `clientId` never
- * change once the client exists, and disabling a client deletes its access
+ * change once the client exists, a changed `scopes` names only scopes of the
+ * client's kind, and disabling a client deletes its access
  * tokens.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
@@ -95,7 +96,42 @@ class serviceClientBehavior extends Behavior implements BehaviorInterface
             }
         }
 
-        return $this->checkClient($model);
+        if (!$this->checkClient($model)) {
+            return false;
+        }
+
+        return $this->checkScopesOfKind($model, $snapshot);
+    }
+
+    /**
+     * A changed scope list may only add scopes the client's kind offers
+     * (its default scopes), so an admin can add a kind's new defaults to an
+     * existing client but cannot widen it beyond its kind.
+     *
+     * @param  ModelInterface $model
+     * @param  mixed          $snapshot
+     * @return bool
+     */
+    protected function checkScopesOfKind($model, $snapshot)
+    {
+        $stored = (array) ServiceClientScopes::decode($model->readAttribute('scopes'));
+        $before = [];
+        if (is_array($snapshot) && array_key_exists('scopes', $snapshot)) {
+            $before = (array) ServiceClientScopes::decode($snapshot['scopes']);
+        }
+
+        // Only scopes new to the client are held to the kind: legacy ones may stay or go.
+        $allowed = $this->scopes()->defaultsFor((string) $model->readAttribute('kind')) ?: [];
+        $extra = array_diff($stored, $before, $allowed);
+        if ($extra) {
+            $model->appendMessage(new Message(
+                'scopes not offered by the ' . $model->readAttribute('kind') . ' kind: ' . implode(', ', $extra),
+                'scopes'
+            ));
+            return false;
+        }
+
+        return true;
     }
 
     /**

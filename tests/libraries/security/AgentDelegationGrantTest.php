@@ -328,8 +328,11 @@ class AgentDelegationGrantTest extends TestCase
     public function testAPatternDoesNotStandInForAgentDelegate(): void
     {
         $client = $this->createRuntime('rt-10');
-        $client->scopes = json_encode(['agent.*']);
-        $this->assertTrue($client->save(), $this->messagesOf($client));
+        // A client stored before scopes were held to their kind: written directly.
+        \Phalcon\Di\Di::getDefault()->get('db')->execute(
+            'UPDATE serviceclients SET scopes = ? WHERE id = ?',
+            [json_encode(['agent.*']), $client->id]
+        );
         $agent = $this->createAgent('pattern', ['issue.get']);
 
         $this->expectRefusal(AgentDelegationGuard::CLIENT_NOT_RUNTIME_ERROR);

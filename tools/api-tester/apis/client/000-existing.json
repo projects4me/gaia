@@ -5517,7 +5517,7 @@
       "expects": {
         "status": 400,
         "shape": "error",
-        "errorEqual": "Only the status of a service client can be changed."
+        "errorEqual": "Only the status and scopes of a service client can be changed."
       }
     },
     {
@@ -5638,6 +5638,28 @@
         "attributesEqual": {
           "clientId": "service-api-tester-runtime"
         }
+      }
+    },
+    {
+      "id": "serviceclient-patch-scope-outside-kind-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/serviceclient/{serviceclientId}",
+      "resource": "serviceclient",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "serviceclient",
+          "id": "{serviceclientId}",
+          "attributes": {
+            "scopes": [
+              "not.a.kind.scope"
+            ]
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
       }
     },
     {
