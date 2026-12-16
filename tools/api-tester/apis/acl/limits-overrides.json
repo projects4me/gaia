@@ -1,0 +1,112 @@
+{
+  "apis": [
+    {
+      "id": "acl-limits-workflow-create-with-override-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "ACL limits flow {runId}",
+            "workspaceId": "{workspaceId}",
+            "limits": {
+              "workflow.runsPerHour": 50
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change limits."
+      }
+    },
+    {
+      "id": "acl-limits-workflow-create-without-override-allowed",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "ACL limits flow {runId}",
+            "workspaceId": "{workspaceId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "name": "ACL limits flow {runId}"
+        }
+      },
+      "store": {
+        "runtime.aclLimitsFlowId": "data.id"
+      }
+    },
+    {
+      "id": "acl-limits-workflow-patch-override-denied-without-workspace-update",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.aclLimitsFlowId}",
+          "attributes": {
+            "limits": {
+              "workflow.runsPerHour": 50
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change limits."
+      },
+      "note": "Limits D-002: changing limits needs workspace.update on top of workflow.update"
+    },
+    {
+      "id": "acl-limits-workflow-patch-other-fields-allowed",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+      "resource": "workflow",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.aclLimitsFlowId}",
+          "attributes": {
+            "description": "Edited by a workflow member"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "description": "Edited by a workflow member"
+        }
+      }
+    },
+    {
+      "id": "acl-limits-workflow-cleanup",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.aclLimitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    }
+  ]
+}

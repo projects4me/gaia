@@ -10,6 +10,8 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Integrations\ConnectionDocumentMasker;
 use Gaia\Libraries\Integrations\HookUrl;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
+use Gaia\Libraries\Limits\EffectiveLimitsMeta;
+use Gaia\Libraries\Limits\LimitDefinition;
 use Gaia\Libraries\Serviceusers\ConnectionServiceUser;
 use Gaia\Libraries\Utils\TransactionScope;
 use Gaia\MVC\Models\Integrationconnection;
@@ -81,13 +83,16 @@ class IntegrationconnectionController extends RestController
     }
 
     /**
-     * Mask the credentials in every response this controller sends, and show a webhook secret made by this request.
+     * Mask the credentials in every response this controller sends, show a webhook secret made by this request and
+     * add each connection's effective limits (Limits D-002).
      *
      * @param  array $data
      * @return \Phalcon\Http\Response
      */
     protected function returnResponse(array $data)
     {
+        $data = EffectiveLimitsMeta::addTo($data, 'integrationconnection', LimitDefinition::LAYER_CONNECTION);
+
         return parent::returnResponse($this->withIssuedHookSecret(ConnectionDocumentMasker::maskDocument($data)));
     }
 

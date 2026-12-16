@@ -1,0 +1,426 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "limits-workflow-create-with-override",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Limits flow {runId}",
+            "workspaceId": "{workspaceId}",
+            "limits": {
+              "workflow.runsPerHour": 50
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "limits": "{\"workflow.runsPerHour\":50}"
+        },
+        "jsonEqual": {
+          "data.meta.effectiveLimits.workflow.runsPerHour": 50,
+          "data.meta.effectiveLimits.workflow.itemsPerRun": 1000,
+          "data.meta.effectiveLimits.chain.maxDepth": 5
+        }
+      },
+      "store": {
+        "runtime.limitsFlowId": "data.id"
+      },
+      "note": "Limits D-002: a valid override is saved and shown in meta.effectiveLimits; other workflow keys show the system value"
+    },
+    {
+      "id": "limits-workflow-get-shows-effective",
+      "method": "GET",
+      "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.meta.effectiveLimits.workflow.runsPerHour": 50,
+          "data.meta.effectiveLimits.retry.maxAttempts": 8
+        }
+      }
+    },
+    {
+      "id": "limits-workflow-unknown-key-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.limitsFlowId}",
+          "attributes": {
+            "limits": {
+              "workflow.nope": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workflow.nope is not a known limit."
+        }
+      }
+    },
+    {
+      "id": "limits-workflow-key-of-another-layer-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.limitsFlowId}",
+          "attributes": {
+            "limits": {
+              "connection.concurrency": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: connection.concurrency cannot be set on a workflow."
+        }
+      }
+    },
+    {
+      "id": "limits-workflow-above-maximum-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "id": "{runtime.limitsFlowId}",
+          "attributes": {
+            "limits": {
+              "workflow.runsPerHour": 10001
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workflow.runsPerHour must be at most 10000."
+        }
+      }
+    },
+    {
+      "id": "limits-workflow-cleanup",
+      "method": "DELETE",
+      "path": "/api/v1/workflow/{runtime.limitsFlowId}",
+      "resource": "workflow",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "limits-workspace-patch-override",
+      "method": "PATCH",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workspace",
+          "id": "{workspaceId}",
+          "attributes": {
+            "limits": {
+              "workspace.externalConcurrency": 8
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "limits": "{\"workspace.externalConcurrency\":8}"
+        },
+        "jsonEqual": {
+          "data.meta.effectiveLimits.workspace.externalConcurrency": 8
+        }
+      }
+    },
+    {
+      "id": "limits-workspace-get-shows-effective",
+      "method": "GET",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.meta.effectiveLimits.workspace.externalConcurrency": 8
+        }
+      }
+    },
+    {
+      "id": "limits-workspace-unknown-key-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workspace",
+          "id": "{workspaceId}",
+          "attributes": {
+            "limits": {
+              "workspace.nope": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workspace.nope is not a known limit."
+        }
+      }
+    },
+    {
+      "id": "limits-workspace-key-of-another-layer-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workspace",
+          "id": "{workspaceId}",
+          "attributes": {
+            "limits": {
+              "workflow.runsPerHour": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workflow.runsPerHour cannot be set on a workspace."
+        }
+      }
+    },
+    {
+      "id": "limits-workspace-above-maximum-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workspace",
+          "id": "{workspaceId}",
+          "attributes": {
+            "limits": {
+              "workspace.externalConcurrency": 21
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workspace.externalConcurrency must be at most 20."
+        }
+      }
+    },
+    {
+      "id": "limits-workspace-clear-override",
+      "method": "PATCH",
+      "path": "/api/v1/workspace/{workspaceId}",
+      "resource": "workspace",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workspace",
+          "id": "{workspaceId}",
+          "attributes": {
+            "limits": null
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.meta.effectiveLimits.workspace.externalConcurrency": 4
+        }
+      },
+      "note": "Cleared, the workspace shows the system value again"
+    },
+    {
+      "id": "limits-connection-create-with-override",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "github",
+            "connectorVersion": "1",
+            "name": "Limits connection {runId}",
+            "config": {
+              "appId": "12345",
+              "installationId": "67890"
+            },
+            "credentials": {
+              "privateKey": "not-a-real-key",
+              "webhookSecret": "api-tester-webhook-secret"
+            },
+            "limits": {
+              "connection.concurrency": 3
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "limits": "{\"connection.concurrency\":3}"
+        },
+        "jsonEqual": {
+          "data.meta.effectiveLimits.connection.concurrency": 3
+        }
+      },
+      "store": {
+        "runtime.limitsConnectionId": "data.id"
+      }
+    },
+    {
+      "id": "limits-connection-get-shows-effective",
+      "method": "GET",
+      "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": {
+          "data.meta.effectiveLimits.connection.concurrency": 3
+        }
+      }
+    },
+    {
+      "id": "limits-connection-unknown-key-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.limitsConnectionId}",
+          "attributes": {
+            "limits": {
+              "connection.nope": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: connection.nope is not a known limit."
+        }
+      }
+    },
+    {
+      "id": "limits-connection-key-of-another-layer-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.limitsConnectionId}",
+          "attributes": {
+            "limits": {
+              "workflow.runsPerHour": 1
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: workflow.runsPerHour cannot be set on a connection."
+        }
+      }
+    },
+    {
+      "id": "limits-connection-above-maximum-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.limitsConnectionId}",
+          "attributes": {
+            "limits": {
+              "connection.concurrency": 11
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "limits: connection.concurrency must be at most 10."
+        }
+      }
+    },
+    {
+      "id": "limits-connection-cleanup",
+      "method": "DELETE",
+      "path": "/api/v1/integrationconnection/{runtime.limitsConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    }
+  ]
+}

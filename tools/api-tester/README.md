@@ -343,7 +343,7 @@ Each API entry can declare `expects`:
 - `status`: number or array
 - `shape`: `json` | `jsonapi.collection` | `jsonapi.resource` | `oauth.token` | `error`
 - `errorEqual`: exact `error` string (used by ACL 403 cases)
-- `jsonEqual`: map of body key (top-level, or a dotted path such as `meta.unreadCount`) → expected scalar value, for non-JSON:API bodies (e.g. `{"testResult": "TEST_EMAIL_SENT"}`)
+- `jsonEqual`: map of body key (top-level, or a dotted path such as `meta.unreadCount`; a key that holds dots, such as a limit key in `data.meta.effectiveLimits.workflow.runsPerHour`, is found too) → expected scalar value, for non-JSON:API bodies (e.g. `{"testResult": "TEST_EMAIL_SENT"}`)
 - `jsonPathAbsent`: list of dotted body paths that must not exist
 - `headersEqual`: map of response header name (any case) → exact expected value
 - `headersMatch`: map of response header name (any case) → PCRE pattern the value must match (e.g. `"/^[0-9a-f]{32,32}$/"`; write a quantifier as `{n,n}`, since a bare `{32}` reads as a fixture placeholder)
