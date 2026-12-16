@@ -156,6 +156,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | Process Platform — Reliability §4.3: workers slow down when the core is under pressure. Gaia runs under mod_php without a metrics endpoint, so the web p95 comes from the metrics store, where Loki's ruler records it. |
 | Consequences | A signal that cannot be read (store off, down or empty, a failed query) counts as normal and logs a "backpressure signal unavailable" line: backpressure never stops the queue. A p95 sample at or below the target, no sample, or a gap of more than two sample intervals (the worker did not ask) starts the 2 minutes over; a limit that cannot be read also counts as normal. The p95 series already covers 5 minutes, so the signal lags the real latency by up to about 5 minutes on the way up and down; that is accepted for a slow-down signal. Only dev and qa set `workerMetricsStoreUrl`; another environment has no web p95 signal until it sets it. The p95 is the maximum over every series, so a metrics store shared by several environments mixes their latencies. How workers react is agaia-5818. |
 
+### D-015 — Under pressure the bulk lane pauses and the external lane's caps halve; bulk jobs are refused at the queue ceiling
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5818) |
+| Decision | A long-running worker (`Worker`, given a `CorePressure`; `drain` is not) asks the state before each claim. Under pressure it claims the `external` lane with a cap factor of 0.5, and claims nothing from the `bulk` lane unless the ceiling is the only reason (the ceiling only refuses new bulk jobs; pausing the lane that drains them would keep the queue above it): `JobQueue::claim($lane, $worker, $batch, $capFactor)` makes each key's effective cap the cap times the factor, rounded down, and at least 1, in the candidate query (`CLAIM_CANDIDATES`) and in the room counted under the key locks. Every other lane runs as usual. The worker logs one `backpressure on` / `backpressure off` line per change of state, with the reasons. `PostgresJobQueue::enqueue` refuses a `bulk` job with `QueueCeilingReached` while the queued jobs are at or above `queue.ceiling` (`QueueCeiling`, the same count and limit as the pressure signal). `ScheduleFireHandler` turns the refusal into a retryable error: the job's transaction rolls back, so nothing was queued and the schedule's cursor stays, and the retry fires the same slot. |
+| Why | Process Platform — Reliability §4.3: the core always wins; background work gives way, and what cannot be queued waits upstream. |
+| Consequences | A paused bulk lane is claimed again on the next clock tick after the pressure passes (about 30 s sampling plus the tick). The ceiling is soft: concurrent enqueues can overshoot it by the number of writers. A count or limit that cannot be read lets the job in. The retry of a refused fire job follows the kind's retry settings; a long ceiling can use up its attempts, and the schedule is then recovered like any overdue one. Other lanes' enqueues are never refused, so the core's own work (workflow steps, timers, the dispatcher) is not held back. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -166,6 +175,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | D-015: backpressure reaction (bulk lane pauses, external caps halve, bulk enqueues refused at the queue ceiling: `QueueCeiling`, `QueueCeilingReached`, `claim` cap factor) |
 | 2026-12-16 | D-014: core pressure signals (`CorePressure`, `PressureState`, `MetricsStoreGateway`, `CoreLoadReader`) and `RUNTIME_METRICS_STORE_URL` (agaia-5817) |
 | 2026-12-16 | D-013: `runtime_keys` (caps and holds per key), `jobs.groupKey`, `JobQueue::setKeyCap`, `holdKey`, `releaseKey`; held jobs counted as `heldJobs` in `runtime_lane` and left out of its lag and of `runtime_overdue` (agaia-5813) |
 | 2026-12-15 | D-011: daily `retention.cleanup` job deletes finished jobs and their attempts, dispatched outbox rows and stopped workers (`core/libs/retention/`, `config/retention.php`); D-008 and D-010 point to it (agaia-5769) |

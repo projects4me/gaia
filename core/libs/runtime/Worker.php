@@ -61,6 +61,16 @@ class Worker
     public const REAP_LOG_IDS = 20;
 
     /**
+     * The lane whose caps halve while the core is under pressure.
+     */
+    public const EXTERNAL_LANE = 'external';
+
+    /**
+     * The share of each key's cap the external lane keeps under pressure.
+     */
+    public const PRESSURED_CAP_FACTOR = 0.5;
+
+    /**
      * @var JobQueue The queue on the control connection
      */
     private $control;
@@ -141,6 +151,16 @@ class Worker
     private $jobSpan;
 
     /**
+     * @var CorePressure|null
+     */
+    private $pressure;
+
+    /**
+     * @var bool Whether the last logged state was under pressure
+     */
+    private $pressured = false;
+
+    /**
      * @param JobQueue $control The queue on the control connection
      * @param JobQueue $work The queue on the work connection
      * @param AdapterInterface $workDb The work connection
@@ -157,6 +177,7 @@ class Worker
      * @param ScheduleSync|null $scheduleSync Syncs the system and workflow schedules when `run` starts; none when null
      * @param StartupTask[] $startupTasks Run once when `run` starts, after the schedule sync
      * @param JobSpan|null $jobSpan Records a span per job attempt; none (tracing off) when null
+     * @param CorePressure|null $pressure Judges whether the core is under pressure; none (never pressured) when null
      */
     public function __construct(
         JobQueue $control,
@@ -174,8 +195,10 @@ class Worker
         ?WorkerRegistry $registry = null,
         ?ScheduleSync $scheduleSync = null,
         array $startupTasks = [],
-        ?JobSpan $jobSpan = null
+        ?JobSpan $jobSpan = null,
+        ?CorePressure $pressure = null
     ) {
+        $this->pressure = $pressure;
         $this->control = $control;
         $this->work = $work;
         $this->workDb = $workDb;
@@ -330,7 +353,13 @@ class Worker
         }
         $ran = 0;
         while (!$this->signals->stopRequested()) {
-            $jobs = $this->control->claim($lane, $this->name);
+            $pressured = $this->underPressure();
+            if ($this->pausesBulk() && $lane === PostgresJobQueue::BULK_LANE) {
+                // The core always wins: bulk work waits until the pressure passes (the next clock tick claims it).
+                break;
+            }
+            $factor = $pressured && $lane === self::EXTERNAL_LANE ? self::PRESSURED_CAP_FACTOR : 1.0;
+            $jobs = $this->control->claim($lane, $this->name, null, $factor);
             if ($jobs === []) {
                 break;
             }
@@ -351,6 +380,45 @@ class Worker
         }
 
         return $ran;
+    }
+
+    /**
+     * Whether the last sampled state pauses the bulk lane: any reason but the queue ceiling. The ceiling only
+     * refuses new bulk jobs; pausing the lane that drains them would keep the queue above it.
+     *
+     * @return bool
+     */
+    private function pausesBulk(): bool
+    {
+        if ($this->pressure === null) {
+            return false;
+        }
+        $reasons = array_keys($this->pressure->state()->reasons());
+
+        return array_diff($reasons, [PressureState::REASON_QUEUE_CEILING]) !== [];
+    }
+
+    /**
+     * Whether the core is under pressure now (Reliability §4.3), logging each change of state once.
+     *
+     * @return bool
+     */
+    private function underPressure(): bool
+    {
+        if ($this->pressure === null) {
+            return false;
+        }
+        $state = $this->pressure->state();
+        $pressured = $state->isUnderPressure();
+        if ($pressured !== $this->pressured) {
+            $this->pressured = $pressured;
+            $this->logger->warning(
+                $pressured ? 'backpressure on' : 'backpressure off',
+                ['worker' => $this->name, 'level' => $state->level(), 'reasons' => implode('; ', $state->reasons())]
+            );
+        }
+
+        return $pressured;
     }
 
     /**

@@ -28,6 +28,7 @@ interface JobQueue
      * @return array The queued job, or the live job with the same idempotency key
      * @throws \LogicException When no transaction is open
      * @throws \InvalidArgumentException When the job's lane is not open
+     * @throws QueueCeilingReached When the job is a bulk job and the queue is at the ceiling
      */
     public function enqueue(NewJob $job): array;
 
@@ -39,11 +40,13 @@ interface JobQueue
      * @param string $lane
      * @param string $worker The worker's name, recorded as the lease owner
      * @param int|null $batch At most this many jobs; null for the configured batch size
+     * @param float $capFactor The share of each key's cap in force for this claim (backpressure halves it): above 0 and
+     *                         at most 1; a key's effective cap is at least 1
      * @return array[] The leased jobs, in claim order
      * @throws \LogicException When a transaction is open
      * @throws \InvalidArgumentException When the lane is not open, the worker has no name or the batch is not positive
      */
-    public function claim(string $lane, string $worker, ?int $batch = null): array;
+    public function claim(string $lane, string $worker, ?int $batch = null, float $capFactor = 1.0): array;
 
     /**
      * Extend the lease of a job the worker still holds by one lease period (the handler's heartbeat).

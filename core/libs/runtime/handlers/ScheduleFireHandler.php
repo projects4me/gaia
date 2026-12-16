@@ -12,6 +12,8 @@ use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
 use Gaia\Libraries\Runtime\JobHandler;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\QueueCeilingReached;
+use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Schedules\ScheduleSlot;
 
@@ -58,7 +60,13 @@ class ScheduleFireHandler implements JobHandler
             throw new NonRetryableJobError('A schedule.fire job has a malformed payload.');
         }
 
-        $this->firing()->fire($scheduleId, $slot);
+        try {
+            $this->firing()->fire($scheduleId, $slot);
+        } catch (QueueCeilingReached $e) {
+            // The job's transaction rolls back: nothing was queued and the schedule's cursor stays, so the retry
+            // fires the same slot once the queue has room.
+            throw new RetryableJobError($e->getMessage(), 0, $e);
+        }
     }
 
     /**

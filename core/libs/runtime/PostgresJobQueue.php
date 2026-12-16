@@ -68,8 +68,8 @@ class PostgresJobQueue implements JobQueue
     /**
      * The due, unlocked jobs of a lane in claim order, skipping jobs with a held key or a key already at its cap (each
      * key's leased jobs, in either key column (two counts, one per partial index), against its runtime_keys cap, else its longest prefix's, else the
-     * default). Served by the partial index jobs_claim. Parameters: lane, caps by key prefix (JSON), default cap, the
-     * same two again (for groupKey), ids to skip (JSON), batch.
+     * default). Served by the partial index jobs_claim. Parameters: lane, cap factor, caps by key prefix (JSON), default cap, the
+     * same three again (for groupKey), ids to skip (JSON), batch.
      */
     public const CLAIM_CANDIDATES = 'SELECT j.id, j."concurrencyKey", j."groupKey" FROM jobs j'
         . ' WHERE j.lane = ? AND j.status = \'queued\' AND j."dueAt" <= ' . self::NOW
@@ -77,25 +77,30 @@ class PostgresJobQueue implements JobQueue
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."concurrencyKey"'
         . ') + ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."concurrencyKey"'
-        . ') < COALESCE('
+        . ') < GREATEST(1, FLOOR(CAST(? AS float) * COALESCE('
         . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."concurrencyKey"), ('
         . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
         . ' WHERE starts_with(j."concurrencyKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
-        . '), CAST(? AS int)))'
+        . '), CAST(? AS int))))) '
         . ' AND (j."groupKey" IS NULL OR ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."groupKey"'
         . ') + ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."groupKey"'
-        . ') < COALESCE('
+        . ') < GREATEST(1, FLOOR(CAST(? AS float) * COALESCE('
         . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."groupKey"), ('
         . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
         . ' WHERE starts_with(j."groupKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
-        . '), CAST(? AS int)))'
+        . '), CAST(? AS int))))) '
         . ' AND ' . self::NOT_HELD
         . ' AND j.id NOT IN (SELECT jsonb_array_elements_text(CAST(? AS jsonb)))'
         . ' ORDER BY j.priority, j."dueAt"'
         . ' FOR UPDATE OF j SKIP LOCKED'
         . ' LIMIT CAST(? AS int)';
+
+    /**
+     * The lane the queue ceiling guards.
+     */
+    public const BULK_LANE = 'bulk';
 
     /**
      * The longest concurrency key, the length of jobs.concurrencyKey, jobs.groupKey and runtime_keys.key.
@@ -128,13 +133,24 @@ class PostgresJobQueue implements JobQueue
     private $failurePolicy;
 
     /**
+     * @var QueueCeiling|null Built on the first bulk enqueue when not given
+     */
+    private $ceiling;
+
+    /**
      * @param AdapterInterface $db The connection the caller's transaction runs on
      * @param RuntimeConfig $config
      * @param JobFailurePolicy|null $failurePolicy What happens to a job after a failed attempt; the configured policy
      *                                            by default
+     * @param QueueCeiling|null $ceiling Refuses bulk jobs at the queue ceiling; the system limit on this connection by default
      */
-    public function __construct(AdapterInterface $db, RuntimeConfig $config, ?JobFailurePolicy $failurePolicy = null)
-    {
+    public function __construct(
+        AdapterInterface $db,
+        RuntimeConfig $config,
+        ?JobFailurePolicy $failurePolicy = null,
+        ?QueueCeiling $ceiling = null
+    ) {
+        $this->ceiling = $ceiling;
         $this->db = $db;
         $this->config = $config;
         $this->failurePolicy = $failurePolicy ?? new JobFailurePolicy($config);
@@ -149,6 +165,10 @@ class PostgresJobQueue implements JobQueue
             throw new \LogicException('A job can only be queued inside the transaction of the write it belongs to.');
         }
         $this->requireOpenLane($job->lane());
+        if ($job->lane() === self::BULK_LANE) {
+            $this->ceiling = $this->ceiling ?? QueueCeiling::onConnection($this->db);
+            $this->ceiling->guard();
+        }
 
         // A live job with the same key may finish between the refused insert and the read; insert again then.
         for ($try = 0; $try < 3; $try++) {
@@ -180,7 +200,7 @@ class PostgresJobQueue implements JobQueue
     /**
      * {@inheritdoc}
      */
-    public function claim(string $lane, string $worker, ?int $batch = null): array
+    public function claim(string $lane, string $worker, ?int $batch = null, float $capFactor = 1.0): array
     {
         $this->requireOpenLane($lane);
         if ($worker === '') {
@@ -189,6 +209,9 @@ class PostgresJobQueue implements JobQueue
         $batch = $batch ?? $this->config->batchSize();
         if ($batch < 1) {
             throw new \InvalidArgumentException('A claim takes at least one job.');
+        }
+        if ($capFactor <= 0 || $capFactor > 1) {
+            throw new \InvalidArgumentException('A cap factor is above 0 and at most 1.');
         }
         if ($this->db->isUnderTransaction()) {
             throw new \LogicException('A claim commits its own transaction; call it outside one.');
@@ -199,7 +222,7 @@ class PostgresJobQueue implements JobQueue
             // The candidate query's per-row checks (caps and holds of two keys) push its estimate past
             // jit_above_cost, and compiling it costs far more than the short claim it serves.
             $this->db->execute('SET LOCAL jit = off');
-            $jobs = $this->fill($lane, $worker, $batch);
+            $jobs = $this->fill($lane, $worker, $batch, $capFactor);
             $this->db->commit();
         } catch (\Throwable $e) {
             $this->db->rollback();
@@ -505,16 +528,17 @@ class PostgresJobQueue implements JobQueue
      * @param string $lane
      * @param string $worker
      * @param int $batch
+     * @param float $capFactor
      * @return array[] The leased jobs, in claim order
      */
-    private function fill(string $lane, string $worker, int $batch): array
+    private function fill(string $lane, string $worker, int $batch, float $capFactor): array
     {
         $jobs = [];
         $skipped = [];
         for ($round = 0; $round < self::CLAIM_ROUNDS && count($jobs) < $batch; $round++) {
             $wanted = $batch - count($jobs);
-            $candidates = $this->candidates($lane, $wanted, $skipped);
-            $chosen = $this->choose($candidates);
+            $candidates = $this->candidates($lane, $wanted, $skipped, $capFactor);
+            $chosen = $this->choose($candidates, $capFactor);
             array_push($jobs, ...$this->lease($chosen, $worker));
             if (count($candidates) < $wanted) {
                 break;
@@ -531,9 +555,10 @@ class PostgresJobQueue implements JobQueue
      * @param string $lane
      * @param int $batch
      * @param string[] $skipped Ids already read and passed over by this claim
+     * @param float $capFactor
      * @return array[] id, concurrencyKey and groupKey of each
      */
-    private function candidates(string $lane, int $batch, array $skipped): array
+    private function candidates(string $lane, int $batch, array $skipped, float $capFactor): array
     {
         $caps = json_encode((object) $this->config->concurrencyCaps());
         $default = $this->config->defaultConcurrencyCap();
@@ -543,8 +568,10 @@ class PostgresJobQueue implements JobQueue
             Enum::FETCH_ASSOC,
             [
                 $lane,
+                $capFactor,
                 $caps,
                 $default,
+                $capFactor,
                 $caps,
                 $default,
                 json_encode($skipped),
@@ -558,16 +585,17 @@ class PostgresJobQueue implements JobQueue
      * holds the lock of, as many as each key's room allows.
      *
      * @param array[] $candidates
+     * @param float $capFactor
      * @return string[]
      */
-    private function choose(array $candidates): array
+    private function choose(array $candidates, float $capFactor): array
     {
         $keysOf = [];
         foreach ($candidates as $candidate) {
             $keysOf[$candidate['id']] = self::keysOf($candidate);
         }
         $keys = $keysOf === [] ? [] : array_values(array_unique(array_merge(...array_values($keysOf))));
-        $room = $this->room($this->lockKeys($keys));
+        $room = $this->room($this->lockKeys($keys), $capFactor);
 
         $chosen = [];
         foreach ($candidates as $candidate) {
@@ -627,9 +655,10 @@ class PostgresJobQueue implements JobQueue
      * locked, so the count sees every lease another claimer committed.
      *
      * @param string[] $keys
+     * @param float $capFactor The share of each cap in force: at least 1 of it, rounded down
      * @return int[] key => room
      */
-    private function room(array $keys): array
+    private function room(array $keys, float $capFactor): array
     {
         if ($keys === []) {
             return [];
@@ -648,6 +677,7 @@ class PostgresJobQueue implements JobQueue
         foreach ($rows as $row) {
             $key = $row['k'];
             $cap = $row['cap'] === null ? $this->config->concurrencyCap($key) : (int) $row['cap'];
+            $cap = max(1, (int) floor($cap * $capFactor));
             $room[$key] = (int) $row['held'] === 1 ? 0 : $cap - (int) $row['leased'];
         }
 

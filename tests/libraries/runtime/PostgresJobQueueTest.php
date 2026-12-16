@@ -6,12 +6,16 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Runtime\CoreLoadReader;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\QueueCeiling;
+use Gaia\Libraries\Runtime\QueueCeilingReached;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Phalcon\Db\Enum;
 use PHPUnit\Framework\TestCase;
@@ -182,7 +186,7 @@ class PostgresJobQueueTest extends TestCase
         $held = $this->other->fetchAll(
             PostgresJobQueue::CLAIM_CANDIDATES,
             Enum::FETCH_ASSOC,
-            [$this->lane, '{}', 1, '{}', 1, '[]', 3]
+            [$this->lane, 1.0, '{}', 1, 1.0, '{}', 1, '[]', 3]
         );
         $heldIds = array_column($held, 'id');
         $this->other->execute(
@@ -485,7 +489,7 @@ class PostgresJobQueueTest extends TestCase
         $plan = $this->db->fetchAll(
             'EXPLAIN ' . PostgresJobQueue::CLAIM_CANDIDATES,
             Enum::FETCH_NUM,
-            [$this->lane, '{}', 1, '{}', 1, '[]', 10]
+            [$this->lane, 1.0, '{}', 1, 1.0, '{}', 1, '[]', 10]
         );
         $this->db->rollback();
 
@@ -777,6 +781,75 @@ class PostgresJobQueueTest extends TestCase
         $this->db->begin();
         $this->expectException(\LogicException::class);
         $this->queue()->claim($this->lane, 'w1');
+    }
+
+    /**
+     * Under pressure a claim runs with a cap factor: a key capped at 2 gets 1, a key capped at 1 still gets 1, and a
+     * factor of 1 changes nothing.
+     *
+     * @return void
+     */
+    public function testCapFactorHalvesTheCapsButKeepsOne()
+    {
+        $queue = $this->queue();
+        $busy = $this->lane . ':busy';
+        $single = $this->lane . ':single';
+        $this->db->begin();
+        $queue->setKeyCap($busy, 2);
+        $queue->setKeyCap($single, 1);
+        $this->db->commit();
+        for ($i = 0; $i < 3; $i++) {
+            $this->enqueue($queue, ['concurrencyKey' => $busy]);
+            $this->enqueue($queue, ['concurrencyKey' => $single]);
+        }
+
+        $claimed = $queue->claim($this->lane, 'w1', null, 0.5);
+        $keys = array_count_values(array_column($claimed, 'concurrencyKey'));
+        $this->assertSame([$busy => 1, $single => 1], $keys);
+        $this->assertSame([], $queue->claim($this->lane, 'w1', null, 0.5));
+
+        $more = $queue->claim($this->lane, 'w2');
+        $this->assertSame([$busy], array_column($more, 'concurrencyKey'));
+    }
+
+    /**
+     * @return void
+     */
+    public function testCapFactorMustBeAboveZeroAndAtMostOne()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->queue()->claim($this->lane, 'w1', null, 1.5);
+    }
+
+    /**
+     * At the ceiling a bulk job is refused and nothing is queued; below it, or on another lane, it is queued.
+     *
+     * @return void
+     */
+    public function testBulkEnqueueIsRefusedAtTheQueueCeiling()
+    {
+        $load = $this->createMock(CoreLoadReader::class);
+        $load->method('queuedJobs')->willReturnOnConsecutiveCalls(4, 5);
+        $limits = $this->createMock(LimitResolver::class);
+        $limits->method('effective')->with('queue.ceiling')->willReturn(5);
+        $config = new RuntimeConfig(['lanes' => [$this->lane, 'bulk', 'interactive'], 'reservedLanes' => ['interactive']]);
+        $queue = new PostgresJobQueue($this->db, $config, null, new QueueCeiling($load, $limits));
+        $key = $this->lane . ':bulk';
+
+        $this->enqueue($queue, ['idempotencyKey' => $key . ':1'], 'bulk');
+        $this->enqueue($queue, ['idempotencyKey' => $this->lane . ':other'], $this->lane);
+
+        $this->db->begin();
+        try {
+            $queue->enqueue(new NewJob('bulk', 'test.job', [], ['idempotencyKey' => $key . ':2']));
+            $this->fail('The bulk job should have been refused.');
+        } catch (QueueCeilingReached $e) {
+            $this->assertStringContainsString('ceiling of 5', $e->getMessage());
+        } finally {
+            $this->db->rollback();
+        }
+        $this->assertSame(0, $this->jobCount('"idempotencyKey" = ?', [$key . ':2']));
+        $this->db->execute('DELETE FROM jobs WHERE "idempotencyKey" = ?', [$key . ':1']);
     }
 
     /**

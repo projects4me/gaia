@@ -6,17 +6,20 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Runtime\CorePressure;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
 use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
 use Gaia\Libraries\Runtime\JobNotifications;
+use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\LeaseReaper;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\OutboxDispatcher;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
+use Gaia\Libraries\Runtime\PressureState;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Runtime\Worker;
 use Gaia\Libraries\Runtime\WorkerRegistry;
@@ -688,6 +691,72 @@ class WorkerTest extends TestCase
         $this->assertSame(5, $ran);
         // drain's second round finds nothing left.
         $this->assertSame([4, 4, 4, 4], $dispatcher->batches);
+    }
+
+    /**
+     * Under pressure the bulk lane is not claimed and the external lane is claimed with half its caps; any other lane,
+     * and every lane while the core is normal, is claimed as usual. One log line per change of state.
+     *
+     * @return void
+     */
+    public function testPressurePausesBulkAndHalvesExternal()
+    {
+        $claims = [];
+        $control = $this->createMock(JobQueue::class);
+        $control->method('claim')->willReturnCallback(function ($lane, $worker, $batch = null, $factor = 1.0) use (&$claims) {
+            $claims[] = [$lane, $factor];
+
+            return [];
+        });
+        $state = new PressureState();
+        $pressure = $this->createMock(CorePressure::class);
+        $pressure->method('state')->willReturnCallback(function () use (&$state) {
+            return $state;
+        });
+        $config = new RuntimeConfig(['lanes' => ['bulk', 'external', 'internal', 'interactive'], 'reservedLanes' => ['interactive']]);
+        $worker = new Worker(
+            $control,
+            new PostgresJobQueue($this->work, $config),
+            $this->work,
+            new JobNotifications($this->control),
+            JobHandlers::fromDirectory(__DIR__ . '/fixtures/handlers', 'Gaia\\Tests\\Libraries\\Runtime\\Fixtures\\Handlers'),
+            $config,
+            $this->signals,
+            new LeaseReaper($this->control, $config),
+            new Logger('test', ['local' => $this->logAdapter()]),
+            'test-worker',
+            null,
+            null,
+            null,
+            null,
+            [],
+            null,
+            $pressure
+        );
+
+        $worker->drain(['bulk', 'external', 'internal']);
+        $this->assertSame([['bulk', 1.0], ['external', 1.0], ['internal', 1.0]], $claims);
+
+        $claims = [];
+        $state = new PressureState([PressureState::REASON_DB_POOL => 'database connections 9 of 10, at or above 90 %']);
+        $worker->drain(['bulk', 'external', 'internal']);
+        $worker->drain(['bulk']);
+        $this->assertSame([['external', 0.5], ['internal', 1.0]], $claims);
+
+        $claims = [];
+        $state = new PressureState([PressureState::REASON_QUEUE_CEILING => '10 queued jobs, at or above the ceiling of 10']);
+        $worker->drain(['bulk', 'external']);
+        $this->assertSame([['bulk', 1.0], ['external', 0.5]], $claims);
+
+        $claims = [];
+        $state = new PressureState();
+        $worker->drain(['bulk', 'external']);
+        $this->assertSame([['bulk', 1.0], ['external', 1.0]], $claims);
+        $worker->drain(['bulk']);
+        $messages = array_column($this->logs(), 'msg');
+        $this->assertSame(['backpressure on', 'backpressure off'], array_values(array_filter($messages, function ($m) {
+            return strpos($m, 'backpressure') === 0;
+        })));
     }
 
     /**
