@@ -551,6 +551,7 @@ class WorkflowStepJob
             foreach ($connectorCalls as $request) {
                 $this->queue->enqueue(IntegrationExecuteJob::newJob($request, [
                     'runId' => $context->runId,
+                    'workspaceId' => $context->workflow['workspaceId'] ?? null,
                     'idempotencyKey' => ConnectorAction::jobKey((string) $request->stepId()),
                     'traceparent' => $traceparent,
                 ]));
