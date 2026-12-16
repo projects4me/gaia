@@ -4,6 +4,7 @@
  * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
  */
 
+use Gaia\Libraries\Runtime\CorePressure;
 use Gaia\Libraries\Runtime\DispatchSources;
 use Gaia\Libraries\Runtime\InboxDispatcher;
 use Gaia\Libraries\Runtime\JobHandlers;
@@ -154,7 +155,9 @@ class WorkerTask extends Task
                     ? [new WorkflowVersionBackfill($connections->control()), new RunTokenBackfill($connections->control())]
                     : [],
                 // One span per job attempt, in the job's trace (cli.php registers the tracer).
-                new JobSpan(Tracing::current($di), $di)
+                new JobSpan(Tracing::current($di), $di),
+                // Only a long-running worker judges the pressure (it samples the metrics store); `drain` is for tests.
+                $register ? CorePressure::fromConfig($connections->control(), $config) : null
             );
             $use($worker, $lanes);
         } finally {
