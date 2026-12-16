@@ -147,6 +147,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | Reliability §3, §4 and §4.1 (PP-013): integrations need a cap per connection (not one per prefix), a connection's jobs held while its circuit is open (they stay queued, not failed) and a per-workspace cap on the external lane while each job already uses its concurrency key for its connection. Keeping the settings in a table the claim reads, rather than in configuration, lets the runtime change them while it runs; holding rather than failing keeps the jobs' attempts and retry window. |
 | Consequences | Who sets caps and holds is the integrations' and backpressure's concern (agaia-5814, agaia-5818). A key's settings apply in every lane. A key used both as one job's `concurrencyKey` and another's `groupKey` is one key with one count. Jobs held past their `expectBy` are not reported as overdue, and a long hold can outlast the jobs' meaning; the hold's owner releases it. Holding a key does not touch jobs already leased. |
 
+### D-014 — Workers judge the core's pressure from the web p95, the database pool and the queue, sampled every 30 s and failing open
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5817) |
+| Decision | `CorePressure` gives a worker a `PressureState` (normal, pressured or ceiling, with the reasons), sampled at most every 30 s. Pressured: the web p95 (the slowest route's `p4m_http_server_request_duration_ms:p95_5m`, read by `MetricsStoreGateway` with an instant query, 2 s timeout) stays above `backpressure.webP95Ms` for 2 minutes of samples, or the client connections in `pg_stat_activity` reach `backpressure.dbPoolPercent` % of `max_connections` (`CoreLoadReader`). Ceiling: the queued jobs reach `queue.ceiling`. Thresholds are the system values from `LimitResolver` (Limits D-001). The metrics store URL is `RUNTIME_METRICS_STORE_URL` (`RuntimeConfig::metricsStoreUrl`); the Helm worker deployments set it from `workerMetricsStoreUrl`. |
+| Why | Process Platform — Reliability §4.3: workers slow down when the core is under pressure. Gaia runs under mod_php without a metrics endpoint, so the web p95 comes from the metrics store, where Loki's ruler records it. |
+| Consequences | A signal that cannot be read (store off, down or empty, a failed query) counts as normal and logs a "backpressure signal unavailable" line: backpressure never stops the queue. A p95 sample at or below the target, no sample, or a gap of more than two sample intervals (the worker did not ask) starts the 2 minutes over; a limit that cannot be read also counts as normal. The p95 series already covers 5 minutes, so the signal lags the real latency by up to about 5 minutes on the way up and down; that is accepted for a slow-down signal. Only dev and qa set `workerMetricsStoreUrl`; another environment has no web p95 signal until it sets it. The p95 is the maximum over every series, so a metrics store shared by several environments mixes their latencies. How workers react is agaia-5818. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -157,6 +166,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-16 | D-014: core pressure signals (`CorePressure`, `PressureState`, `MetricsStoreGateway`, `CoreLoadReader`) and `RUNTIME_METRICS_STORE_URL` (agaia-5817) |
 | 2026-12-16 | D-013: `runtime_keys` (caps and holds per key), `jobs.groupKey`, `JobQueue::setKeyCap`, `holdKey`, `releaseKey`; held jobs counted as `heldJobs` in `runtime_lane` and left out of its lag and of `runtime_overdue` (agaia-5813) |
 | 2026-12-15 | D-011: daily `retention.cleanup` job deletes finished jobs and their attempts, dispatched outbox rows and stopped workers (`core/libs/retention/`, `config/retention.php`); D-008 and D-010 point to it (agaia-5769) |
 | 2026-12-15 | D-004: `JobContext::afterFailure`, called by the worker with the `JobFailure` after a failed attempt is rolled back and recorded (agaia-5754) |
