@@ -15,10 +15,11 @@ use Gaia\Libraries\Security\ServiceAcl;
  *
  * Service clients are created by enrollment, not through the API (the route
  * allows only GET and PATCH). A PATCH changes one client. An admin's may carry
- * only `status`; `serviceClientBehavior` checks the value and cuts a disabled
- * client's tokens off. A service's own may carry only `rotateSecret: true`,
- * on its own record: it gets a new secret once, and its previous secret stays
- * valid for a grace period (D-068).
+ * only `status` and `scopes`; `serviceClientBehavior` checks the values (added
+ * scopes must be ones its kind offers) and cuts a disabled client's tokens off.
+ * A service's own may carry only `rotateSecret: true`, on its own record: it
+ * gets a new secret once, and its previous secret stays valid for a grace
+ * period (D-068).
  *
  * @author   Hammad Hassan <gollomer@gmail.com>
  * @package  Foundation
@@ -28,9 +29,9 @@ use Gaia\Libraries\Security\ServiceAcl;
 class ServiceclientController extends RestController
 {
     /**
-     * Error for a PATCH that changes anything but the status.
+     * Error for a PATCH that changes anything but the status and scopes.
      */
-    public const STATUS_ONLY_ERROR = 'Only the status of a service client can be changed.';
+    public const STATUS_ONLY_ERROR = 'Only the status and scopes of a service client can be changed.';
 
     /**
      * Error for a PATCH without the client's id.
@@ -55,7 +56,7 @@ class ServiceclientController extends RestController
     /**
      * Attributes a PATCH may carry.
      */
-    private const PATCHABLE = ['id', 'status'];
+    private const PATCHABLE = ['id', 'status', 'scopes'];
 
     /**
      * Attributes a rotation PATCH carries.

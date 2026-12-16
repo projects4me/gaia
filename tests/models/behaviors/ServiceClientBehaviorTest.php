@@ -101,6 +101,48 @@ class ServiceClientBehaviorTest extends TestCase
         $this->assertSame([], $model->messages);
     }
 
+    public function testAChangedScopeListMayNameScopesOfItsKind()
+    {
+        $model = ServiceClientFakeModel::make(
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["agent.delegate","agent.read"]'],
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["agent.read"]']
+        );
+
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertSame([], $model->messages);
+    }
+
+    public function testAChangedScopeListCannotWidenBeyondItsKind()
+    {
+        $model = ServiceClientFakeModel::make(
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["agent.read","token.introspect"]'],
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["agent.read"]']
+        );
+
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertSame(['scopes'], $model->messages);
+    }
+
+    public function testUnchangedScopesAreNotHeldToTheKind()
+    {
+        $model = ServiceClientFakeModel::make(
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'disabled', 'scopes' => '["legacy.scope"]'],
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["legacy.scope"]']
+        );
+
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+    }
+
+    public function testALegacyScopeMayBeRemovedWhileOthersStay()
+    {
+        $model = ServiceClientFakeModel::make(
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["agent.read"]'],
+            ['kind' => 'runtime', 'clientId' => 'svc-1', 'status' => 'active', 'scopes' => '["legacy.scope", "agent.read"]']
+        );
+
+        $this->assertNotFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+    }
+
     public function testDisablingAClientRevokesItsTokens()
     {
         $model = ServiceClientFakeModel::make(
