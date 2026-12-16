@@ -6,6 +6,9 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Limits\LimitCatalog;
+use Gaia\Libraries\Limits\LimitSettingValidator;
+use Gaia\Libraries\Limits\SystemLimitValues;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
@@ -19,6 +22,9 @@ use Phalcon\Mvc\Model\Behavior;
  *   (including auditBehavior) only ever sees ciphertext.
  * - An empty value on a secure setting keeps the stored one.
  * - name, groupName and secure are fixed once the row exists.
+ * - A value of the group `limits` must be empty or a number of the limit's
+ *   unit within its minimum and maximum (Limits D-001); a saved one is seen by
+ *   this process's resolver at once.
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\MVC\Models\Behaviors
@@ -41,11 +47,20 @@ class settingBehavior extends Behavior implements BehaviorInterface
     private $cipher;
 
     /**
-     * @param SettingsCipher|null $cipher Injected in tests; defaults to the configured key.
+     * Validator for the group `limits`; built from the configured catalog when not injected.
+     *
+     * @var LimitSettingValidator|null
      */
-    public function __construct(?SettingsCipher $cipher = null)
+    private $limitValidator;
+
+    /**
+     * @param SettingsCipher|null        $cipher         Injected in tests; defaults to the configured key.
+     * @param LimitSettingValidator|null $limitValidator Injected in tests; defaults to the configured catalog.
+     */
+    public function __construct(?SettingsCipher $cipher = null, ?LimitSettingValidator $limitValidator = null)
     {
         $this->cipher = $cipher;
+        $this->limitValidator = $limitValidator;
     }
 
     /**
@@ -68,6 +83,10 @@ class settingBehavior extends Behavior implements BehaviorInterface
      */
     protected function beforeValidationOnCreate($model)
     {
+        if (!$this->limitValueIsValid($model)) {
+            return false;
+        }
+
         if (!$this->isSecure($model) || $this->isEmpty($model->settingValue)) {
             return true;
         }
@@ -87,6 +106,10 @@ class settingBehavior extends Behavior implements BehaviorInterface
             if (isset($original[$field]) && (string) $model->$field !== (string) $original[$field]) {
                 return $this->reject($model, "The setting {$field} cannot be changed.");
             }
+        }
+
+        if (!$this->limitValueIsValid($model)) {
+            return false;
         }
 
         if (!$this->isSecure($model)) {
@@ -109,6 +132,49 @@ class settingBehavior extends Behavior implements BehaviorInterface
         }
 
         return $this->encryptValue($model);
+    }
+
+    /**
+     * A saved limit is seen by this process's resolver at once.
+     *
+     * @param  ModelInterface $model
+     * @return void
+     */
+    protected function afterSave($model)
+    {
+        if ($this->isLimit($model)) {
+            SystemLimitValues::forget();
+        }
+    }
+
+    /**
+     * Check the value of a `limits` setting; other groups pass.
+     *
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    private function limitValueIsValid($model)
+    {
+        if (!$this->isLimit($model)) {
+            return true;
+        }
+
+        if ($this->limitValidator === null) {
+            $this->limitValidator = new LimitSettingValidator(LimitCatalog::fromConfig());
+        }
+
+        $problem = $this->limitValidator->problem((string) $model->name, $model->settingValue);
+
+        return $problem === null ? true : $this->reject($model, $problem);
+    }
+
+    /**
+     * @param  ModelInterface $model
+     * @return bool
+     */
+    private function isLimit($model)
+    {
+        return (string) $model->groupName === SystemLimitValues::GROUP;
     }
 
     /**

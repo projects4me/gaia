@@ -13699,6 +13699,38 @@
       }
     },
     {
+      "id": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "case",
+      "key": "acl/acl-setting-limits-unchanged-after-denied-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/setting-limits.json",
+        "method": "GET",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": "acl-setting",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "case",
+      "key": "acl/acl-setting-limits-update-denied-without-setting",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/setting-limits.json",
+        "method": "PATCH",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": "acl-setting",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-setting-list-allowed",
       "type": "case",
       "key": "acl/acl-setting-list-allowed",
@@ -33923,6 +33955,102 @@
         "resource": "serviceenrollmenttoken",
         "enabled": true,
         "source": "client",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-get-describes-limit",
+      "type": "case",
+      "key": "client/setting-limits-get-describes-limit",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "GET",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "case",
+      "key": "client/setting-limits-patch-above-maximum-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "PATCH",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "case",
+      "key": "client/setting-limits-patch-empty-restores-default",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "PATCH",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "case",
+      "key": "client/setting-limits-patch-not-a-number-rejected",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "PATCH",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-patch-within-maximum",
+      "type": "case",
+      "key": "client/setting-limits-patch-within-maximum",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "PATCH",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "case",
+      "key": "client/setting-limits-rejected-values-not-saved",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/setting-limits.json",
+        "method": "GET",
+        "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+        "resource": "setting",
+        "enabled": true,
+        "source": null,
         "placeholders": [],
         "stores": []
       }
@@ -96806,6 +96934,66 @@
       "to": "profile:aclNoProject"
     },
     {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "exercises",
+      "to": "route:GET /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-unchanged-after-denied-update",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:acl/acl-setting-limits-update-denied-without-setting",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
       "from": "case:acl/acl-setting-list-allowed",
       "type": "asserts",
       "to": "assertion:shape"
@@ -133812,6 +134000,191 @@
     },
     {
       "from": "case:client/serviceenrollmenttoken-unknown-kind-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "exercises",
+      "to": "route:GET /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-get-describes-limit",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-patch-above-maximum-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-patch-empty-restores-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-patch-not-a-number-rejected",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-patch-within-maximum",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "covers",
+      "to": "controller:setting"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
+      "type": "exercises",
+      "to": "route:GET /api/v1/setting/{id}"
+    },
+    {
+      "from": "case:client/setting-limits-rejected-values-not-saved",
       "type": "runs_as",
       "to": "profile:default"
     },

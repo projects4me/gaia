@@ -9,6 +9,8 @@ namespace  Gaia\MVC\REST\Controllers;
 use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Events\Notification\MailerErrorMapper;
 use Gaia\Events\Notification\TestEmailSender;
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Limits\LimitSettingMeta;
 use Gaia\Libraries\Utils\SecureSettingMasker;
 use Gaia\Libraries\Utils\SmtpSettings;
 
@@ -18,7 +20,8 @@ use Gaia\Libraries\Utils\SmtpSettings;
  * Application settings can only be read and updated; rows are seeded
  * (db/seeds/settings.sql). The aclMap below is what puts setting.get and
  * setting.update in the ACL catalog, so the Roles screen can grant them.
- * Secure values are masked on the way out and cannot be exported.
+ * Secure values are masked on the way out and cannot be exported. Each setting
+ * of the group `limits` carries `meta.limit` (Limits D-001).
  *
  * @author Hammad Hassan <gollomer@gmail.com>
  * @package Foundation
@@ -166,13 +169,17 @@ class SettingController extends RestController
     }
 
     /**
-     * Mask secure settings in every response this controller sends.
+     * Mask secure settings and describe limit settings in every response this
+     * controller sends.
      *
      * @param  array $data
      * @return \Phalcon\Http\Response
      */
     protected function returnResponse(array $data)
     {
-        return parent::returnResponse(SecureSettingMasker::maskDocument($data));
+        $data = SecureSettingMasker::maskDocument($data);
+        $data = (new LimitSettingMeta(LimitResolver::fromConfig()))->decorateDocument($data);
+
+        return parent::returnResponse($data);
     }
 }

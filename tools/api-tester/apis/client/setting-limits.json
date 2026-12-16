@@ -1,0 +1,89 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "setting-limits-get-describes-limit",
+      "method": "GET",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": { "name": "external.totalTimeoutSeconds", "groupName": "limits" },
+        "jsonEqual": {
+          "data.meta.limit.unit": "seconds",
+          "data.meta.limit.default": 15,
+          "data.meta.limit.maximum": 30,
+          "data.meta.limit.overridableBy.0": "system",
+          "data.meta.limit.overridableBy.1": "connector",
+          "data.meta.limit.overridableBy.2": "connection",
+          "data.meta.limit.effective": 15
+        }
+      },
+      "note": "Limits D-001: every limits row carries meta.limit; an empty value means the config default"
+    },
+    {
+      "id": "setting-limits-patch-within-maximum",
+      "method": "PATCH",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "25" } } },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": { "name": "external.totalTimeoutSeconds", "settingValue": "25" },
+        "jsonEqual": { "data.meta.limit.effective": 25 }
+      }
+    },
+    {
+      "id": "setting-limits-patch-above-maximum-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "31" } } },
+      "expects": { "status": 422, "shape": "error" },
+      "note": "external.totalTimeoutSeconds has a system maximum of 30 s"
+    },
+    {
+      "id": "setting-limits-patch-not-a-number-rejected",
+      "method": "PATCH",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "2.5" } } },
+      "expects": { "status": 422, "shape": "error" },
+      "note": "seconds take whole numbers only"
+    },
+    {
+      "id": "setting-limits-rejected-values-not-saved",
+      "method": "GET",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": { "settingValue": "25" },
+        "jsonEqual": { "data.meta.limit.effective": 25 }
+      }
+    },
+    {
+      "id": "setting-limits-patch-empty-restores-default",
+      "method": "PATCH",
+      "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
+      "resource": "setting",
+      "auth": true,
+      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "" } } },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": { "data.meta.limit.effective": 15 }
+      }
+    }
+  ]
+}
