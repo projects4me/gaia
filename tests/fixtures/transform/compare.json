@@ -1,6 +1,6 @@
 {
     "group": "compare",
-    "description": "eq, ne, lt, le, gt, ge, in and between over strings, integers, booleans, dates and datetimes (UTC); null equals only null; mixed types are a type_mismatch.",
+    "description": "eq, ne, lt, le, gt, ge, in and between over strings, integers, decimals (by value, with integers), booleans, dates and datetimes (UTC); null equals only null; mixed types are a type_mismatch.",
     "cases": [
         {
             "name": "eq: equal integers",
@@ -1959,6 +1959,164 @@
             "error": {
                 "code": "arity_mismatch",
                 "path": "between"
+            }
+        },
+        {
+            "name": "eq: a decimal equals an integer of the same value",
+            "context": {},
+            "expression": {
+                "eq": [
+                    {
+                        "decimal": "1.00"
+                    },
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "eq: decimals of different scales",
+            "context": {},
+            "expression": {
+                "eq": [
+                    {
+                        "decimal": "0.30"
+                    },
+                    {
+                        "decimal": "0.3"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ne: different decimals",
+            "context": {},
+            "expression": {
+                "ne": [
+                    {
+                        "decimal": "0.3"
+                    },
+                    {
+                        "decimal": "0.31"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: decimal below an integer",
+            "context": {},
+            "expression": {
+                "lt": [
+                    {
+                        "decimal": "0.5"
+                    },
+                    1
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "gt: integer above a decimal",
+            "context": {},
+            "expression": {
+                "gt": [
+                    2,
+                    {
+                        "decimal": "1.999"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "le: negative decimals",
+            "context": {},
+            "expression": {
+                "le": [
+                    {
+                        "decimal": "-1.5"
+                    },
+                    {
+                        "decimal": "-1.5"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "ge: decimal below",
+            "context": {},
+            "expression": {
+                "ge": [
+                    {
+                        "decimal": "1.49"
+                    },
+                    {
+                        "decimal": "1.5"
+                    }
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": false
+        },
+        {
+            "name": "in: a decimal in a list of integers and decimals",
+            "context": {},
+            "expression": {
+                "in": [
+                    {
+                        "decimal": "2.0"
+                    },
+                    [
+                        1,
+                        2,
+                        {
+                            "decimal": "3.5"
+                        }
+                    ]
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "between: a decimal within integers",
+            "context": {},
+            "expression": {
+                "between": [
+                    {
+                        "decimal": "2.5"
+                    },
+                    2,
+                    3
+                ]
+            },
+            "catalogVersion": 1,
+            "expect": true
+        },
+        {
+            "name": "lt: a decimal and a string is a type_mismatch",
+            "context": {},
+            "expression": {
+                "lt": [
+                    {
+                        "decimal": "1.5"
+                    },
+                    "x"
+                ]
+            },
+            "catalogVersion": 1,
+            "error": {
+                "code": "type_mismatch",
+                "path": "lt"
             }
         }
     ]

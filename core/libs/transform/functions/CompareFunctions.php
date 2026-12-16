@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Transform\Functions;
 
+use Gaia\Libraries\Transform\Decimal;
 use Gaia\Libraries\Transform\FunctionCall;
 use Gaia\Libraries\Transform\FunctionDefinition;
 use Gaia\Libraries\Transform\FunctionGroup;
@@ -14,12 +15,13 @@ use Gaia\Libraries\Transform\TransformError;
 /**
  * The Compare group (Transform doc §4): eq, ne, lt, le, gt, ge, in, between.
  *
- * Values compare within one type: string, integer, boolean, date
+ * Values compare within one type: string, number (an integer or a decimal,
+ * compared by value: `1` equals `1.00`), boolean, date
  * (`YYYY-MM-DD`) and datetime (`YYYY-MM-DDTHH:MM[:SS[.fraction]]` with `Z` or
  * an offset, compared as an instant in UTC). A string of one of those shapes
  * is that type; any other string is a plain string, compared byte by byte.
- * Comparing two different types, or a list, an object or a decimal (the
- * numbers group adds decimals), is a type_mismatch error. Null equals only
+ * Comparing two different types, or a list or an object, is a type_mismatch
+ * error. Null equals only
  * null: `eq` and `ne` handle it, and the ordering functions, `in`'s list and
  * `between` give null for a null argument.
  *
@@ -156,7 +158,11 @@ class CompareFunctions implements FunctionGroup
             );
         }
 
-        return $leftType === 'string' ? strcmp($leftKey, $rightKey) : $leftKey <=> $rightKey;
+        if ($leftType === 'string') {
+            return strcmp($leftKey, $rightKey);
+        }
+
+        return $leftType === 'number' ? $leftKey->compare($rightKey) : $leftKey <=> $rightKey;
     }
 
     /**
@@ -170,7 +176,10 @@ class CompareFunctions implements FunctionGroup
             return ['boolean', (int) $value];
         }
         if (is_int($value)) {
-            return ['integer', $value];
+            return ['number', Decimal::fromInt($value)];
+        }
+        if ($value instanceof Decimal) {
+            return ['number', $value];
         }
         if (!is_string($value)) {
             throw $call->error(TransformError::TYPE_MISMATCH, sprintf(

@@ -1,0 +1,132 @@
+{
+    "group": "numbers",
+    "functions": [
+        {
+            "name": "toInteger",
+            "params": [
+                "string|number"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "integer",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "toDecimal",
+            "params": [
+                "string|number"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "decimal",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "add",
+            "params": [
+                "number",
+                "number"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "subtract",
+            "params": [
+                "number",
+                "number"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "multiply",
+            "params": [
+                "number",
+                "number"
+            ],
+            "variadic": false,
+            "minArgs": 2,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "divide",
+            "params": [
+                "number",
+                "number",
+                "integer"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "decimal",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "round",
+            "params": [
+                "number",
+                "integer",
+                "string"
+            ],
+            "variadic": false,
+            "minArgs": 3,
+            "returns": "decimal",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "min",
+            "params": [
+                "number"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "max",
+            "params": [
+                "number"
+            ],
+            "variadic": true,
+            "minArgs": 1,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        },
+        {
+            "name": "abs",
+            "params": [
+                "number"
+            ],
+            "variadic": false,
+            "minArgs": 1,
+            "returns": "number",
+            "nullBehaviour": "propagate",
+            "lazy": false,
+            "weight": 1
+        }
+    ]
+}
