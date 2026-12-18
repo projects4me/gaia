@@ -44,4 +44,12 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
+    // PP-018, Runtime D-018: recomputes the p50 and p95 cost per node kind and connector operation into cost_profiles.
+    'capacity.profiles' => [
+        'intervalSeconds' => 86400,
+        'jobKind' => 'capacity.profiles',
+        'lane' => 'bulk',
+        'payload' => [],
+        'misfirePolicy' => 'fire_once',
+    ],
 ];

@@ -48230,6 +48230,158 @@
       }
     },
     {
+      "id": "field:Costprofile.computedAt",
+      "type": "field",
+      "key": "Costprofile.computedAt",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_COMPUTED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Costprofile.id",
+      "type": "field",
+      "key": "Costprofile.id",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p50DbWrites",
+      "type": "field",
+      "key": "Costprofile.p50DbWrites",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P50_DB_WRITES",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p50DurationMs",
+      "type": "field",
+      "key": "Costprofile.p50DurationMs",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P50_DURATION_MS",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p50ExternalMs",
+      "type": "field",
+      "key": "Costprofile.p50ExternalMs",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P50_EXTERNAL_MS",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p50PayloadBytes",
+      "type": "field",
+      "key": "Costprofile.p50PayloadBytes",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P50_PAYLOAD_BYTES",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p95DbWrites",
+      "type": "field",
+      "key": "Costprofile.p95DbWrites",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P95_DB_WRITES",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p95DurationMs",
+      "type": "field",
+      "key": "Costprofile.p95DurationMs",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P95_DURATION_MS",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p95ExternalMs",
+      "type": "field",
+      "key": "Costprofile.p95ExternalMs",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P95_EXTERNAL_MS",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.p95PayloadBytes",
+      "type": "field",
+      "key": "Costprofile.p95PayloadBytes",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_P95_PAYLOAD_BYTES",
+        "type": "float",
+        "length": "11",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Costprofile.sampleCount",
+      "type": "field",
+      "key": "Costprofile.sampleCount",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_SAMPLE_COUNT",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Costprofile.subjectKey",
+      "type": "field",
+      "key": "Costprofile.subjectKey",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_SUBJECT_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Costprofile.subjectType",
+      "type": "field",
+      "key": "Costprofile.subjectType",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_SUBJECT_TYPE",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Costprofile.windowDays",
+      "type": "field",
+      "key": "Costprofile.windowDays",
+      "attributes": {
+        "label": "LBL_COSTPROFILE_WINDOW_DAYS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
       "id": "field:Dashboard.dateCreated",
       "type": "field",
       "key": "Dashboard.dateCreated",
@@ -62570,6 +62722,19 @@
             "Chatroom": "chatRoomId"
           }
         }
+      }
+    },
+    {
+      "id": "model:Costprofile",
+      "type": "model",
+      "key": "Costprofile",
+      "attributes": {
+        "file": "app/metadata/model/Costprofile.php",
+        "tableName": "cost_profiles",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
       }
     },
     {
@@ -160711,6 +160876,76 @@
       "from": "model:Converser",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.computedAt"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.id"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p50DbWrites"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p50DurationMs"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p50ExternalMs"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p50PayloadBytes"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p95DbWrites"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p95DurationMs"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p95ExternalMs"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.p95PayloadBytes"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.sampleCount"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.subjectKey"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.subjectType"
+    },
+    {
+      "from": "model:Costprofile",
+      "type": "has_field",
+      "to": "field:Costprofile.windowDays"
     },
     {
       "from": "model:Dashboard",
