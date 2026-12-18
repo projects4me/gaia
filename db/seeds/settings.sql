@@ -39,5 +39,7 @@ VALUES
     ('8551d8ed-03da-5890-ba56-bfd56ec17801', 'inbound.payloadBytes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('ba22cd5e-ca6c-520c-94e2-96b87af1f85c', 'queue.ceiling', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('2ef1ec38-6b1c-51ad-ab6e-e977fd17a187', 'backpressure.webP95Ms', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
-    ('a9afae3a-d066-5734-a0ff-67c086ce508a', 'backpressure.dbPoolPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
+    ('a9afae3a-d066-5734-a0ff-67c086ce508a', 'backpressure.dbPoolPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('0d23f886-a5a5-59e1-8927-d3c8702e2fff', 'capacity.warnPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('080d2a9c-3945-5335-915c-583f317f0b70', 'capacity.ceilingPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
 ON CONFLICT (name) DO NOTHING;
