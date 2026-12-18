@@ -591,6 +591,10 @@ class Worker
             $this->rollback();
             $released = $this->control->release($job->id(), $this->name);
             $this->finished($job, $started, $released ? 'released' : 'lost', $stopping->getMessage());
+        } catch (JobDeferred $deferred) {
+            $this->signals->abandonJob();
+            $this->rollback();
+            $this->defer($job, $startedAt, $started, $deferred);
         } catch (\Throwable $error) {
             $this->signals->abandonJob();
             $this->rollback();
@@ -602,6 +606,29 @@ class Worker
         if ($committed !== null) {
             $this->afterCommit($job, $committed);
         }
+    }
+
+    /**
+     * Hold the deferred job's key, then give the job back without counting the attempt (Integrations D-009). The hold
+     * comes first, so no worker claims the job again before it. A hold that cannot be written is recorded as the
+     * attempt's failure, which the runtime retries with backoff, rather than releasing a job nothing holds.
+     *
+     * @param Job $job
+     * @param \DateTimeImmutable $startedAt
+     * @param float $started
+     * @param JobDeferred $deferred
+     * @return void
+     */
+    private function defer(Job $job, \DateTimeImmutable $startedAt, float $started, JobDeferred $deferred): void
+    {
+        try {
+            $this->control->holdKey($deferred->key(), $deferred->until(), $deferred->reason());
+        } catch (\Throwable $error) {
+            $this->failJob($job, $startedAt, $started, $error);
+            return;
+        }
+        $released = $this->control->release($job->id(), $this->name);
+        $this->finished($job, $started, $released ? 'deferred' : 'lost', $deferred->getMessage());
     }
 
     /**
@@ -716,7 +743,7 @@ class Worker
     /**
      * @param Job $job
      * @param float $started
-     * @param string $outcome succeeded, queued (to retry), dead, released or lost
+     * @param string $outcome succeeded, queued (to retry), dead, released, deferred or lost
      * @param string|null $error
      * @param array $extra
      * @return void
@@ -730,7 +757,7 @@ class Worker
         ] + array_filter($extra + ['error' => $error], function ($value) {
             return $value !== null;
         }));
-        if ($outcome === 'succeeded' || $outcome === 'released') {
+        if (in_array($outcome, ['succeeded', 'released', 'deferred'], true)) {
             $this->logger->info('job finished', $context);
         } else {
             $this->logger->warning('job finished', $context);

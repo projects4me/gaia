@@ -5,6 +5,10 @@
 <a id="fields"></a>
 ## Fields
 
+- circuitOpenedAt datetime
+- circuitOpenings int required
+- circuitRetryAt datetime
+- circuitState varchar(20) required
 - config text
 - connectorKey varchar(100) required
 - connectorVersion varchar(20) required

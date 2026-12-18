@@ -20,7 +20,8 @@ use Phalcon\Mvc\ModelInterface;
 /**
  * Writes the effective concurrency of the external lane's keys to the runtime (Integrations D-006): the cap of
  * connection:<id> is the connection's connection.concurrency and the cap of workspace:<id> its
- * workspace.externalConcurrency, each resolved with the connector, workspace and connection overrides. The runtime
+ * workspace.externalConcurrency, each resolved with the connector, workspace and connection overrides; while the
+ * connection's circuit is open the cap is 1, so the half-open circuit runs one probe (D-009). The runtime
  * reads the caps from runtime_keys, so they are written when a connection, a workspace or a system limit changes and
  * when a worker starts. A deleted record's cap is cleared. Idempotent.
  *
@@ -84,6 +85,28 @@ class RuntimeKeyCaps
     }
 
     /**
+     * The cap of a connection whose circuit just opened: 1, so its half-open circuit runs one probe call.
+     *
+     * @param string $connectionId
+     * @return void
+     */
+    public function circuitOpened(string $connectionId): void
+    {
+        $this->queue->setKeyCap(IntegrationExecuteJob::concurrencyKey($connectionId), 1);
+    }
+
+    /**
+     * The cap of a connection whose circuit just closed: its effective concurrency again.
+     *
+     * @param string $connectionId
+     * @return void
+     */
+    public function circuitClosed(string $connectionId): void
+    {
+        $this->syncConnections([$connectionId], false);
+    }
+
+    /**
      * The cap of one workspace's key; a deleted workspace's is cleared.
      *
      * @param ModelInterface $workspace
@@ -112,16 +135,18 @@ class RuntimeKeyCaps
 
     /**
      * @param string[] $ids
+     * @param bool     $readCircuits Whether to keep the cap of an open circuit at 1, read from the stored rows
      * @return int
      */
-    private function syncConnections(array $ids): int
+    private function syncConnections(array $ids, bool $readCircuits = true): int
     {
         $written = 0;
+        $open = $readCircuits ? array_flip($this->openCircuits($ids)) : [];
         foreach ($this->scopes->scopes(LimitDefinition::LAYER_CONNECTION, $ids) as $id => $scope) {
             $written++;
             $this->queue->setKeyCap(
                 IntegrationExecuteJob::concurrencyKey((string) $id),
-                (int) $this->resolver->effective('connection.concurrency', $scope)
+                isset($open[(string) $id]) ? 1 : (int) $this->resolver->effective('connection.concurrency', $scope)
             );
         }
 
@@ -153,6 +178,29 @@ class RuntimeKeyCaps
     private function isGone(ModelInterface $record): bool
     {
         return !empty($record->isDeleting) || (string) $record->readAttribute('deleted') === '1';
+    }
+
+    /**
+     * The connections among these whose circuit is open.
+     *
+     * @param string[] $ids
+     * @return string[]
+     */
+    protected function openCircuits(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+        $open = [];
+        foreach (Integrationconnection::find([
+            'columns' => 'id',
+            'conditions' => 'id IN ({ids:array}) AND circuitState = :open:',
+            'bind' => ['ids' => array_values(array_map('strval', $ids)), 'open' => CircuitBreaker::OPEN],
+        ]) as $row) {
+            $open[] = (string) $row->id;
+        }
+
+        return $open;
     }
 
     /**

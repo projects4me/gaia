@@ -9,6 +9,7 @@ namespace Gaia\Tests\Libraries\Runtime;
 use Gaia\Libraries\Runtime\CorePressure;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobDeferred;
 use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
@@ -111,6 +112,7 @@ class WorkerTest extends TestCase
             [$this->lane]
         );
         $this->app->execute('DELETE FROM jobs WHERE lane = ?', [$this->lane]);
+        $this->app->execute('DELETE FROM runtime_keys WHERE "key" = ?', ['worker-test:' . $this->lane]);
         $this->app->execute('DROP TABLE IF EXISTS worker_test_writes');
         foreach ([$this->control, $this->work, $this->app] as $db) {
             $db->close();
@@ -220,6 +222,69 @@ class WorkerTest extends TestCase
         $this->assertStringContainsString('Connection reset', $this->job($retry)['lastError']);
         $this->assertSame('dead', $this->job($dead)['status']);
         $this->assertSame('Bad mapping', $this->job($dead)['lastError']);
+    }
+
+    /**
+     * A handler that throws JobDeferred gives its job back (Integrations D-009): the attempt's writes roll back, the
+     * key is held until the deferral's time, the job is queued again with its attempt not counted, and the finish is
+     * logged as deferred at info.
+     *
+     * @return void
+     */
+    public function testADeferredJobHoldsItsKeyAndIsReleasedUncounted()
+    {
+        $key = 'worker-test:' . $this->lane;
+        $until = new \DateTimeImmutable('+10 minutes');
+        RecordingTestHandler::$callback = function () use ($key, $until) {
+            $this->work->execute('INSERT INTO worker_test_writes (lane, note) VALUES (?, ?)', [$this->lane, 'x']);
+            throw new JobDeferred($key, $until, 'circuit_open');
+        };
+        $id = $this->enqueue(['concurrencyKey' => $key]);
+
+        $this->worker()->drain([$this->lane]);
+
+        $this->assertSame(0, $this->writes());
+        $job = $this->job($id);
+        $this->assertSame('queued', $job['status']);
+        $this->assertSame(0, (int) $job['attempts'], 'a deferral is not an attempt');
+        $hold = $this->app->fetchOne(
+            'SELECT "heldUntil", reason FROM runtime_keys WHERE "key" = ?',
+            Enum::FETCH_ASSOC,
+            [$key]
+        );
+        $this->assertSame('circuit_open', $hold['reason']);
+        $this->assertSame($until->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d H:i:s'), substr($hold['heldUntil'], 0, 19));
+        $finished = array_values(array_filter($this->logs(), function ($entry) {
+            return $entry['msg'] === 'job finished';
+        }));
+        $this->assertSame('deferred', $finished[0]['outcome']);
+        $this->assertSame('info', $finished[0]['level']);
+    }
+
+    /**
+     * A deferral whose hold cannot be written is the attempt's failure, retried with backoff, never a release that
+     * nothing holds.
+     *
+     * @return void
+     */
+    public function testADeferralWhoseHoldFailsIsAFailedAttempt()
+    {
+        RecordingTestHandler::$callback = function () {
+            throw new JobDeferred('worker-test:' . $this->lane, new \DateTimeImmutable('+10 minutes'), str_repeat('x', 300));
+        };
+        $id = $this->enqueue(['concurrencyKey' => 'worker-test:' . $this->lane]);
+
+        $this->worker(['retry' => ['baseSeconds' => 3600]])->drain([$this->lane]);
+
+        $job = $this->job($id);
+        $this->assertSame('queued', $job['status']);
+        $this->assertSame(1, (int) $job['attempts']);
+        $this->assertStringContainsString('reason of at most', (string) $job['lastError']);
+        $this->assertFalse($this->app->fetchOne(
+            'SELECT 1 FROM runtime_keys WHERE "key" = ? AND "heldUntil" IS NOT NULL',
+            Enum::FETCH_ASSOC,
+            ['worker-test:' . $this->lane]
+        ));
     }
 
     /**
@@ -842,7 +907,7 @@ class WorkerTest extends TestCase
     {
         $queue = new PostgresJobQueue($this->app, $this->config());
         $this->app->begin();
-        $options = array_intersect_key($values, array_flip(['priority', 'dueAt', 'traceparent']));
+        $options = array_intersect_key($values, array_flip(['priority', 'dueAt', 'traceparent', 'concurrencyKey']));
         $row = $queue->enqueue(new NewJob(
             $this->lane,
             $values['kind'] ?? 'test.record',

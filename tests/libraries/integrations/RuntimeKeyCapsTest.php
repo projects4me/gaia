@@ -83,6 +83,29 @@ class RuntimeKeyCapsTest extends TestCase
     }
 
     /**
+     * An open circuit keeps its key's cap at 1 through a sync, so its half-open circuit runs one probe (D-009); its
+     * opening sets 1 and its closing restores the effective cap.
+     *
+     * @return void
+     */
+    public function testAnOpenCircuitCapsItsKeyAtOne()
+    {
+        $this->ids = [create_guid(), create_guid()];
+        [$open, $closed] = $this->ids;
+        $caps = $this->caps($this->queue(), [$open => 3, $closed => 3], [], [$open]);
+
+        $key = [IntegrationExecuteJob::class, 'concurrencyKey'];
+        $caps->syncAll();
+        $this->assertSame([1, 3], [$this->cap($key($open)), $this->cap($key($closed))]);
+
+        $caps->circuitClosed($open);
+        $this->assertSame(3, $this->cap($key($open)));
+
+        $caps->circuitOpened($closed);
+        $this->assertSame(1, $this->cap($key($closed)));
+    }
+
+    /**
      * A connection overridden to 3 runs three calls at once while its neighbour runs the default 2.
      *
      * @return void
@@ -209,9 +232,10 @@ class RuntimeKeyCapsTest extends TestCase
      * @param PostgresJobQueue     $queue
      * @param array<string, int>   $connectionLimits connection id => connection.concurrency override
      * @param array<string, int>   $workspaceLimits workspace id => workspace.externalConcurrency override
+     * @param string[]             $openCircuits the connections whose circuit is open
      * @return RuntimeKeyCaps
      */
-    private function caps(PostgresJobQueue $queue, array $connectionLimits, array $workspaceLimits): RuntimeKeyCaps
+    private function caps(PostgresJobQueue $queue, array $connectionLimits, array $workspaceLimits, array $openCircuits = []): RuntimeKeyCaps
     {
         $ids = $this->ids;
         $workspace = $this->workspace;
@@ -245,12 +269,14 @@ class RuntimeKeyCapsTest extends TestCase
                 return $scopes;
             }
         };
-        $caps = new class ($queue, new LimitResolver(LimitCatalog::fromConfig(), new FakeSystemLimitValues([])), $scopes, $ids, $workspace) extends RuntimeKeyCaps {
+        $caps = new class ($queue, new LimitResolver(LimitCatalog::fromConfig(), new FakeSystemLimitValues([])), $scopes, $ids, $workspace, $openCircuits) extends RuntimeKeyCaps {
             private $knownIds;
             private $knownWorkspace;
+            private $knownOpen;
 
-            public function __construct($queue, $resolver, $scopes, $ids, $workspace)
+            public function __construct($queue, $resolver, $scopes, $ids, $workspace, $openCircuits)
             {
+                $this->knownOpen = $openCircuits;
                 parent::__construct($queue, $resolver, $scopes);
                 $this->knownIds = $ids;
                 $this->knownWorkspace = $workspace;
@@ -259,6 +285,11 @@ class RuntimeKeyCapsTest extends TestCase
             protected function ids(string $modelClass): array
             {
                 return $modelClass === \Gaia\MVC\Models\Workspace::class ? [$this->knownWorkspace] : $this->knownIds;
+            }
+
+            protected function openCircuits(array $ids): array
+            {
+                return array_values(array_intersect($ids, $this->knownOpen));
             }
         };
 

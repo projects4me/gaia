@@ -8,6 +8,7 @@ namespace Gaia\Tests\Libraries\Integrations;
 
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\Execution\ConnectionKeyHolds;
 use Gaia\Libraries\Integrations\Execution\DeliveryText;
 use Gaia\Libraries\Integrations\Execution\ExecuteRequest;
 use Gaia\Libraries\Integrations\Execution\ExecuteResult;
@@ -72,6 +73,7 @@ class IntegrationExecutionTest extends TestCase
             }
         }
         foreach ($this->connections as $id) {
+            $this->app->execute('DELETE FROM runtime_keys WHERE "key" = ?', [IntegrationExecuteJob::concurrencyKey($id)]);
             $this->app->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$id]);
             $this->app->execute('DELETE FROM integration_connections WHERE id = ?', [$id]);
         }
@@ -217,12 +219,12 @@ class IntegrationExecutionTest extends TestCase
     }
 
     /**
-     * A connection that is not active, an unknown operation and a missing connection are refused without a call
+     * A connection that needs attention, an unknown operation and a missing connection are refused without a call
      * (no delivery), as non-retryable, and the step is resumed with the failure.
      */
-    public function testRefusesAnInactiveConnectionAnUnknownOperationAndAMissingConnection()
+    public function testRefusesAConnectionNeedingAttentionAnUnknownOperationAndAMissingConnection()
     {
-        $paused = $this->connection(['status' => 'paused']);
+        $paused = $this->connection(['status' => 'needs_attention']);
         $active = $this->connection();
         $jobs = [
             $this->enqueue(new ExecuteRequest($paused, 'get_item', ['id' => 'x'], null, 'step-paused')),
@@ -235,7 +237,7 @@ class IntegrationExecutionTest extends TestCase
         foreach ($jobs as $job) {
             $this->assertSame('dead', $this->job($job)['status']);
         }
-        $this->assertSame("Integration connection {$paused} is paused, not active.", $this->job($jobs[0])['lastError']);
+        $this->assertSame("Integration connection {$paused} is needs_attention, not active.", $this->job($jobs[0])['lastError']);
         $this->assertSame('Connector fake 1 has no operation delete_item.', $this->job($jobs[1])['lastError']);
         $this->assertSame([], $this->deliveries($paused));
         $this->assertSame([], $this->deliveries($active));
@@ -244,6 +246,140 @@ class IntegrationExecutionTest extends TestCase
             array_column($this->resumer->calls, 0)
         );
         $this->assertSame(['non_retryable'], array_values(array_unique(array_column($this->resumer->calls, 3))));
+    }
+
+    /**
+     * Acceptance (D-009): five failed calls in a row open the circuit: the connection's key is held for the first
+     * backoff with a cap of 1, and a job queued meanwhile waits, uncalled and unfailed.
+     */
+    public function testFiveFailuresOpenTheCircuitAndHoldTheJobs()
+    {
+        $connection = $this->openCircuit();
+
+        $row = $this->row($connection);
+        $this->assertSame(['open', 5, 1], [$row['circuitState'], (int) $row['failureStreak'], (int) $row['circuitOpenings']]);
+        $retryIn = strtotime($row['circuitRetryAt'] . ' UTC') - time();
+        $this->assertGreaterThan(50, $retryIn);
+        $this->assertLessThanOrEqual(60, $retryIn);
+        $key = $this->key($connection);
+        $this->assertSame(['circuit_open', 1], [$key['reason'], (int) $key['cap']]);
+        $this->assertSame(strtotime($row['circuitRetryAt'] . ' UTC'), strtotime($key['heldUntil'] . ' UTC'));
+
+        $waiting = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a'], null, 'step-waiting'));
+        $this->drain();
+
+        $job = $this->job($waiting);
+        $this->assertSame(['queued', 0], [$job['status'], (int) $job['attempts']]);
+        $this->assertCount(5, $this->deliveries($connection), 'the held job made no call');
+        $this->assertSame([], $this->resumer->calls);
+    }
+
+    /**
+     * Acceptance: once the backoff runs out exactly one probe runs; when it fails the circuit opens again with the
+     * doubled backoff and the other job keeps waiting.
+     */
+    public function testAfterTheBackoffOneProbeRunsAndAFailedProbeReopens()
+    {
+        $connection = $this->openCircuit();
+        $probe = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503]), 1);
+        $other = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a']));
+        $this->backoffRunsOut($connection);
+
+        $this->drain();
+
+        $this->assertSame('dead', $this->job($probe)['status']);
+        $this->assertSame(['queued', 0], [$this->job($other)['status'], (int) $this->job($other)['attempts']]);
+        $this->assertCount(6, $this->deliveries($connection), 'one probe call');
+        $row = $this->row($connection);
+        $this->assertSame(['open', 6, 2], [$row['circuitState'], (int) $row['failureStreak'], (int) $row['circuitOpenings']]);
+        $retryIn = strtotime($row['circuitRetryAt'] . ' UTC') - time();
+        $this->assertGreaterThan(110, $retryIn);
+        $this->assertLessThanOrEqual(120, $retryIn);
+        $this->assertSame('circuit_open', $this->key($connection)['reason']);
+    }
+
+    /**
+     * Acceptance: a probe that succeeds closes the circuit, releases the key, restores its cap, and the queued jobs
+     * run.
+     */
+    public function testASuccessfulProbeClosesTheCircuitAndTheQueuedJobsRun()
+    {
+        $connection = $this->openCircuit();
+        $jobs = [
+            $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a'])),
+            $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'b'])),
+            $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'c'])),
+        ];
+        $this->backoffRunsOut($connection);
+
+        $this->drain();
+
+        foreach ($jobs as $job) {
+            $this->assertSame('succeeded', $this->job($job)['status']);
+        }
+        $row = $this->row($connection);
+        $this->assertSame(['closed', 0, 0, null, null], [
+            $row['circuitState'], (int) $row['failureStreak'], (int) $row['circuitOpenings'], $row['circuitOpenedAt'], $row['circuitRetryAt'],
+        ]);
+        $key = $this->key($connection);
+        $this->assertNull($key['heldUntil'], 'the key is released; RuntimeKeyCapsTest covers the restored cap');
+    }
+
+    /**
+     * Acceptance: a rate-limited call never counts toward the circuit.
+     */
+    public function testARateLimitedCallNeverCounts()
+    {
+        $connection = $this->connection(['failureStreak' => 4]);
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 429, 'retryAfter' => '30']), 1);
+
+        $this->drain();
+
+        $row = $this->row($connection);
+        $this->assertSame(['closed', 4], [$row['circuitState'], (int) $row['failureStreak']]);
+        $this->assertFalse($this->key($connection), 'nothing held');
+    }
+
+    /**
+     * Acceptance: a paused connection's job waits queued, not refused, holding the key for a short recheck; once the
+     * connection is active again (the save syncs its hold) the job runs.
+     */
+    public function testAPausedConnectionsJobsWaitAndRunWhenItIsActiveAgain()
+    {
+        $connection = $this->connection(['status' => 'paused']);
+        $job = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'a'], null, 'step-1'));
+
+        $this->drain();
+
+        $this->assertSame(['queued', 0], [$this->job($job)['status'], (int) $this->job($job)['attempts']]);
+        $this->assertSame([], $this->deliveries($connection));
+        $this->assertSame([], $this->resumer->calls);
+        $key = $this->key($connection);
+        $this->assertSame('connection_paused', $key['reason']);
+        $this->assertLessThanOrEqual(time() + ConnectionKeyHolds::PAUSE_RECHECK_SECONDS, strtotime($key['heldUntil'] . ' UTC'));
+
+        $this->app->execute('UPDATE integration_connections SET status = \'active\' WHERE id = ?', [$connection]);
+        $this->holds()->sync([$connection]);
+        $this->drain();
+
+        $this->assertSame('succeeded', $this->job($job)['status']);
+        $this->assertCount(1, $this->resumer->calls);
+    }
+
+    /**
+     * A paused or disabled connection's saved state holds its key until it is saved active again; an open circuit's
+     * until its retry time; a deleted connection's key is released.
+     */
+    public function testHoldsFollowTheConnectionsStatusAndCircuit()
+    {
+        $paused = $this->connection(['status' => 'disabled']);
+        $deleted = $this->connection();
+        $this->app->execute('UPDATE integration_connections SET deleted = true WHERE id = ?', [$deleted]);
+        $this->holds()->sync([$paused, $deleted]);
+
+        $this->assertSame('connection_disabled', $this->key($paused)['reason']);
+        $this->assertGreaterThan(time() + 86400 * 365, strtotime($this->key($paused)['heldUntil'] . ' UTC'));
+        $this->assertFalse($this->key($deleted));
     }
 
     /**
@@ -330,6 +466,53 @@ class IntegrationExecutionTest extends TestCase
             json_decode($job->payload(), true)
         );
         $this->assertSame(1, RuntimeConfig::fromSettings()->concurrencyCap('connection:c-1'));
+    }
+
+    /**
+     * A connection whose circuit five failed calls opened.
+     *
+     * @return string
+     */
+    private function openCircuit(): string
+    {
+        $connection = $this->connection();
+        for ($i = 0; $i < 5; $i++) {
+            $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503]), 1);
+        }
+        $this->drain();
+
+        return $connection;
+    }
+
+    /**
+     * Move the circuit's retry time and its key's hold into the past, as when the backoff ran out.
+     *
+     * @param string $connection
+     * @return void
+     */
+    private function backoffRunsOut(string $connection): void
+    {
+        $past = '(now() AT TIME ZONE \'UTC\') - interval \'1 second\'';
+        $this->app->execute('UPDATE integration_connections SET "circuitRetryAt" = ' . $past . ' WHERE id = ?', [$connection]);
+        $this->app->execute('UPDATE runtime_keys SET "heldUntil" = ' . $past . ' WHERE "key" = ?', [IntegrationExecuteJob::concurrencyKey($connection)]);
+    }
+
+    /**
+     * @param string $connection
+     * @return array|false The runtime_keys row of the connection's key
+     */
+    private function key(string $connection)
+    {
+        return $this->app->fetchOne(
+            'SELECT * FROM runtime_keys WHERE "key" = ?',
+            Enum::FETCH_ASSOC,
+            [IntegrationExecuteJob::concurrencyKey($connection)]
+        );
+    }
+
+    private function holds(): ConnectionKeyHolds
+    {
+        return new ConnectionKeyHolds($this->app, new PostgresJobQueue($this->app, $this->config()));
     }
 
     private function connection(array $values = []): string

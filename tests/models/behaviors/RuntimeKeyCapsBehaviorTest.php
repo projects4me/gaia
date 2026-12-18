@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Models\Behaviors;
 
+use Gaia\Libraries\Integrations\Execution\ConnectionKeyHolds;
 use Gaia\Libraries\Integrations\Execution\RuntimeKeyCaps;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\MVC\Models\Behaviors\runtimeKeyCapsBehavior;
@@ -50,30 +51,51 @@ class RuntimeKeyCapsBehaviorTest extends TestCase
                 $this->log[] = 'workspace';
             }
         };
-        $behavior = new class ($caps) extends runtimeKeyCapsBehavior {
-            private $caps;
+        $holds = new class ($log) extends ConnectionKeyHolds {
+            private $log;
 
-            public function __construct($caps)
+            public function __construct($log)
+            {
+                $this->log = $log;
+            }
+
+            public function sync(array $ids): int
+            {
+                $this->log[] = 'holds ' . implode(',', $ids);
+                return count($ids);
+            }
+        };
+        $behavior = new class ($caps, $holds) extends runtimeKeyCapsBehavior {
+            private $caps;
+            private $holds;
+
+            public function __construct($caps, $holds)
             {
                 $this->caps = $caps;
+                $this->holds = $holds;
             }
 
             protected function caps()
             {
                 return $this->caps;
             }
+
+            protected function holds()
+            {
+                return $this->holds;
+            }
         };
 
         return [$behavior, $log];
     }
 
-    public function testASavedConnectionSyncsItsCap(): void
+    public function testASavedConnectionSyncsItsCapAndItsHold(): void
     {
         [$behavior, $log] = $this->behavior();
 
         $behavior->notify('afterSave', $this->model(['id' => 'c-1']));
 
-        $this->assertSame(['connection'], $log->getArrayCopy());
+        $this->assertSame(['connection', 'holds c-1'], $log->getArrayCopy());
     }
 
     public function testASavedWorkspaceSyncsItsCap(): void
