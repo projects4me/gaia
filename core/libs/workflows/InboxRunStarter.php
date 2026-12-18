@@ -105,6 +105,12 @@ class InboxRunStarter
                 $this->skipped($row, $node['workflowId']);
                 continue;
             }
+            $budget = (new WorkflowBudget($this->db))->refusal($node['workflowId']);
+            if ($budget !== null) {
+                // Over its budget (Limits D-004): the delivery starts no run, like a flow without a service user.
+                $this->refusedByBudget($row, $node['workflowId'], $budget);
+                continue;
+            }
             $matched[] = [
                 'workflowId' => $node['workflowId'],
                 'runId' => $this->launch($row, $node, $connection),
@@ -195,6 +201,23 @@ class InboxRunStarter
             $this->logger->warning('integration flow not started: the connection has no service user', [
                 'inbox_id' => (string) $row['id'],
                 'connection_id' => (string) $row['connectionId'],
+                'workflow_id' => $workflowId,
+            ]);
+        }
+    }
+
+    /**
+     * @param  array  $row
+     * @param  string $workflowId
+     * @param  string $reason     WorkflowBudget::RUNS or TIME.
+     * @return void
+     */
+    private function refusedByBudget(array $row, string $workflowId, string $reason): void
+    {
+        if ($this->logger !== null) {
+            $this->logger->warning('workflow run refused', [
+                'reason' => $reason,
+                'inbox_id' => (string) $row['id'],
                 'workflow_id' => $workflowId,
             ]);
         }

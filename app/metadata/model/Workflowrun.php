@@ -212,6 +212,8 @@ $models['Workflowrun'] = array(
     'indexes' => array(
         'id' => 'primary',
         'workflowId' => 'index',
+        // The workflow budget's question: how many runs did the workflow start in the last hour (Limits D-003).
+        'workflowIdDateCreated' => array('type' => 'index', 'columns' => array('workflowId', 'dateCreated')),
         'projectId' => 'index',
         'entityId' => 'index',
         'parentRunId' => 'index',

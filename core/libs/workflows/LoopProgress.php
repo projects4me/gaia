@@ -123,6 +123,10 @@ class LoopProgress
     {
         $this->db()->execute('SAVEPOINT ' . self::SAVEPOINT);
         try {
+            $refusal = (new WorkflowBudget($this->db()))->refusal((string) ($loop['call']['workflowId'] ?? ''));
+            if ($refusal !== null) {
+                throw new WorkflowStepException("The called workflow was not started ({$refusal}).");
+            }
             $this->launcher()->call(LoopOver::child($loop['call'], $index, $loop['items'][$index] ?? null));
         } catch (\Throwable $e) {
             $this->db()->execute('ROLLBACK TO SAVEPOINT ' . self::SAVEPOINT);
