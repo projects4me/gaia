@@ -116,6 +116,21 @@ $models['Integrationconnection'] = array(
             'null' => false,
             'default' => 0,
         ),
+        // Integrations D-009: why the connection is disabled by the system ('circuit' after circuit.disableAfterFailures
+        // failures) and since when; written only by CircuitBreaker, cleared when a successful test re-enables it.
+        'disabledReason' => array(
+            'name' => 'disabledReason',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_DISABLED_REASON',
+            'type' => 'varchar',
+            'length' => '20',
+            'null' => true,
+        ),
+        'disabledAt' => array(
+            'name' => 'disabledAt',
+            'label' => 'LBL_INTEGRATION_CONNECTIONS_DISABLED_AT',
+            'type' => 'datetime',
+            'null' => true,
+        ),
         'serviceUserId' => array(
             'name' => 'serviceUserId',
             'label' => 'LBL_INTEGRATION_CONNECTIONS_SERVICE_USER_ID',

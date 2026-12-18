@@ -26763,6 +26763,38 @@
       }
     },
     {
+      "id": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "case",
+      "key": "client/integrationconnection-reenable-after-successful-test",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/api-test-intconn-000003",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "case",
+      "key": "client/integrationconnection-reenable-needs-successful-test",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/api-test-intconn-000002",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/integrationconnectiontest-create-needs-connection",
       "type": "case",
       "key": "client/integrationconnectiontest-create-needs-connection",
@@ -49856,6 +49888,27 @@
         "null": false,
         "default": 0,
         "acl": false
+      }
+    },
+    {
+      "id": "field:Integrationconnection.disabledAt",
+      "type": "field",
+      "key": "Integrationconnection.disabledAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_DISABLED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationconnection.disabledReason",
+      "type": "field",
+      "key": "Integrationconnection.disabledReason",
+      "attributes": {
+        "label": "LBL_INTEGRATION_CONNECTIONS_DISABLED_REASON",
+        "type": "varchar",
+        "length": "20",
+        "null": true
       }
     },
     {
@@ -121229,6 +121282,61 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-after-successful-test",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationconnection-reenable-needs-successful-test",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:client/integrationconnectiontest-create-needs-connection",
       "type": "asserts",
       "to": "assertion:shape"
@@ -160602,6 +160710,16 @@
       "from": "model:Integrationconnection",
       "type": "has_field",
       "to": "field:Integrationconnection.deleted"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.disabledAt"
+    },
+    {
+      "from": "model:Integrationconnection",
+      "type": "has_field",
+      "to": "field:Integrationconnection.disabledReason"
     },
     {
       "from": "model:Integrationconnection",

@@ -127,6 +127,52 @@
         "status": 422,
         "shape": "error"
       }
+    },
+    {
+      "id": "integrationconnection-reenable-needs-successful-test",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/api-test-intconn-000002",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "api-test-intconn-000002",
+          "attributes": {
+            "status": "active"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationconnection-reenable-after-successful-test",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/api-test-intconn-000003",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "api-test-intconn-000003",
+          "attributes": {
+            "status": "active"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "active",
+          "failureStreak": 0,
+          "circuitState": "closed",
+          "disabledReason": null
+        }
+      }
     }
   ]
 }

@@ -1627,6 +1627,26 @@ INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connect
    'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 
+-- Integrations D-009: two connections the circuit breaker disabled (reason circuit); only the second has a test that
+-- passed since, so only it may be set active. Both are reset on every prepare.
+INSERT INTO integration_connections (id, "workspaceId", "connectorKey", "connectorVersion", name, credentials, config,
+  status, "failureStreak", "circuitState", "circuitOpenings", "disabledReason", "disabledAt", "ownerId", deleted,
+  "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified") VALUES
+  ('api-test-intconn-000002', 'api-test-workspace-000001', 'fake', '1', 'API Test Disabled Untested', '{}',
+   '{"baseUrl":"https://fake.example.com"}', 'disabled', 40, 'open', 3, 'circuit', NOW() - INTERVAL '1 hour',
+   'api-test-user-0001', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
+  ('api-test-intconn-000003', 'api-test-workspace-000001', 'fake', '1', 'API Test Disabled Tested', '{}',
+   '{"baseUrl":"https://fake.example.com"}', 'disabled', 40, 'open', 3, 'circuit', NOW() - INTERVAL '1 hour',
+   'api-test-user-0001', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'disabled', "failureStreak" = 40, "circuitState" = 'open',
+  "circuitOpenings" = 3, "disabledReason" = 'circuit', "disabledAt" = NOW() - INTERVAL '1 hour';
+
+INSERT INTO integration_connection_tests (id, "connectionId", status, message, "finishedAt", deleted, "createdUser",
+  "createdUserName", "dateCreated", "dateModified") VALUES
+  ('api-test-intconntest-000001', 'api-test-intconn-000003', 'passed', 'Connected.', NOW() - INTERVAL '10 minutes',
+   FALSE, 'api-test-user-0001', 'API Tester', NOW() - INTERVAL '10 minutes', NOW())
+ON CONFLICT (id) DO UPDATE SET status = 'passed', "finishedAt" = NOW() - INTERVAL '10 minutes', deleted = FALSE;
+
 INSERT INTO integration_deliveries (id, "connectionId", "jobId", attempt, operation, outcome, "businessOutcome",
   "errorClass", error, "httpStatus", "remoteRequestId", "responseExcerpt", "durationMs", "createdAt") VALUES
   ('api-test-intdelivery-000001', 'api-test-intconn-000001', 'api-test-job-000001', 1,
