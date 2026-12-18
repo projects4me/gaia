@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Runtime;
 
 use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
@@ -30,8 +31,14 @@ class QueueCeiling
      */
     private $limits;
 
-    public function __construct(CoreLoadReader $load, ?LimitResolver $limits = null)
+    /**
+     * @var ProtectionLog
+     */
+    private $protectionLog;
+
+    public function __construct(CoreLoadReader $load, ?LimitResolver $limits = null, ?ProtectionLog $protectionLog = null)
     {
+        $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->load = $load;
         $this->limits = $limits;
     }
@@ -57,6 +64,7 @@ class QueueCeiling
         }
         $queued = $this->load->queuedJobs();
         if ($queued !== null && $queued >= $ceiling) {
+            $this->protectionLog->bulkRefused($queued, $ceiling);
             throw new QueueCeilingReached(sprintf('%d queued jobs, at or above the ceiling of %d', $queued, $ceiling));
         }
     }

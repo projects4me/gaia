@@ -28,6 +28,7 @@ use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Gaia\Libraries\Workflows\StepTimeoutError;
 use Phalcon\Db\Adapter\AdapterInterface;
 
@@ -70,6 +71,7 @@ class IntegrationExecution
     private CircuitBreaker $circuit;
     private ConnectionKeyHolds $holds;
     private RateBuckets $buckets;
+    private ProtectionLog $protectionLog;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -84,6 +86,7 @@ class IntegrationExecution
      * @param ConnectionKeyHolds|null $holds Decides when a job waits; defaults to holds on $db
      * @param RateBuckets|null $buckets Paces calls to the connector's declared limit; defaults to buckets on a
      *                               connection of their own (RateBuckets::onOwnConnection)
+     * @param ProtectionLog|null $protectionLog Writes the ratelimit.wait line of a call that waits for its bucket
      */
     public function __construct(
         AdapterInterface $db,
@@ -95,8 +98,10 @@ class IntegrationExecution
         ?IntegrationLog $log = null,
         ?CircuitBreaker $circuit = null,
         ?ConnectionKeyHolds $holds = null,
-        ?RateBuckets $buckets = null
+        ?RateBuckets $buckets = null,
+        ?ProtectionLog $protectionLog = null
     ) {
+        $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->db = $db;
         $this->registry = $registry;
         $this->resumer = $resumer;
@@ -257,6 +262,7 @@ class IntegrationExecution
         }
         $wait = $this->buckets->take(self::bucketKey($connector, $connection), $limit);
         if ($wait !== null) {
+            $this->protectionLog->rateLimitWait($connector->describe()->key(), $connection->id(), (string) $wait);
             throw new RateLimitedJobError('The connector\'s rate limit is reached; the next call is due in ' . $wait . ' s.', (string) $wait);
         }
     }

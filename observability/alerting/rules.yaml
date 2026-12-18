@@ -365,3 +365,77 @@ groups:
               conditions:
                 - evaluator: { type: gt, params: [0] }
 {{- end }}
+
+  # The protection events (rules/gaia-protections.yaml). Both series are absent while nothing happens, so No data is
+  # the healthy state here and is OK, unlike the rules above.
+  - orgId: 1
+    name: Protections
+    folder: Observability
+    interval: 1m
+    rules:
+      # A connection the circuit disabled (Integrations D-009): its admins were told, and it stays disabled until an
+      # admin re-enables it after a successful test. The recorded series covers the last 5 minutes.
+      - uid: p4m-circuit-disabled
+        title: Connection disabled by the circuit
+        condition: C
+        for: 0s
+        noDataState: OK
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: A connection was disabled by its circuit after repeated failures.
+          description: The connector label names the connector. Open the Integrations dashboard, then the circuit.transition lines (to="disabled") in Loki for the connection id; re-enable it after a successful test.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: sum by (connector, deployment_environment_name) (p4m_circuit_transitions:rate5m{to="disabled"})
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }
+
+      # Backpressure (Runtime D-014, D-015): the bulk lane is paused and the external lane's caps are halved.
+      - uid: p4m-backpressure-on
+        title: Backpressure on
+        condition: C
+        for: {{ .Values.alerting.backpressure.for }}
+        noDataState: OK
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: The core has been under pressure (or at the queue ceiling) for {{ .Values.alerting.backpressure.for }}.
+          description: The level label says pressured or ceiling. The backpressure.state lines in Loki list the reasons (webP95, dbPool, queueCeiling); the Workers dashboard shows held jobs and refused bulk enqueues.
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: metrics-store
+            model:
+              refId: A
+              instant: true
+              expr: sum by (level, deployment_environment_name) (p4m_backpressure_on:rate5m)
+          - refId: B
+            datasourceUid: __expr__
+            model: { refId: B, type: reduce, expression: A, reducer: last }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: B
+              conditions:
+                - evaluator: { type: gt, params: [0] }

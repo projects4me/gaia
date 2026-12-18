@@ -719,6 +719,58 @@
       "options": {
         "showHeader": true
       }
+    },
+    {
+      "id": 10,
+      "type": "timeseries",
+      "title": "Workflow starts refused by budget per second",
+      "description": "From p4m_workflow_budget_refused:rate5m: a workflow start refused because it used its runs per hour (budget_runs) or its processing time (budget_time). Workflow ids stay in the workflow.budget_refused log lines.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (reason, deployment_environment_name) (p4m_workflow_budget_refused:rate5m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{reason}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
     }
   ],
   "annotations": {

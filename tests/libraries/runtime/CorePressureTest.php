@@ -13,6 +13,7 @@ use Gaia\Libraries\Runtime\CoreLoadReader;
 use Gaia\Libraries\Runtime\CorePressure;
 use Gaia\Libraries\Runtime\MetricsStoreGateway;
 use Gaia\Libraries\Runtime\PressureState;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Gaia\Tests\Libraries\Limits\FakeSystemLimitValues;
 use PHPUnit\Framework\TestCase;
 
@@ -63,7 +64,7 @@ class CorePressureTest extends TestCase
         SystemLimitValues::forget();
     }
 
-    private function pressure(array $settings = []): CorePressure
+    private function pressure(array $settings = [], ?ProtectionLog $log = null): CorePressure
     {
         $gateway = $this->createMock(MetricsStoreGateway::class);
         $gateway->method('webP95Ms')->willReturnCallback(function () {
@@ -84,7 +85,7 @@ class CorePressureTest extends TestCase
 
         return new CorePressure($gateway, $load, $limits, function (): float {
             return $this->now;
-        });
+        }, $log);
     }
 
     /**
@@ -100,6 +101,29 @@ class CorePressureTest extends TestCase
         }
 
         return $state;
+    }
+
+    public function testBackpressureLinesFollowTheStateAndOffIsWrittenOnce(): void
+    {
+        $lines = [];
+        $log = $this->createMock(ProtectionLog::class);
+        $log->method('backpressure')->willReturnCallback(function ($state, $level, $reasons) use (&$lines) {
+            $lines[] = [$state, $level, $reasons];
+        });
+        $this->connections = ['inUse' => 10, 'max' => 100];
+        $this->queued = 5;
+        $pressure = $this->pressure([], $log);
+
+        $this->sampleFor($pressure, 90, 200.0);
+        $this->assertSame([], $lines, 'a normal core writes no line');
+
+        $this->sampleFor($pressure, 150, 1500.0);
+        $this->assertNotSame([], $lines);
+        $this->assertSame(['on', 'pressured', ['webP95']], $lines[0]);
+
+        $lines = [];
+        $this->sampleFor($pressure, 90, 200.0);
+        $this->assertSame([['off', 'normal', []]], $lines);
     }
 
     public function testAllQuietIsNormal(): void

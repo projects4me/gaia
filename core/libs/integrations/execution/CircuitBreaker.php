@@ -12,6 +12,7 @@ use Gaia\Libraries\Limits\LimitResolver;
 use Gaia\Libraries\Limits\LimitScope;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\LoggerInterface;
@@ -73,6 +74,7 @@ class CircuitBreaker
     private LimitResolver $resolver;
     private ?LoggerInterface $logger;
     private ConnectionDisabledNotice $notice;
+    private ProtectionLog $protectionLog;
 
     /**
      * @param AdapterInterface        $db       The caller's connection
@@ -81,6 +83,7 @@ class CircuitBreaker
      * @param LimitResolver|null      $resolver Defaults to the configured catalog and system values
      * @param LoggerInterface|null    $logger   Logs a key write that failed; the global logger when null
      * @param ConnectionDisabledNotice|null $notice Defaults to the notice on $db
+     * @param ProtectionLog|null      $protectionLog Writes the circuit.transition line of each state change
      */
     public function __construct(
         AdapterInterface $db,
@@ -88,8 +91,10 @@ class CircuitBreaker
         ?RuntimeKeyCaps $caps = null,
         ?LimitResolver $resolver = null,
         ?LoggerInterface $logger = null,
-        ?ConnectionDisabledNotice $notice = null
+        ?ConnectionDisabledNotice $notice = null,
+        ?ProtectionLog $protectionLog = null
     ) {
+        $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->db = $db;
         $this->notice = $notice ?? new ConnectionDisabledNotice($db);
         $this->logger = $logger;
@@ -117,7 +122,7 @@ class CircuitBreaker
         $row = $this->db->fetchOne(
             'UPDATE integration_connections SET "failureStreak" = COALESCE("failureStreak", 0) + 1'
             . ' WHERE id = ? AND deleted = false'
-            . ' RETURNING "failureStreak", "circuitState", "circuitOpenings", status,'
+            . ' RETURNING "failureStreak", "circuitState", "connectorKey", "circuitOpenings", status,'
             . ' ("circuitRetryAt" IS NULL OR "circuitRetryAt" <= ' . self::NOW . ') AS due',
             Enum::FETCH_ASSOC,
             [$connectionId]
@@ -129,18 +134,18 @@ class CircuitBreaker
         if ($row['status'] !== ConnectionStatus::DISABLED
             && (int) $row['failureStreak'] >= (int) $this->resolver->effective('circuit.disableAfterFailures', $scope)
         ) {
-            $this->disable($connectionId, (int) $row['failureStreak'], $lastError);
+            $this->disable($connectionId, (int) $row['failureStreak'], $lastError, (string) $row['connectorKey'], (string) $row['circuitState']);
             return;
         }
         if ($row['circuitState'] === self::OPEN) {
             if (in_array($row['due'], [true, 't', '1', 1], true)) {
-                $this->open($connectionId, (int) $row['circuitOpenings'] + 1);
+                $this->open($connectionId, (int) $row['circuitOpenings'] + 1, (string) $row['connectorKey'], self::OPEN);
             }
             return;
         }
         $threshold = (int) $this->resolver->effective('circuit.pauseAfterFailures', $scope);
         if ((int) $row['failureStreak'] >= $threshold) {
-            $this->open($connectionId, 1);
+            $this->open($connectionId, 1, (string) $row['connectorKey'], self::CLOSED);
         }
     }
 
@@ -157,11 +162,12 @@ class CircuitBreaker
             . ' UPDATE integration_connections c SET "failureStreak" = 0, "circuitState" = ?, "circuitOpenedAt" = NULL,'
             . ' "circuitRetryAt" = NULL, "circuitOpenings" = 0'
             . ' FROM before WHERE c.id = before.id AND c.status <> ? AND (c."failureStreak" <> 0 OR c."circuitState" <> ?)'
-            . ' RETURNING before."circuitState" AS was',
+            . ' RETURNING before."circuitState" AS was, c."connectorKey" AS connector',
             Enum::FETCH_ASSOC,
             [$connectionId, self::CLOSED, ConnectionStatus::DISABLED, self::CLOSED]
         );
         if ($closed !== [] && $closed[0]['was'] !== self::CLOSED) {
+            $this->protectionLog->circuit($connectionId, (string) $closed[0]['connector'], (string) $closed[0]['was'], self::CLOSED);
             $this->writeKeys($connectionId, function () use ($connectionId) {
                 $this->caps->circuitClosed($connectionId);
                 $this->holds->sync([$connectionId]);
@@ -191,9 +197,11 @@ class CircuitBreaker
      *
      * @param string $connectionId
      * @param int    $openings
+     * @param string $connector The connector key, for the transition line
+     * @param string $from      The circuit's state before
      * @return void
      */
-    private function open(string $connectionId, int $openings): void
+    private function open(string $connectionId, int $openings, string $connector, string $from): void
     {
         $this->db->execute(
             'UPDATE integration_connections SET "circuitState" = ?,'
@@ -202,6 +210,9 @@ class CircuitBreaker
             . ' "circuitOpenings" = CAST(? AS int) WHERE id = ?',
             [self::OPEN, self::OPEN, self::backoffSeconds($openings), $openings, $connectionId]
         );
+        if ($from !== self::OPEN) {
+            $this->protectionLog->circuit($connectionId, $connector, $from, self::OPEN);
+        }
         $this->writeKeys($connectionId, function () use ($connectionId) {
             $this->caps->circuitOpened($connectionId);
             $this->holds->sync([$connectionId]);
@@ -215,9 +226,11 @@ class CircuitBreaker
      * @param string      $connectionId
      * @param int         $failures
      * @param string|null $lastError
+     * @param string      $connector The connector key, for the transition line
+     * @param string      $from      The circuit's state before
      * @return void
      */
-    private function disable(string $connectionId, int $failures, ?string $lastError): void
+    private function disable(string $connectionId, int $failures, ?string $lastError, string $connector, string $from): void
     {
         $changed = false;
         // The status change and the notice share one savepoint: a failed notice undoes the disable, so the next
@@ -230,10 +243,16 @@ class CircuitBreaker
                 [ConnectionStatus::DISABLED, self::DISABLED_BY_CIRCUIT, $connectionId, ConnectionStatus::DISABLED]
             );
             if ($changed) {
-                $this->notice->send($connectionId, $failures, $lastError);
+                try {
+                    $this->notice->send($connectionId, $failures, $lastError);
+                } catch (\Throwable $error) {
+                    $changed = false; // writeKeys rolls the disable back, so it did not happen
+                    throw $error;
+                }
             }
         });
         if ($changed) {
+            $this->protectionLog->circuit($connectionId, $connector, $from, ConnectionStatus::DISABLED);
             $this->writeKeys($connectionId, function () use ($connectionId) {
                 $this->holds->sync([$connectionId]);
             });

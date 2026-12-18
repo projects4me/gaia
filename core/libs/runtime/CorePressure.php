@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Runtime;
 
 use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
@@ -71,12 +72,19 @@ class CorePressure
      */
     private $state;
 
+    /**
+     * @var ProtectionLog
+     */
+    private $protectionLog;
+
     public function __construct(
         MetricsStoreGateway $metrics,
         CoreLoadReader $load,
         LimitResolver $limits,
-        ?callable $clock = null
+        ?callable $clock = null,
+        ?ProtectionLog $protectionLog = null
     ) {
+        $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->metrics = $metrics;
         $this->load = $load;
         $this->limits = $limits;
@@ -113,10 +121,29 @@ class CorePressure
                 $this->webP95AboveSince = null;
             }
             $this->sampledAt = $now;
+            $previous = $this->state;
             $this->state = $this->sample($now);
+            $this->logState($previous, $this->state);
         }
 
         return $this->state;
+    }
+
+    /**
+     * One backpressure.state line per sample while the core is not normal (the alert counts them over time), and one
+     * when it goes back to normal.
+     *
+     * @param PressureState $previous
+     * @param PressureState $current
+     * @return void
+     */
+    private function logState(PressureState $previous, PressureState $current): void
+    {
+        if ($current->level() !== PressureState::NORMAL) {
+            $this->protectionLog->backpressure('on', $current->level(), array_keys($current->reasons()));
+        } elseif ($previous->level() !== PressureState::NORMAL) {
+            $this->protectionLog->backpressure('off', PressureState::NORMAL, []);
+        }
     }
 
     /**

@@ -1,0 +1,42 @@
+# Loki recording rules for the protection events (doc Process Platform — Observability, section 4.1, PP-007;
+# Reliability §4): circuit transitions, rate-limit waits, workflow budget refusals, backpressure and refused bulk
+# enqueues. Each event is one structured line written by core/libs/telemetry/ProtectionLog.php (field `event`), from
+# Gaia web or the job workers, so both gaia-* services are read. Labels are connector, state, reason, level and
+# environment: never a connection or workflow id (they stay in the log line, for the dashboards' log panels).
+# Loaded by Loki's rules sidecar from the ConfigMap in templates/loki-rules-configmap.yaml. Not rendered with tpl.
+groups:
+  - name: gaia-protections
+    interval: 1m
+    rules:
+      # Circuit transitions per second over the last 5 minutes, by connector and the state it went from and to
+      # (closed, open, disabled). to="disabled" is a connection the circuit disabled.
+      - record: p4m_circuit_transitions:rate5m
+        expr: |
+          sum by (connector, from, to, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector, from, to | event="circuit.transition" [5m])
+          )
+      # Calls that waited for their connector's token bucket, per second, by connector.
+      - record: p4m_ratelimit_waits:rate1m
+        expr: |
+          sum by (connector, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, connector | event="ratelimit.wait" [1m])
+          )
+      # Workflow starts refused by a budget, per second, by reason (budget_runs or budget_time).
+      - record: p4m_workflow_budget_refused:rate5m
+        expr: |
+          sum by (reason, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, reason | event="workflow.budget_refused" [5m])
+          )
+      # Backpressure samples per second while the core is under pressure (state "on"), by level. Workers sample every
+      # 30 s, so the series is above 0 for as long as the pressure lasts and absent when it is normal.
+      - record: p4m_backpressure_on:rate5m
+        expr: |
+          sum by (level, deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event, state, level | event="backpressure.state" | state="on" [5m])
+          )
+      # Bulk jobs refused at the queue ceiling, per second.
+      - record: p4m_bulk_refused:rate5m
+        expr: |
+          sum by (deployment_environment_name) (
+            rate({service_name=~"gaia-.*"} | json event | event="bulk.refused" [5m])
+          )
