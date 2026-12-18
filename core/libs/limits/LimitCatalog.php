@@ -156,6 +156,9 @@ final class LimitCatalog
             new L('queue.ceiling', L::UNIT_COUNT, 50000, 1, null, []),
             new L('backpressure.webP95Ms', L::UNIT_MILLISECONDS, 1000, 1, 60000, []),
             new L('backpressure.dbPoolPercent', L::UNIT_PERCENT, 80, 1, 100, []),
+            // Capacity estimate (Capacity D-001, §6.2): near at or above warn, exceeds above the ceiling.
+            new L('capacity.warnPercent', L::UNIT_PERCENT, 70, 1, 100, []),
+            new L('capacity.ceilingPercent', L::UNIT_PERCENT, 90, 1, 100, []),
         ];
     }
 }

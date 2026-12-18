@@ -46,6 +46,8 @@ $limitsKeys = array(
     'queue.ceiling',
     'backpressure.webP95Ms',
     'backpressure.dbPoolPercent',
+    'capacity.warnPercent',
+    'capacity.ceilingPercent',
 );
 
 // The environment variables the limits had before the catalog (Limits D-003): still read, as the config layer, when
