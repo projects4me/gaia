@@ -141,6 +141,33 @@ class ProductHistoryRetentionTest extends TestCase
         $this->assertSame([$recent], $this->present('integration_connection_tests', [$old, $recent]));
     }
 
+    /**
+     * Integrations D-011: a bucket idle for the period goes, whatever became of its connection (an idle bucket is full,
+     * as a new one starts); a bucket in use stays.
+     */
+    public function testIdleRateBucketsGo()
+    {
+        $idle = $this->bucket('connection:' . create_guid(), self::OLD);
+        $idleShared = $this->bucket('github-installation:' . create_guid(), self::OLD);
+        $recent = $this->bucket('connection:' . create_guid(), self::RECENT);
+
+        $this->cleanup();
+
+        $this->assertSame([$recent], $this->present('integration_rate_buckets', [$idle, $idleShared, $recent]));
+    }
+
+    private function bucket(string $key, string $refilledAt): string
+    {
+        $id = create_guid();
+        $this->db->execute(
+            'INSERT INTO integration_rate_buckets (id, "key", millitokens, "refilledAt") VALUES (?, ?, 1000, ?)',
+            [$id, $key, $refilledAt]
+        );
+        $this->ids['integration_rate_buckets'][] = $id;
+
+        return $id;
+    }
+
     private function cleanup(): void
     {
         $settings = new RetentionSettings();

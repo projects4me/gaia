@@ -17,6 +17,8 @@ use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\RateLimit;
+use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
@@ -41,7 +43,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * @package Gaia\Libraries\Integrations\Connectors\GitHub
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class GitHubConnector implements Connector
+class GitHubConnector implements Connector, RateLimitScoped
 {
     public const KEY = 'github';
     public const VERSION = '1';
@@ -64,6 +66,17 @@ class GitHubConnector implements Connector
     public const REQUIRED_PERMISSIONS = ['contents:write', 'issues:write', 'metadata:read'];
 
     private const CONCURRENCY_PER_CONNECTION = 2;
+
+    /**
+     * GitHub's primary limit for an App installation: 5,000 requests an hour.
+     */
+    private const RATE_LIMIT_CALLS = 5000;
+    private const RATE_LIMIT_WINDOW_SECONDS = 3600;
+
+    /**
+     * An installation id is a 64-bit integer at most; a longer one gets the connection's own bucket.
+     */
+    private const MAX_INSTALLATION_ID_DIGITS = 20;
 
     private ?GuardedHttpClient $http;
 
@@ -187,14 +200,28 @@ class GitHubConnector implements Connector
     }
 
     /**
-     * Two calls per connection at once; 5xx is retryable by the runtime's own mapping and secondary rate limits are
-     * classed by GitHubApi.
+     * The installation's bucket: connections to one installation share GitHub's limit. A connection without a numeric
+     * installation id (of at most 20 digits) gets its own bucket (its calls are refused for it anyway).
+     *
+     * {@inheritdoc}
+     */
+    public function rateLimitKey(ConnectorConnection $connection): ?string
+    {
+        $id = trim((string) $connection->config(self::FIELD_INSTALLATION_ID, ''));
+
+        return ctype_digit($id) && strlen($id) <= self::MAX_INSTALLATION_ID_DIGITS ? 'github-installation:' . $id : null;
+    }
+
+    /**
+     * Two calls per connection at once, 5,000 calls an hour per installation; 5xx is retryable by the runtime's own
+     * mapping and secondary rate limits are classed by GitHubApi.
      *
      * {@inheritdoc}
      */
     public function limits(): ConnectorLimits
     {
-        return new ConnectorLimits(3, 15, self::CONCURRENCY_PER_CONNECTION);
+        return (new ConnectorLimits(3, 15, self::CONCURRENCY_PER_CONNECTION))
+            ->withRateLimit(new RateLimit(self::RATE_LIMIT_CALLS, self::RATE_LIMIT_WINDOW_SECONDS));
     }
 
     /**

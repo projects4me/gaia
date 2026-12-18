@@ -39,6 +39,7 @@ $config['retention'] = array(
         'deliveriesFailed' => $retentionDays('RETENTION_DELIVERIES_FAILED_DAYS', 30),
         'webhookInbox' => $retentionDays('RETENTION_WEBHOOK_INBOX_DAYS', 14),
         'connectionTests' => $retentionDays('RETENTION_CONNECTION_TESTS_DAYS', 30),
+        'rateBuckets' => $retentionDays('RETENTION_RATE_BUCKETS_DAYS', 1),
     ),
 );
 

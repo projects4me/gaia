@@ -53,6 +53,8 @@ class IntegrationExecutionTest extends TestCase
     private SettingsCipher $cipher;
     private RecordingStepResumer $resumer;
     private array $connections = [];
+    private int $retryBaseSeconds = 86400;
+    private array $accounts = [];
 
     protected function setUp(): void
     {
@@ -72,8 +74,12 @@ class IntegrationExecutionTest extends TestCase
                 $db->rollback();
             }
         }
+        foreach ($this->accounts as $account) {
+            $this->app->execute('DELETE FROM integration_rate_buckets WHERE "key" = ?', ['fake-account:' . $account]);
+        }
         foreach ($this->connections as $id) {
             $this->app->execute('DELETE FROM runtime_keys WHERE "key" = ?', [IntegrationExecuteJob::concurrencyKey($id)]);
+            $this->app->execute('DELETE FROM integration_rate_buckets WHERE "key" = ?', ['connection:' . $id]);
             $this->app->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$id]);
             $this->app->execute('DELETE FROM system_notification_recipients WHERE "systemNotificationId" IN (SELECT id FROM system_notifications WHERE "relatedId" = ?)', [$id]);
             $this->app->execute('DELETE FROM system_notifications WHERE "relatedId" = ?', [$id]);
@@ -376,6 +382,126 @@ class IntegrationExecutionTest extends TestCase
     }
 
     /**
+     * Integrations D-011: with a bucket of 2 per minute the third call is re-queued for the remaining time, makes no
+     * call and no delivery and is not counted on the circuit; it runs once the bucket has refilled.
+     */
+    public function testTheThirdCallOfATwoPerMinuteBucketWaitsAndRunsAfterTheRefill()
+    {
+        $this->retryBaseSeconds = 1;
+        $connection = $this->connection();
+        $ids = [];
+        foreach (['a', 'b', 'c'] as $id) {
+            $ids[] = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => $id]), 5);
+        }
+
+        $this->drain(true, RateLimitedFakeConnector::class);
+
+        $this->assertSame(['succeeded', 'succeeded', 'queued'], array_map(fn ($id) => $this->job($id)['status'], $ids));
+        $third = $this->job($ids[2]);
+        $wait = strtotime($third['dueAt'] . ' UTC') - time();
+        $this->assertGreaterThan(20, $wait);
+        $this->assertLessThanOrEqual(31, $wait);
+        $this->assertCount(2, $this->deliveries($connection));
+        $this->assertSame(['closed', 0], [$this->row($connection)['circuitState'], (int) $this->row($connection)['failureStreak']]);
+
+        $this->app->execute('UPDATE integration_rate_buckets SET "refilledAt" = "refilledAt" - interval \'1 minute\' WHERE "key" = ?', ['connection:' . $connection]);
+        $this->app->execute('UPDATE jobs SET "dueAt" = now() AT TIME ZONE \'UTC\' WHERE id = ?', [$ids[2]]);
+        $this->drain(true, RateLimitedFakeConnector::class);
+
+        $this->assertSame('succeeded', $this->job($ids[2])['status']);
+        $this->assertCount(3, $this->deliveries($connection));
+    }
+
+    /**
+     * Two connections of one remote account draw from the same bucket.
+     */
+    public function testConnectionsOfOneRemoteAccountShareTheBucket()
+    {
+        $this->retryBaseSeconds = 1;
+        $shared = $this->accounts[] = 'acct-' . bin2hex(random_bytes(6));
+        $apart = $this->accounts[] = 'acct-' . bin2hex(random_bytes(6));
+        $first = $this->connection(['config' => ['account' => $shared]]);
+        $second = $this->connection(['config' => ['account' => $shared]]);
+        $other = $this->connection(['config' => ['account' => $apart]]);
+        $ids = [];
+        foreach ([$first, $first, $second, $other] as $i => $connection) {
+            $ids[] = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => (string) $i]), 5);
+        }
+
+        $this->drain(true, SharedRateLimitFakeConnector::class);
+
+        // Two of the three calls to the shared account went through, whichever connection they came from; the third waits.
+        $statuses = array_map(fn ($id) => $this->job($id)['status'], $ids);
+        $counts = array_count_values(array_slice($statuses, 0, 3));
+        ksort($counts);
+        $this->assertSame(['queued' => 1, 'succeeded' => 2], $counts);
+        $this->assertSame('succeeded', $statuses[3]);
+        // The account's bucket is empty, the other account's has one token spent, and no connection has its own.
+        $this->assertSame(0, $this->millitokens('fake-account:' . $shared));
+        $this->assertSame(1000, $this->millitokens('fake-account:' . $apart));
+        foreach ([$first, $second, $other] as $connection) {
+            $this->assertNull($this->millitokens('connection:' . $connection));
+        }
+    }
+
+    /**
+     * The token is committed as it is taken: an attempt that fails after its request went out does not give it back.
+     */
+    public function testAFailedCallKeepsItsTokenSpent()
+    {
+        $connection = $this->connection();
+        $job = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503]), 5);
+
+        $this->drain(true, RateLimitedFakeConnector::class);
+
+        $this->assertSame('queued', $this->job($job)['status'], 'retried later');
+        $this->assertSame(1000, $this->millitokens('connection:' . $connection));
+    }
+
+    /**
+     * A job refused by an empty bucket waits queued and resumes nothing; its step is resumed once the call runs.
+     */
+    public function testARateLimitedJobKeepsItsStepWaiting()
+    {
+        $this->retryBaseSeconds = 1;
+        $connection = $this->connection();
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'a']), 5);
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'b']), 5);
+        $this->drain(true, RateLimitedFakeConnector::class);
+        $waiting = $this->enqueue(new ExecuteRequest($connection, 'create_item', ['name' => 'c'], null, 'step-waiting'), 5);
+
+        $this->drain(true, RateLimitedFakeConnector::class);
+
+        $this->assertSame('queued', $this->job($waiting)['status']);
+        $this->assertSame(0, (int) $this->job($waiting)['attempts'], 'the attempt is given back');
+        $this->assertSame([], $this->resumer->calls);
+
+        $this->app->execute('UPDATE integration_rate_buckets SET "refilledAt" = "refilledAt" - interval \'1 minute\' WHERE "key" = ?', ['connection:' . $connection]);
+        $this->app->execute('UPDATE jobs SET "dueAt" = now() AT TIME ZONE \'UTC\' WHERE id = ?', [$waiting]);
+        $this->drain(true, RateLimitedFakeConnector::class);
+
+        $this->assertSame('succeeded', $this->job($waiting)['status']);
+        $this->assertSame(['step-waiting'], array_column($this->resumer->calls, 0));
+    }
+
+    /**
+     * A connector that declares no limit is not paced and leaves no bucket.
+     */
+    public function testAConnectorWithoutALimitIsNotPaced()
+    {
+        $connection = $this->connection();
+        $ids = [];
+        foreach (['a', 'b', 'c', 'd'] as $id) {
+            $ids[] = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => $id]), 5);
+        }
+
+        $this->drain();
+
+        $this->assertSame(array_fill(0, 4, 'succeeded'), array_map(fn ($id) => $this->job($id)['status'], $ids));
+        $this->assertFalse($this->app->fetchOne('SELECT 1 FROM integration_rate_buckets WHERE "key" = ?', Enum::FETCH_ASSOC, ['connection:' . $connection]));
+    }
+
+    /**
      * Acceptance: a paused connection's job waits queued, not refused, holding the key for a short recheck; once the
      * connection is active again (the save syncs its hold) the job runs.
      */
@@ -566,7 +692,7 @@ class IntegrationExecutionTest extends TestCase
                 FakeConnector::VERSION,
                 'Fake ' . $id,
                 json_encode(['token' => $this->cipher->encrypt(FakeConnector::VALID_TOKEN)]),
-                json_encode(['baseUrl' => 'https://fake.example.com']),
+                json_encode(($values['config'] ?? []) + ['baseUrl' => 'https://fake.example.com']),
                 $values['status'] ?? 'active',
                 $values['failureStreak'] ?? 0,
             ]
@@ -625,7 +751,7 @@ class IntegrationExecutionTest extends TestCase
         return new RuntimeConfig([
             'lanes' => [$this->lane, 'interactive'],
             'reservedLanes' => ['interactive'],
-            'retry' => ['baseSeconds' => 86400, 'maxBackoffSeconds' => 86400],
+            'retry' => ['baseSeconds' => $this->retryBaseSeconds, 'maxBackoffSeconds' => max(86400, $this->retryBaseSeconds)],
         ]);
     }
 
@@ -637,6 +763,13 @@ class IntegrationExecutionTest extends TestCase
     private function row(string $connection): array
     {
         return $this->app->fetchOne('SELECT * FROM integration_connections WHERE id = ?', Enum::FETCH_ASSOC, [$connection]);
+    }
+
+    private function millitokens(string $key): ?int
+    {
+        $row = $this->app->fetchOne('SELECT millitokens FROM integration_rate_buckets WHERE "key" = ?', Enum::FETCH_ASSOC, [$key]);
+
+        return $row ? (int) $row['millitokens'] : null;
     }
 
     private function deliveries(string $connection): array

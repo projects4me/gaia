@@ -95,6 +95,24 @@ class GitHubConnectorTest extends TestCase
         $this->assertSame(2, $connector->limits()->concurrencyPerConnection());
     }
 
+    /**
+     * Integrations D-011: 5,000 calls an hour per installation; connections to one installation share its bucket, and a
+     * connection without a usable installation id gets its own.
+     */
+    public function testDeclaresTheInstallationsHourlyLimitAndItsBucket()
+    {
+        $connector = new GitHubConnector();
+        $limit = $connector->limits()->rateLimit();
+        $this->assertSame([5000, 3600, 5000], [$limit->calls(), $limit->windowSeconds(), $limit->burst()]);
+        $this->assertSame('github-installation:42', $connector->rateLimitKey(new ConnectorConnection('a', ['installationId' => ' 42 '])));
+        $this->assertSame('github-installation:42', $connector->rateLimitKey(new ConnectorConnection('b', ['installationId' => 42])));
+        $this->assertSame('github-installation:' . str_repeat('9', 20), $connector->rateLimitKey(new ConnectorConnection('c', ['installationId' => str_repeat('9', 20)])));
+        foreach (['', 'abc', '-1', '4.2', str_repeat('9', 21)] as $id) {
+            $this->assertNull($connector->rateLimitKey(new ConnectorConnection('d', ['installationId' => $id])), $id);
+        }
+        $this->assertNull($connector->rateLimitKey(new ConnectorConnection('e')));
+    }
+
     public function testSignsAnRs256AppJwtThatThePublicKeyVerifies()
     {
         $jwt = (new GitHubAppJwt(function () {
