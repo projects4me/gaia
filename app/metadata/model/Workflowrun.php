@@ -124,6 +124,14 @@ $models['Workflowrun'] = array(
             'length' => '36',
             'null' => true,
         ),
+        // The run this one replays with the same input (Workflows D-020); null for every other run.
+        'replayOfRunId' => array(
+            'name' => 'replayOfRunId',
+            'label' => 'LBL_WORKFLOW_RUNS_REPLAY_OF_RUN_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
+        ),
         'parentRunId' => array(
             'name' => 'parentRunId',
             'label' => 'LBL_WORKFLOW_RUNS_PARENT_RUN_ID',
@@ -217,6 +225,7 @@ $models['Workflowrun'] = array(
         'projectId' => 'index',
         'entityId' => 'index',
         'parentRunId' => 'index',
+        'replayOfRunId' => 'index',
         'chainDateCreated' => array('type' => 'index', 'columns' => array('chain', 'dateCreated')),
         'status' => 'index',
         // The retention cleanup's question: which finished runs are older than their period (Runtime D-011).
@@ -257,6 +266,11 @@ $models['Workflowrun'] = array(
             ),
             'parentRun' => array(
                 'primaryKey' => 'parentRunId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowrun',
+                'relatedKey' => 'id'
+            ),
+            'replayOf' => array(
+                'primaryKey' => 'replayOfRunId',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowrun',
                 'relatedKey' => 'id'
             ),

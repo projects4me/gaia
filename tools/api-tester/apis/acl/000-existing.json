@@ -2505,6 +2505,24 @@
       "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
     },
     {
+      "id": "acl-workflowrun-replay-denied-acl-members",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": "aclMembers",
+      "body": { "replayOfRunId": "{workflowrunId}" },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
+      "id": "acl-workflowrun-replay-denied-acl-no-project",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": "aclNoProject",
+      "body": { "replayOfRunId": "{workflowrunId}" },
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
       "id": "acl-scoped-token-issue-get-allowed",
       "method": "GET",
       "path": "/api/v1/issue/{issueId}",

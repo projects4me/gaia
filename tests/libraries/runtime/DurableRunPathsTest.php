@@ -35,6 +35,8 @@ use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\RunNotices;
 use Gaia\Libraries\Workflows\RunRefusals;
+use Gaia\Libraries\Workflows\RunReplay;
+use Gaia\Libraries\Workflows\RunReplayRefusal;
 use Gaia\Libraries\Workflows\RunRetry;
 use Gaia\Libraries\Workflows\RunRetryRefusal;
 use Gaia\Libraries\Workflows\RunSequence;
@@ -971,6 +973,128 @@ class DurableRunPathsTest extends TestCase
     private function retrier(): RunRetry
     {
         return new RunRetry($this->db, new PostgresJobQueue($this->db, new RuntimeConfig()), $this->versions);
+    }
+
+    /**
+     * Acceptance (Workflows D-020): a failed run is replayed with the same input as a new run linked to it, on the
+     * workflow's current version and in the original's chain, and the replay runs to its end.
+     *
+     * @return void
+     */
+    public function testAReplayIsALinkedRunWithTheSameInputOnTheCurrentVersionAndItRuns()
+    {
+        $originalId = $this->failingRun('wf-replay', 'notify', []);
+        $this->worker()->drain(['internal']);
+        $workflowId = 'wf-replay' . $this->suffix();
+        $this->workflows[$workflowId]['scope'] = [$this->project];
+        $second = $this->publish($workflowId, [
+            $this->node('trigger', 'trigger', 'issue.status.changed'),
+            $this->node('v2-done', 'action', 'end'),
+        ], [['trigger', 'next', 'v2-done']]);
+
+        $replayId = $this->replayer()->replay($originalId);
+        $this->worker()->drain(['internal']);
+
+        $original = $this->runRow($originalId);
+        $replay = $this->runRow($replayId);
+        $this->assertSame('failed', $original['status']);
+        $this->assertSame(
+            [$originalId, $second['id'], '2', 'trigger', 'completed'],
+            [$replay['replayOfRunId'], $replay['workflowVersionId'], (string) $replay['workflowVersion'],
+                $replay['triggerNodeId'], $replay['status']]
+        );
+        $this->assertSame(
+            [$original['eventName'], $original['entityId'], $original['projectId'], $original['chain']],
+            [$replay['eventName'], $replay['entityId'], $replay['projectId'], $replay['chain']]
+        );
+        $this->assertSame(json_decode($original['inputs'], true), json_decode($replay['inputs'], true));
+        $this->assertNotSame($original['eventId'], $replay['eventId']);
+        $this->assertSame(['trigger', 'v2-done'], array_column($this->steps($replayId), 'nodeId'));
+    }
+
+    /**
+     * Acceptance (Workflows D-020): each run that cannot be replayed on the workflow as it is now is refused with 422,
+     * and starts nothing.
+     *
+     * @return void
+     */
+    public function testAReplayIsRefusedWhenTheRunOrTheWorkflowDoesNotAllowIt()
+    {
+        $workflowId = $this->askThenEnd('wf-replay-no');
+        $this->workflows[$workflowId]['scope'] = [$this->project];
+        $open = $this->runRowFor($workflowId, 'waiting');
+        $ended = $this->runRowFor($workflowId, 'completed');
+
+        $this->assertReplayRefused($open, 422, 'still open');
+
+        $this->workflows[$workflowId]['scope'] = ['another-project'];
+        $this->assertReplayRefused($ended, 422, 'scope');
+        $this->workflows[$workflowId]['scope'] = [$this->project];
+
+        $this->workflows[$workflowId]['status'] = WorkflowStatus::DISABLED;
+        $this->assertReplayRefused($ended, 422, 'not Active');
+        $this->workflows[$workflowId]['status'] = WorkflowStatus::ACTIVE;
+
+        $this->publish($workflowId, [
+            $this->node('trigger', 'trigger', 'issue.created'),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'done']]);
+        $this->assertReplayRefused($ended, 422, 'another kind');
+
+        $this->publish($workflowId, [
+            $this->node('start', 'trigger', 'issue.status.changed'),
+            $this->node('done', 'action', 'end'),
+        ], [['start', 'next', 'done']]);
+        $this->assertReplayRefused($ended, 422, 'not in the workflow\'s current version');
+
+        $this->assertReplayRefused(create_guid(), 404, 'not found');
+        $this->assertCount(2, $this->runsOf($workflowId));
+    }
+
+    /**
+     * Acceptance (Workflows D-020): a run a sub-process called is replayed through its caller, not on its own.
+     *
+     * @return void
+     */
+    public function testACalledRunIsNotReplayed()
+    {
+        $workflowId = $this->workflow('wf-replay-called', [
+            $this->node('trigger', 'trigger', 'called'),
+            $this->node('done', 'action', 'end'),
+        ], [['trigger', 'next', 'done']]);
+        $this->workflows[$workflowId]['scope'] = [$this->project];
+
+        $this->assertReplayRefused($this->runRowFor($workflowId, 'completed'), 422, 'sub-process');
+    }
+
+    /**
+     * @param string $runId
+     * @param int    $code
+     * @param string $reason A part of the refusal's message
+     * @return void
+     */
+    private function assertReplayRefused(string $runId, int $code, string $reason): void
+    {
+        try {
+            $this->replayer()->replay($runId);
+            $this->fail('The replay of ' . $runId . ' was not refused (' . $reason . ').');
+        } catch (RunReplayRefusal $refusal) {
+            $this->assertSame($code, $refusal->getCode());
+            $this->assertStringContainsString($reason, $refusal->getMessage());
+        }
+    }
+
+    /**
+     * @return RunReplay
+     */
+    private function replayer(): RunReplay
+    {
+        return new RunReplay(
+            $this->db,
+            new PostgresJobQueue($this->db, new RuntimeConfig()),
+            $this->graph(),
+            $this->versions
+        );
     }
 
     /**

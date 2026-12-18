@@ -10,6 +10,8 @@ use Gaia\Core\MVC\REST\Controllers\RestController;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
 use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\RunCancellation;
+use Gaia\Libraries\Workflows\RunReplay;
+use Gaia\Libraries\Workflows\RunReplayRefusal;
 use Gaia\Libraries\Workflows\RunRetry;
 use Gaia\Libraries\Workflows\RunRetryRefusal;
 use Gaia\Libraries\Workflows\RunStatus;
@@ -31,12 +33,20 @@ use function Gaia\Libraries\Utils\create_guid;
  * also cancels its waiting steps and its jobs, and a run that already ended
  * is a 409; `status: running` retries a failed run from its failed step
  * (RunRetry), and any other run is a 422; any other change is a 400. A POST
- * with `test: true` is a test run:
+ * with `replayOfRunId` replays that ended run with the same input (RunReplay,
+ * Workflows D-020): a new run linked to it by `replayOfRunId`, on the
+ * workflow's current published version, and the response is the new run. It
+ * needs the run's update permission and project scope, as a retry does; an
+ * unknown run is a 404, and a run that is still open or was called by a
+ * sub-process, a workflow that is not Active or not published, a trigger
+ * that is gone or changed, a project out of the workflow's scope or a used
+ * budget is a 422 with the reason. A POST with `test: true` is a test run:
  * the workflow runs against the chosen `entityId` with its actions simulated
  * (nothing is written, no agent runs) and the response is the run, with the
  * path taken and each step's resolved inputs, without saving it. A POST
- * without `test` is refused. The user must be able to read the workflow, its
- * nodes and its edges; the record's project must be one the user can read and
+ * with neither `test` nor `replayOfRunId` is refused. For a test run the user
+ * must be able to read the workflow, its nodes and its edges; the record's
+ * project must be one the user can read and
  * in the workflow's scope; the record's fields the user may not read
  * are left out of the run.
  *
@@ -97,16 +107,33 @@ class WorkflowrunController extends RestController
     }
 
     /**
-     * Simulates a run of the workflow and returns it.
+     * Replays a run (`replayOfRunId`), or simulates a run of the workflow (`test`) and returns it.
      *
      * @return \Phalcon\Http\Response
      */
     public function postAction()
     {
         $attributes = $this->extractRequestAttributes();
+        if (array_key_exists('replayOfRunId', $attributes)) {
+            $replayOf = $attributes['replayOfRunId'];
+            if (!is_string($replayOf) || trim($replayOf) === '' || trim($replayOf) !== $replayOf) {
+                return $this->refuse(new RunReplayRefusal('replayOfRunId must be the id of a run.', 422));
+            }
+            if (!empty($attributes['test'])) {
+                return $this->refuse(
+                    new RunReplayRefusal('A replay cannot be a test run; send one of replayOfRunId or test.', 422)
+                );
+            }
+
+            return $this->replay($replayOf);
+        }
         if (empty($attributes['test'])) {
             return $this->refuse(
-                new TestRunRefusal('Runs are written by the workflow engine; send test: true to test run a workflow.', 422)
+                new TestRunRefusal(
+                    'Runs are written by the workflow engine; send test: true to test run a workflow'
+                    . ' or replayOfRunId to replay a run.',
+                    422
+                )
             );
         }
         if (empty($attributes['workflowId'])) {
@@ -142,6 +169,38 @@ class WorkflowrunController extends RestController
                 'attributes' => array('test' => true) + $result,
             ),
         ));
+    }
+
+    /**
+     * Replays the run and answers with the new run.
+     *
+     * @param  string $runId The run to replay
+     * @return \Phalcon\Http\Response
+     * @throws \Gaia\Exception\Access
+     */
+    private function replay($runId)
+    {
+        if ($this->acl() !== null) {
+            $this->acl()->checkModelAccess('Workflowrun', 'update');
+        }
+        if (!\Gaia\MVC\Models\Workflowrun::findFirst([
+            'conditions' => 'id = :id: AND deleted = false',
+            'bind' => ['id' => $runId],
+        ])) {
+            return $this->refuse(new RunReplayRefusal('The run was not found.', 404));
+        }
+        if ($this->acl() !== null) {
+            $this->acl()->assertWriteInScope('Workflowrun', [], $runId);
+        }
+
+        $db = $this->getDI()->getShared('db');
+        try {
+            $this->id = (new RunReplay($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings())))->replay($runId);
+        } catch (RunReplayRefusal $refusal) {
+            return $this->refuse($refusal);
+        }
+
+        return $this->getAction();
     }
 
     /**
@@ -212,7 +271,7 @@ class WorkflowrunController extends RestController
     }
 
     /**
-     * @param  \RuntimeException $refusal A TestRunRefusal or a RunRetryRefusal
+     * @param  \RuntimeException $refusal A TestRunRefusal, a RunRetryRefusal or a RunReplayRefusal
      * @return \Phalcon\Http\Response
      */
     private function refuse(\RuntimeException $refusal)

@@ -19,6 +19,7 @@
 - parentRunId varchar(36)
 - pins text
 - projectId varchar(36)
+- replayOfRunId varchar(36)
 - startedAt datetime
 - status varchar(20) required
 - traceparent varchar(55)
@@ -35,6 +36,7 @@
 - parentRun hasOne -> Workflowrun
 - pinnedVersion hasOne -> Workflowversion
 - project hasOne -> Project
+- replayOf hasOne -> Workflowrun
 - steps hasMany -> Workflowrunstep
 - tokens hasMany -> Runtoken
 - workflow hasOne -> Workflow
@@ -47,4 +49,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowrunController
 - routes: GET /api/v1/workflowrun, GET /api/v1/workflowrun/{id}, GET /api/v1/workflowrun/{id}/{relation}, OPTIONS /api/v1/workflowrun, PATCH /api/v1/workflowrun, PATCH /api/v1/workflowrun/{id}, POST /api/v1/workflowrun
 - components: -
-- cases: 25 (acl 9, backend 3, client 13); gaia-dev cases workflowrun
+- cases: 32 (acl 11, backend 3, client 18); gaia-dev cases workflowrun
