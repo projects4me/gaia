@@ -26,6 +26,7 @@ final class ConnectorLimits
     private int $connectTimeoutSeconds;
     private int $totalTimeoutSeconds;
     private int $concurrencyPerConnection;
+    private ?RateLimit $rateLimit;
 
     /**
      * @var int[]
@@ -65,6 +66,27 @@ final class ConnectorLimits
         $this->concurrencyPerConnection = $concurrencyPerConnection;
         $this->retryableStatuses = array_keys($statuses);
         $this->maxWebhookBytes = $maxWebhookBytes;
+        $this->rateLimit = null;
+    }
+
+    /**
+     * @param RateLimit $rateLimit
+     * @return self These limits with the remote's rate limit
+     */
+    public function withRateLimit(RateLimit $rateLimit): self
+    {
+        $limits = clone $this;
+        $limits->rateLimit = $rateLimit;
+
+        return $limits;
+    }
+
+    /**
+     * @return RateLimit|null The remote's rate limit, null when none is declared
+     */
+    public function rateLimit(): ?RateLimit
+    {
+        return $this->rateLimit;
     }
 
     /**

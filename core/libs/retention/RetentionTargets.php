@@ -65,6 +65,17 @@ class RetentionTargets
                 'true',
                 $settings->periodDays('connectionTests', 30)
             ),
+            // Integrations D-011: any bucket idle for the period, its connection's deleted or not. A bucket idle for longer
+            // than its window has refilled to its burst, which is what a new one starts with, so as long as the period
+            // outlasts the longest window (1 day; GitHub's is an hour) a deleted bucket comes back as it was.
+            new TableRetention(
+                $db,
+                'rateBuckets',
+                'integration_rate_buckets',
+                'refilledAt',
+                'true',
+                $settings->periodDays('rateBuckets', 1)
+            ),
         ];
     }
 }

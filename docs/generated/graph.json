@@ -50436,6 +50436,49 @@
       }
     },
     {
+      "id": "field:Integrationratebucket.id",
+      "type": "field",
+      "key": "Integrationratebucket.id",
+      "attributes": {
+        "label": "LBL_INTEGRATIONRATEBUCKET_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationratebucket.key",
+      "type": "field",
+      "key": "Integrationratebucket.key",
+      "attributes": {
+        "label": "LBL_INTEGRATIONRATEBUCKET_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationratebucket.millitokens",
+      "type": "field",
+      "key": "Integrationratebucket.millitokens",
+      "attributes": {
+        "label": "LBL_INTEGRATIONRATEBUCKET_MILLITOKENS",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationratebucket.refilledAt",
+      "type": "field",
+      "key": "Integrationratebucket.refilledAt",
+      "attributes": {
+        "label": "LBL_INTEGRATIONRATEBUCKET_REFILLED_AT",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
       "id": "field:Issue.assignee",
       "type": "field",
       "key": "Issue.assignee",
@@ -62340,6 +62383,19 @@
             "get": "workspace.update"
           }
         }
+      }
+    },
+    {
+      "id": "model:Integrationratebucket",
+      "type": "model",
+      "key": "Integrationratebucket",
+      "attributes": {
+        "file": "app/metadata/model/Integrationratebucket.php",
+        "tableName": "integration_rate_buckets",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
       }
     },
     {
@@ -161080,6 +161136,26 @@
       "from": "model:Integrationinbox",
       "type": "has_relationship",
       "to": "relationship:Integrationinbox.workspace"
+    },
+    {
+      "from": "model:Integrationratebucket",
+      "type": "has_field",
+      "to": "field:Integrationratebucket.id"
+    },
+    {
+      "from": "model:Integrationratebucket",
+      "type": "has_field",
+      "to": "field:Integrationratebucket.key"
+    },
+    {
+      "from": "model:Integrationratebucket",
+      "type": "has_field",
+      "to": "field:Integrationratebucket.millitokens"
+    },
+    {
+      "from": "model:Integrationratebucket",
+      "type": "has_field",
+      "to": "field:Integrationratebucket.refilledAt"
     },
     {
       "from": "model:Issue",

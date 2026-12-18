@@ -8,6 +8,7 @@ namespace Gaia\Libraries\Integrations\Execution;
 
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionStatus;
+use Gaia\Libraries\Integrations\Connector;
 use Gaia\Libraries\Integrations\ConnectorConnection;
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
@@ -15,6 +16,7 @@ use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\IntegrationLog;
+use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RemoteResponse;
 use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\JobContext;
@@ -23,8 +25,9 @@ use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\PostgresJobQueue;
-use Gaia\Libraries\Runtime\RuntimeConfig;
+use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
+use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\StepTimeoutError;
 use Phalcon\Db\Adapter\AdapterInterface;
 
@@ -36,6 +39,8 @@ use Phalcon\Db\Adapter\AdapterInterface;
  *   due (D-009): the worker holds the connection's key and gives the job back to the queue.
  * - Refuses, as non-retryable, a payload that names no call, a connection that does not exist or needs attention, a
  *   connector or operation the registry does not know, and a step to resume when no resumer is wired.
+ * - Takes a token from the connector's rate-limit bucket first (D-011), committed at once on the buckets' own
+ *   connection; with none the job is retried when the next is due, uncounted.
  * - A call that returns (output or a declared business outcome) writes its delivery, resets the connection's failure
  *   streak (closing its circuit) and resumes the waiting step, all in the job's transaction.
  * - A call that fails throws the runtime's job error of the connector's class, so the runtime retries it (with backoff,
@@ -64,6 +69,7 @@ class IntegrationExecution
     private IntegrationLog $log;
     private CircuitBreaker $circuit;
     private ConnectionKeyHolds $holds;
+    private RateBuckets $buckets;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -76,6 +82,8 @@ class IntegrationExecution
      * @param IntegrationLog|null $log Writes the integration.call line of each attempt
      * @param CircuitBreaker|null $circuit Defaults to the breaker on $db
      * @param ConnectionKeyHolds|null $holds Decides when a job waits; defaults to holds on $db
+     * @param RateBuckets|null $buckets Paces calls to the connector's declared limit; defaults to buckets on a
+     *                               connection of their own (RateBuckets::onOwnConnection)
      */
     public function __construct(
         AdapterInterface $db,
@@ -86,7 +94,8 @@ class IntegrationExecution
         ?DeliveryLog $deliveries = null,
         ?IntegrationLog $log = null,
         ?CircuitBreaker $circuit = null,
-        ?ConnectionKeyHolds $holds = null
+        ?ConnectionKeyHolds $holds = null,
+        ?RateBuckets $buckets = null
     ) {
         $this->db = $db;
         $this->registry = $registry;
@@ -97,6 +106,7 @@ class IntegrationExecution
         $this->log = $log ?? new IntegrationLog();
         $this->circuit = $circuit ?? new CircuitBreaker($db);
         $this->holds = $holds ?? new ConnectionKeyHolds($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
+        $this->buckets = $buckets ?? RateBuckets::onOwnConnection();
     }
 
     /**
@@ -178,6 +188,7 @@ class IntegrationExecution
             ConnectionCredentials::decode($row['config']) ?? [],
             $secrets
         );
+        $this->pace($connector, $connection);
         $text = new DeliveryText(array_values($secrets));
         $delivery = [
             'connectionId' => $request->connectionId(),
@@ -225,6 +236,43 @@ class IntegrationExecution
         }
         // Last, so an attempt rolled back by a failed write above is not counted as a good call and then again on retry.
         $this->logCall($job, $request, $row, $durationMs, null, $result->response());
+    }
+
+    /**
+     * Take a token from the connector's rate-limit bucket (D-011); with none, the job is retried when the next one is
+     * due, as a 429 with that Retry-After (never sooner than the kind's retry base, Runtime D-003): no call, no
+     * delivery, not counted on the circuit, and a waiting step is not resumed. A connector without a declared limit is
+     * not paced.
+     *
+     * @param Connector $connector
+     * @param ConnectorConnection $connection
+     * @return void
+     * @throws RateLimitedJobError When the bucket is empty
+     */
+    private function pace(Connector $connector, ConnectorConnection $connection): void
+    {
+        $limit = $connector->limits()->rateLimit();
+        if ($limit === null) {
+            return;
+        }
+        $wait = $this->buckets->take(self::bucketKey($connector, $connection), $limit);
+        if ($wait !== null) {
+            throw new RateLimitedJobError('The connector\'s rate limit is reached; the next call is due in ' . $wait . ' s.', (string) $wait);
+        }
+    }
+
+    /**
+     * The bucket a connection's calls draw from: the connector's remote account when it names one, else the connection.
+     *
+     * @param Connector $connector
+     * @param ConnectorConnection $connection
+     * @return string
+     */
+    private static function bucketKey(Connector $connector, ConnectorConnection $connection): string
+    {
+        $key = $connector instanceof RateLimitScoped ? $connector->rateLimitKey($connection) : null;
+
+        return $key !== null && $key !== '' ? $key : 'connection:' . $connection->id();
     }
 
     /**
