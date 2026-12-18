@@ -765,6 +765,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'runattention' => array(
+                'path' => '/api/:version/runattention',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'runtimeoverdue' => array(
                 'path' => '/api/:version/runtimeoverdue',
                 'allowedMethods' => array(

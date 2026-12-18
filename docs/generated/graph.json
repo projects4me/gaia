@@ -2721,6 +2721,30 @@
       "attributes": {}
     },
     {
+      "id": "action:runattention.get",
+      "type": "action",
+      "key": "runattention.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:runattention.list",
+      "type": "action",
+      "key": "runattention.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:runattention.options",
+      "type": "action",
+      "key": "runattention.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:runattention.related",
+      "type": "action",
+      "key": "runattention.related",
+      "attributes": {}
+    },
+    {
       "id": "action:runtimelane.get",
       "type": "action",
       "key": "runtimelane.get",
@@ -10668,6 +10692,61 @@
       }
     },
     {
+      "id": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "case",
+      "key": "acl/acl-members-runattention-detail-member-allowed",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention/{failedRunattentionId}",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "acl-scope",
+        "placeholders": [
+          "failedRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "case",
+      "key": "acl/acl-members-runattention-detail-non-member-denied",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention/{otherProjectRunattentionId}",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "acl-scope",
+        "placeholders": [
+          "otherProjectRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-members-runattention-list-member-only",
+      "type": "case",
+      "key": "acl/acl-members-runattention-list-member-only",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "acl-scope",
+        "placeholders": [
+          "failedRunattentionId",
+          "otherProjectRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-members-runtoken-detail-member-allowed",
       "type": "case",
       "key": "acl/acl-members-runtoken-detail-member-allowed",
@@ -12139,6 +12218,22 @@
         "placeholders": [
           "runtime.seededRoleId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "case",
+      "key": "acl/acl-runattention-list-denied-acl-no-project",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "acl-group",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -17656,6 +17751,40 @@
         "source": "backend-metadata",
         "placeholders": [
           "runtime.roleId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-runattention-api-v1-runattention",
+      "type": "case",
+      "key": "backend/get-runattention-api-v1-runattention",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "case",
+      "key": "backend/get-runattention-api-v1-runattention-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/runattention/{failedRunattentionId}",
+        "resource": "runattention",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "failedRunattentionId"
         ],
         "stores": []
       }
@@ -33878,6 +34007,120 @@
       }
     },
     {
+      "id": "case:client/runattention-create-not-routed",
+      "type": "case",
+      "key": "client/runattention-create-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "POST",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runattention-list-failed-in-workspace",
+      "type": "case",
+      "key": "client/runattention-list-failed-in-workspace",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "failedRunattentionId",
+          "otherProjectRunattentionId",
+          "overdueRunattentionId",
+          "replayedRunattentionId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "case",
+      "key": "client/runattention-list-other-workspace-excludes-runs",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "failedRunattentionId",
+          "otherProjectRunattentionId",
+          "overdueRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runattention-list-overdue-in-workspace",
+      "type": "case",
+      "key": "client/runattention-list-overdue-in-workspace",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "failedRunattentionId",
+          "overdueRunattentionId",
+          "workspaceId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runattention-overdue-detail",
+      "type": "case",
+      "key": "client/runattention-overdue-detail",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention/{overdueRunattentionId}",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "overdueRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/runattention-replayed-run-not-listed",
+      "type": "case",
+      "key": "client/runattention-replayed-run-not-listed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runattention.json",
+        "method": "GET",
+        "path": "/api/v1/runattention/{replayedRunattentionId}",
+        "resource": "runattention",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "replayedRunattentionId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/runtimelane-create-not-routed",
       "type": "case",
       "key": "client/runtimelane-create-not-routed",
@@ -45357,6 +45600,17 @@
       }
     },
     {
+      "id": "controller:runattention",
+      "type": "controller",
+      "key": "runattention",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\RunattentionController",
+        "file": "app/api/v1/controllers/RunattentionController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:runtimelane",
       "type": "controller",
       "key": "runtimelane",
@@ -54009,6 +54263,97 @@
       }
     },
     {
+      "id": "field:Runattention.deadline",
+      "type": "field",
+      "key": "Runattention.deadline",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_DEADLINE",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runattention.id",
+      "type": "field",
+      "key": "Runattention.id",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Runattention.projectId",
+      "type": "field",
+      "key": "Runattention.projectId",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_PROJECT",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Runattention.reason",
+      "type": "field",
+      "key": "Runattention.reason",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_REASON",
+        "type": "varchar",
+        "length": "20",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runattention.runId",
+      "type": "field",
+      "key": "Runattention.runId",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_RUN",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Runattention.since",
+      "type": "field",
+      "key": "Runattention.since",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_SINCE",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runattention.workflowId",
+      "type": "field",
+      "key": "Runattention.workflowId",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_WORKFLOW",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Runattention.workspaceId",
+      "type": "field",
+      "key": "Runattention.workspaceId",
+      "attributes": {
+        "label": "LBL_RUN_ATTENTION_WORKSPACE",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
+      }
+    },
+    {
       "id": "field:Runtimekey.cap",
       "type": "field",
       "key": "Runtimekey.cap",
@@ -61088,6 +61433,14 @@
       }
     },
     {
+      "id": "fixture:failedRunattentionId",
+      "type": "fixture",
+      "key": "failedRunattentionId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:ideaId",
       "type": "fixture",
       "key": "ideaId",
@@ -61552,6 +61905,14 @@
       }
     },
     {
+      "id": "fixture:otherProjectRunattentionId",
+      "type": "fixture",
+      "key": "otherProjectRunattentionId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:otherProjectRuntokenId",
       "type": "fixture",
       "key": "otherProjectRuntokenId",
@@ -61680,6 +62041,14 @@
       }
     },
     {
+      "id": "fixture:overdueRunattentionId",
+      "type": "fixture",
+      "key": "overdueRunattentionId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:params.c_id",
       "type": "fixture",
       "key": "params.c_id",
@@ -61787,6 +62156,14 @@
       "id": "fixture:queuedJobId",
       "type": "fixture",
       "key": "queuedJobId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
+      "id": "fixture:replayedRunattentionId",
+      "type": "fixture",
+      "key": "replayedRunattentionId",
       "attributes": {
         "file": "tools/api-tester/fixtures/default.json"
       }
@@ -63470,6 +63847,23 @@
         "registered": true,
         "hasMetadata": true,
         "acl": null
+      }
+    },
+    {
+      "id": "model:Runattention",
+      "type": "model",
+      "key": "Runattention",
+      "attributes": {
+        "file": "app/metadata/model/Runattention.php",
+        "tableName": "run_attention",
+        "isView": true,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "groups": [
+            "Project"
+          ]
+        }
       }
     },
     {
@@ -66163,6 +66557,42 @@
       "id": "permission:role.update",
       "type": "permission",
       "key": "role.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:runattention.create",
+      "type": "permission",
+      "key": "runattention.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:runattention.delete",
+      "type": "permission",
+      "key": "runattention.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:runattention.get",
+      "type": "permission",
+      "key": "runattention.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:runattention.update",
+      "type": "permission",
+      "key": "runattention.update",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -69613,6 +70043,46 @@
         "kind": "hasMany",
         "primaryKey": "id",
         "relatedKey": "roleId"
+      }
+    },
+    {
+      "id": "relationship:Runattention.project",
+      "type": "relationship",
+      "key": "Runattention.project",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Runattention.run",
+      "type": "relationship",
+      "key": "Runattention.run",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "runId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Runattention.workflow",
+      "type": "relationship",
+      "key": "Runattention.workflow",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workflowId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Runattention.workspace",
+      "type": "relationship",
+      "key": "Runattention.workspace",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workspaceId",
+        "relatedKey": "id"
       }
     },
     {
@@ -74159,6 +74629,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/runattention",
+      "type": "route",
+      "key": "GET /api/v1/runattention",
+      "attributes": {
+        "type": "rest",
+        "name": "runattention",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runattention"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runattention/{id}",
+      "type": "route",
+      "key": "GET /api/v1/runattention/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "runattention",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runattention/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/runattention/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/runattention/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "runattention",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/runattention/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/runtimelane",
       "type": "route",
       "key": "GET /api/v1/runtimelane",
@@ -76292,6 +76798,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/role"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/runattention",
+      "type": "route",
+      "key": "OPTIONS /api/v1/runattention",
+      "attributes": {
+        "type": "rest",
+        "name": "runattention",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/runattention"
       }
     },
     {
@@ -82061,6 +82579,21 @@
       "from": "action:role.related",
       "type": "requires",
       "to": "permission:role.get"
+    },
+    {
+      "from": "action:runattention.get",
+      "type": "requires",
+      "to": "permission:runattention.get"
+    },
+    {
+      "from": "action:runattention.list",
+      "type": "requires",
+      "to": "permission:runattention.get"
+    },
+    {
+      "from": "action:runattention.related",
+      "type": "requires",
+      "to": "permission:runattention.get"
     },
     {
       "from": "action:runtimelane.get",
@@ -92468,6 +93001,121 @@
       "to": "fixture:projectaiId"
     },
     {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-member-allowed",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention/{id}"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-detail-non-member-denied",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectRunattentionId"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
+    },
+    {
+      "from": "case:acl/acl-members-runattention-list-member-only",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectRunattentionId"
+    },
+    {
       "from": "case:acl/acl-members-runtoken-detail-member-allowed",
       "type": "asserts",
       "to": "assertion:idsIncludes"
@@ -95361,6 +96009,36 @@
       "from": "case:acl/acl-role-seeded-permission-list-explicit",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:acl/acl-runattention-list-denied-acl-no-project",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
     },
     {
       "from": "case:acl/acl-runtoken-list-denied-acl-no-project",
@@ -105521,6 +106199,66 @@
       "from": "case:backend/get-role-api-v1-role-runtime-id",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention/{id}"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-runattention-api-v1-runattention-id",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
     },
     {
       "from": "case:backend/get-runtimelane-api-v1-runtimelane",
@@ -135303,6 +136041,246 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/runattention-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-create-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-create-not-routed",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-create-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:overdueRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:replayedRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-failed-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-other-workspace-excludes-runs",
+      "type": "uses_fixture",
+      "to": "fixture:overdueRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "asserts",
+      "to": "assertion:idsExcludes"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:failedRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:overdueRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-list-overdue-in-workspace",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention/{id}"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-overdue-detail",
+      "type": "uses_fixture",
+      "to": "fixture:overdueRunattentionId"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "covers",
+      "to": "controller:runattention"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runattention/{id}"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/runattention-replayed-run-not-listed",
+      "type": "uses_fixture",
+      "to": "fixture:replayedRunattentionId"
+    },
+    {
       "from": "case:client/runtimelane-create-not-routed",
       "type": "asserts",
       "to": "assertion:shape"
@@ -156283,6 +157261,31 @@
       "to": "component:Role"
     },
     {
+      "from": "controller:runattention",
+      "type": "has_action",
+      "to": "action:runattention.get"
+    },
+    {
+      "from": "controller:runattention",
+      "type": "has_action",
+      "to": "action:runattention.list"
+    },
+    {
+      "from": "controller:runattention",
+      "type": "has_action",
+      "to": "action:runattention.options"
+    },
+    {
+      "from": "controller:runattention",
+      "type": "has_action",
+      "to": "action:runattention.related"
+    },
+    {
+      "from": "controller:runattention",
+      "type": "serves",
+      "to": "model:Runattention"
+    },
+    {
       "from": "controller:runtimelane",
       "type": "has_action",
       "to": "action:runtimelane.get"
@@ -164778,6 +165781,66 @@
       "to": "behaviour:softDeleteBehavior"
     },
     {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.deadline"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.id"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.projectId"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.reason"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.runId"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.since"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.workflowId"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_field",
+      "to": "field:Runattention.workspaceId"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_relationship",
+      "to": "relationship:Runattention.project"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_relationship",
+      "to": "relationship:Runattention.run"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_relationship",
+      "to": "relationship:Runattention.workflow"
+    },
+    {
+      "from": "model:Runattention",
+      "type": "has_relationship",
+      "to": "relationship:Runattention.workspace"
+    },
+    {
       "from": "model:Runtimekey",
       "type": "has_field",
       "to": "field:Runtimekey.cap"
@@ -170020,6 +171083,11 @@
     {
       "from": "profile:aclMembers",
       "type": "grants",
+      "to": "permission:runattention.get"
+    },
+    {
+      "from": "profile:aclMembers",
+      "type": "grants",
       "to": "permission:runtoken.get"
     },
     {
@@ -170141,6 +171209,11 @@
       "from": "profile:aclNoProject",
       "type": "grants",
       "to": "permission:issue.get"
+    },
+    {
+      "from": "profile:aclNoProject",
+      "type": "grants",
+      "to": "permission:runattention.get"
     },
     {
       "from": "profile:aclNoSetting",
@@ -171391,6 +172464,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:role.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:runattention.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:runattention.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:runattention.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:runattention.update"
     },
     {
       "from": "profile:default",
@@ -173001,6 +174094,26 @@
       "from": "relationship:Role.permissions",
       "type": "targets",
       "to": "model:Permission"
+    },
+    {
+      "from": "relationship:Runattention.project",
+      "type": "targets",
+      "to": "model:Project"
+    },
+    {
+      "from": "relationship:Runattention.run",
+      "type": "targets",
+      "to": "model:Workflowrun"
+    },
+    {
+      "from": "relationship:Runattention.workflow",
+      "type": "targets",
+      "to": "model:Workflow"
+    },
+    {
+      "from": "relationship:Runattention.workspace",
+      "type": "targets",
+      "to": "model:Workspace"
     },
     {
       "from": "relationship:Runtoken.parentToken",
@@ -175033,6 +176146,21 @@
       "to": "action:role.related"
     },
     {
+      "from": "route:GET /api/v1/runattention",
+      "type": "handled_by",
+      "to": "action:runattention.list"
+    },
+    {
+      "from": "route:GET /api/v1/runattention/{id}",
+      "type": "handled_by",
+      "to": "action:runattention.get"
+    },
+    {
+      "from": "route:GET /api/v1/runattention/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:runattention.related"
+    },
+    {
       "from": "route:GET /api/v1/runtimelane",
       "type": "handled_by",
       "to": "action:runtimelane.list"
@@ -175921,6 +177049,11 @@
       "from": "route:OPTIONS /api/v1/role",
       "type": "handled_by",
       "to": "action:role.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/runattention",
+      "type": "handled_by",
+      "to": "action:runattention.options"
     },
     {
       "from": "route:OPTIONS /api/v1/runtimelane",

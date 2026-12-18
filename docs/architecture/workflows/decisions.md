@@ -203,6 +203,15 @@ records what the code does.
 | Why | Observability needs "replay with the same input" for a run that failed or did the wrong thing, without waiting for the event again; running it on today's version is what a fix to the workflow is for, and refusing when the trigger is gone or changed keeps the inputs meaningful. Keeping the chain and depth means a replay cannot escape the cascade limits. |
 | Consequences | Migration: the nullable, indexed `workflow_runs.replayOfRunId`. Test runs are not stored, so there is nothing to replay for them. Out of scope: replaying on the original's old version and editing the inputs. A called run is replayed through its caller. |
 
+### D-021 — Failed and overdue runs are listed through a read-only view resource scoped by project
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5870) |
+| Decision | `GET /api/v1/runattention` (and `/{id}`) reads the database view `run_attention` (model `Runattention`): one row per workflow run that needs attention, with `runId`, `workflowId`, `projectId`, `workspaceId` (the workflow's workspace, else the project's), `reason` and `since`, `deadline`. Reason `failed`: a run still `failed` (a retry, Workflows `RunRetry`, makes it `running` again) that no live run replays (`replayOfRunId`, D-020); `since` is its `finishedAt`, `deadline` is empty. Reason `overdue`: a `waiting` run with a queued expected timer job (a wait step's timer, a 'Run agent' step's claim or finish deadline, Clock D-006) whose `expectBy` has passed, the promise `runtime_overdue` reports as `timer.fire` (Clock D-003); `deadline` is the timer's `dueAt` (the step's "Waiting until"), `since` its `expectBy`, and a run with several late timers has one row, for the earliest. The row `id` is the md5 of reason, a colon and the run id, cast to a uuid. Filter with `query=((Runattention.workspaceId : X) AND (Runattention.reason : failed))`, order by `since`. The route allows GET only. Reading needs `runattention.get` and, as an authorization group, `project.get`, whose members scope keeps a caller to the runs of their projects (RBAC D-028). |
+| Why | Requested by Prometheus for the workspace's stuck-runs page (canvas doc §5), as one query per page load that keeps Gaia CRUD-only, following the read-only-model-over-a-view pattern of `Runtimeoverdue` (Clock D-004). Deriving the list from the runs and jobs that hold the state means a retried, replayed, resumed or cancelled run drops off without a write, and nothing needs cleaning up: runs leave with the run retention (Runtime D-011). |
+| Consequences | Schema, from the model metadata: the view `run_attention` (`Runattention`) and the partial index `workflow_runs.failed_finishedAt` (live failed runs, `Workflowrun`); the overdue branch reads `jobs.live_expectBy`. No permission seed: an admin grants `runattention.get` by hand. A run outside any project is seen only with an unscoped `project.get`. Runs of a deleted workflow or project are not listed. Out of scope: dismissing an entry, alerts. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -213,6 +222,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-18 | D-021: the read-only `runattention` resource (`Runattention`, view `run_attention`): failed runs not retried or replayed and waiting runs past an expected timer, by workspace and reason, scoped through the run's project; partial index `workflow_runs.failed_finishedAt` |
 | 2026-12-18 | D-020: replay a run with the same input (`RunReplay`, `RunReplayRefusal`): `POST /workflowrun {replayOfRunId}` starts a linked run (`Workflowrun.replayOfRunId`, `replayOf`) on the current version in the original's chain; refused (422) when the original is open or called, the workflow is not Active or unpublished, its trigger is gone or changed, the project left the scope or a budget is used |
 | 2026-12-15 | D-019: the `transform` action (`TransformStep`; `outputs` of name => `{expr}`, pure, port `next`, no `compensate`), its results merged into the run's vars (`RunContext::setVars`, `RunContext::values`, `TransformContext`), stored on the run by `RunJournal::step` (`Workflowrun.vars`) and on its step as outputs; the dry run runs it and returns `vars` |
 | 2026-12-15 | D-018: settings that take a brace expression also take `{expr: <tree>}` (`NodeKindCatalog::isTree`), checked on save by `NodeConfigRules`, evaluated by `ExpressionResolver` through `TransformContext` with its type kept |

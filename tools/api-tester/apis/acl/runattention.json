@@ -1,0 +1,8 @@
+{
+  "apis": [
+    {"id": "acl-members-runattention-list-member-only", "method": "GET", "path": "/api/v1/runattention", "resource": "runattention", "auth": "aclMembers", "query": {"query": "((Runattention.reason : failed))", "limit": 50, "page": 1}, "expects": {"status": 200, "shape": "jsonapi.collection", "idsIncludes": ["{failedRunattentionId}"], "idsExcludes": ["{otherProjectRunattentionId}"]}, "source": "acl-scope"},
+    {"id": "acl-members-runattention-detail-member-allowed", "method": "GET", "path": "/api/v1/runattention/{failedRunattentionId}", "resource": "runattention", "auth": "aclMembers", "expects": {"status": 200, "shape": "jsonapi.resource", "idsIncludes": ["{failedRunattentionId}"]}, "source": "acl-scope"},
+    {"id": "acl-members-runattention-detail-non-member-denied", "method": "GET", "path": "/api/v1/runattention/{otherProjectRunattentionId}", "resource": "runattention", "auth": "aclMembers", "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-scope"},
+    {"id": "acl-runattention-list-denied-acl-no-project", "method": "GET", "path": "/api/v1/runattention", "resource": "runattention", "auth": "aclNoProject", "query": {"limit": 5, "page": 1}, "expects": {"status": 403, "shape": "error", "errorEqual": "Access Denied"}, "source": "acl-group"}
+  ]
+}

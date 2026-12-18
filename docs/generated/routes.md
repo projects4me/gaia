@@ -809,6 +809,16 @@
 | PUT | /api/v1/role | rest | role.putCollection |
 | PUT | /api/v1/role/{id} | rest | role.put |
 
+<a id="runattention"></a>
+## runattention
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/runattention | rest | runattention.list |
+| GET | /api/v1/runattention/{id} | rest | runattention.get |
+| GET | /api/v1/runattention/{id}/{relation} | rest | runattention.related |
+| OPTIONS | /api/v1/runattention | rest | runattention.options |
+
 <a id="runtimelane"></a>
 ## runtimelane
 

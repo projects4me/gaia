@@ -234,6 +234,12 @@ $models['Workflowrun'] = array(
             'columns' => array('status', 'finishedAt'),
             'where' => 'status IN (\'completed\', \'failed\', \'cancelled\')',
         ),
+        // The run attention view's failed question: which live runs are still failed (Workflows D-021).
+        'failed_finishedAt' => array(
+            'type' => 'index',
+            'columns' => array('finishedAt'),
+            'where' => 'status = \'failed\' AND deleted = false',
+        ),
         // An event starts a workflow at a trigger node once (Runtime D-005); runs without an eventId stay apart.
         'workflowId_eventId_triggerNodeId' => array(
             'type' => 'unique',

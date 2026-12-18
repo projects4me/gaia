@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 310,
-        "enabled": 271,
+        "total": 312,
+        "enabled": 273,
         "disabled": 39,
-        "routeResources": 98,
-        "withMetadata": 72,
+        "routeResources": 99,
+        "withMetadata": 73,
         "skippedResources": 24
     },
     "apis": [
@@ -4812,6 +4812,37 @@
             },
             "enabled": false,
             "skipReason": "Service only: the observability service reads the lane view and users are denied (PP-007); acl and client cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runattention-api-v1-runattention",
+            "method": "GET",
+            "path": "/api/v1/runattention",
+            "resource": "runattention",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runattention-api-v1-runattention-id",
+            "method": "GET",
+            "path": "/api/v1/runattention/{failedRunattentionId}",
+            "resource": "runattention",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.resource",
+                "idsIncludes": [
+                    "{failedRunattentionId}"
+                ]
+            },
             "source": "backend-metadata"
         },
         {
