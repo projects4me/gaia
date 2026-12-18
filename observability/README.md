@@ -187,6 +187,21 @@ SIGTERM) and `lost`.
 | `p4m_jobs_retries:rate5m`, `p4m_jobs_dead:rate5m` | retried and dead attempts per second | `lane`, `kind`, `deployment_environment_name` |
 | `p4m_jobs_lease_expired:rate5m` | expired leases per second | `lane`, `kind`, `deployment_environment_name` |
 
+**Protection metrics (Loki recording rules).** Circuit transitions, rate-limit waits, workflow budget refusals,
+backpressure and refused bulk enqueues each write one line with an `event` field (`circuit.transition`,
+`ratelimit.wait`, `workflow.budget_refused`, `backpressure.state`, `bulk.refused`; `core/libs/telemetry/ProtectionLog.php`);
+`rules/gaia-protections.yaml` turns them into series. Ids stay in the lines, never in labels.
+
+| Series (metrics store) | What | Labels |
+|---|---|---|
+| `p4m_circuit_transitions:rate5m` | circuit state changes per second | `connector`, `from`, `to`, `deployment_environment_name` |
+| `p4m_ratelimit_waits:rate1m` | calls that waited for their bucket per second | `connector`, `deployment_environment_name` |
+| `p4m_workflow_budget_refused:rate5m` | workflow starts refused by a budget per second | `reason`, `deployment_environment_name` |
+| `p4m_backpressure_on:rate5m` | backpressure samples per second while under pressure (absent when normal) | `level`, `deployment_environment_name` |
+| `p4m_bulk_refused:rate5m` | bulk jobs refused at the queue ceiling per second | `deployment_environment_name` |
+
+Alerts (group Protections): Connection disabled by the circuit, and Backpressure on (for `alerting.backpressure.for`, 15m).
+
 Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yaml` (plain LogQL, not rendered with
 `tpl`). Recorded series start when the rule is loaded; there is no backfill.
 

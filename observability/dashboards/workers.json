@@ -672,6 +672,169 @@
       "options": {
         "showHeader": true
       }
+    },
+    {
+      "id": 12,
+      "type": "timeseries",
+      "title": "Backpressure samples while under pressure by level",
+      "description": "From p4m_backpressure_on:rate5m: above 0 while the core is under pressure (pressured) or at the queue ceiling (ceiling); absent when normal. The backpressure.state log lines name the reasons. Above 0 for 15 minutes fires Backpressure on.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 39,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (level, deployment_environment_name) (p4m_backpressure_on:rate5m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{level}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "Refused bulk enqueues per second",
+      "description": "From p4m_bulk_refused:rate5m: bulk jobs refused at the queue ceiling (bulk.refused lines).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 39,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (deployment_environment_name) (p4m_bulk_refused:rate5m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "refused ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "type": "table",
+      "title": "Held jobs per lane",
+      "description": "Gaia's runtimelane resource: queued jobs that are due but wait on purpose (a held concurrency key: an open circuit, a rate-limit hold), per lane (heldJobs). One Gaia, so the environment variable does not apply.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 47,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.heldJobs",
+              "text": "held",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
     }
   ]
 }

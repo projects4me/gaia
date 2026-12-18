@@ -10,6 +10,7 @@ use Gaia\Libraries\Limits\LimitResolver;
 use Gaia\Libraries\Limits\LimitScope;
 use Gaia\Libraries\Limits\RecordLimitScopes;
 use Gaia\Libraries\Limits\LimitDefinition;
+use Gaia\Libraries\Telemetry\ProtectionLog;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 
@@ -56,12 +57,23 @@ class WorkflowBudget
     private $limits;
 
     /**
+     * @var ProtectionLog
+     */
+    private $protectionLog;
+
+    /**
      * @param AdapterInterface        $db     The connection of the caller's transaction.
      * @param RecordLimitScopes|null  $scopes Loads a workflow's limit scope.
      * @param LimitResolver|null      $limits
+     * @param ProtectionLog|null      $protectionLog Writes the workflow.budget_refused line of each refusal
      */
-    public function __construct(AdapterInterface $db, ?RecordLimitScopes $scopes = null, ?LimitResolver $limits = null)
-    {
+    public function __construct(
+        AdapterInterface $db,
+        ?RecordLimitScopes $scopes = null,
+        ?LimitResolver $limits = null,
+        ?ProtectionLog $protectionLog = null
+    ) {
+        $this->protectionLog = $protectionLog ?: new ProtectionLog();
         $this->db = $db;
         $this->scopes = $scopes ?: new RecordLimitScopes();
         $this->limits = $limits ?: LimitResolver::fromConfig();
@@ -80,10 +92,14 @@ class WorkflowBudget
         $scope = $scope ?: ($this->scopes->scopes(LimitDefinition::LAYER_WORKFLOW, [$workflowId])[$workflowId] ?? LimitScope::system());
 
         if ($this->runsInLastHour($workflowId) >= (int) $this->limits->effective('workflow.runsPerHour', $scope)) {
+            $this->protectionLog->budgetRefused($workflowId, self::RUNS);
+
             return self::RUNS;
         }
         $allowedMs = (int) $this->limits->effective('workflow.processingMinutesPer12h', $scope) * 60000;
         if ($this->processingMsInWindow($workflowId) >= $allowedMs) {
+            $this->protectionLog->budgetRefused($workflowId, self::TIME);
+
             return self::TIME;
         }
 

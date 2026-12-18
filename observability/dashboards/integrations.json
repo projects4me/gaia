@@ -313,6 +313,110 @@
       }
     },
     {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Circuit transitions per second by connector and state",
+      "description": "From p4m_circuit_transitions:rate5m (rules/gaia-protections.yaml): a connection's circuit going closed to open (paused), open to closed (recovered) or to disabled. Ids stay in the circuit.transition log lines.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, to, deployment_environment_name) (p4m_circuit_transitions:rate5m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} \u2192 {{to}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Rate-limit waits per second by connector",
+      "description": "From p4m_ratelimit_waits:rate1m: calls that waited for their connector's token bucket (ratelimit.wait lines).",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 24,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (connector, deployment_environment_name) (p4m_ratelimit_waits:rate1m{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{connector}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "reqps",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 6,
       "type": "logs",
       "title": "Integration lines by connection id",
@@ -323,7 +427,7 @@
       },
       "gridPos": {
         "x": 0,
-        "y": 24,
+        "y": 32,
         "w": 24,
         "h": 10
       },

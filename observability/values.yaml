@@ -85,6 +85,9 @@ alerting:
       bulk: 900
   deadJobs:
     for: 0s
+  # Backpressure on (rules/gaia-protections.yaml p4m_backpressure_on:rate5m) for `for`.
+  backpressure:
+    for: 15m
 
 # ---------------------------------------------------------------------------------------------------
 # Metrics store (upstream chart prometheus-community/prometheus, aliased metrics-store).
