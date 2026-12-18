@@ -1,0 +1,96 @@
+{
+  "apis": [
+    {
+      "id": "acl-capacitycalibration-list-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-capacitycalibration-list-denied-acl-no-setting",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": "aclNoSetting",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-capacitycalibration-create-denied-acl-no-setting",
+      "method": "POST",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "capacitycalibration",
+          "attributes": {}
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-group"
+    },
+    {
+      "id": "acl-service-token-capacitycalibration-list-runtime-denied",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": "serviceRuntime",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": [
+          401,
+          403
+        ],
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-capacitycalibration-list-observability-denied",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": "serviceObservability",
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": [
+          401,
+          403
+        ],
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    }
+  ]
+}

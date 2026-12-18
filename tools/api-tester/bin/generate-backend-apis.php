@@ -84,6 +84,7 @@ $skipMutations = [
     'agentstate' => 'Only the agent\'s own user writes it, one live row per subject, and a write names the stored version (Agent memory 1.1); client and acl cases cover it',
     'agentlesson' => 'Only the agent\'s own user proposes a lesson and people may only edit or retire it (Agent memory 1.2); client and acl cases cover it',
     'workflowdryrun' => 'A POST validates a sample and queues a job whose trace is stored (Workflows D-014); client and acl cases cover it',
+    'capacitycalibration' => 'A POST queues a calibration job that benchmarks the workers and stores the result (Runtime D-016); client and acl cases cover it',
     'integrationconnection' => 'A POST needs a registered connector and its described fields, and a connection never changes workspace, connector key or version (Integrations D-002); PHPUnit, client and acl cases cover it',
     'integrationconnectiontest' => 'A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it',
     'workflowversion' => 'A POST publishes a workflow whose draft runs and differs from its latest version, and a version is never changed (Workflows D-001); client and acl cases cover it',
