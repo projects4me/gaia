@@ -184,6 +184,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | PP-018 (capacity estimation) needs each trigger's historical rate and peak hour, and dispatched outbox rows are deleted after 7 days (D-011). |
 | Consequences | Idempotency comes from skipping hours already rolled up for the source, not the unique index: Postgres treats NULL workspace or connection ids as distinct, so ON CONFLICT only guards rows with both set. Overlapping runs take turns through one transaction holding `pg_advisory_xact_lock`, so the second finds the hours done. A row that commits late into an hour already rolled up is not counted. An hour with no rows has no row, Reading the rates is the estimator's job. |
 
+### D-018 — A nightly capacity.profiles job replaces cost_profiles with the p50 and p95 cost per node kind and per connector operation
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5856) |
+| Decision | The system schedule `capacity.profiles` (daily, bulk lane) queues a job handled by `CostProfilesHandler`, which calls `CostProfiler`. In one transaction holding an advisory lock it deletes every `cost_profiles` row and inserts new ones, using `percentile_cont` over the last 7 days (`WINDOW_DAYS`): finished, not deleted `workflow_run_steps` grouped by `kind` (subjectType `node`: p50 and p95 of durationMs, dbWrites, externalMs, payloadBytes) and `integration_deliveries` joined to the connection, grouped by `<connectorKey>:<operation>` (subjectType `operation`: durationMs only, the other measures null). A subject with fewer than 5 samples (`MIN_SAMPLES`) is not written. Each row carries sampleCount (the rows with a durationMs; the other measures ignore nulls), windowDays and computedAt. `Costprofile` (`cost_profiles`) has no controller, route or ACL; unique on (subjectType, subjectKey). The window and the minimum are constants, not limits: nothing needs to tune them. |
+| Why | PP-018 (capacity estimation) needs the typical and the worst-case cost of a step before a workflow runs, and the raw steps and deliveries are cleaned up by retention (D-011). |
+| Consequences | Between runs the profiles are up to a day old. A subject that drops below 5 samples loses its profile at the next run, and the estimator must treat a missing profile as unknown. Using the profiles is the estimator's job (agaia-5858). |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -195,6 +204,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-18 | D-016: capacity calibration (`Capacitycalibration`, `CapacityCalibrationJob`, `CapacityMeasurements`, `CalibrationResult`, `InstallCalibration`, `capacity.calibrate` and `capacity.probe` handlers) (agaia-5857) |
+| 2026-12-18 | D-018: nightly `capacity.profiles` job and `cost_profiles` table (`Costprofile`, `CostProfiler`) (agaia-5856) |
 | 2026-12-18 | D-017: hourly `capacity.eventrates` job and `event_rates` table (`Eventrate`, `EventRateRollup`), 90-day `eventRates` retention (agaia-5855) |
 | 2026-12-16 | D-015: backpressure reaction (bulk lane pauses, external caps halve, bulk enqueues refused at the queue ceiling: `QueueCeiling`, `QueueCeilingReached`, `claim` cap factor) |
 | 2026-12-16 | D-014: core pressure signals (`CorePressure`, `PressureState`, `MetricsStoreGateway`, `CoreLoadReader`) and `RUNTIME_METRICS_STORE_URL` (agaia-5817) |
