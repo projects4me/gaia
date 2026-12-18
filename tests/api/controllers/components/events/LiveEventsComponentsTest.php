@@ -485,6 +485,56 @@ class LiveEventsComponentsTest extends TestCase
         $this->assertStringNotContainsString('Secret plan', json_encode($posted[0]));
     }
 
+    public function testStartedRunIsPublishedToItsProjectWithIdsOnly()
+    {
+        $posted = array();
+        $publisher = new HermesPublisher(function ($envelope) use (&$posted) {
+            $posted[] = $envelope;
+        });
+        $events = new WorkflowRunLiveEvents($publisher);
+
+        $this->assertTrue($events->started(array(
+            'runId' => 'run-1',
+            'workflowId' => 'workflow-1',
+            'workflowVersionId' => 'version-1',
+            'projectId' => 'project-1',
+            'entityType' => 'Issue',
+            'entityId' => 'issue-1',
+            'inputs' => array('subject' => 'Secret subject'),
+        )));
+        $this->assertTrue(
+            $events->started(array('runId' => 'run-2', 'workflowId' => 'workflow-1', 'workflowVersionId' => 'version-1'))
+        );
+        $this->assertTrue($events->started(array('projectId' => 'project-1', 'workflowId' => 'workflow-1')));
+
+        $this->assertCount(1, $posted);
+        $this->assertEquals(EventNames::WORKFLOW_RUN_STARTED, $posted[0]['eventName']);
+        $this->assertEquals('project-1', $posted[0]['projectId']);
+        $this->assertEquals(array('type' => 'workflowRun', 'id' => 'run-1'), $posted[0]['resource']);
+        $this->assertEquals(array(
+            'workflowId' => 'workflow-1',
+            'workflowVersionId' => 'version-1',
+            'entityType' => 'Issue',
+            'entityId' => 'issue-1',
+        ), $this->metaWithoutActor($posted[0]));
+        $this->assertStringNotContainsString('Secret subject', json_encode($posted[0]));
+    }
+
+    public function testAnUndeliveredStartIsReportedAsNotDelivered()
+    {
+        $publisher = new HermesPublisher(function ($envelope) {
+            throw new \RuntimeException('Hermes is down');
+        });
+        $events = new WorkflowRunLiveEvents($publisher);
+
+        $this->assertFalse($events->started(array(
+            'runId' => 'run-1',
+            'workflowId' => 'workflow-1',
+            'workflowVersionId' => 'version-1',
+            'projectId' => 'project-1',
+        )));
+    }
+
     public function testFinishedRunIsPublishedToItsProjectWithIdsOnly()
     {
         $posted = array();

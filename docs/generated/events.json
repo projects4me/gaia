@@ -484,5 +484,17 @@
         "enabled": true,
         "planned": false,
         "description": "A workflow run completed or failed; scoped to the run's project; ids only, no error text."
+    },
+    {
+        "name": "workflow.run.started",
+        "scopes": [
+            "project"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "The worker started a workflow run an event triggered; scoped to the run's project; ids only."
     }
 ]

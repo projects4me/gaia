@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Runtime;
 
 use Gaia\Libraries\Workflows\EventRunStarter;
+use Gaia\Libraries\Workflows\RunStartNotices;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\LoggerInterface;
@@ -18,6 +19,8 @@ use Phalcon\Logger\LoggerInterface;
  * takes the next row), its runs and first-step jobs are written and its
  * `dispatchedAt` set, then all of it commits together. A row that fails is
  * rolled back, stays undispatched and is tried again on the next wake-up.
+ * Once a row commits, the runs it started are announced (RunStartNotices,
+ * workflow.run.started); a rolled-back row announces nothing.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Runtime
@@ -47,15 +50,26 @@ class OutboxDispatcher implements DispatchSource
     private $logger;
 
     /**
-     * @param AdapterInterface $db      The connection the starter writes on (the worker's work connection).
-     * @param EventRunStarter  $starter
-     * @param LoggerInterface  $logger
+     * @var RunStartNotices|null
      */
-    public function __construct(AdapterInterface $db, EventRunStarter $starter, LoggerInterface $logger)
-    {
+    private $notices;
+
+    /**
+     * @param AdapterInterface     $db      The connection the starter writes on (the worker's work connection).
+     * @param EventRunStarter      $starter
+     * @param LoggerInterface      $logger
+     * @param RunStartNotices|null $notices Told about the runs a row started once it commits; nobody when null.
+     */
+    public function __construct(
+        AdapterInterface $db,
+        EventRunStarter $starter,
+        LoggerInterface $logger,
+        ?RunStartNotices $notices = null
+    ) {
         $this->db = $db;
         $this->starter = $starter;
         $this->logger = $logger;
+        $this->notices = $notices;
     }
 
     /**
@@ -84,6 +98,7 @@ class OutboxDispatcher implements DispatchSource
                     break;
                 }
                 $runIds = $this->starter->start($row);
+                $started = $this->starter->startedRuns();
                 $this->db->execute(
                     'UPDATE outbox SET "dispatchedAt" = ? WHERE id = ?',
                     [(new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->format('Y-m-d H:i:s.u'), $row['id']]
@@ -104,6 +119,9 @@ class OutboxDispatcher implements DispatchSource
                 continue;
             }
             $dispatched++;
+            if ($this->notices !== null) {
+                $this->notices->told($started);
+            }
             $this->logger->info('outbox row dispatched', [
                 'event_id' => $row['eventId'],
                 'event' => $row['eventName'],

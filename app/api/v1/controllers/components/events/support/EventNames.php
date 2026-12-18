@@ -214,6 +214,14 @@ class EventNames
     const WORKFLOW_AGENT_RUN_REQUESTED = 'workflow.agent.run.requested';
 
     /**
+     * The worker started a workflow run an event triggered. Scoped to the
+     * run's project; carries ids only.
+     *
+     * @var string
+     */
+    const WORKFLOW_RUN_STARTED = 'workflow.run.started';
+
+    /**
      * A workflow run completed or failed. Scoped to the run's project; carries
      * ids only, no error text.
      *

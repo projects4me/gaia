@@ -29,6 +29,8 @@ use Gaia\Libraries\Workflows\StuckRunRecovery;
 use Gaia\Libraries\Workflows\WaitingAgentStepTimers;
 use Gaia\Libraries\Workflows\WorkflowSchedules;
 use Gaia\Libraries\Workflows\RunTokenBackfill;
+use Gaia\Libraries\Workflows\RunStartNotices;
+use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 use Gaia\Libraries\Integrations\Execution\ConnectionKeyHolds;
 use Gaia\Libraries\Integrations\Execution\RuntimeKeyCaps;
 use Gaia\Libraries\Integrations\Execution\RuntimeKeyCapsSync;
@@ -136,7 +138,9 @@ class WorkerTask extends Task
                     new OutboxDispatcher(
                         $connections->work(),
                         new EventRunStarter($connections->work(), $work, $logger),
-                        $logger
+                        $logger,
+                        // Each committed row's runs are announced as workflow.run.started over Hermes, fail-open.
+                        new RunStartNotices(new WorkflowRunLiveEvents(), $logger)
                     ),
                     new InboxDispatcher(
                         $connections->work(),
