@@ -143,7 +143,7 @@ interface JobQueue
     /**
      * Set the cap of one exact concurrency key (Runtime D-013): how many jobs carrying it, as concurrencyKey or
      * groupKey, may be leased at once. It overrides the cap of the key's prefix; null removes it, so the prefix cap
-     * (else the default cap) applies again. Wakes the open lanes, since a raised cap leaves room for queued jobs.
+     * (else the default cap) applies again, and removes the key's adaptive cap with it. Wakes the open lanes, since a raised cap leaves room for queued jobs.
      *
      * @param string $key
      * @param int|null $cap From 1 to 2147483647, or null
@@ -151,6 +151,29 @@ interface JobQueue
      * @throws \InvalidArgumentException When the key is empty or too long, or the cap is out of range
      */
     public function setKeyCap(string $key, ?int $cap): void;
+
+    /**
+     * Halve a concurrency key's adaptive cap (Integrations D-012), at least 1, starting from its cap (its own, else the
+     * configured one) when it has none yet, and restart its count of healthy calls. One statement, so concurrent
+     * calls each halve it once.
+     *
+     * @param string $key
+     * @return int The adaptive cap now
+     * @throws \InvalidArgumentException When the key is empty or too long
+     */
+    public function halveAdaptiveCap(string $key): int;
+
+    /**
+     * Count one healthy call of a concurrency key with an adaptive cap: every $callsPerStep of them raise the adaptive
+     * cap by 1; once it reaches the key's cap it is removed, so the cap alone applies. A key without an adaptive cap
+     * is left alone. One statement, so concurrent calls are all counted. Wakes the open lanes when the cap rises.
+     *
+     * @param string $key
+     * @param int $callsPerStep At least 1
+     * @return int|null The adaptive cap now; null when the key has none
+     * @throws \InvalidArgumentException When the key is empty or too long, or $callsPerStep is below 1
+     */
+    public function countHealthyCall(string $key, int $callsPerStep): ?int;
 
     /**
      * Hold a concurrency key until a time (Runtime D-013): no job carrying it is claimed before then, and its jobs stay

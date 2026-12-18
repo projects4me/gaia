@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Integrations\Execution;
 
+use Gaia\Libraries\Capacity\CostProfiles;
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionStatus;
 use Gaia\Libraries\Integrations\Connector;
@@ -43,11 +44,13 @@ use Phalcon\Db\Adapter\AdapterInterface;
  * - Takes a token from the connector's rate-limit bucket first (D-011), committed at once on the buckets' own
  *   connection; with none the job is retried when the next is due, uncounted.
  * - A call that returns (output or a declared business outcome) writes its delivery, resets the connection's failure
- *   streak (closing its circuit) and resumes the waiting step, all in the job's transaction.
+ *   streak (closing its circuit), counts it on the connection's adaptive cap (D-012) and resumes the waiting step,
+ *   all in the job's transaction.
  * - A call that fails throws the runtime's job error of the connector's class, so the runtime retries it (with backoff,
  *   or after Retry-After) or makes it dead. Its delivery, and for needs attention the connection's mark, are written
  *   after the rollback (JobContext::afterFailure), with the circuit breaker's count of a failure that is not
- *   rate-limited. Once the job is dead, the waiting step is resumed with the failure:
+ *   rate-limited and, for a rate-limited or slow one on a closed circuit, the halving of the connection's adaptive
+ *   cap (D-012). Once the job is dead, the waiting step is resumed with the failure:
  *   its runtime class, or `timeout` when the last attempt ran out of time.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
@@ -72,6 +75,7 @@ class IntegrationExecution
     private ConnectionKeyHolds $holds;
     private RateBuckets $buckets;
     private ProtectionLog $protectionLog;
+    private AdaptiveConcurrency $adaptive;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -87,6 +91,7 @@ class IntegrationExecution
      * @param RateBuckets|null $buckets Paces calls to the connector's declared limit; defaults to buckets on a
      *                               connection of their own (RateBuckets::onOwnConnection)
      * @param ProtectionLog|null $protectionLog Writes the ratelimit.wait line of a call that waits for its bucket
+     * @param AdaptiveConcurrency|null $adaptive Adapts the connection's cap to each call; defaults to one on $db
      */
     public function __construct(
         AdapterInterface $db,
@@ -99,7 +104,8 @@ class IntegrationExecution
         ?CircuitBreaker $circuit = null,
         ?ConnectionKeyHolds $holds = null,
         ?RateBuckets $buckets = null,
-        ?ProtectionLog $protectionLog = null
+        ?ProtectionLog $protectionLog = null,
+        ?AdaptiveConcurrency $adaptive = null
     ) {
         $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->db = $db;
@@ -110,8 +116,10 @@ class IntegrationExecution
         $this->deliveries = $deliveries ?? new DeliveryLog($db);
         $this->log = $log ?? new IntegrationLog();
         $this->circuit = $circuit ?? new CircuitBreaker($db);
-        $this->holds = $holds ?? new ConnectionKeyHolds($db, new PostgresJobQueue($db, RuntimeConfig::fromSettings()));
+        $queue = new PostgresJobQueue($db, RuntimeConfig::fromSettings());
+        $this->holds = $holds ?? new ConnectionKeyHolds($db, $queue);
         $this->buckets = $buckets ?? RateBuckets::onOwnConnection();
+        $this->adaptive = $adaptive ?? new AdaptiveConcurrency($queue, new CostProfiles($db));
     }
 
     /**
@@ -225,7 +233,9 @@ class IntegrationExecution
                 $delivery + ['durationMs' => $durationMs],
                 $text,
                 $error,
-                $connector->limits()
+                $connector->limits(),
+                (string) $row['connectorKey'],
+                $row['circuitState'] === CircuitBreaker::CLOSED
             );
         }
 
@@ -237,6 +247,12 @@ class IntegrationExecution
             'businessOutcome' => $execute->businessOutcome(),
         ]);
         $this->circuit->succeeded($request->connectionId());
+        $this->adaptive->returned(
+            $request->connectionId(),
+            (string) $row['connectorKey'],
+            $request->operation(),
+            $durationMs
+        );
         if ($request->stepId() !== null) {
             $this->resumer->resume($request->stepId(), $execute);
         }
@@ -328,8 +344,9 @@ class IntegrationExecution
     }
 
     /**
-     * Keep the failed call's delivery, count the failure on the circuit unless it was rate-limited, and mark the
-     * connection when the call needs attention, once the attempt is rolled back.
+     * Keep the failed call's delivery, count the failure on the circuit unless it was rate-limited, halve the
+     * connection's adaptive cap when it was rate-limited or slow, and mark the connection when the call needs
+     * attention, once the attempt is rolled back.
      *
      * @param JobContext $context
      * @param ExecuteRequest $request
@@ -337,6 +354,9 @@ class IntegrationExecution
      * @param DeliveryText $text
      * @param \Throwable $error
      * @param ConnectorLimits $limits The connector's limits, for the circuit's threshold
+     * @param string $connectorKey The connection's connector, for its operation's cost profile
+     * @param bool $circuitClosed Whether the connection's circuit was closed when the call started; a probe of an open
+     *                            circuit runs under the circuit's cap of 1, so it is not judged on the adaptive cap
      * @return \Throwable What to throw: the runtime's job error of the failure's class, with the masked message
      */
     private function failed(
@@ -345,7 +365,9 @@ class IntegrationExecution
         array $delivery,
         DeliveryText $text,
         \Throwable $error,
-        ConnectorLimits $limits
+        ConnectorLimits $limits,
+        string $connectorKey,
+        bool $circuitClosed
     ): \Throwable {
         $connectorError = $error instanceof ConnectorError ? $error : null;
         $message = $text->mask($error->getMessage()) ?? get_class($error);
@@ -354,9 +376,36 @@ class IntegrationExecution
             'error' => $message,
         ];
         $needsAttention = $connectorError !== null && $connectorError->errorClass() === JobError::NEEDS_ATTENTION;
-        $context->afterFailure(function (JobFailure $failure) use ($delivery, $needsAttention, $request, $limits) {
-            $this->inTransaction(function () use ($delivery, $needsAttention, $request, $failure, $limits) {
+        $context->afterFailure(function (JobFailure $failure) use (
+            $delivery,
+            $needsAttention,
+            $request,
+            $limits,
+            $connectorKey,
+            $circuitClosed
+        ) {
+            $this->inTransaction(function () use (
+                $delivery,
+                $needsAttention,
+                $request,
+                $failure,
+                $limits,
+                $connectorKey,
+                $circuitClosed
+            ) {
                 $this->deliveries->record($delivery + ['errorClass' => $failure->errorClass()]);
+                // Before the circuit counts it: a failure that opens the circuit sets the cap to 1, which the
+                // halving must not start from.
+                if ($circuitClosed) {
+                    $this->adaptive->failed(
+                        $request->connectionId(),
+                        $connectorKey,
+                        $request->operation(),
+                        (int) $delivery['durationMs'],
+                        $failure->errorClass() === JobError::RATE_LIMITED
+                            || (int) ($delivery['httpStatus'] ?? 0) === 429
+                    );
+                }
                 if ($failure->errorClass() !== JobError::RATE_LIMITED) {
                     $this->circuit->failed($request->connectionId(), $limits, $delivery['error'] ?? null);
                 }

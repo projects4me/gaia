@@ -28,6 +28,23 @@ class CostProfiler
     public const SUBJECT_OPERATION = 'operation';
 
     /**
+     * Joins a connector key and an operation into an operation profile's subject key.
+     */
+    private const OPERATION_KEY_SEPARATOR = ':';
+
+    /**
+     * The subject key of a connector operation's profile.
+     *
+     * @param  string $connectorKey
+     * @param  string $operation
+     * @return string
+     */
+    public static function operationKey(string $connectorKey, string $operation): string
+    {
+        return $connectorKey . self::OPERATION_KEY_SEPARATOR . $operation;
+    }
+
+    /**
      * Days of history a profile is computed from.
      */
     public const WINDOW_DAYS = 7;
@@ -109,7 +126,7 @@ class CostProfiler
     {
         return $this->insert(
             self::SUBJECT_OPERATION,
-            'connection."connectorKey" || \':\' || operation',
+            'connection."connectorKey" || \'' . self::OPERATION_KEY_SEPARATOR . '\' || operation',
             ['durationMs'],
             'integration_deliveries delivery JOIN integration_connections connection'
             . ' ON connection.id = delivery."connectionId"'
