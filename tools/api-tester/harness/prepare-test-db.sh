@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken'), ('capacitycalibration')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken'), ('capacitycalibration'), ('runattention')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1693,6 +1693,50 @@ UPDATE agents SET "workspaceId" = 'api-test-workspace-000001' WHERE id IN ('api-
 UPDATE agents SET "workspaceId" = 'api-test-workspace-000002' WHERE id = 'api-test-agent-000003';
 UPDATE workflows SET "workspaceId" = 'api-test-workspace-000001' WHERE id = 'api-test-workflow-000001';
 
+-- Runattention (Workflows D-021): runs of the seed workflow (workspace 1) that need attention or no longer do. In the
+-- member's project 001: a failed run (listed), a failed run that a completed run replays (not listed), and a waiting
+-- run whose expected timer on the bulk lane (no test worker drains it) is an hour past its expectBy (listed as
+-- overdue). In project 002: a failed run the member may not see. Each prepare puts them back as they were.
+INSERT INTO workflow_runs (
+  id, "workflowId", "workflowVersion", "triggerNodeId", "eventName", "eventId", "entityType", "entityId",
+  "projectId", "replayOfRunId", depth, status, inputs, "startedAt", "finishedAt", deleted, "dateCreated",
+  "dateModified"
+) VALUES
+  ('api-test-workflowrun-attn-01', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-attn-01', 'issue', 'api-test-issue-attn-01', 'api-test-project-001', NULL, 0, 'failed', '{}',
+   NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour', FALSE, NOW(), NOW()),
+  ('api-test-workflowrun-attn-02', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-attn-02', 'issue', 'api-test-issue-attn-02', 'api-test-project-001', NULL, 0, 'failed', '{}',
+   NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour', FALSE, NOW(), NOW()),
+  ('api-test-workflowrun-attn-03', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-attn-03', 'issue', 'api-test-issue-attn-02', 'api-test-project-001',
+   'api-test-workflowrun-attn-02', 0, 'completed', '{}', NOW(), NOW(), FALSE, NOW(), NOW()),
+  ('api-test-workflowrun-attn-04', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-attn-04', 'issue', 'api-test-issue-attn-04', 'api-test-project-001', NULL, 0, 'waiting', '{}',
+   NOW() - INTERVAL '3 hours', NULL, FALSE, NOW(), NOW()),
+  ('api-test-workflowrun-attn-05', 'api-test-workflow-000001', 1, 'api-test-workflownode-000001', 'issue.created',
+   'api-test-event-attn-05', 'issue', 'api-test-issue-attn-05', 'api-test-project-002', NULL, 0, 'failed', '{}',
+   NOW() - INTERVAL '2 hours', NOW() - INTERVAL '1 hour', FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = EXCLUDED.status, "projectId" = EXCLUDED."projectId",
+  "replayOfRunId" = EXCLUDED."replayOfRunId", "finishedAt" = EXCLUDED."finishedAt";
+
+INSERT INTO jobs (
+  id, lane, kind, priority, status, "dueAt", "expectBy", attempts, "maxAttempts", "idempotencyKey", "runId", payload,
+  "createdAt"
+) VALUES
+  ('api-test-job-attn-01', 'bulk', 'workflow.timer', 100, 'queued', NOW() - INTERVAL '2 hours',
+   NOW() - INTERVAL '1 hour', 0, 8, 'api-test-job:attn-timer', 'api-test-workflowrun-attn-04', '{}', NOW())
+ON CONFLICT (id) DO UPDATE SET status = EXCLUDED.status, "dueAt" = EXCLUDED."dueAt", "expectBy" = EXCLUDED."expectBy",
+  attempts = 0, "finishedAt" = NULL, "leaseOwner" = NULL, "leaseExpiresAt" = NULL, "cancelRequestedAt" = NULL;
+
+-- The members role reads run attention (scoped to its projects); the no-project role holds runattention.get but is
+-- refused project.get, so the group denies it.
+INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
+VALUES
+  ('atp-acl-mem-runattention-get', 'api-test-role-acl-mem', 'runattention.get', 1, NOW(), NOW()),
+  ('atp-acl-np-runattention-get', 'api-test-role-acl-np', 'runattention.get', 1, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET allowed = EXCLUDED.allowed;
+
 -- Workflows D-005: an integration flow of workspace 1 with one node. The no-setting role may write workflows, nodes
 -- and edges but has workspace.update denied, so it keeps writing business workflows and is refused on this one.
 INSERT INTO workflows (
@@ -2411,6 +2455,10 @@ data = {
     "otherProjectWorkflowrunstepId": "api-test-workflowrunstep-000002",
     "runtokenId": "api-test-runtoken-000001",
     "otherProjectRuntokenId": "api-test-runtoken-000002",
+    "failedRunattentionId": "d4de3cae-d023-5d24-3c45-ce452d324d40",
+    "replayedRunattentionId": "124088dc-7b2b-9a50-bd4c-6806d26a5f7a",
+    "overdueRunattentionId": "bbb854dd-1e4b-319f-b2c4-07a028b79ae4",
+    "otherProjectRunattentionId": "a4c4ef12-1c4e-0fd9-e07b-f388b1844411",
     "workflowactorstepId": "api-test-workflowactorstep-000001",
     "otherWorkflowactorstepId": "api-test-workflowactorstep-000002",
     "userTaskWorkflowactorstepId": "api-test-workflowactorstep-000003",

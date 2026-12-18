@@ -1,0 +1,83 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "runattention-list-failed-in-workspace",
+      "method": "GET",
+      "path": "/api/v1/runattention",
+      "resource": "runattention",
+      "auth": true,
+      "query": { "query": "((Runattention.workspaceId : {workspaceId}) AND (Runattention.reason : failed))", "limit": 50, "page": 1 },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": ["{failedRunattentionId}", "{otherProjectRunattentionId}"],
+        "idsExcludes": ["{replayedRunattentionId}", "{overdueRunattentionId}"]
+      }
+    },
+    {
+      "id": "runattention-list-overdue-in-workspace",
+      "method": "GET",
+      "path": "/api/v1/runattention",
+      "resource": "runattention",
+      "auth": true,
+      "query": { "query": "((Runattention.workspaceId : {workspaceId}) AND (Runattention.reason : overdue))", "limit": 50, "page": 1 },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": ["{overdueRunattentionId}"],
+        "idsExcludes": ["{failedRunattentionId}"]
+      }
+    },
+    {
+      "id": "runattention-list-other-workspace-excludes-runs",
+      "method": "GET",
+      "path": "/api/v1/runattention",
+      "resource": "runattention",
+      "auth": true,
+      "query": { "query": "((Runattention.workspaceId : api-test-workspace-000002))", "limit": 50, "page": 1 },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsExcludes": ["{failedRunattentionId}", "{overdueRunattentionId}", "{otherProjectRunattentionId}"]
+      }
+    },
+    {
+      "id": "runattention-replayed-run-not-listed",
+      "method": "GET",
+      "path": "/api/v1/runattention/{replayedRunattentionId}",
+      "resource": "runattention",
+      "auth": true,
+      "expects": { "status": 404, "shape": "error" }
+    },
+    {
+      "id": "runattention-overdue-detail",
+      "method": "GET",
+      "path": "/api/v1/runattention/{overdueRunattentionId}",
+      "resource": "runattention",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "runId": "api-test-workflowrun-attn-04",
+          "workflowId": "api-test-workflow-000001",
+          "projectId": "api-test-project-001",
+          "workspaceId": "api-test-workspace-000001",
+          "reason": "overdue"
+        }
+      }
+    },
+    {
+      "id": "runattention-create-not-routed",
+      "method": "POST",
+      "path": "/api/v1/runattention",
+      "resource": "runattention",
+      "auth": true,
+      "body": { "reason": "failed" },
+      "expects": { "status": 404, "shape": "error" }
+    }
+  ]
+}

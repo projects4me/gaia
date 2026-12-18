@@ -147,6 +147,7 @@ $fixtureIds = [
     'workflowrun' => '{workflowrunId}',
     'workflowrunstep' => '{workflowrunstepId}',
     'runtoken' => '{runtokenId}',
+    'runattention' => '{failedRunattentionId}',
     'repository' => '{repositoryId}',
     'workspace' => '{workspaceId}',
     // A member row's id is derived from its workspace and user (seeded member workspace).
