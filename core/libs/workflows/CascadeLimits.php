@@ -6,10 +6,14 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Limits\LimitScope;
+
 /**
- * The configured limits of workflow cascades (config/workflows.php,
- * Workflows D-003): how deep runs started by other runs may nest, never
- * above the system maximum.
+ * The limits of workflow cascades (Workflows D-003): how deep runs started by
+ * other runs may nest and how many runs a chain may create, resolved through
+ * the limits catalog (Limits D-003); the run step cap and the chain window
+ * are read from config/workflows.php.
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -43,22 +47,19 @@ class CascadeLimits
     public const DEFAULT_MAX_RUN_STEPS = 500;
 
     /**
-     * The configured maximum depth, between 0 and SYSTEM_MAX_DEPTH.
+     * The effective maximum depth (chain.maxDepth), between 0 and SYSTEM_MAX_DEPTH: the catalog's value, a workflow's
+     * own override when its scope is given.
      *
+     * @param  LimitScope|null $scope
      * @return int
      */
-    public static function maxDepth()
+    public static function maxDepth(?LimitScope $scope = null)
     {
-        $di = \Phalcon\Di\Di::getDefault();
-        $workflows = $di !== null && $di->has('config') ? $di->get('config')->get('workflows') : null;
-        $configured = $workflows !== null ? $workflows->get('maxChainDepth') : null;
-
-        return self::capped($configured);
+        return (int) LimitResolver::fromConfig()->effective('chain.maxDepth', $scope);
     }
 
     /**
-     * A configured depth as the guard applies it: the default when it is not a
-     * whole number, at most SYSTEM_MAX_DEPTH.
+     * A depth as the guard applies it: the default when it is not a whole number, at most SYSTEM_MAX_DEPTH.
      *
      * @param  mixed $configured
      * @return int
@@ -74,13 +75,14 @@ class CascadeLimits
     }
 
     /**
-     * The runs a chain may create within the window.
+     * The runs a chain may create within the window (chain.runsPer10Minutes).
      *
+     * @param  LimitScope|null $scope
      * @return int
      */
-    public static function chainBudget()
+    public static function chainBudget(?LimitScope $scope = null)
     {
-        return self::positive(self::setting('chainBudget'), self::DEFAULT_CHAIN_BUDGET);
+        return (int) LimitResolver::fromConfig()->effective('chain.runsPer10Minutes', $scope);
     }
 
     /**

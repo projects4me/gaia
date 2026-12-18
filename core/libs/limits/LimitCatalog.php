@@ -125,8 +125,8 @@ final class LimitCatalog
     }
 
     /**
-     * The documented settings (§3, and §4.3 for backpressure). The web p95 target and the backoff factor's maximum
-     * are not in the doc; Limits D-001 records the values chosen.
+     * The documented settings (§3, and §4.3 for backpressure). The web p95 target, the backoff factor's maximum
+     * and the outbound response size (external.responseBytes, agaia-5811) are not in the doc; Limits D-001 records the values chosen.
      *
      * @return LimitDefinition[]
      */
@@ -135,6 +135,7 @@ final class LimitCatalog
         return [
             new L('external.connectTimeoutSeconds', L::UNIT_SECONDS, 3, 1, 10, [L::LAYER_CONNECTOR]),
             new L('external.totalTimeoutSeconds', L::UNIT_SECONDS, 15, 1, 30, [L::LAYER_CONNECTOR, L::LAYER_CONNECTION]),
+            new L('external.responseBytes', L::UNIT_BYTES, 5242880, 1, 20971520, [L::LAYER_CONNECTOR]),
             new L('job.timeBudgetSeconds', L::UNIT_SECONDS, 60, 1, 300, [L::LAYER_JOB_KIND]),
             new L('lease.durationSeconds', L::UNIT_SECONDS, 60, 1, 300, [L::LAYER_JOB_KIND]),
             new L('retry.maxAttempts', L::UNIT_COUNT, 8, 1, 20, [L::LAYER_CONNECTOR, L::LAYER_WORKFLOW]),

@@ -19,6 +19,7 @@ VALUES
 -- Limits (Limits D-001): the system layer of the limits catalog. Empty = the config default (config/limits.php).
     ('c6a36db7-affe-5827-9c7f-8eda62d51587', 'external.connectTimeoutSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('31e3ed45-162b-5239-b4be-2f1e78fe5898', 'external.totalTimeoutSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('ee68f84f-e1a3-5077-a238-d1aca272ac95', 'external.responseBytes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('6162b774-7ae1-565f-b4e8-3103386d096e', 'job.timeBudgetSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('f454e692-85ee-5f1e-a4cf-e294fbbf0613', 'lease.durationSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('b435bdcf-800c-592b-aabf-b143b31d2ab6', 'retry.maxAttempts', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),

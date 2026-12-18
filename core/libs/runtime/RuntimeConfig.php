@@ -6,6 +6,8 @@
 
 namespace Gaia\Libraries\Runtime;
 
+use Gaia\Libraries\Limits\LimitResolver;
+
 use Gaia\Libraries\Clock\MisfirePolicy;
 
 /**
@@ -269,7 +271,7 @@ class RuntimeConfig
             $runtime = $runtime->toArray();
         }
 
-        return new self(is_array($runtime) ? $runtime : []);
+        return new self(RuntimeLimitValues::apply(is_array($runtime) ? $runtime : [], LimitResolver::fromConfig()));
     }
 
     /**

@@ -7,20 +7,17 @@
 /**
  * Workflow cascade limits (Workflows D-003).
  *
- * - maxChainDepth: how deep runs started by other runs' changes may nest; a run started by a person or a schedule
- *   has depth 0. Capped at the system maximum (CascadeLimits::SYSTEM_MAX_DEPTH, 10); default 5.
- * - chainBudget: the most runs a chain may create within chainWindowMinutes (default 20 in 10 minutes).
+ * Chain depth and the chain budget are limits of the catalog (chain.maxDepth, chain.runsPer10Minutes; config/limits.php, where
+ * WORKFLOW_MAX_CHAIN_DEPTH and WORKFLOW_CHAIN_BUDGET are still read as the config layer).
+ *
+ * - chainWindowMinutes: the window of the chain budget (default 10).
  * - maxRunSteps: the most steps one run takes, counted across jobs, resumes and timers (default 500).
  */
-$workflowMaxChainDepth = getenv('WORKFLOW_MAX_CHAIN_DEPTH');
-$workflowChainBudget = getenv('WORKFLOW_CHAIN_BUDGET');
 $workflowChainWindow = getenv('WORKFLOW_CHAIN_WINDOW_MINUTES');
 $workflowMaxRunSteps = getenv('WORKFLOW_MAX_RUN_STEPS');
 
-// Validated, defaulted and capped in one place: CascadeLimits::capped.
+// Validated, defaulted and capped in one place: CascadeLimits.
 $config['workflows'] = array(
-    'maxChainDepth' => $workflowMaxChainDepth === false ? null : $workflowMaxChainDepth,
-    'chainBudget' => $workflowChainBudget === false ? null : $workflowChainBudget,
     'chainWindowMinutes' => $workflowChainWindow === false ? null : $workflowChainWindow,
     'maxRunSteps' => $workflowMaxRunSteps === false ? null : $workflowMaxRunSteps,
 );

@@ -8,8 +8,9 @@ namespace Gaia\Libraries\Runtime;
 
 /**
  * How a job of one kind is retried (Runtime D-003, PP-013): the backoff's base, factor and ceiling, how many attempts
- * a job gets by default and the window from the first attempt after which it is not retried. Read from the `retry`
- * entry of `config/runtime.php`, with the kind's overrides applied, by RuntimeConfig::retry().
+ * a job gets by default and the window from the first attempt after which it is not retried. Their values are the
+ * limits of the catalog (RuntimeLimitValues, Limits D-003), with the kind's overrides from the `retry` entry of
+ * `config/runtime.php` applied by RuntimeConfig::retry().
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime

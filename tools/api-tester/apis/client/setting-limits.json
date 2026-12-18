@@ -16,7 +16,7 @@
         "jsonEqual": {
           "data.meta.limit.unit": "seconds",
           "data.meta.limit.default": 15,
-          "data.meta.limit.maximum": 30,
+          "data.meta.limit.maximum": 60,
           "data.meta.limit.overridableBy.0": "system",
           "data.meta.limit.overridableBy.1": "connector",
           "data.meta.limit.overridableBy.2": "connection",
@@ -45,9 +45,9 @@
       "path": "/api/v1/setting/31e3ed45-162b-5239-b4be-2f1e78fe5898",
       "resource": "setting",
       "auth": true,
-      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "31" } } },
+      "body": { "data": { "type": "setting", "id": "31e3ed45-162b-5239-b4be-2f1e78fe5898", "attributes": { "settingValue": "61" } } },
       "expects": { "status": 422, "shape": "error" },
-      "note": "external.totalTimeoutSeconds has a system maximum of 30 s"
+      "note": "external.totalTimeoutSeconds has a system maximum of 60 s in this install"
     },
     {
       "id": "setting-limits-patch-not-a-number-rejected",

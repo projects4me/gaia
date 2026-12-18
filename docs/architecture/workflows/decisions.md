@@ -40,6 +40,7 @@ records what the code does.
 | Consequences | No run-time path reads the live nodes or edges. `ScheduleTriggerEvents` still loads the trigger's `Workflownode` row as the outbox event's resource, so a schedule node deleted from the draft (editable while Active since agaia-5696) but still published disables its schedule at the next slot and raises nothing (it runs again after a republish). Moving runs to a newer version is not done. Every event decodes the latest version graph of each Active workflow once per match. |
 
 ### D-003 — Runs record their chain; triggers from workflows are opt-in, self-triggers capped, depth configurable
+| Update | (agaia-5811, Limits D-003) The chain depth is `chain.maxDepth` and the chain budget `chain.runsPer10Minutes` in the limits catalog (`CascadeLimits`, workflow layer); `WORKFLOW_MAX_CHAIN_DEPTH` and `WORKFLOW_CHAIN_BUDGET` are the config layer in `config/limits.php`, no longer in `config/workflows.php`. |
 
 | | |
 |---|---|
@@ -121,6 +122,7 @@ records what the code does.
 | Consequences | `Workflowrun.pins` is a new nullable attribute (runs from before read as having no pins; none of them has a sub-process). "Latest active" calls and calling integration flows are out of scope (integration phase). The test run does not call: a sub-process is simulated by the port named for it, else `done`. A called run's outputs named `call` are shadowed by the step's `call` in the journal, not in `{step.call}`. The canvas is Prometheus's. |
 
 ### D-012 — A loop over items runs a called workflow once per item, as child runs of the loop step, bounded
+| Update | (agaia-5811, Limits D-003) The loop item cap is `workflow.itemsPerRun` (default 1000, maximum 10000, workflow layer): `LoopOver` resolves it with the running workflow's own override; `RUNTIME_LOOP_MAX_ITEMS` is the config layer in `config/limits.php`. |
 
 | | |
 |---|---|

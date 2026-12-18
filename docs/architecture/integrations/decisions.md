@@ -68,6 +68,7 @@ records what the code does.
 | Consequences | Rights are the connection's: the resource has its own `integrationconnectiontest` action grants, which the reviewer gives to roles. Testing is manual only (not on save). Old rows are not removed yet; a cleanup schedule like the dry run's is a follow-up. |
 
 ### D-006 — A connector call is an integration.execute job on the external lane, recorded as one delivery per call
+| Update | (agaia-5811, Limits D-003) A connector's call limits resolve through the limits catalog (`HttpLimits`): connect timeout (`external.connectTimeoutSeconds`), total timeout (`external.totalTimeoutSeconds`, a connection may override it) and the response cap (`external.responseBytes`, a key of its own: 5 MB, maximum 20 MB). The `INTEGRATIONS_HTTP_*` timeout and response variables are the config layer in `config/limits.php`, and this install keeps the values it had (timeouts up to 60 s, 15 s total); the `connection:` prefix cap stays in `config/runtime.php` (`RUNTIME_CONNECTION_CONCURRENCY_CAP`). |
 
 | | |
 |---|---|
