@@ -89,6 +89,7 @@ Workflow engine (not REST):
 | Source                  | Class                | Event                                                                  |
 | ----------------------- | -------------------- | ---------------------------------------------------------------------- |
 | `RunAgentActor` (D-010, D-012) | `AgentRunLiveEvents` | `workflow.agent.run.requested` scoped to `user:<agentUserId>`, and also to `runtimes` for a delegable agent; ids only |
+| `OutboxDispatcher` (through `RunStartNotices`) | `WorkflowRunLiveEvents` | `workflow.run.started` scoped to the run's project for each run an outbox event started, once the dispatcher's transaction commits; meta `workflowId`, `workflowVersionId`, `entityType`, `entityId`; test and dry runs never reach the dispatcher, so they publish nothing; at most once and not ordered with `workflow.run.finished` (a short run can finish before its start is sent), so a consumer never lets it override a finished run; an undelivered notice is logged and the rest of that row's notices are skipped |
 | `WorkflowRunner` | `WorkflowRunLiveEvents` | `workflow.run.finished` scoped to the run's project when a run completes or fails (not while waiting); ids only, no error text |
 
 

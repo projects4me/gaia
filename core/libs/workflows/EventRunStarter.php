@@ -18,6 +18,8 @@ use Phalcon\Logger\LoggerInterface;
  * LoopGuard lets through, it launches the run once per (workflow, event,
  * trigger node), in the chain of the run that caused the event or in its own
  * (RunLauncher: the run, its first token and its first step job; Runtime D-005).
+ * It remembers the runs its last call started, so the caller can tell about
+ * them once its transaction commits (startedRuns).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -81,6 +83,11 @@ class EventRunStarter
     private $integration;
 
     /**
+     * @var array[] The runs the last start() call started, as startedRuns gives them.
+     */
+    private $startedRuns = [];
+
+    /**
      * @param AdapterInterface         $db      The connection of the dispatcher's transaction.
      * @param JobQueue                 $jobs    Queues on the same connection.
      * @param LoggerInterface|null     $logger  Where refusals are logged; the global logger when null.
@@ -115,6 +122,7 @@ class EventRunStarter
      */
     public function start(array $event)
     {
+        $this->startedRuns = [];
         $eventName = (string) $event['eventName'];
         $projectId = isset($event['projectId']) && $event['projectId'] !== '' ? (string) $event['projectId'] : null;
         $payload = $this->inputs($event, $eventName, $projectId);
@@ -141,6 +149,8 @@ class EventRunStarter
                 continue;
             }
             $resource = isset($payload['resource']) && is_array($payload['resource']) ? $payload['resource'] : [];
+            $entityType = $resource['type'] ?? ($event['resourceType'] ?? null);
+            $entityId = $resource['id'] ?? ($event['resourceId'] ?? null);
             // The run is pinned to the version its trigger node was matched in, and takes every step from it.
             $runId = $this->launcher->launch([
                 'workflowId' => $workflow['id'],
@@ -149,8 +159,8 @@ class EventRunStarter
                 'triggerNodeId' => $node['nodeId'],
                 'eventName' => $eventName,
                 'eventId' => (string) $event['eventId'],
-                'entityType' => $resource['type'] ?? ($event['resourceType'] ?? null),
-                'entityId' => $resource['id'] ?? ($event['resourceId'] ?? null),
+                'entityType' => $entityType,
+                'entityId' => $entityId,
                 'projectId' => $projectId,
                 'parentRunId' => LoopGuard::parentRunId($payload),
                 'chain' => LoopGuard::root($payload),
@@ -167,9 +177,28 @@ class EventRunStarter
                 continue;
             }
             $started[] = $runId;
+            $this->startedRuns[] = [
+                'runId' => $runId,
+                'workflowId' => $workflow['id'],
+                'workflowVersionId' => $node['versionId'],
+                'projectId' => $projectId,
+                'entityType' => $entityType,
+                'entityId' => $entityId,
+            ];
         }
 
         return $started;
+    }
+
+    /**
+     * The runs the last start() call started; none when it started none or failed before its first.
+     * Only tell about them once the transaction they were started in has committed.
+     *
+     * @return array[] runId, workflowId, workflowVersionId, projectId, entityType, entityId.
+     */
+    public function startedRuns()
+    {
+        return $this->startedRuns;
     }
 
     /**

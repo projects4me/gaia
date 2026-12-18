@@ -44057,9 +44057,11 @@
         "file": "app/api/v1/controllers/components/events/WorkflowRunLiveEvents.php",
         "extends": null,
         "implements": [
-          "WorkflowRunEvents"
+          "WorkflowRunEvents",
+          "WorkflowRunStarts"
         ],
         "hooks": [
+          "started",
           "finished"
         ]
       }

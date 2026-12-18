@@ -300,6 +300,13 @@ return [
         'consumers' => ['talos'],
         'enabled' => true,
     ],
+    'workflow.run.started' => [
+        'description' => "The worker started a workflow run an event triggered; scoped to the run's project; ids only.",
+        'scopes' => ['project'],
+        'channels' => ['hermes'],
+        'consumers' => ['prometheus'],
+        'enabled' => true,
+    ],
     'workflow.run.finished' => [
         'description' => "A workflow run completed or failed; scoped to the run's project; ids only, no error text.",
         'scopes' => ['project'],

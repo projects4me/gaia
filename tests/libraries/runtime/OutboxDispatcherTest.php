@@ -14,8 +14,10 @@ use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\EventRuns;
 use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
+use Gaia\Libraries\Workflows\RunStartNotices;
 use Gaia\Libraries\Workflows\TriggerMatcher;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
+use Gaia\Libraries\Workflows\WorkflowRunStarts;
 use Gaia\Libraries\Workflows\WorkflowStatus;
 use Gaia\Libraries\Telemetry\JsonLogFormatter;
 use Gaia\Libraries\Telemetry\LogRedactor;
@@ -73,6 +75,16 @@ class OutboxDispatcherTest extends TestCase
      *              reports; a workflow not listed allows triggers from workflows with limit 0
      */
     private $cascade = [];
+
+    /**
+     * @var array[] The runs the dispatcher announced as started, in order.
+     */
+    private $announced = [];
+
+    /**
+     * @var bool Whether announcing a start throws.
+     */
+    private $announceFails = false;
 
     /**
      * @return void
@@ -214,6 +226,83 @@ class OutboxDispatcherTest extends TestCase
         sort($keys);
 
         return $keys;
+    }
+
+    /**
+     * Acceptance: once the row commits, each run it started is announced once (workflow.run.started) with its
+     * workflow, version, project and the record the event is about.
+     *
+     * @return void
+     */
+    public function testEachStartedRunIsAnnouncedWithTheRecordItIsAbout()
+    {
+        $eventId = $this->outbox();
+        $resourceId = json_decode($this->outboxRow($eventId)['payload'], true)['resource']['id'];
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $runs = $this->runs();
+        $this->assertCount(2, $this->announced);
+        $byRun = [];
+        foreach ($this->announced as $run) {
+            $byRun[$run['runId']] = $run;
+        }
+        foreach ($runs as $run) {
+            $this->assertSame([
+                'runId' => $run['id'],
+                'workflowId' => $run['workflowId'],
+                'workflowVersionId' => $run['workflowId'] . '-v7',
+                'projectId' => $this->project,
+                'entityType' => 'Issue',
+                'entityId' => $resourceId,
+            ], $byRun[$run['id']] ?? null);
+        }
+    }
+
+    /**
+     * A row dispatched again starts no run, so it announces none; a row rolled back announces nothing.
+     *
+     * @return void
+     */
+    public function testOnlyCommittedNewRunsAreAnnounced()
+    {
+        $eventId = $this->outbox();
+        $failing = new class ($this->db, new RuntimeConfig()) extends PostgresJobQueue {
+            public function enqueue(NewJob $job): array
+            {
+                parent::enqueue($job);
+                throw new \RuntimeException('worker died before the commit');
+            }
+        };
+        $this->dispatcher($failing)->dispatchBatch(100);
+        $this->assertSame([], $this->announced);
+
+        $this->dispatcher()->dispatchBatch(100);
+        $this->assertCount(2, $this->announced);
+
+        $this->db->execute('UPDATE outbox SET "dispatchedAt" = NULL WHERE "eventId" = ?', [$eventId]);
+        $this->dispatcher()->dispatchBatch(100);
+        $this->assertCount(2, $this->announced);
+    }
+
+    /**
+     * Announcing fails open: the row stays dispatched, its runs stay started and the failure is logged.
+     *
+     * @return void
+     */
+    public function testAFailedAnnouncementLeavesTheRowDispatched()
+    {
+        $eventId = $this->outbox();
+        $this->announceFails = true;
+
+        $this->assertSame(1, $this->dispatcher()->dispatchBatch(100));
+
+        $this->assertNotNull($this->outboxRow($eventId)['dispatchedAt']);
+        $this->assertCount(2, $this->runs());
+        $log = (string) file_get_contents($this->logFile);
+        // The first failure skips the row's other notice: a dead receiver costs one attempt per row.
+        $this->assertSame(1, substr_count($log, 'workflow run start not announced'));
+        $this->assertStringContainsString('"skipped":1', $log);
     }
 
     /**
@@ -544,7 +633,32 @@ class OutboxDispatcherTest extends TestCase
         };
         $jobs = $jobs ?? new PostgresJobQueue($this->db, new RuntimeConfig());
 
-        return new OutboxDispatcher($this->db, new EventRunStarter($this->db, $jobs, $logger, $matcher, $graph), $logger);
+        $starts = new class ($this->announced, $this->announceFails) implements WorkflowRunStarts {
+            private $announced;
+            private $fails;
+
+            public function __construct(array &$announced, &$fails)
+            {
+                $this->announced = &$announced;
+                $this->fails = &$fails;
+            }
+
+            public function started(array $run)
+            {
+                if ($this->fails) {
+                    throw new \RuntimeException('Hermes is down');
+                }
+                $this->announced[] = $run;
+                return true;
+            }
+        };
+
+        return new OutboxDispatcher(
+            $this->db,
+            new EventRunStarter($this->db, $jobs, $logger, $matcher, $graph),
+            $logger,
+            new RunStartNotices($starts, $logger)
+        );
     }
 
     /**
