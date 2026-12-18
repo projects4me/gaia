@@ -24,7 +24,7 @@ class DeliveryLog
      * The columns a delivery is written with, besides id and createdAt.
      */
     private const COLUMNS = [
-        'connectionId', 'jobId', 'attempt', 'operation', 'outcome', 'businessOutcome', 'errorClass', 'error',
+        'connectionId', 'jobId', 'stepId', 'attempt', 'operation', 'outcome', 'businessOutcome', 'errorClass', 'error',
         'httpStatus', 'remoteRequestId', 'responseExcerpt', 'durationMs',
     ];
 
@@ -50,9 +50,9 @@ class DeliveryLog
             $values[] = $delivery[$column] ?? null;
         }
         $this->db->execute(
-            'INSERT INTO integration_deliveries (id, "connectionId", "jobId", attempt, operation, outcome,'
+            'INSERT INTO integration_deliveries (id, "connectionId", "jobId", "stepId", attempt, operation, outcome,'
             . ' "businessOutcome", "errorClass", error, "httpStatus", "remoteRequestId", "responseExcerpt",'
-            . ' "durationMs", "createdAt") VALUES (?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, CAST(? AS int), ?, ?,'
+            . ' "durationMs", "createdAt") VALUES (?, ?, ?, ?, CAST(? AS int), ?, ?, ?, ?, ?, CAST(? AS int), ?, ?,'
             . ' CAST(? AS int), (now() AT TIME ZONE \'UTC\'))',
             $values
         );

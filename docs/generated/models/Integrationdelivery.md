@@ -18,6 +18,7 @@
 - outcome varchar(20) required
 - remoteRequestId varchar(255)
 - responseExcerpt text
+- stepId varchar(36)
 - also: id
 
 <a id="relationships"></a>
@@ -25,6 +26,7 @@
 
 - connection hasOne -> Integrationconnection
 - job hasOne -> Job
+- step hasOne -> Workflowrunstep
 
 <a id="summary"></a>
 ## Summary

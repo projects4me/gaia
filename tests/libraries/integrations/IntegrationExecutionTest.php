@@ -110,6 +110,7 @@ class IntegrationExecutionTest extends TestCase
             ['jobId' => $job, 'attempt' => 1, 'operation' => 'create_item', 'outcome' => 'succeeded', 'errorClass' => null],
             array_intersect_key($deliveries[0], array_flip(['jobId', 'attempt', 'operation', 'outcome', 'errorClass']))
         );
+        $this->assertSame('step-1', $deliveries[0]['stepId'], 'the delivery names the step that made the call');
         $this->assertSame(0, (int) $this->row($connection)['failureStreak']);
         $this->assertSame([['step-1', ExecuteResult::SUCCEEDED, ['id' => 'item-a'], null, true]], $this->resumer->calls);
     }
@@ -204,6 +205,7 @@ class IntegrationExecutionTest extends TestCase
         $this->assertSame(['retryable', 'retryable'], array_column($deliveries, 'errorClass'));
         $this->assertSame([503, 503], array_map('intval', array_column($deliveries, 'httpStatus')));
         $this->assertSame('Fake system answered 503.', $deliveries[1]['error']);
+        $this->assertSame(['step-1', 'step-1'], array_column($deliveries, 'stepId'), 'each failed attempt names its step');
         $this->assertSame([['step-1', ExecuteResult::FAILED, [], 'retryable', true]], $this->resumer->calls);
         $this->assertSame('active', $this->row($connection)['status'], 'a retryable failure does not mark the connection');
     }
@@ -586,6 +588,7 @@ class IntegrationExecutionTest extends TestCase
 
         $delivery = $this->deliveries($connection)[0];
         $this->assertSame(['succeeded', 200, 'req-42'], [$delivery['outcome'], (int) $delivery['httpStatus'], $delivery['remoteRequestId']]);
+        $this->assertNull($delivery['stepId'], 'a call made without a step stores a NULL stepId');
         $this->assertStringNotContainsString(FakeConnector::VALID_TOKEN, $delivery['responseExcerpt']);
         $this->assertStringContainsString('[REDACTED]', $delivery['responseExcerpt']);
     }

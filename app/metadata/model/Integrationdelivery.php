@@ -6,7 +6,8 @@
 
 /**
  * One connector call of an integration.execute job (Integrations D-006): the connection, the job and its attempt, the
- * operation, how it ended (outcome succeeded, business_outcome or failed; the business outcome; the error class and a
+ * workflow run step that made the call (stepId, null for a call made outside a step and for rows from before the
+ * field), the operation, how it ended (outcome succeeded, business_outcome or failed; the business outcome; the error class and a
  * masked error), what the remote system answered (HTTP status, its request id, a size-capped excerpt of the body with
  * secrets masked) and how long it took. Written by Gaia\Libraries\Integrations\Execution\DeliveryLog, never through the API:
  * the resource is read-only, read by workspace admins (IntegrationdeliveryController). Times are UTC.
@@ -41,6 +42,13 @@ $models['Integrationdelivery'] = array(
             'type' => 'varchar',
             'length' => '36',
             'null' => false,
+        ),
+        'stepId' => array(
+            'name' => 'stepId',
+            'label' => 'LBL_INTEGRATIONDELIVERY_STEP_ID',
+            'type' => 'varchar',
+            'length' => '36',
+            'null' => true,
         ),
         'attempt' => array(
             'name' => 'attempt',
@@ -119,6 +127,7 @@ $models['Integrationdelivery'] = array(
         'id' => 'primary',
         'connectionId' => 'index',
         'jobId' => 'index',
+        'stepId' => 'index',
         // The retention cleanup deletes deliveries by age (Runtime D-011).
         'createdAt' => 'index',
     ),
@@ -139,6 +148,11 @@ $models['Integrationdelivery'] = array(
             'job' => array(
                 'primaryKey' => 'jobId',
                 'relatedModel' => '\\Gaia\\MVC\\Models\\Job',
+                'relatedKey' => 'id',
+            ),
+            'step' => array(
+                'primaryKey' => 'stepId',
+                'relatedModel' => '\\Gaia\\MVC\\Models\\Workflowrunstep',
                 'relatedKey' => 'id',
             ),
         ),
