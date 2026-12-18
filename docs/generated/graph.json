@@ -14904,6 +14904,42 @@
       }
     },
     {
+      "id": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "case",
+      "key": "acl/acl-workflowrun-replay-denied-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowrunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "case",
+      "key": "acl/acl-workflowrun-replay-denied-acl-no-project",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowrunId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
       "type": "case",
       "key": "acl/acl-workflowrun-retry-denied-acl-no-project",
@@ -38689,6 +38725,92 @@
       }
     },
     {
+      "id": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "case",
+      "key": "client/workflowrun-replay-cannot-be-a-test-run",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "endedRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "case",
+      "key": "client/workflowrun-replay-of-an-empty-run-id-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "case",
+      "key": "client/workflowrun-replay-of-an-open-run-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "cancelRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "case",
+      "key": "client/workflowrun-replay-of-an-unknown-run-is-404",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "case",
+      "key": "client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflowrun.json",
+        "method": "POST",
+        "path": "/api/v1/workflowrun",
+        "resource": "workflowrun",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "endedRunId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflowrun-retry-ended-run-refused",
       "type": "case",
       "key": "client/workflowrun-retry-ended-run-refused",
@@ -59739,6 +59861,17 @@
       }
     },
     {
+      "id": "field:Workflowrun.replayOfRunId",
+      "type": "field",
+      "key": "Workflowrun.replayOfRunId",
+      "attributes": {
+        "label": "LBL_WORKFLOW_RUNS_REPLAY_OF_RUN_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Workflowrun.startedAt",
       "type": "field",
       "key": "Workflowrun.startedAt",
@@ -70545,6 +70678,16 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "projectId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Workflowrun.replayOf",
+      "type": "relationship",
+      "key": "Workflowrun.replayOf",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "replayOfRunId",
         "relatedKey": "id"
       }
     },
@@ -100339,6 +100482,76 @@
       "from": "case:acl/acl-workflowrun-list-denied-acl-no-project",
       "type": "runs_as",
       "to": "profile:aclNoProject"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-members",
+      "type": "uses_fixture",
+      "to": "fixture:workflowrunId"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "runs_as",
+      "to": "profile:aclNoProject"
+    },
+    {
+      "from": "case:acl/acl-workflowrun-replay-denied-acl-no-project",
+      "type": "uses_fixture",
+      "to": "fixture:workflowrunId"
     },
     {
       "from": "case:acl/acl-workflowrun-retry-denied-acl-no-project",
@@ -144296,6 +144509,166 @@
       "to": "fixture:workflownodeId"
     },
     {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-replay-cannot-be-a-test-run",
+      "type": "uses_fixture",
+      "to": "fixture:endedRunId"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-empty-run-id-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-open-run-refused",
+      "type": "uses_fixture",
+      "to": "fixture:cancelRunId"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-of-an-unknown-run-is-404",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "covers",
+      "to": "controller:workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowrun"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflowrun-replay-on-a-workflow-not-active-refused",
+      "type": "uses_fixture",
+      "to": "fixture:endedRunId"
+    },
+    {
       "from": "case:client/workflowrun-retry-ended-run-refused",
       "type": "asserts",
       "to": "assertion:status"
@@ -168348,6 +168721,11 @@
     {
       "from": "model:Workflowrun",
       "type": "has_field",
+      "to": "field:Workflowrun.replayOfRunId"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_field",
       "to": "field:Workflowrun.startedAt"
     },
     {
@@ -168399,6 +168777,11 @@
       "from": "model:Workflowrun",
       "type": "has_relationship",
       "to": "relationship:Workflowrun.project"
+    },
+    {
+      "from": "model:Workflowrun",
+      "type": "has_relationship",
+      "to": "relationship:Workflowrun.replayOf"
     },
     {
       "from": "model:Workflowrun",
@@ -173009,6 +173392,11 @@
       "from": "relationship:Workflowrun.project",
       "type": "targets",
       "to": "model:Project"
+    },
+    {
+      "from": "relationship:Workflowrun.replayOf",
+      "type": "targets",
+      "to": "model:Workflowrun"
     },
     {
       "from": "relationship:Workflowrun.steps",

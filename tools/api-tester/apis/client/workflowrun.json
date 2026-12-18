@@ -41,6 +41,89 @@
       }
     },
     {
+      "id": "workflowrun-replay-of-an-empty-run-id-refused",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "replayOfRunId": ""
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "replayOfRunId must be the id of a run."
+        }
+      }
+    },
+    {
+      "id": "workflowrun-replay-of-an-open-run-refused",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "replayOfRunId": "{cancelRunId}"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The run is still open; only an ended run can be replayed."
+        }
+      }
+    },
+    {
+      "id": "workflowrun-replay-on-a-workflow-not-active-refused",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "replayOfRunId": "{endedRunId}"
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "The workflow is not Active, so its runs cannot be replayed."
+        }
+      }
+    },
+    {
+      "id": "workflowrun-replay-of-an-unknown-run-is-404",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "replayOfRunId": "no-such-run"
+      },
+      "expects": {
+        "status": 404,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "workflowrun-replay-cannot-be-a-test-run",
+      "method": "POST",
+      "path": "/api/v1/workflowrun",
+      "resource": "workflowrun",
+      "auth": true,
+      "body": {
+        "replayOfRunId": "{endedRunId}",
+        "test": true
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A replay cannot be a test run; send one of replayOfRunId or test."
+        }
+      }
+    },
+    {
       "id": "workflowrun-cancel-ended-refused",
       "method": "PATCH",
       "path": "/api/v1/workflowrun/{endedRunId}",
