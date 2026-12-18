@@ -5,12 +5,16 @@
 <a id="fields"></a>
 ## Fields
 
+- capacitySecondsPerHour int(11) required
 - deadJobs int(11) required
 - deadRecentJobs int(11) required
 - heldJobs int(11) required
 - lagSeconds int(11) required
 - leasedJobs int(11) required
 - readyJobs int(11) required
+- usedSecondsLastHour int(11) required
+- utilisationPercent int(11) required
+- workers int(11) required
 - also: id
 
 <a id="relationships"></a>
@@ -26,4 +30,4 @@
 - controller: Gaia\MVC\REST\Controllers\RuntimelaneController
 - routes: GET /api/v1/runtimelane, GET /api/v1/runtimelane/{id}, GET /api/v1/runtimelane/{id}/{relation}, OPTIONS /api/v1/runtimelane
 - components: -
-- cases: 13 (acl 8, backend 1, client 4); gaia-dev cases runtimelane
+- cases: 14 (acl 8, backend 1, client 5); gaia-dev cases runtimelane

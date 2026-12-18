@@ -76,6 +76,7 @@ $models['Jobattempt'] = array(
     'indexes' => array(
         'id' => 'primary',
         'jobId' => 'index',
+        'startedAt' => 'index',
     ),
     'foriegnKeys' => array(
 

@@ -364,6 +364,47 @@ groups:
               expression: A
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+      - uid: p4m-lane-utilisation-{{ $lane }}
+        title: "Lane utilisation: {{ $lane }}"
+        condition: C
+        for: {{ $.Values.alerting.laneUtilisation.for }}
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+          lane: {{ $lane }}
+        annotations:
+          summary: The {{ $lane }} lane has used more than {{ $.Values.alerting.laneUtilisation.percent }} % of its capacity for {{ $.Values.alerting.laneUtilisation.for }}.
+          description: "Utilisation is the worker seconds the lane's job attempts of the last hour took over its capacity (GET /api/v1/runtimelane/{{ $lane }}, utilisationPercent). Add workers for the lane or check the top job kinds on the Capacity dashboard."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/runtimelane
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Runtimelane.id : {{ $lane }}))" }
+              root_selector: data
+              columns:
+                - { selector: attributes.utilisationPercent, text: utilisation, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [{{ $.Values.alerting.laneUtilisation.percent }}] }
 {{- end }}
 
   # The protection events (rules/gaia-protections.yaml). Both series are absent while nothing happens, so No data is

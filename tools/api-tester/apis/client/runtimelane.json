@@ -13,6 +13,14 @@
       "expects": { "status": 200, "shape": "jsonapi.collection", "idsIncludes": ["dispatcher", "internal", "external", "agent", "bulk"] }
     },
     {
+      "id": "runtimelane-detail-has-capacity-fields",
+      "method": "GET",
+      "path": "/api/v1/runtimelane/agent",
+      "resource": "runtimelane",
+      "auth": "serviceObservability",
+      "expects": { "status": 200, "shape": "jsonapi.resource", "attributesPresent": ["workers", "capacitySecondsPerHour", "usedSecondsLastHour", "utilisationPercent"] }
+    },
+    {
       "id": "runtimelane-create-not-routed",
       "method": "POST",
       "path": "/api/v1/runtimelane",

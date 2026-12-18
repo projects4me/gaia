@@ -1,0 +1,460 @@
+{
+  "uid": "p4m-capacity",
+  "title": "Capacity",
+  "tags": [
+    "p4m",
+    "gaia",
+    "loki",
+    "capacity"
+  ],
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": false,
+  "timezone": "browser",
+  "refresh": "1m",
+  "time": {
+    "from": "now-6h",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "environment",
+        "label": "Environment",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "metrics-store"
+        },
+        "query": {
+          "query": "label_values(p4m_jobs_finished:rate1m, deployment_environment_name)",
+          "refId": "v"
+        },
+        "definition": "label_values(p4m_jobs_finished:rate1m, deployment_environment_name)",
+        "refresh": 2,
+        "sort": 1,
+        "multi": true,
+        "includeAll": true,
+        "allValue": ".*",
+        "current": {
+          "selected": true,
+          "text": "All",
+          "value": "$__all"
+        }
+      }
+    ]
+  },
+  "annotations": {
+    "list": []
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "bargauge",
+      "title": "Lane utilisation now (%)",
+      "description": "Gaia's runtimelane resource: worker seconds the lane's job attempts of the last hour took, over its capacity (latest done calibration, else live workers x 3600). Above 90 % for 15 minutes fires Lane utilisation.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.utilisationPercent",
+              "text": "utilisation (%)",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "yellow",
+                "value": 70
+              },
+              {
+                "color": "red",
+                "value": 90
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "gradient",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": true,
+          "fields": "/utilisation/"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "Worker time used per lane (s per hour)",
+      "description": "From p4m_jobs_worker_seconds:sum1h (rules/gaia-workers.yaml): the duration of the job attempts that finished in the last hour, per lane. Compare it with the capacity in the table.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "metrics-store"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "metrics-store"
+          },
+          "expr": "sum by (lane, deployment_environment_name) (p4m_jobs_worker_seconds:sum1h{deployment_environment_name=~\"$environment\"})",
+          "legendFormat": "{{lane}} ({{deployment_environment_name}})",
+          "refId": "A",
+          "range": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s",
+          "custom": {
+            "lineWidth": 1,
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ]
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Workers, capacity and use per lane",
+      "description": "Gaia's runtimelane resource, one row per lane. Workers are live (running, seen within the heartbeat deadline). Capacity is the latest done calibration's worker seconds an hour, else workers x 3600.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.workers",
+              "text": "workers",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.capacitySecondsPerHour",
+              "text": "capacity (s/h)",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.usedSecondsLastHour",
+              "text": "used last hour (s)",
+              "type": "number"
+            },
+            {
+              "selector": "attributes.utilisationPercent",
+              "text": "utilisation (%)",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      }
+    },
+    {
+      "id": 4,
+      "type": "bargauge",
+      "title": "Workers per lane",
+      "description": "Live workers per lane, from Gaia's runtimelane resource.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/runtimelane",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "50"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "id",
+              "text": "lane",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.workers",
+              "text": "workers",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": true,
+          "fields": "/workers/"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "type": "table",
+      "title": "Last calibration",
+      "description": "The latest done capacity calibration (Runtime D-016), from Gaia's capacitycalibration resource. The result is split into its fields: dbWritesPerHour is the database write rate, and each lane object holds workers, workerSecondsPerHour and jobOverheadMs (p50, p95).",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/capacitycalibration",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Capacitycalibration.status : done))"
+              },
+              {
+                "key": "sort",
+                "value": "-dateCreated"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.dateCreated",
+              "text": "started",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.result",
+              "text": "result",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "extractFields",
+          "options": {
+            "source": "result",
+            "format": "json",
+            "replace": true,
+            "keepTime": false
+          }
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "barchart",
+      "title": "Top 10 job kinds by worker time (last hour, s)",
+      "description": "Loki job metrics: the duration of `job finished` lines over the last hour, summed per job kind (workflow steps are kind workflow.step; the log line carries no workflow id).",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "topk(10, sum by (kind) (sum_over_time({service_name=\"gaia-cli\", deployment_environment_name=~\"$environment\"} | json msg, kind, duration_ms | msg=\"job finished\" | unwrap duration_ms | __error__=\"\" [1h]) / 1000))",
+          "queryType": "instant",
+          "legendFormat": "{{kind}}",
+          "refId": "A"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "s"
+        },
+        "overrides": []
+      },
+      "options": {
+        "orientation": "horizontal",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      }
+    }
+  ]
+}

@@ -33910,6 +33910,22 @@
       }
     },
     {
+      "id": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "case",
+      "key": "client/runtimelane-detail-has-capacity-fields",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/runtimelane.json",
+        "method": "GET",
+        "path": "/api/v1/runtimelane/agent",
+        "resource": "runtimelane",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/runtimelane-list-one-row-per-lane",
       "type": "case",
       "key": "client/runtimelane-list-one-row-per-lane",
@@ -54047,6 +54063,17 @@
       }
     },
     {
+      "id": "field:Runtimelane.capacitySecondsPerHour",
+      "type": "field",
+      "key": "Runtimelane.capacitySecondsPerHour",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_CAPACITY_SECONDS_PER_HOUR",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
       "id": "field:Runtimelane.deadJobs",
       "type": "field",
       "key": "Runtimelane.deadJobs",
@@ -54119,6 +54146,39 @@
       "key": "Runtimelane.readyJobs",
       "attributes": {
         "label": "LBL_RUNTIME_LANE_READY_JOBS",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.usedSecondsLastHour",
+      "type": "field",
+      "key": "Runtimelane.usedSecondsLastHour",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_USED_SECONDS_LAST_HOUR",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.utilisationPercent",
+      "type": "field",
+      "key": "Runtimelane.utilisationPercent",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_UTILISATION_PERCENT",
+        "type": "int",
+        "length": "11",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Runtimelane.workers",
+      "type": "field",
+      "key": "Runtimelane.workers",
+      "attributes": {
+        "label": "LBL_RUNTIME_LANE_WORKERS",
         "type": "int",
         "length": "11",
         "null": false
@@ -135283,6 +135343,36 @@
       "to": "profile:serviceObservability"
     },
     {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "covers",
+      "to": "controller:runtimelane"
+    },
+    {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "exercises",
+      "to": "route:GET /api/v1/runtimelane/{id}"
+    },
+    {
+      "from": "case:client/runtimelane-detail-has-capacity-fields",
+      "type": "runs_as",
+      "to": "profile:serviceObservability"
+    },
+    {
       "from": "case:client/runtimelane-list-one-row-per-lane",
       "type": "asserts",
       "to": "assertion:idsIncludes"
@@ -164715,6 +164805,11 @@
     {
       "from": "model:Runtimelane",
       "type": "has_field",
+      "to": "field:Runtimelane.capacitySecondsPerHour"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
       "to": "field:Runtimelane.deadJobs"
     },
     {
@@ -164746,6 +164841,21 @@
       "from": "model:Runtimelane",
       "type": "has_field",
       "to": "field:Runtimelane.readyJobs"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.usedSecondsLastHour"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.utilisationPercent"
+    },
+    {
+      "from": "model:Runtimelane",
+      "type": "has_field",
+      "to": "field:Runtimelane.workers"
     },
     {
       "from": "model:Runtimeoverdue",

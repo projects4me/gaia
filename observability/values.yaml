@@ -85,6 +85,11 @@ alerting:
       bulk: 900
   deadJobs:
     for: 0s
+  # A lane (the lanes of queueLag.targets) above `percent` % utilisation (runtimelane utilisationPercent) for `for` fires
+  # Lane utilisation.
+  laneUtilisation:
+    percent: 90
+    for: 15m
   # Backpressure on (rules/gaia-protections.yaml p4m_backpressure_on:rate5m) for `for`.
   backpressure:
     for: 15m

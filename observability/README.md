@@ -214,6 +214,10 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
   environment, and a log panel; variables `environment`, `service` and a free-text `Contains` filter.
 - **Workers**: jobs finished, outcome, duration (p50, p95, p99), retries, dead jobs, lease expiries and released jobs per
   job kind, from the worker series above (variables `environment`, `lane`), and per lane the queue lag, ready, leased and dead jobs from Gaia's `runtimelane`.
+- **Capacity** (`dashboards/capacity.json`, uid `p4m-capacity`): per lane the utilisation now, workers, capacity and worker seconds used in the
+  last hour (Gaia's `runtimelane`: `workers`, `capacitySecondsPerHour` from the latest done calibration, else workers x 3600, `usedSecondsLastHour`,
+  `utilisationPercent`), the worker time used per lane over time (`p4m_jobs_worker_seconds:sum1h`), the last done calibration (`capacitycalibration`)
+  and the top 10 job kinds by worker time from the `job finished` lines (the line carries no workflow id, so workflow steps show as `workflow.step`).
 - **Agents** (`dashboards/agents.json`, uid `p4m-agents`): from Talos's run metrics (`p4m_agent_runs_total`, `p4m_agent_run_duration_seconds`,
   `p4m_agent_run_tokens_total`, `p4m_agent_run_cost_usd_total`) runs per agent and outcome, failed or interrupted runs, run duration (p50, p95),
   run cost and tokens per agent and the cost per model; from Ares's GenAI metrics (`gen_ai.client.operation.duration`, `gen_ai.client.token.usage`)
@@ -238,6 +242,7 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
 | Clock stalled | a `clock.tick` overdue row for 2 minutes (the clock missed its ticks); see [Clock watchdog](#clock-watchdog) | `alerting.clockStalled.for` |
 | Expectations overdue: *kind* (one rule per kind: `schedule.fire`, `timer.fire`, `job.lease`, `worker.heartbeat`) | overdue rows of that kind for 2 minutes | `alerting.overdue.kinds`, `.for` |
 | Queue lag: *lane* (one rule per lane of `alerting.queueLag.targets`) | the lane's queue lag (`runtimelane` `lagSeconds`, the age of its oldest ready job) above its target for 5 minutes. Targets: dispatcher, internal and agent 30 s, external 120 s, bulk 900 s | `alerting.queueLag.targets.<lane>`, `alerting.queueLag.for` |
+| Lane utilisation: *lane* (one rule per lane of `alerting.queueLag.targets`) | the lane's `utilisationPercent` (worker seconds used in the last hour over its capacity) above 90 % for 15 minutes | `alerting.laneUtilisation.percent`, `alerting.laneUtilisation.for` |
 | Dead jobs: *lane* | any job died in the lane in the last 15 minutes (`deadRecentJobs` above 0), at once | the lane list `alerting.queueLag.targets` |
 
 **Contact point.** One email contact point, `Ops email`, is the default of the notification policy. Set the
