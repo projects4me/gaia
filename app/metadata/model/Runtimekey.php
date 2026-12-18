@@ -15,8 +15,12 @@
  * - heldUntil: no job carrying the key is claimed before this time (UTC); its jobs stay queued. Empty: not held. A far
  *   future time holds the key until it is released.
  * - reason: why the key is held, e.g. circuit_open.
+ * - adaptiveCap: the cap the key's recent calls earned (Integrations D-012): halved on a rate-limited or slow call,
+ *   raised by 1 after every AdaptiveConcurrency::HEALTHY_CALLS_PER_STEP healthy calls, up to the cap. The claim uses
+ *   the lower of the two. Empty: the cap alone.
+ * - healthyStreak: the healthy calls since the adaptive cap last changed.
  *
- * A row with neither a cap nor a hold is deleted, so the table holds only keys with a setting.
+ * A row with neither a cap, a hold nor an adaptive cap is deleted, so the table holds only keys with a setting.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -59,6 +63,18 @@ $models['Runtimekey'] = array(
             'label' => 'LBL_RUNTIMEKEY_REASON',
             'type' => 'varchar',
             'length' => '255',
+            'null' => true,
+        ),
+        'adaptiveCap' => array(
+            'name' => 'adaptiveCap',
+            'label' => 'LBL_RUNTIMEKEY_ADAPTIVE_CAP',
+            'type' => 'int',
+            'null' => true,
+        ),
+        'healthyStreak' => array(
+            'name' => 'healthyStreak',
+            'label' => 'LBL_RUNTIMEKEY_HEALTHY_STREAK',
+            'type' => 'int',
             'null' => true,
         ),
     ),

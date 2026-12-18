@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Libraries\Integrations;
 
+use Gaia\Libraries\Capacity\CostProfiler;
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\Execution\ConnectionKeyHolds;
@@ -55,6 +56,7 @@ class IntegrationExecutionTest extends TestCase
     private array $connections = [];
     private int $retryBaseSeconds = 86400;
     private array $accounts = [];
+    private bool $profiled = false;
 
     protected function setUp(): void
     {
@@ -73,6 +75,12 @@ class IntegrationExecutionTest extends TestCase
             if ($db->isUnderTransaction()) {
                 $db->rollback();
             }
+        }
+        if ($this->profiled) {
+            $this->app->execute(
+                'DELETE FROM cost_profiles WHERE "subjectType" = ? AND "subjectKey" = ?',
+                [CostProfiler::SUBJECT_OPERATION, FakeConnector::KEY . ':get_item']
+            );
         }
         foreach ($this->accounts as $account) {
             $this->app->execute('DELETE FROM integration_rate_buckets WHERE "key" = ?', ['fake-account:' . $account]);
@@ -380,7 +388,7 @@ class IntegrationExecutionTest extends TestCase
 
         $row = $this->row($connection);
         $this->assertSame(['closed', 4], [$row['circuitState'], (int) $row['failureStreak']]);
-        $this->assertFalse($this->key($connection), 'nothing held');
+        $this->assertNull($this->key($connection)['heldUntil'], 'nothing held');
     }
 
     /**
@@ -630,6 +638,106 @@ class IntegrationExecutionTest extends TestCase
             json_decode($job->payload(), true)
         );
         $this->assertSame(1, RuntimeConfig::fromSettings()->concurrencyCap('connection:c-1'));
+    }
+
+    /**
+     * Acceptance (Integrations D-012): a 429 halves the connection's adaptive cap from its cap of 4 to 2, then 1, and
+     * never below 1; the claim then leases one of its jobs at a time.
+     */
+    public function testA429HalvesTheAdaptiveCapFromTheCap()
+    {
+        $connection = $this->connection();
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $queue->setKeyCap(IntegrationExecuteJob::concurrencyKey($connection), 4);
+
+        $caps = [];
+        for ($i = 0; $i < 3; $i++) {
+            $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 429, 'retryAfter' => '30']), 1);
+            $this->drain();
+            $caps[] = (int) $this->key($connection)['adaptiveCap'];
+        }
+
+        $this->assertSame([2, 1, 1], $caps);
+        $this->assertSame(4, (int) $this->key($connection)['cap'], 'the configured cap stays');
+        for ($i = 0; $i < 3; $i++) {
+            $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x']));
+        }
+        $this->assertCount(1, $queue->claim($this->lane, 'w-adaptive', 10), 'the claim keeps to the adaptive cap');
+    }
+
+    /**
+     * Acceptance (Integrations D-012): every 10 healthy calls raise the adaptive cap by 1; at the cap it is removed, so
+     * it never rises above it.
+     */
+    public function testHealthyCallsRaiseTheAdaptiveCapUpToTheCap()
+    {
+        $connection = $this->connection();
+        $key = IntegrationExecuteJob::concurrencyKey($connection);
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $queue->setKeyCap($key, 4);
+        $queue->halveAdaptiveCap($key);
+
+        $calls = function (int $count) use ($connection) {
+            for ($i = 0; $i < $count; $i++) {
+                $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x' . $i]));
+            }
+            $this->drain();
+        };
+        $calls(9);
+        $this->assertSame([2, 9], [(int) $this->key($connection)['adaptiveCap'], (int) $this->key($connection)['healthyStreak']]);
+        $calls(1);
+        $this->assertSame([3, 0], [(int) $this->key($connection)['adaptiveCap'], (int) $this->key($connection)['healthyStreak']]);
+        $calls(10);
+        $row = $this->key($connection);
+        $this->assertNull($row['adaptiveCap'], 'at the cap the adaptive cap is removed');
+        $this->assertSame(4, (int) $row['cap']);
+        $calls(10);
+        $this->assertNull($this->key($connection)['adaptiveCap'], 'healthy calls never raise it above the cap');
+    }
+
+    /**
+     * Acceptance (Integrations D-012): a call that takes more than twice its operation's p95 halves the adaptive cap;
+     * without a profile the same call is healthy.
+     */
+    public function testASlowCallHalvesTheAdaptiveCap()
+    {
+        $connection = $this->connection();
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $queue->setKeyCap(IntegrationExecuteJob::concurrencyKey($connection), 4);
+        $queue->halveAdaptiveCap(IntegrationExecuteJob::concurrencyKey($connection));
+
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'sleepMs' => 30]));
+        $this->drain();
+        $this->assertSame([2, 1], [(int) $this->key($connection)['adaptiveCap'], (int) $this->key($connection)['healthyStreak']], 'no profile: healthy');
+
+        $this->profiled = true;
+        $this->app->execute(
+            'INSERT INTO cost_profiles (id, "subjectType", "subjectKey", "p50DurationMs", "p95DurationMs", "sampleCount",'
+            . ' "windowDays", "computedAt") VALUES (?, ?, ?, 1, 5, 5, 7, now())'
+            . ' ON CONFLICT ("subjectType", "subjectKey") DO UPDATE SET "p95DurationMs" = 5',
+            [create_guid(), CostProfiler::SUBJECT_OPERATION, FakeConnector::KEY . ':get_item']
+        );
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'sleepMs' => 30]));
+        $this->drain();
+        $this->assertSame([1, 0], [(int) $this->key($connection)['adaptiveCap'], (int) $this->key($connection)['healthyStreak']]);
+    }
+
+    /**
+     * Integrations D-012: the probe of an open circuit runs under the circuit's cap of 1, so a rate-limited probe
+     * leaves the adaptive cap alone; halving it from 1 would keep the connection at 1 after the circuit closes.
+     */
+    public function testAProbeOfAnOpenCircuitIsNotJudged()
+    {
+        $connection = $this->openCircuit();
+        $this->assertNull($this->key($connection)['adaptiveCap'], 'failures that are neither rate-limited nor slow');
+        $probe = $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 429, 'retryAfter' => '30']), 1);
+        $this->backoffRunsOut($connection);
+
+        $this->drain();
+
+        $this->assertCount(6, $this->deliveries($connection), 'the probe called');
+        $this->assertSame('dead', $this->job($probe)['status']);
+        $this->assertNull($this->key($connection)['adaptiveCap']);
     }
 
     /**

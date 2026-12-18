@@ -23,7 +23,8 @@ use function Gaia\Libraries\Utils\create_guid;
  *
  * A job may carry two concurrency keys, concurrencyKey and groupKey (Runtime D-013); it is claimed only when neither is
  * held and both are under their cap. A key's cap is its own row in `runtime_keys`, else its longest configured prefix's,
- * else the default; a key counts the leased jobs carrying it in either column.
+ * else the default, and never more than the key's adaptive cap (Integrations D-012); a key counts the leased jobs
+ * carrying it in either column.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Runtime
@@ -68,7 +69,7 @@ class PostgresJobQueue implements JobQueue
     /**
      * The due, unlocked jobs of a lane in claim order, skipping jobs with a held key or a key already at its cap (each
      * key's leased jobs, in either key column (two counts, one per partial index), against its runtime_keys cap, else its longest prefix's, else the
-     * default). Served by the partial index jobs_claim. Parameters: lane, cap factor, caps by key prefix (JSON), default cap, the
+     * default, lowered to its adaptive cap when it has one; LEAST skips a null). Served by the partial index jobs_claim. Parameters: lane, cap factor, caps by key prefix (JSON), default cap, the
      * same three again (for groupKey), ids to skip (JSON), batch.
      */
     public const CLAIM_CANDIDATES = 'SELECT j.id, j."concurrencyKey", j."groupKey" FROM jobs j'
@@ -77,20 +78,20 @@ class PostgresJobQueue implements JobQueue
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."concurrencyKey"'
         . ') + ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."concurrencyKey"'
-        . ') < GREATEST(1, FLOOR(CAST(? AS float) * COALESCE('
+        . ') < GREATEST(1, FLOOR(CAST(? AS float) * LEAST(COALESCE('
         . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."concurrencyKey"), ('
         . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
         . ' WHERE starts_with(j."concurrencyKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
-        . '), CAST(? AS int))))) '
+        . '), CAST(? AS int)), (SELECT k."adaptiveCap" FROM runtime_keys k WHERE k."key" = j."concurrencyKey"))))) '
         . ' AND (j."groupKey" IS NULL OR ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = j."groupKey"'
         . ') + ('
         . 'SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = j."groupKey"'
-        . ') < GREATEST(1, FLOOR(CAST(? AS float) * COALESCE('
+        . ') < GREATEST(1, FLOOR(CAST(? AS float) * LEAST(COALESCE('
         . '(SELECT k.cap FROM runtime_keys k WHERE k."key" = j."groupKey"), ('
         . 'SELECT CAST(c.value AS int) FROM jsonb_each_text(CAST(? AS jsonb)) AS c'
         . ' WHERE starts_with(j."groupKey", c.key) ORDER BY length(c.key) DESC LIMIT 1'
-        . '), CAST(? AS int))))) '
+        . '), CAST(? AS int)), (SELECT k."adaptiveCap" FROM runtime_keys k WHERE k."key" = j."groupKey"))))) '
         . ' AND ' . self::NOT_HELD
         . ' AND j.id NOT IN (SELECT jsonb_array_elements_text(CAST(? AS jsonb)))'
         . ' ORDER BY j.priority, j."dueAt"'
@@ -651,7 +652,7 @@ class PostgresJobQueue implements JobQueue
 
     /**
      * How many more jobs of each locked key may be leased: none when the key is held, else its cap (its runtime_keys
-     * row's, else the configured one) less the jobs carrying it that are leased now. Counted after the keys are
+     * row's, else the configured one, lowered to its adaptive cap) less the jobs carrying it that are leased now. Counted after the keys are
      * locked, so the count sees every lease another claimer committed.
      *
      * @param string[] $keys
@@ -664,7 +665,7 @@ class PostgresJobQueue implements JobQueue
             return [];
         }
         $rows = $this->db->fetchAll(
-            'SELECT k, r.cap, CASE WHEN r."heldUntil" > ' . self::NOW . ' THEN 1 ELSE 0 END AS held,'
+            'SELECT k, r.cap, r."adaptiveCap", CASE WHEN r."heldUntil" > ' . self::NOW . ' THEN 1 ELSE 0 END AS held,'
             . ' (SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."concurrencyKey" = k)'
             . ' + (SELECT COUNT(*) FROM jobs l WHERE l.status = \'leased\' AND l."groupKey" = k) AS leased'
             . ' FROM jsonb_array_elements_text(CAST(? AS jsonb)) AS k'
@@ -677,6 +678,9 @@ class PostgresJobQueue implements JobQueue
         foreach ($rows as $row) {
             $key = $row['k'];
             $cap = $row['cap'] === null ? $this->config->concurrencyCap($key) : (int) $row['cap'];
+            if ($row['adaptiveCap'] !== null) {
+                $cap = min($cap, (int) $row['adaptiveCap']);
+            }
             $cap = max(1, (int) floor($cap * $capFactor));
             $room[$key] = (int) $row['held'] === 1 ? 0 : $cap - (int) $row['leased'];
         }
@@ -723,7 +727,11 @@ class PostgresJobQueue implements JobQueue
         }
 
         if ($cap === null) {
-            $this->db->execute('UPDATE runtime_keys SET cap = NULL WHERE "key" = ?', [$key]);
+            // The adaptive cap is earned against the cap, so it goes with it.
+            $this->db->execute(
+                'UPDATE runtime_keys SET cap = NULL, "adaptiveCap" = NULL, "healthyStreak" = NULL WHERE "key" = ?',
+                [$key]
+            );
             $this->forgetEmptyKey($key);
         } else {
             $this->db->execute(
@@ -733,6 +741,60 @@ class PostgresJobQueue implements JobQueue
             );
         }
         $this->notifyOpenLanes();
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function halveAdaptiveCap(string $key): int
+    {
+        $this->requireKey($key);
+        $configured = $this->config->concurrencyCap($key);
+        $row = $this->db->fetchOne(
+            'INSERT INTO runtime_keys (id, "key", "adaptiveCap", "healthyStreak")'
+            . ' VALUES (?, ?, GREATEST(1, CAST(? AS int) / 2), 0)'
+            . ' ON CONFLICT ("key") DO UPDATE SET "healthyStreak" = 0, "adaptiveCap" = GREATEST(1,'
+            . ' LEAST(runtime_keys."adaptiveCap", COALESCE(runtime_keys.cap, CAST(? AS int))) / 2)'
+            . ' RETURNING "adaptiveCap"',
+            Enum::FETCH_ASSOC,
+            [create_guid(), $key, $configured, $configured]
+        );
+
+        return (int) $row['adaptiveCap'];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function countHealthyCall(string $key, int $callsPerStep): ?int
+    {
+        $this->requireKey($key);
+        if ($callsPerStep < 1) {
+            throw new \InvalidArgumentException('An adaptive cap rises after at least one healthy call.');
+        }
+        $streak = 'COALESCE("healthyStreak", 0) + 1';
+        $row = $this->db->fetchOne(
+            'UPDATE runtime_keys SET'
+            . ' "healthyStreak" = CASE WHEN ' . $streak . ' >= CAST(? AS int) THEN 0 ELSE ' . $streak . ' END,'
+            . ' "adaptiveCap" = CASE WHEN ' . $streak . ' < CAST(? AS int) THEN "adaptiveCap"'
+            . ' WHEN "adaptiveCap" + 1 >= COALESCE(cap, CAST(? AS int)) THEN NULL ELSE "adaptiveCap" + 1 END'
+            . ' WHERE "key" = ? AND "adaptiveCap" IS NOT NULL'
+            . ' RETURNING "adaptiveCap", "healthyStreak"',
+            Enum::FETCH_ASSOC,
+            [$callsPerStep, $callsPerStep, $this->config->concurrencyCap($key), $key]
+        );
+        if (!$row) {
+            return null;
+        }
+        if ((int) $row['healthyStreak'] === 0) {
+            // The cap rose: its queued jobs may have room now.
+            if ($row['adaptiveCap'] === null) {
+                $this->forgetEmptyKey($key);
+            }
+            $this->notifyOpenLanes();
+        }
+
+        return $row['adaptiveCap'] === null ? null : (int) $row['adaptiveCap'];
     }
 
     /**
@@ -769,7 +831,7 @@ class PostgresJobQueue implements JobQueue
     }
 
     /**
-     * Delete the key's row when it has neither a cap nor a hold left.
+     * Delete the key's row when it has neither a cap, a hold nor an adaptive cap left.
      *
      * @param string $key
      * @return void
@@ -777,7 +839,7 @@ class PostgresJobQueue implements JobQueue
     private function forgetEmptyKey(string $key): void
     {
         $this->db->execute(
-            'DELETE FROM runtime_keys WHERE "key" = ? AND cap IS NULL AND "heldUntil" IS NULL',
+            'DELETE FROM runtime_keys WHERE "key" = ? AND cap IS NULL AND "heldUntil" IS NULL AND "adaptiveCap" IS NULL',
             [$key]
         );
     }
