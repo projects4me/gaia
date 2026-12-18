@@ -65,6 +65,15 @@ class RetentionTargets
                 'true',
                 $settings->periodDays('connectionTests', 30)
             ),
+            // Runtime D-013: the hourly counts outlive the outbox and inbox rows they count.
+            new TableRetention(
+                $db,
+                'eventRates',
+                'event_rates',
+                'hourStart',
+                'true',
+                $settings->periodDays('eventRates', 90)
+            ),
             // Integrations D-011: any bucket idle for the period, its connection's deleted or not. A bucket idle for longer
             // than its window has refilled to its burst, which is what a new one starts with, so as long as the period
             // outlasts the longest window (1 day; GitHub's is an hour) a deleted bucket comes back as it was.

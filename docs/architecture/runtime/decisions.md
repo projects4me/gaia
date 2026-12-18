@@ -175,6 +175,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | Process Platform — Reliability, capacity and dry run (PP-018, open question 1): a capacity estimate needs what this installation sustains. A worker runs one job at a time, so a lane's raw capacity is its live workers × 3600 worker-seconds an hour; the benchmark adds what that misses, the overhead per job and the database write rate. The probes are committed and run by other workers, so the calibrate job never waits on them inside a transaction; a worker drains a lane's batch back to back, so the gap between two probes on one worker is its overhead per job. |
 | Consequences | A lane with no live worker is recorded with 0 workers and its probes are cancelled when the budget is up, so such a calibration takes the whole budget (60 s by default). `jobOverheadMs` is null when no two probes of a lane ran one after the other on a worker; a real job run between two probes adds to that gap, which the p50 absorbs. The write rate is measured on a temporary table, which is not WAL-logged, so it is an upper bound for real tables. The overhead relies on finished jobs keeping `leaseOwner` (see the open question). `worker drain` measures too, but drain workers have no `workers` row, so they count 0 workers. A skipped or failed calibration does not stop the install task from creating another at the next worker start. Using the baseline is the CapacityEstimator's (agaia-5858). |
 
+### D-017 — An hourly capacity.eventrates job rolls the outbox and the webhook inbox up into event_rates, kept 90 days
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5855) |
+| Decision | The system schedule `capacity.eventrates` (hourly, bulk lane) queues a job handled by `EventRatesRollupHandler`, which calls `EventRateRollup`. For each source, one `INSERT … SELECT … ON CONFLICT DO UPDATE` counts every complete hour that has no rows for the source yet: outbox rows by `createdAt` (`source` event, `name` the `eventName`) and `integration_inbox` rows by `receivedAt` (`source` webhook, `name` the `eventType`, with `connectionId`), grouped by workspace. The first run takes whatever the outbox and inbox still hold. `Eventrate` (`event_rates`) has no controller, route or ACL; unique on (workspaceId, source, name, connectionId, hourStart). The `eventRates` retention target deletes rows older than 90 days by `hourStart` (`RETENTION_EVENT_RATES_DAYS`). |
+| Why | PP-018 (capacity estimation) needs each trigger's historical rate and peak hour, and dispatched outbox rows are deleted after 7 days (D-011). |
+| Consequences | Idempotency comes from skipping hours already rolled up for the source, not the unique index: Postgres treats NULL workspace or connection ids as distinct, so ON CONFLICT only guards rows with both set. Overlapping runs take turns through one transaction holding `pg_advisory_xact_lock`, so the second finds the hours done. A row that commits late into an hour already rolled up is not counted. An hour with no rows has no row, Reading the rates is the estimator's job. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -186,6 +195,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-18 | D-016: capacity calibration (`Capacitycalibration`, `CapacityCalibrationJob`, `CapacityMeasurements`, `CalibrationResult`, `InstallCalibration`, `capacity.calibrate` and `capacity.probe` handlers) (agaia-5857) |
+| 2026-12-18 | D-017: hourly `capacity.eventrates` job and `event_rates` table (`Eventrate`, `EventRateRollup`), 90-day `eventRates` retention (agaia-5855) |
 | 2026-12-16 | D-015: backpressure reaction (bulk lane pauses, external caps halve, bulk enqueues refused at the queue ceiling: `QueueCeiling`, `QueueCeilingReached`, `claim` cap factor) |
 | 2026-12-16 | D-014: core pressure signals (`CorePressure`, `PressureState`, `MetricsStoreGateway`, `CoreLoadReader`) and `RUNTIME_METRICS_STORE_URL` (agaia-5817) |
 | 2026-12-16 | D-013: `runtime_keys` (caps and holds per key), `jobs.groupKey`, `JobQueue::setKeyCap`, `holdKey`, `releaseKey`; held jobs counted as `heldJobs` in `runtime_lane` and left out of its lag and of `runtime_overdue` (agaia-5813) |
