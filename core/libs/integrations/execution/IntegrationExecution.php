@@ -198,6 +198,7 @@ class IntegrationExecution
         $delivery = [
             'connectionId' => $request->connectionId(),
             'jobId' => $job->id(),
+            'stepId' => $request->stepId(),
             'attempt' => $job->attempt(),
             'operation' => $request->operation(),
         ];

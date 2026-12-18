@@ -50676,6 +50676,17 @@
       }
     },
     {
+      "id": "field:Integrationdelivery.stepId",
+      "type": "field",
+      "key": "Integrationdelivery.stepId",
+      "attributes": {
+        "label": "LBL_INTEGRATIONDELIVERY_STEP_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Integrationinbox.connectionId",
       "type": "field",
       "key": "Integrationinbox.connectionId",
@@ -68629,6 +68640,16 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "jobId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationdelivery.step",
+      "type": "relationship",
+      "key": "Integrationdelivery.step",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "stepId",
         "relatedKey": "id"
       }
     },
@@ -162016,6 +162037,11 @@
     },
     {
       "from": "model:Integrationdelivery",
+      "type": "has_field",
+      "to": "field:Integrationdelivery.stepId"
+    },
+    {
+      "from": "model:Integrationdelivery",
       "type": "has_relationship",
       "to": "relationship:Integrationdelivery.connection"
     },
@@ -162023,6 +162049,11 @@
       "from": "model:Integrationdelivery",
       "type": "has_relationship",
       "to": "relationship:Integrationdelivery.job"
+    },
+    {
+      "from": "model:Integrationdelivery",
+      "type": "has_relationship",
+      "to": "relationship:Integrationdelivery.step"
     },
     {
       "from": "model:Integrationinbox",
@@ -172008,6 +172039,11 @@
       "from": "relationship:Integrationdelivery.job",
       "type": "targets",
       "to": "model:Job"
+    },
+    {
+      "from": "relationship:Integrationdelivery.step",
+      "type": "targets",
+      "to": "model:Workflowrunstep"
     },
     {
       "from": "relationship:Integrationinbox.connection",
