@@ -50,3 +50,10 @@ groups:
           sum by (lane, kind, deployment_environment_name) (
             rate({service_name="gaia-cli"} | json msg, lane, kind | msg="job lease expired" [5m])
           )
+      # Worker seconds the job job finished log lines of the last hour (by finish time, unlike the API usedSecondsLastHour, which counts attempts by start time) took, per lane (the Capacity dashboard's use over
+      # time, next to Gaia's runtimelane capacity).
+      - record: p4m_jobs_worker_seconds:sum1h
+        expr: |
+          sum by (lane, deployment_environment_name) (
+            sum_over_time({service_name="gaia-cli"} | json msg, lane, duration_ms | msg="job finished" | unwrap duration_ms | __error__="" [1h])
+          ) / 1000

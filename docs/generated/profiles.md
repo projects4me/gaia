@@ -20,6 +20,6 @@
 - serviceAres no login | allow 0, members 0, deny 0 | cases 32
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 22
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 15
-- serviceObservability no login | allow 0, members 0, deny 0 | cases 12
+- serviceObservability no login | allow 0, members 0, deny 0 | cases 13
 - serviceRuntime no login | allow 0, members 0, deny 0 | cases 29
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 5

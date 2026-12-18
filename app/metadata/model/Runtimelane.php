@@ -19,6 +19,13 @@
  *   ready.
  * - deadRecentJobs: jobs that died in the last 15 minutes (finishedAt), through the partial dead_lane_finishedAt index.
  * - deadJobs: all dead jobs of the lane, through the same index.
+ * - workers: live workers of the lane (running and seen within the heartbeat deadline, as Runtimeoverdue reads it).
+ * - capacitySecondsPerHour: worker seconds an hour the lane can give: the latest done Capacitycalibration's
+ *   workerSecondsPerHour of the lane, else (none, or 0) live workers x 3600 (Runtime D-016). A calibration is a snapshot: after the
+ *   worker count changes the capacity (and so the percent) stays at the calibrated figure until the next calibration.
+ *   Attempts are counted in full by their start time, so this differs from the log based p4m_jobs_worker_seconds:sum1h.
+ * - usedSecondsLastHour: worker seconds the lane's job attempts started in the last hour took (durationMs).
+ * - utilisationPercent: used over capacity in whole percent, 0 when the lane has no capacity; may pass 100.
  *
  * The counts read only queued, leased and dead rows (the partial indexes can serve them), never the finished history;
  * deadJobs is cumulative, so it depends on the retention pruning of dead jobs. The lane list below mirrors
@@ -28,13 +35,21 @@
 $models['Runtimelane'] = array(
     'tableName' => 'runtime_lane',
     'viewSql' => <<<'SQL'
+SELECT r.id, r."readyJobs", r."heldJobs", r."leasedJobs", r."lagSeconds", r."deadRecentJobs", r."deadJobs", r.workers,
+    r."capacitySecondsPerHour", r."usedSecondsLastHour",
+    CASE WHEN r."capacitySecondsPerHour" = 0 THEN 0
+        ELSE round(100.0 * r."usedSecondsLastHour" / r."capacitySecondsPerHour")::int END AS "utilisationPercent"
+FROM (
 SELECT l.lane::varchar AS id,
     COALESCE(q."readyJobs", 0)::int AS "readyJobs",
     COALESCE(q."heldJobs", 0)::int AS "heldJobs",
     COALESCE(q."leasedJobs", 0)::int AS "leasedJobs",
     COALESCE(q."lagSeconds", 0)::int AS "lagSeconds",
     COALESCE(d."deadRecentJobs", 0)::int AS "deadRecentJobs",
-    COALESCE(d."deadJobs", 0)::int AS "deadJobs"
+    COALESCE(d."deadJobs", 0)::int AS "deadJobs",
+    COALESCE(w.workers, 0)::int AS "workers",
+    COALESCE(NULLIF(c."calibratedSeconds", 0), COALESCE(w.workers, 0) * 3600)::int AS "capacitySecondsPerHour",
+    COALESCE(u."usedSeconds", 0)::int AS "usedSecondsLastHour"
 FROM (VALUES ('dispatcher'), ('internal'), ('external'), ('agent'), ('bulk')) AS l(lane)
 LEFT JOIN (
     SELECT j.lane,
@@ -64,8 +79,36 @@ LEFT JOIN (
     WHERE j.status = 'dead'
     GROUP BY j.lane
 ) d ON d.lane = l.lane
+LEFT JOIN (
+    SELECT lane.lane, count(*) AS workers
+    FROM workers wk
+    CROSS JOIN LATERAL unnest(string_to_array(replace(wk.lanes, ' ', ''), ',')) AS lane(lane)
+    WHERE wk."stoppedAt" IS NULL
+        AND wk."lastSeenAt" >= (now() AT TIME ZONE 'UTC') - make_interval(secs => {{heartbeatDeadlineSeconds}})
+    GROUP BY lane.lane
+) w ON w.lane = l.lane
+LEFT JOIN (
+    SELECT lanes.key AS lane, (lanes.value ->> 'workerSecondsPerHour')::numeric AS "calibratedSeconds"
+    FROM (
+        SELECT cc.result::json AS result
+        FROM capacity_calibrations cc
+        WHERE cc.status = 'done' AND cc.deleted = false AND cc.result IS NOT NULL
+        ORDER BY cc."dateCreated" DESC
+        LIMIT 1
+    ) latest
+    CROSS JOIN LATERAL json_each(latest.result -> 'lanes') AS lanes(key, value)
+) c ON c.lane = l.lane
+LEFT JOIN (
+    SELECT j.lane, sum(a."durationMs") / 1000.0 AS "usedSeconds"
+    FROM job_attempts a
+    JOIN jobs j ON j.id = a."jobId"
+    WHERE a."startedAt" >= (now() AT TIME ZONE 'UTC') - interval '1 hour'
+    GROUP BY j.lane
+) u ON u.lane = l.lane
+) r
 SQL
     ,
+    'viewSettings' => '\\Gaia\\Libraries\\Clock\\OverdueViewSettings',
     'isView' => true,
     'fields' => array(
         'id' => array(
@@ -114,6 +157,34 @@ SQL
         'deadJobs' => array(
             'name' => 'deadJobs',
             'label' => 'LBL_RUNTIME_LANE_DEAD_JOBS',
+            'type' => 'int',
+            'length' => '11',
+            'null' => false,
+        ),
+        'workers' => array(
+            'name' => 'workers',
+            'label' => 'LBL_RUNTIME_LANE_WORKERS',
+            'type' => 'int',
+            'length' => '11',
+            'null' => false,
+        ),
+        'capacitySecondsPerHour' => array(
+            'name' => 'capacitySecondsPerHour',
+            'label' => 'LBL_RUNTIME_LANE_CAPACITY_SECONDS_PER_HOUR',
+            'type' => 'int',
+            'length' => '11',
+            'null' => false,
+        ),
+        'usedSecondsLastHour' => array(
+            'name' => 'usedSecondsLastHour',
+            'label' => 'LBL_RUNTIME_LANE_USED_SECONDS_LAST_HOUR',
+            'type' => 'int',
+            'length' => '11',
+            'null' => false,
+        ),
+        'utilisationPercent' => array(
+            'name' => 'utilisationPercent',
+            'label' => 'LBL_RUNTIME_LANE_UTILISATION_PERCENT',
             'type' => 'int',
             'length' => '11',
             'null' => false,

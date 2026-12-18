@@ -48,6 +48,9 @@ class RuntimeLaneViewTest extends TestCase
      */
     protected function tearDown(): void
     {
+        $this->db->execute('DELETE FROM job_attempts WHERE "jobId" IN (SELECT id FROM jobs WHERE kind = ?)', [$this->tag]);
+        $this->db->execute('DELETE FROM workers WHERE host = ?', [$this->tag]);
+        $this->db->execute('DELETE FROM capacity_calibrations WHERE starts_with(id, ?)', [$this->tag]);
         $this->db->execute('DELETE FROM jobs WHERE kind = ?', [$this->tag]);
         $this->db->execute('DELETE FROM runtime_keys WHERE starts_with("key", ?)', [$this->tag]);
         $this->db->close();
@@ -179,6 +182,58 @@ class RuntimeLaneViewTest extends TestCase
     }
 
     /**
+     * Live workers count per lane; a stopped worker and one past the heartbeat deadline do not. With no calibration of
+     * the lane the capacity is the workers x 3600, and the used seconds are the lane's attempts of the last hour.
+     *
+     * @return void
+     */
+    public function testWorkersCapacityAndUtilisationOfTheLastHour()
+    {
+        $before = $this->lane();
+        $this->worker(self::LANE . ',agent', '-10 seconds');
+        $this->worker(self::LANE, '-10 seconds', '-1 second');
+        $this->worker(self::LANE, '-1 day');
+        $job = $this->job('succeeded', '-1 hour');
+        $this->attempt($job, 1800000, '-10 minutes');
+        $this->attempt($job, 900000, '-3 hours');
+        $after = $this->lane();
+
+        $this->assertSame(1, $after['workers'] - $before['workers']);
+        $this->assertSame(1800, $after['usedSecondsLastHour'] - $before['usedSecondsLastHour']);
+        $this->assertSame($after['workers'] * 3600, $after['capacitySecondsPerHour']);
+        $this->assertSame(
+            (int) round(100 * $after['usedSecondsLastHour'] / $after['capacitySecondsPerHour']),
+            $after['utilisationPercent']
+        );
+    }
+
+    /**
+     * The capacity is the latest done calibration's workerSecondsPerHour of the lane; a newer failed one, a deleted
+     * one and a value of 0 are ignored, falling back to the workers x 3600. The percent is used over capacity.
+     *
+     * @return void
+     */
+    public function testCapacityComesFromTheLatestDoneCalibration()
+    {
+        $this->calibration('done', 7200, '+1 day');
+        $this->calibration('failed', 100, '+1 day +1 second');
+        $this->calibration('done', 100, '+1 day +2 seconds', true);
+        $this->attempt($this->job('succeeded', '-1 hour'), 1800000, '-10 minutes');
+        $after = $this->lane();
+        $this->assertSame(7200, $after['capacitySecondsPerHour']);
+        $this->assertSame((int) round(100 * $after['usedSecondsLastHour'] / 7200), $after['utilisationPercent']);
+
+        $this->calibration('done', 0, '+1 day +3 seconds');
+        $after = $this->lane();
+        $this->assertSame($after['workers'] * 3600, $after['capacitySecondsPerHour']);
+        $this->assertSame(
+            $after['capacitySecondsPerHour'] === 0
+                ? 0 : (int) round(100 * $after['usedSecondsLastHour'] / $after['capacitySecondsPerHour']),
+            $after['utilisationPercent']
+        );
+    }
+
+    /**
      * @return array The counts of the test lane
      */
     private function lane(): array
@@ -202,13 +257,14 @@ class RuntimeLaneViewTest extends TestCase
         ?string $finishedAt = null,
         ?string $concurrencyKey = null,
         ?string $groupKey = null
-    ): void {
+    ): string {
+        $id = md5(uniqid('', true));
         $this->db->execute(
             'INSERT INTO jobs (id, lane, kind, priority, status, "dueAt", attempts, "maxAttempts", "finishedAt",'
             . ' "concurrencyKey", "groupKey", "createdAt")'
             . ' VALUES (?, ?, ?, 100, ?, ?, 0, 3, ?, ?, ?, (now() AT TIME ZONE \'UTC\'))',
             [
-                md5(uniqid('', true)),
+                $id,
                 self::LANE,
                 $this->tag,
                 $status,
@@ -216,6 +272,60 @@ class RuntimeLaneViewTest extends TestCase
                 $finishedAt === null ? null : gmdate('Y-m-d H:i:s', strtotime($finishedAt)),
                 $concurrencyKey,
                 $groupKey,
+            ]
+        );
+
+        return $id;
+    }
+
+    /**
+     * @param string $jobId
+     * @param int $durationMs
+     * @param string $startedAt A relative time
+     * @return void
+     */
+    private function attempt(string $jobId, int $durationMs, string $startedAt): void
+    {
+        $this->db->execute(
+            'INSERT INTO job_attempts (id, "jobId", attempt, outcome, "durationMs", "startedAt")'
+            . ' VALUES (?, ?, 1, \'succeeded\', ?, ?)',
+            [md5(uniqid('', true)), $jobId, $durationMs, gmdate('Y-m-d H:i:s', strtotime($startedAt))]
+        );
+    }
+
+    /**
+     * @param string $status
+     * @param int $secondsPerHour The test lane's workerSecondsPerHour
+     * @param string $createdAt A relative time
+     * @param bool $deleted
+     * @return void
+     */
+    private function calibration(string $status, int $secondsPerHour, string $createdAt, bool $deleted = false): void
+    {
+        $result = json_encode(['lanes' => [self::LANE => ['workerSecondsPerHour' => $secondsPerHour]]]);
+        $this->db->execute(
+            'INSERT INTO capacity_calibrations (id, status, result, "dateCreated", deleted) VALUES (?, ?, ?, ?, ?)',
+            [$this->tag . substr(md5(uniqid('', true)), 0, 10), $status, $result, gmdate('Y-m-d H:i:s', strtotime($createdAt)), $deleted ? 1 : 0]
+        );
+    }
+
+    /**
+     * @param string $lanes
+     * @param string $lastSeenAt A relative time
+     * @param string|null $stoppedAt A relative time
+     * @return void
+     */
+    private function worker(string $lanes, string $lastSeenAt, ?string $stoppedAt = null): void
+    {
+        $this->db->execute(
+            'INSERT INTO workers (id, host, pid, lanes, "startedAt", "lastSeenAt", "stoppedAt")'
+            . ' VALUES (?, ?, 1, ?, (now() AT TIME ZONE \'UTC\'), ?, ?)',
+            [
+                md5(uniqid('', true)),
+                $this->tag,
+                $lanes,
+                gmdate('Y-m-d H:i:s', strtotime($lastSeenAt)),
+                $stoppedAt === null ? null : gmdate('Y-m-d H:i:s', strtotime($stoppedAt)),
             ]
         );
     }
