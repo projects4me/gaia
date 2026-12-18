@@ -5,7 +5,7 @@
  */
 
 /**
- * How many events or webhook deliveries of one name a workspace saw in one hour (Runtime D-016, PP-018): the hourly
+ * How many events or webhook deliveries of one name a workspace saw in one hour (Runtime D-017, PP-018): the hourly
  * rollup of the outbox and the webhook inbox that capacity estimation reads, kept longer than the rows it counts.
  * Written only by Gaia\Libraries\Capacity\EventRateRollup. Internal: no controller, no route, no ACL.
  *

@@ -111,6 +111,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Capacity" => APP_PATH . '/core/libs/capacity/',
         "Gaia\\Libraries\\Retention" => APP_PATH . '/core/libs/retention/',
         "Gaia\\Libraries\\Limits" => APP_PATH . '/core/libs/limits/',
+        "Gaia\\Libraries\\Capacity" => APP_PATH . '/core/libs/capacity/',
         "Gaia\\Libraries\\Docs" => APP_PATH . '/core/libs/docs/',
         "Gaia\\Libraries\\Workspaces" => APP_PATH . '/core/libs/workspaces/',
         "Gaia\\Exception" => APP_PATH . '/core/exceptions/',

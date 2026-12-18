@@ -36,7 +36,7 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
-    // PP-018, Runtime D-016: counts the outbox and webhook inbox rows of each complete hour into event_rates.
+    // PP-018, Runtime D-017: counts the outbox and webhook inbox rows of each complete hour into event_rates.
     'capacity.eventrates' => [
         'intervalSeconds' => 3600,
         'jobKind' => 'capacity.eventrates',

@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 use function Gaia\Libraries\Utils\create_guid;
 
 /**
- * Integration tests for the hourly event rate rollup (Runtime D-016) on the test database. Rows are dated in the year
+ * Integration tests for the hourly event rate rollup (Runtime D-017) on the test database. Rows are dated in the year
  * 2000 and the rollup runs "now" in June 2000, so no other test's rows are counted or cleaned up with them.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>

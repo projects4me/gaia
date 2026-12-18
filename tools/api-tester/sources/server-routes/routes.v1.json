@@ -411,6 +411,14 @@
             ],
             "identifier": "id"
         },
+        "capacitycalibration": {
+            "path": "/api/:version/capacitycalibration",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "workflowdryrun": {
             "path": "/api/:version/workflowdryrun",
             "allowedMethods": [

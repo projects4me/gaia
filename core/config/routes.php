@@ -438,6 +438,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'capacitycalibration' => array(
+                'path' => '/api/:version/capacitycalibration',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowdryrun' => array(
                 'path' => '/api/:version/workflowdryrun',
                 'allowedMethods' => array(

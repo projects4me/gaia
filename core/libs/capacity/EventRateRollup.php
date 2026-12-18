@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Capacity;
 use Phalcon\Db\Adapter\AdapterInterface;
 
 /**
- * Rolls the outbox and the webhook inbox up into event_rates, one row per workspace, name and hour (Runtime D-016,
+ * Rolls the outbox and the webhook inbox up into event_rates, one row per workspace, name and hour (Runtime D-017,
  * PP-018). For each source it counts every complete hour that has no rows yet, so a rerun finds nothing new and leaves
  * the counts as they are; the first run takes whatever the outbox and inbox still hold. One INSERT ... SELECT per
  * source, both inside one transaction that holds an advisory lock, so two overlapping runs take turns and the second
