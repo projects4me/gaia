@@ -108,6 +108,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Serviceusers" => APP_PATH . '/core/libs/serviceusers/',
         "Gaia\\Libraries\\AgentMemory" => APP_PATH . '/core/libs/agentmemory/',
         "Gaia\\Libraries\\Runtime\\Handlers" => APP_PATH . '/core/libs/runtime/handlers/',
+        "Gaia\\Libraries\\Capacity" => APP_PATH . '/core/libs/capacity/',
         "Gaia\\Libraries\\Retention" => APP_PATH . '/core/libs/retention/',
         "Gaia\\Libraries\\Limits" => APP_PATH . '/core/libs/limits/',
         "Gaia\\Libraries\\Docs" => APP_PATH . '/core/libs/docs/',

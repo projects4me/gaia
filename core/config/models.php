@@ -28,6 +28,7 @@ $config['models'] = [
     'Doccontent',
     'Docversion',
     'Docversionstate',
+    'Eventrate',
     'Idea',
     'Ideamessage',
     'Ideaplan',

@@ -49253,6 +49253,82 @@
       }
     },
     {
+      "id": "field:Eventrate.connectionId",
+      "type": "field",
+      "key": "Eventrate.connectionId",
+      "attributes": {
+        "label": "LBL_EVENTRATE_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Eventrate.count",
+      "type": "field",
+      "key": "Eventrate.count",
+      "attributes": {
+        "label": "LBL_EVENTRATE_COUNT",
+        "type": "int",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Eventrate.hourStart",
+      "type": "field",
+      "key": "Eventrate.hourStart",
+      "attributes": {
+        "label": "LBL_EVENTRATE_HOUR_START",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Eventrate.id",
+      "type": "field",
+      "key": "Eventrate.id",
+      "attributes": {
+        "label": "LBL_EVENTRATE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Eventrate.name",
+      "type": "field",
+      "key": "Eventrate.name",
+      "attributes": {
+        "label": "LBL_EVENTRATE_NAME",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Eventrate.source",
+      "type": "field",
+      "key": "Eventrate.source",
+      "attributes": {
+        "label": "LBL_EVENTRATE_SOURCE",
+        "type": "varchar",
+        "length": "10",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Eventrate.workspaceId",
+      "type": "field",
+      "key": "Eventrate.workspaceId",
+      "attributes": {
+        "label": "LBL_EVENTRATE_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": true
+      }
+    },
+    {
       "id": "field:Idea.createdUser",
       "type": "field",
       "key": "Idea.createdUser",
@@ -62209,6 +62285,19 @@
       "attributes": {
         "file": "app/metadata/model/Downloadtoken.php",
         "tableName": "download_tokens",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
+      "id": "model:Eventrate",
+      "type": "model",
+      "key": "Eventrate",
+      "attributes": {
+        "file": "app/metadata/model/Eventrate.php",
+        "tableName": "event_rates",
         "isView": false,
         "registered": true,
         "hasMetadata": true,
@@ -160306,6 +160395,41 @@
       "from": "model:Downloadtoken",
       "type": "uses_behaviour",
       "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.connectionId"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.count"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.hourStart"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.id"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.name"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.source"
+    },
+    {
+      "from": "model:Eventrate",
+      "type": "has_field",
+      "to": "field:Eventrate.workspaceId"
     },
     {
       "from": "model:Idea",
