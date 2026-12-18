@@ -171,6 +171,9 @@ class SubProcessCall
         if ($refusal === null && (new ChainBudget($this->db()))->exhausted($chain)) {
             $refusal = LoopGuard::CHAIN_BUDGET;
         }
+        if ($refusal === null) {
+            $refusal = (new WorkflowBudget($this->db()))->refusal($workflowId);
+        }
         if ($refusal !== null) {
             throw new WorkflowStepException("The called workflow was not started ({$refusal}).");
         }

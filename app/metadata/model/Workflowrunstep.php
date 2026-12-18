@@ -166,6 +166,8 @@ $models['Workflowrunstep'] = array(
         'runId' => 'index',
         'nodeId' => 'index',
         'tokenId' => 'index',
+        // The workflow budget's question: the steps that finished in the window, then their runs (Limits D-003).
+        'finishedAtRunId' => array('type' => 'index', 'columns' => array('finishedAt', 'runId')),
         // A run takes one step per sequence: a step job run twice finds its step instead of repeating it.
         'runId_sequence' => array(
             'type' => 'unique',

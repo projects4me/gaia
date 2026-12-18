@@ -66,6 +66,11 @@ class EventRunStarter
     private $budget;
 
     /**
+     * @var WorkflowBudget
+     */
+    private $workflowBudget;
+
+    /**
      * @var LoggerInterface|null
      */
     private $logger;
@@ -98,6 +103,7 @@ class EventRunStarter
         $this->launcher = new RunLauncher($db, $jobs, new SubProcessPins($this->graph, $versions));
         $this->guard = new LoopGuard();
         $this->budget = new ChainBudget($db);
+        $this->workflowBudget = new WorkflowBudget($db);
         $this->integration = new IntegrationPayload();
     }
 
@@ -126,6 +132,9 @@ class EventRunStarter
             $refusal = $this->guard->refusal($workflow, $payload);
             if ($refusal === null && $this->budget->exhausted(LoopGuard::root($payload))) {
                 $refusal = LoopGuard::CHAIN_BUDGET;
+            }
+            if ($refusal === null) {
+                $refusal = $this->workflowBudget->refusal($workflow['id']);
             }
             if ($refusal !== null) {
                 $this->refused($refusal, $workflow['id'], $payload);
