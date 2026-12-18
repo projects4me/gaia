@@ -6,12 +6,15 @@
 
 namespace Gaia\Libraries\Integrations\Http;
 
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Limits\LimitScope;
+
 /**
  * The limits of one outbound call: timeouts, the response size cap and the response header caps.
  *
- * The installation sets the defaults and the ceilings (config/integrations.php); a connector may change the timeouts
- * and the size cap through its limits(), but never above the ceilings. A value that is not a positive number falls
- * back to its default. Immutable.
+ * The timeouts and the response cap are limits of the catalog (Limits D-003): the installation sets the default and
+ * the maximum (config/limits.php, Settings); a connector may change them through its limits() and a connection through
+ * its own override, but never above the maximum. Immutable.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Http
@@ -19,11 +22,6 @@ namespace Gaia\Libraries\Integrations\Http;
  */
 final class HttpLimits
 {
-    public const DEFAULT_CONNECT_TIMEOUT_SECONDS = 3.0;
-    public const DEFAULT_TIMEOUT_SECONDS = 15.0;
-    public const DEFAULT_MAX_TIMEOUT_SECONDS = 60.0;
-    public const DEFAULT_MAX_RESPONSE_BYTES = 5242880;
-    public const DEFAULT_MAX_RESPONSE_BYTES_CEILING = 20971520;
     public const DEFAULT_MAX_HEADERS = 100;
     public const DEFAULT_MAX_HEADER_BYTES = 65536;
 
@@ -31,6 +29,21 @@ final class HttpLimits
      * The limits a connector's limits() may set.
      */
     public const CONNECTOR_KEYS = ['connectTimeoutSeconds', 'timeoutSeconds', 'maxResponseBytes'];
+
+    /**
+     * The catalog key behind each limit the catalog holds (Limits D-003). The response cap is external.responseBytes
+     * (5 MB, maximum 20 MB).
+     */
+    private const KEYS = [
+        'connectTimeoutSeconds' => 'external.connectTimeoutSeconds',
+        'timeoutSeconds' => 'external.totalTimeoutSeconds',
+        'maxResponseBytes' => 'external.responseBytes',
+    ];
+
+    /**
+     * @var LimitResolver
+     */
+    private $resolver;
 
     /**
      * @var float
@@ -43,19 +56,9 @@ final class HttpLimits
     private $timeoutSeconds;
 
     /**
-     * @var float
-     */
-    private $maxTimeoutSeconds;
-
-    /**
      * @var int
      */
     private $maxResponseBytes;
-
-    /**
-     * @var int
-     */
-    private $maxResponseBytesCeiling;
 
     /**
      * @var int
@@ -68,61 +71,52 @@ final class HttpLimits
     private $maxHeaderBytes;
 
     /**
-     * @param array $settings the `integrations.http` settings; missing or invalid values take their defaults
+     * The timeouts and the response cap are the catalog's limits (the Settings value over the environment's default,
+     * capped by the maximum); the header caps are the `integrations.http` settings, defaulted when missing or invalid.
+     *
+     * @param array $settings the `integrations.http` settings: maxHeaders, maxHeaderBytes
+     * @param LimitResolver|null $resolver defaults to the configured resolver
      */
-    public function __construct(array $settings = [])
+    public function __construct(array $settings = [], ?LimitResolver $resolver = null)
     {
-        $this->maxTimeoutSeconds = self::positiveFloat($settings['maxTimeoutSeconds'] ?? null, self::DEFAULT_MAX_TIMEOUT_SECONDS);
-        $this->connectTimeoutSeconds = min(
-            self::positiveFloat($settings['connectTimeoutSeconds'] ?? null, self::DEFAULT_CONNECT_TIMEOUT_SECONDS),
-            $this->maxTimeoutSeconds
-        );
-        $this->timeoutSeconds = min(
-            self::positiveFloat($settings['timeoutSeconds'] ?? null, self::DEFAULT_TIMEOUT_SECONDS),
-            $this->maxTimeoutSeconds
-        );
-        $this->maxResponseBytesCeiling = self::positiveInt(
-            $settings['maxResponseBytesCeiling'] ?? null,
-            self::DEFAULT_MAX_RESPONSE_BYTES_CEILING
-        );
-        $this->maxResponseBytes = min(
-            self::positiveInt($settings['maxResponseBytes'] ?? null, self::DEFAULT_MAX_RESPONSE_BYTES),
-            $this->maxResponseBytesCeiling
-        );
+        $this->resolver = $resolver ?? LimitResolver::fromConfig();
         $this->maxHeaders = self::positiveInt($settings['maxHeaders'] ?? null, self::DEFAULT_MAX_HEADERS);
         $this->maxHeaderBytes = self::positiveInt($settings['maxHeaderBytes'] ?? null, self::DEFAULT_MAX_HEADER_BYTES);
+        $this->resolve(LimitScope::system());
     }
 
     /**
-     * These limits changed by a connector's limits(): each of CONNECTOR_KEYS it sets replaces the installation's
-     * value, capped at the installation's ceiling. Other keys and invalid values are ignored.
+     * These limits for one call: the connector's limits() (each of CONNECTOR_KEYS it sets, a valid number) and, when
+     * given, the connection's own override, each capped at the catalog's maximum. Other keys are ignored.
      *
      * @param  array $overrides e.g. ['timeoutSeconds' => 30]
+     * @param  LimitScope|null $scope the connection's scope (LimitScope::forConnection); its connector layer is replaced
+     *                         by $overrides
      * @return HttpLimits
      */
-    public function withConnectorLimits(array $overrides): HttpLimits
+    public function withConnectorLimits(array $overrides, ?LimitScope $scope = null): HttpLimits
     {
+        $values = [];
+        foreach (self::KEYS as $name => $key) {
+            if (isset($overrides[$name])) {
+                $values[$key] = $overrides[$name];
+            }
+        }
         $limits = clone $this;
-        if (isset($overrides['connectTimeoutSeconds'])) {
-            $limits->connectTimeoutSeconds = min(
-                self::positiveFloat($overrides['connectTimeoutSeconds'], $this->connectTimeoutSeconds),
-                $this->maxTimeoutSeconds
-            );
-        }
-        if (isset($overrides['timeoutSeconds'])) {
-            $limits->timeoutSeconds = min(
-                self::positiveFloat($overrides['timeoutSeconds'], $this->timeoutSeconds),
-                $this->maxTimeoutSeconds
-            );
-        }
-        if (isset($overrides['maxResponseBytes'])) {
-            $limits->maxResponseBytes = min(
-                self::positiveInt($overrides['maxResponseBytes'], $this->maxResponseBytes),
-                $this->maxResponseBytesCeiling
-            );
-        }
+        $limits->resolve(($scope ?? LimitScope::system())->withConnector($values));
 
         return $limits;
+    }
+
+    /**
+     * @param LimitScope $scope
+     * @return void
+     */
+    private function resolve(LimitScope $scope): void
+    {
+        $this->connectTimeoutSeconds = (float) $this->resolver->effective(self::KEYS['connectTimeoutSeconds'], $scope);
+        $this->timeoutSeconds = (float) $this->resolver->effective(self::KEYS['timeoutSeconds'], $scope);
+        $this->maxResponseBytes = (int) $this->resolver->effective(self::KEYS['maxResponseBytes'], $scope);
     }
 
     /**
@@ -163,18 +157,6 @@ final class HttpLimits
     public function maxHeaderBytes(): int
     {
         return $this->maxHeaderBytes;
-    }
-
-    /**
-     * @param  mixed $value
-     * @param  float $default
-     * @return float
-     */
-    private static function positiveFloat($value, float $default): float
-    {
-        $number = filter_var($value, FILTER_VALIDATE_FLOAT);
-
-        return $number === false || $number <= 0 ? $default : (float) $number;
     }
 
     /**

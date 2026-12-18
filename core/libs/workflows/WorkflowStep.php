@@ -6,6 +6,8 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Limits\LimitResolver;
+
 use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobTimeBudgetExceeded;
 use Gaia\Libraries\Runtime\RuntimeConfig;
@@ -122,7 +124,7 @@ class WorkflowStep
         $this->transforms = $transforms ?: new TransformStep();
         $this->writes = $writes ?: new StepWriteMeter();
         $this->loops = $loops
-            ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel());
+            ?: new LoopOver($this->calls, $this->expressions, $config->loopMaxItems(), $config->loopMaxParallel(), LimitResolver::fromConfig());
     }
 
     /**

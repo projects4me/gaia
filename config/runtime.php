@@ -5,25 +5,22 @@
  *
  * - lanes: the worker pools a job can be queued on.
  * - reservedLanes: lane names kept for later (interactive calls, PP-006); nothing can be queued on them yet.
- * - leaseSeconds: how long a claim holds a job before it must renew the lease.
+ * - Limits of the catalog (config/limits.php, Limits D-003) are not set here: the lease (lease.durationSeconds), the default
+ *   time budget (job.timeBudgetSeconds), loops maxItems (workflow.itemsPerRun) and the retry numbers and the most a step may set them to. Their old RUNTIME_* variables
+ *   are the config layer there. RuntimeLimitValues puts the effective values into this config.
  * - batchSize: how many jobs one claim takes at most.
  * - concurrencyCaps: how many leased jobs a concurrency key may have at once, by key prefix (the longest matching
  *   prefix wins), as JSON, e.g. {"connection:": 2, "entity:": 1}. The jobs of one workflow run share the key
  *   run:<runId> (WorkflowStepQueue) and are capped at 1, so a run's steps and resumes take turns. The connector calls
  *   of one integration connection share connection:<connectionId> (IntegrationExecuteJob, Integrations D-006), capped
- *   by RUNTIME_CONNECTION_CONCURRENCY_CAP (1 by default, the ConnectorLimits default). The environment may set other
+ *   by RUNTIME_CONNECTION_CONCURRENCY_CAP (1 by default, the ConnectorLimits default; the per-key caps of RuntimeKeyCaps use connection.concurrency). The environment may set other
  *   prefixes, and overrides run: or connection: only by naming it. A key's own cap in runtime_keys
  *   (JobQueue::setKeyCap, Runtime D-013) beats its prefix's; a job's groupKey is capped the same way.
  * - defaultConcurrencyCap: the cap of a key no prefix matches.
  * - timeBudgets: how long a job of a kind may run, in seconds, by kind, as JSON, e.g. {"integration.poll": 120}.
- * - defaultTimeBudgetSeconds: the budget of a kind not listed.
- * - retry: how a failed job is retried (Runtime D-003): backoff base in seconds, factor and ceiling in seconds (full
- *   jitter), maxAttempts for a job queued without its own, and the window in seconds from the first attempt after
- *   which a job is dead. byKind overrides any of them for a kind, as JSON, e.g.
- *   {"integration.poll": {"maxAttempts": 3}}. limits are the most a workflow step may set its own retry policy to
- *   (maxAttempts 20, backoff base 3600 s, backoff ceiling 86400 s; Reliability §3): a node's `retry` config above
- *   them is refused at publish. These are passed through unchecked: RetrySettings validates them and
- *   owns their defaults (2, 2, 900, 8, 86400).
+ * - retry: byKind overrides the catalog's retry and backoff numbers (retry.maxAttempts, retry.windowSeconds, backoff.*) for a
+ *   kind, as JSON, e.g. {"integration.poll": {"maxAttempts": 3}}. RetrySettings validates them. The most a workflow step may
+ *   set its own retry policy to is the catalog's maximum of each key (Reliability §3).
  * - shutdownGraceSeconds: how long a worker told to stop (SIGTERM) lets its current job finish before it gives the
  *   job back to the queue (Runtime D-004).
  * - workerConnections: how many database connections one worker process may open (at least 2: a control connection
@@ -61,7 +58,6 @@ $config['runtime'] = array(
     // The runtime_lane view (app/metadata/model/Runtimelane.php) lists these lanes in its SQL: change both together.
     'lanes' => array('dispatcher', 'internal', 'external', 'agent', 'bulk'),
     'reservedLanes' => array('interactive'),
-    'leaseSeconds' => $runtimePositiveInt('RUNTIME_LEASE_SECONDS', 60),
     'batchSize' => $runtimePositiveInt('RUNTIME_BATCH_SIZE', 10),
     'concurrencyCaps' => array_merge(
         array(
@@ -76,7 +72,6 @@ $config['runtime'] = array(
         array('retention.cleanup' => $runtimePositiveInt('RETENTION_TIME_BUDGET_SECONDS', 120) + 60),
         $runtimeJsonMap('RUNTIME_TIME_BUDGETS')
     ),
-    'defaultTimeBudgetSeconds' => $runtimePositiveInt('RUNTIME_DEFAULT_TIME_BUDGET_SECONDS', 60),
     'shutdownGraceSeconds' => $runtimePositiveInt('RUNTIME_SHUTDOWN_GRACE_SECONDS', 25),
     'workerConnections' => $runtimePositiveInt('RUNTIME_WORKER_CONNECTIONS', 2),
     'heartbeatIntervalSeconds' => $runtimePositiveInt('RUNTIME_HEARTBEAT_INTERVAL_SECONDS', 30),
@@ -90,7 +85,6 @@ $config['runtime'] = array(
         'maxDays' => $runtimePositiveInt('RUNTIME_TIMER_MAX_DAYS', 365),
     ),
     'loops' => array(
-        'maxItems' => $runtimePositiveInt('RUNTIME_LOOP_MAX_ITEMS', 1000),
         'maxParallel' => $runtimePositiveInt('RUNTIME_LOOP_MAX_PARALLEL', 10),
     ),
     'schedules' => array(
@@ -99,17 +93,7 @@ $config['runtime'] = array(
     ),
     'metricsStoreUrl' => getenv('RUNTIME_METRICS_STORE_URL') ?: '',
     'retry' => array(
-        'baseSeconds' => getenv('RUNTIME_RETRY_BASE_SECONDS'),
-        'factor' => getenv('RUNTIME_RETRY_FACTOR'),
-        'maxBackoffSeconds' => getenv('RUNTIME_RETRY_MAX_BACKOFF_SECONDS'),
-        'maxAttempts' => getenv('RUNTIME_RETRY_MAX_ATTEMPTS'),
-        'windowSeconds' => getenv('RUNTIME_RETRY_WINDOW_SECONDS'),
         'byKind' => $runtimeJsonMap('RUNTIME_RETRY_BY_KIND'),
-        'limits' => array(
-            'maxAttempts' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_MAX_ATTEMPTS', 20),
-            'baseSeconds' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_BASE_SECONDS', 3600),
-            'maxBackoffSeconds' => $runtimePositiveInt('RUNTIME_RETRY_LIMIT_MAX_BACKOFF_SECONDS', 86400),
-        ),
     ),
 );
 

@@ -40,6 +40,7 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Consequences | A claim may still return fewer jobs than the batch when a long backlog of keys at their cap outlasts its reads; the worker claims again on its next signal. Jobs without a key take no advisory lock. Workers on the same lane contend only for the rows and keys they both want. |
 
 ### D-003 — A failed attempt is retried or made dead by its error class, with full-jitter backoff inside a 24 h window
+| Update | (agaia-5811, Limits D-003) The retry numbers (`retry.maxAttempts`, `retry.windowSeconds`, `backoff.baseSeconds`, `backoff.factor`, `backoff.maxSeconds`), the lease (`lease.durationSeconds`) and the job time budgets (`job.timeBudgetSeconds`, a kind's own budget is its job-kind layer) resolve through the limits catalog (`RuntimeLimitValues`), so a Settings row applies; `RUNTIME_RETRY_*`, `RUNTIME_LEASE_SECONDS` and `RUNTIME_DEFAULT_TIME_BUDGET_SECONDS` are no longer read from `config/runtime.php` but are still the config layer in `config/limits.php`. `byKind` retry overrides stay in `config/runtime.php`. The most a step may set its retry policy to is the catalog maximum of each key: 20 attempts, 3600 s base and, in this install, 86400 s ceiling (`backoff.maxSeconds` keeps its old maximum in `config/limits.php`; the documented one is 3600 s). |
 
 | | |
 |---|---|

@@ -6,6 +6,11 @@
 
 namespace Gaia\Libraries\Workflows;
 
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Limits\LimitDefinition;
+use Gaia\Libraries\Limits\LimitScope;
+use Gaia\Libraries\Limits\RecordLimitScopes;
+
 /**
  * Starts a loop-over step (Workflows D-012): resolves its items, refuses a list longer than the configured maximum
  * before any child run starts, checks the called workflow as a sub-process's (SubProcessCall: pinned, Active, in the
@@ -54,17 +59,55 @@ class LoopOver
     private $maxParallel;
 
     /**
+     * @var LimitResolver|null
+     */
+    private $limits;
+
+    /**
+     * @var RecordLimitScopes|null
+     */
+    private $scopes;
+
+    /**
      * @param SubProcessCall     $calls       Checks the called workflow and builds the child runs.
      * @param ExpressionResolver $expressions Resolves the items.
      * @param int                $maxItems    RuntimeConfig::loopMaxItems
      * @param int                $maxParallel RuntimeConfig::loopMaxParallel
+     * @param LimitResolver|null $limits      When given, the item cap is workflow.itemsPerRun with the running
+     *                                        workflow's and its workspace's overrides; otherwise $maxItems.
+     * @param RecordLimitScopes|null $scopes  Builds the running workflow's scope; one is created when $limits is given.
      */
-    public function __construct(SubProcessCall $calls, ExpressionResolver $expressions, int $maxItems, int $maxParallel)
-    {
+    public function __construct(
+        SubProcessCall $calls,
+        ExpressionResolver $expressions,
+        int $maxItems,
+        int $maxParallel,
+        ?LimitResolver $limits = null,
+        ?RecordLimitScopes $scopes = null
+    ) {
+        $this->limits = $limits;
+        $this->scopes = $scopes ?? ($limits !== null ? new RecordLimitScopes() : null);
         $this->calls = $calls;
         $this->expressions = $expressions;
         $this->maxItems = $maxItems;
         $this->maxParallel = $maxParallel;
+    }
+
+    /**
+     * The most items a loop in the context's workflow may run: the effective workflow.itemsPerRun for that workflow.
+     *
+     * @param  RunContext $context
+     * @return int
+     */
+    private function maxItemsFor(RunContext $context): int
+    {
+        if ($this->limits === null) {
+            return $this->maxItems;
+        }
+        $id = (string) ($context->workflow['id'] ?? '');
+        $scope = $this->scopes->scopes(LimitDefinition::LAYER_WORKFLOW, [$id])[$id] ?? LimitScope::system();
+
+        return (int) $this->limits->effective('workflow.itemsPerRun', $scope);
     }
 
     /**
@@ -82,8 +125,9 @@ class LoopOver
             throw new WorkflowStepException('The loop\'s items are not a list.');
         }
         $count = count($items);
-        if ($count > $this->maxItems) {
-            throw new WorkflowStepException("The loop has {$count} items; at most {$this->maxItems} may run.");
+        $maxItems = $this->maxItemsFor($context);
+        if ($count > $maxItems) {
+            throw new WorkflowStepException("The loop has {$count} items; at most {$maxItems} may run.");
         }
         $workflowId = isset($config['workflowId']) ? (string) $config['workflowId'] : '';
         list($pin, $trigger, $workflow) = $this->calls->target($workflowId, $context);

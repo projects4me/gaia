@@ -11,6 +11,10 @@ use Gaia\Libraries\Integrations\Http\DestinationPolicy;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\Http\HostResolver;
 use Gaia\Libraries\Integrations\Http\HttpLimits;
+use Gaia\Libraries\Limits\LimitCatalog;
+use Gaia\Libraries\Limits\LimitResolver;
+use Gaia\Libraries\Limits\LimitScope;
+use Gaia\Libraries\Limits\SystemLimitValues;
 use Gaia\Libraries\Integrations\Http\HttpNetworkError;
 use Gaia\Libraries\Integrations\Http\HttpTimeoutError;
 use Gaia\Libraries\Integrations\Http\ResponseLimitError;
@@ -172,7 +176,7 @@ class GuardedHttpClientTest extends TestCase
 
     public function testRefusesABodyLargerThanTheCap()
     {
-        $client = $this->client([new Response(200, [], str_repeat('x', 101))], ['api.example' => ['140.82.112.3']], null, ['maxResponseBytes' => 100]);
+        $client = $this->client([new Response(200, [], str_repeat('x', 101))], ['api.example' => ['140.82.112.3']], null, [], null, ['external.responseBytes' => ['default' => 100, 'maximum' => null]]);
 
         $this->expectException(ResponseLimitError::class);
         $client->send('GET', 'https://api.example/');
@@ -180,7 +184,7 @@ class GuardedHttpClientTest extends TestCase
 
     public function testRefusesAnAnnouncedBodyLargerThanTheCap()
     {
-        $client = $this->client([new Response(200, ['Content-Length' => '5000'], 'x')], ['api.example' => ['140.82.112.3']], null, ['maxResponseBytes' => 100]);
+        $client = $this->client([new Response(200, ['Content-Length' => '5000'], 'x')], ['api.example' => ['140.82.112.3']], null, [], null, ['external.responseBytes' => ['default' => 100, 'maximum' => null]]);
 
         $this->expectException(ResponseLimitError::class);
         $client->send('GET', 'https://api.example/');
@@ -188,7 +192,7 @@ class GuardedHttpClientTest extends TestCase
 
     public function testAcceptsABodyAtTheCap()
     {
-        $client = $this->client([new Response(200, [], str_repeat('x', 100))], ['api.example' => ['140.82.112.3']], null, ['maxResponseBytes' => 100]);
+        $client = $this->client([new Response(200, [], str_repeat('x', 100))], ['api.example' => ['140.82.112.3']], null, [], null, ['external.responseBytes' => ['default' => 100, 'maximum' => null]]);
 
         $this->assertSame(100, strlen((string) $client->send('GET', 'https://api.example/')->getBody()));
     }
@@ -268,14 +272,44 @@ class GuardedHttpClientTest extends TestCase
 
     public function testConnectorLimitsAreCappedAtTheConfiguredMaximum()
     {
-        $client = $this->client([new Response(200), new Response(200)], ['api.example' => ['140.82.112.3']], null, ['maxTimeoutSeconds' => 30]);
+        $client = $this->client([new Response(200), new Response(200)], ['api.example' => ['140.82.112.3']]);
 
         $client->send('GET', 'https://api.example/', [], ['timeoutSeconds' => 20]);
         $client->send('GET', 'https://api.example/', [], ['timeoutSeconds' => 600, 'connectTimeoutSeconds' => 90]);
 
         $this->assertSame(20.0, $this->history[0]['options']['timeout']);
-        $this->assertSame(30.0, $this->history[1]['options']['timeout']);
-        $this->assertSame(30.0, $this->history[1]['options']['connect_timeout']);
+        $this->assertSame(30.0, $this->history[1]['options']['timeout'], 'the catalog maximum, 30 s');
+        $this->assertSame(10.0, $this->history[1]['options']['connect_timeout'], 'the catalog maximum, 10 s');
+    }
+
+    public function testTheCatalogDefaultsAreTheDocumentedOnes()
+    {
+        $client = $this->client([new Response(200)], ['api.example' => ['140.82.112.3']]);
+
+        $client->send('GET', 'https://api.example/');
+
+        $this->assertSame(3.0, $this->history[0]['options']['connect_timeout']);
+        $this->assertSame(15.0, $this->history[0]['options']['timeout']);
+        $this->assertSame(5242880, (new HttpLimits([], new LimitResolver(LimitCatalog::documented(), new SystemLimitValues())))->maxResponseBytes());
+    }
+
+    public function testASettingValueAndAConnectionOverrideChangeTheEffectiveLimit()
+    {
+        $values = new class extends SystemLimitValues {
+            protected function load(): array
+            {
+                return ['external.totalTimeoutSeconds' => '25'];
+            }
+        };
+        SystemLimitValues::forget();
+        $limits = new HttpLimits([], new LimitResolver(LimitCatalog::documented(), $values));
+
+        $this->assertSame(25.0, $limits->timeoutSeconds(), 'the Settings value');
+        $connection = LimitScope::system()->withConnection(['external.totalTimeoutSeconds' => 8]);
+        $this->assertSame(8.0, $limits->withConnectorLimits([], $connection)->timeoutSeconds(), 'the connection override');
+        $tooHigh = LimitScope::system()->withConnection(['external.totalTimeoutSeconds' => 500]);
+        $this->assertSame(30.0, $limits->withConnectorLimits([], $tooHigh)->timeoutSeconds(), 'capped at the maximum');
+        SystemLimitValues::forget();
     }
 
     public function testRefusesRequestOptionsTheGuardOwns()
@@ -355,9 +389,10 @@ class GuardedHttpClientTest extends TestCase
      * @param  DestinationPolicy|null $policy
      * @param  array                  $settings the integrations.http settings
      * @param  Di|null                $di       where the trace is looked up; an empty DI by default
+     * @param  array                  $limits   the limits config (key => default, maximum) of the catalog
      * @return GuardedHttpClient
      */
-    private function client(array $queue, array $dns = [], ?DestinationPolicy $policy = null, array $settings = [], ?Di $di = null)
+    private function client(array $queue, array $dns = [], ?DestinationPolicy $policy = null, array $settings = [], ?Di $di = null, array $limits = [])
     {
         $this->history = [];
         $handler = Middleware::history($this->history)(new MockHandler($queue));
@@ -375,7 +410,7 @@ class GuardedHttpClientTest extends TestCase
             }
         };
 
-        return new GuardedHttpClient($policy ?? new DestinationPolicy(), $resolver, new HttpLimits($settings), $handler, $di ?? new Di());
+        return new GuardedHttpClient($policy ?? new DestinationPolicy(), $resolver, new HttpLimits($settings, new LimitResolver(LimitCatalog::fromConfig($limits), new SystemLimitValues())), $handler, $di ?? new Di());
     }
 
     /**
