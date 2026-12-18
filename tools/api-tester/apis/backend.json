@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 308,
-        "enabled": 270,
-        "disabled": 38,
-        "routeResources": 97,
-        "withMetadata": 71,
+        "total": 310,
+        "enabled": 271,
+        "disabled": 39,
+        "routeResources": 98,
+        "withMetadata": 72,
         "skippedResources": 24
     },
     "apis": [
@@ -2494,6 +2494,42 @@
                 "limit": 5,
                 "page": 1
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-capacitycalibration-api-v1-capacitycalibration",
+            "method": "GET",
+            "path": "/api/v1/capacitycalibration",
+            "resource": "capacitycalibration",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-capacitycalibration-api-v1-capacitycalibration",
+            "method": "POST",
+            "path": "/api/v1/capacitycalibration",
+            "resource": "capacitycalibration",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "capacitycalibration",
+                    "attributes": {}
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST queues a calibration job that benchmarks the workers and stores the result (Runtime D-016); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

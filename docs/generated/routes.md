@@ -156,6 +156,17 @@
 | OPTIONS | /api/v1/bulk | rest | bulk.options |
 | POST | /api/v1/bulk | rest | bulk.post |
 
+<a id="capacitycalibration"></a>
+## capacitycalibration
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/capacitycalibration | rest | capacitycalibration.list |
+| GET | /api/v1/capacitycalibration/{id} | rest | capacitycalibration.get |
+| GET | /api/v1/capacitycalibration/{id}/{relation} | rest | capacitycalibration.related |
+| OPTIONS | /api/v1/capacitycalibration | rest | capacitycalibration.options |
+| POST | /api/v1/capacitycalibration | rest | capacitycalibration.post |
+
 <a id="chatroom"></a>
 ## chatroom
 

@@ -4,6 +4,9 @@
  * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
  */
 
+use Gaia\Libraries\Capacity\CapacityCalibrationJob;
+use Gaia\Libraries\Capacity\CapacityMeasurements;
+use Gaia\Libraries\Capacity\InstallCalibration;
 use Gaia\Libraries\Runtime\CorePressure;
 use Gaia\Libraries\Runtime\DispatchSources;
 use Gaia\Libraries\Runtime\InboxDispatcher;
@@ -163,6 +166,16 @@ class WorkerTask extends Task
                             new ConnectionKeyHolds(
                                 $connections->control(),
                                 new PostgresJobQueue($connections->control(), $config)
+                            )
+                        ),
+                        // A new installation is calibrated once (Runtime D-016); the job runs on the queue.
+                        new InstallCalibration(
+                            $connections->control(),
+                            new CapacityCalibrationJob(
+                                $connections->control(),
+                                new PostgresJobQueue($connections->control(), $config),
+                                new CapacityMeasurements($connections->control()),
+                                $config
                             )
                         ),
                     ]

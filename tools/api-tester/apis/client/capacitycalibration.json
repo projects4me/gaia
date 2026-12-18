@@ -1,0 +1,101 @@
+{
+  "apis": [
+    {
+      "id": "capacitycalibration-post-queues-the-calibration",
+      "method": "POST",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacitycalibration",
+          "attributes": {
+            "status": "done",
+            "result": "{\"forged\":true}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "queued"
+        }
+      },
+      "store": {
+        "runtime.calibrationId": "data.id"
+      }
+    },
+    {
+      "id": "capacitycalibration-get-reads-it-back",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration/{runtime.calibrationId}",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.calibrationId}"
+        ],
+        "attributesEqual": {
+          "status": "queued"
+        }
+      }
+    },
+    {
+      "id": "capacitycalibration-list-includes-it",
+      "method": "GET",
+      "path": "/api/v1/capacitycalibration",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "query": {
+        "limit": 50,
+        "page": 1,
+        "sort": "dateCreated",
+        "order": "DESC"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.calibrationId}"
+        ]
+      }
+    },
+    {
+      "id": "capacitycalibration-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/capacitycalibration/{runtime.calibrationId}",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacitycalibration",
+          "attributes": {
+            "status": "done"
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "capacitycalibration-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/capacitycalibration/{runtime.calibrationId}",
+      "resource": "capacitycalibration",
+      "auth": true,
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    }
+  ]
+}

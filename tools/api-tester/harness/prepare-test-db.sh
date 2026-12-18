@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken'), ('capacitycalibration')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1092,6 +1092,9 @@ VALUES
   ('atp-acl-ns-job-get', 'api-test-role-acl-ns', 'job.get', 0, NOW(), NOW()),
   ('atp-acl-ns-job-update', 'api-test-role-acl-ns', 'job.update', 0, NOW(), NOW()),
   ('atp-acl-ns-jobattempt-get', 'api-test-role-acl-ns', 'jobattempt.get', 0, NOW(), NOW()),
+  -- capacity calibrations benchmark the installation, for admins only (Runtime D-016)
+  ('atp-acl-ns-capcal-get', 'api-test-role-acl-ns', 'capacitycalibration.get', 0, NOW(), NOW()),
+  ('atp-acl-ns-capcal-create', 'api-test-role-acl-ns', 'capacitycalibration.create', 0, NOW(), NOW()),
   -- service enrollment requests are listed and decided by admins only (D-066)
   ('atp-acl-ns-serviceenrollment-get', 'api-test-role-acl-ns', 'serviceenrollment.get', 0, NOW(), NOW()),
   ('atp-acl-ns-serviceenrollment-update', 'api-test-role-acl-ns', 'serviceenrollment.update', 0, NOW(), NOW()),
