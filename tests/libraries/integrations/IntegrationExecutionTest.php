@@ -75,6 +75,8 @@ class IntegrationExecutionTest extends TestCase
         foreach ($this->connections as $id) {
             $this->app->execute('DELETE FROM runtime_keys WHERE "key" = ?', [IntegrationExecuteJob::concurrencyKey($id)]);
             $this->app->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$id]);
+            $this->app->execute('DELETE FROM system_notification_recipients WHERE "systemNotificationId" IN (SELECT id FROM system_notifications WHERE "relatedId" = ?)', [$id]);
+            $this->app->execute('DELETE FROM system_notifications WHERE "relatedId" = ?', [$id]);
             $this->app->execute('DELETE FROM integration_connections WHERE id = ?', [$id]);
         }
         $this->app->execute('DELETE FROM job_attempts WHERE "jobId" IN (SELECT id FROM jobs WHERE lane = ?)', [$this->lane]);
@@ -323,6 +325,39 @@ class IntegrationExecutionTest extends TestCase
         ]);
         $key = $this->key($connection);
         $this->assertNull($key['heldUntil'], 'the key is released; RuntimeKeyCapsTest covers the restored cap');
+    }
+
+    /**
+     * Acceptance (D-009): the 40th failure in a row disables the connection, holds its key and notifies its owner once,
+     * with the masked last error; the jobs that follow are held, so nothing notifies again.
+     */
+    public function testTheFortiethFailureDisablesTheConnectionAndNotifiesOnce()
+    {
+        $owner = create_guid();
+        $connection = $this->connection(['failureStreak' => 39]);
+        $this->app->execute('UPDATE integration_connections SET "ownerId" = ?, "circuitState" = \'open\' WHERE id = ?', [$owner, $connection]);
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503]), 1);
+        $this->drain();
+
+        $row = $this->row($connection);
+        $this->assertSame(['disabled', 'circuit', 40], [$row['status'], $row['disabledReason'], (int) $row['failureStreak']]);
+        $this->assertNotNull($row['disabledAt']);
+        $this->assertSame('connection_disabled', $this->key($connection)['reason']);
+
+        $this->enqueue(new ExecuteRequest($connection, 'get_item', ['id' => 'x', 'status' => 503]), 1);
+        $this->drain();
+
+        $notices = $this->app->fetchAll(
+            'SELECT n.description, r."userId" FROM system_notifications n JOIN system_notification_recipients r'
+            . ' ON r."systemNotificationId" = n.id WHERE n."relatedId" = ?',
+            Enum::FETCH_ASSOC,
+            [$connection]
+        );
+        $this->assertCount(1, $notices);
+        $this->assertSame($owner, $notices[0]['userId']);
+        $this->assertStringContainsString('disabled after 40 consecutive failures', $notices[0]['description']);
+        $this->assertStringContainsString('Last error:', $notices[0]['description']);
+        $this->assertCount(1, $this->deliveries($connection), 'the disabled connection made no further call');
     }
 
     /**

@@ -303,7 +303,7 @@ class IntegrationExecution
             $this->inTransaction(function () use ($delivery, $needsAttention, $request, $failure, $limits) {
                 $this->deliveries->record($delivery + ['errorClass' => $failure->errorClass()]);
                 if ($failure->errorClass() !== JobError::RATE_LIMITED) {
-                    $this->circuit->failed($request->connectionId(), $limits);
+                    $this->circuit->failed($request->connectionId(), $limits, $delivery['error'] ?? null);
                 }
                 if ($needsAttention) {
                     $this->connections->needsAttention($request->connectionId());

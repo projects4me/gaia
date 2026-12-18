@@ -10,11 +10,13 @@ use Gaia\Exception\Access;
 use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectionFields;
 use Gaia\Libraries\Integrations\ConnectionStatus;
+use Gaia\Libraries\Integrations\ConnectionTestStatus;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\Execution\CircuitBreaker;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 use Gaia\MVC\Models\Integrationconnection;
+use Gaia\MVC\Models\Integrationconnectiontest;
 use Gaia\MVC\Models\User;
 use Gaia\MVC\Models\Workspace;
 use Phalcon\Di\Di;
@@ -37,6 +39,7 @@ use function Gaia\Libraries\Utils\create_guid;
  * - `config` and `credentials` are JSON objects that match the connector's described fields (ConnectionFields);
  * - each secret is encrypted on its own and an empty one keeps the stored value (ConnectionCredentials), before
  *   auditBehavior records the change, so audits only hold ciphertext;
+ * - a connection the circuit breaker disabled is set active only after a successful test (422, checkReenable);
  * - `serviceUserId` is set by the server (Integrations D-004): a new id on create, and on the first update of a
  *   connection that has none; it never changes after that (422). IntegrationServiceUserComponent creates the user.
  * - `hookSecret` holds the hash of the webhook URL's secret (HookSecret, Integrations D-007): a new one is made on
@@ -53,6 +56,7 @@ use function Gaia\Libraries\Utils\create_guid;
 class integrationconnectionBehavior extends Behavior implements BehaviorInterface
 {
     public const NOT_ALLOWED = 'Only a workspace admin may change integration connections.';
+    public const REENABLE_NEEDS_TEST = 'A connection the system disabled after repeated failures can only leave disabled after a successful test that finished since.';
     public const HOOK_SECRET_RESET_ONLY = 'hookSecret can only be reset, with PATCH /api/v1/integrationconnection/<id> and hookSecret: null; the new webhook URL is returned once.';
 
     private ?ConnectorRegistry $registry;
@@ -141,6 +145,9 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
             return false;
         }
         $this->keepCircuit($model, $snapshot);
+        if (!$this->checkReenable($model, $snapshot)) {
+            return false;
+        }
 
         $reset = $this->hookSecrets()->isResetRequested((string) $model->readAttribute('id'));
         if (!$this->checkHookSecret($model, $snapshot, $reset) || !$this->checkOwner($model, false) || !$this->checkSettings($model, $snapshot)) {
@@ -164,10 +171,68 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
      */
     protected function keepCircuit($model, array $snapshot)
     {
-        $defaults = ['circuitState' => CircuitBreaker::CLOSED, 'circuitOpenedAt' => null, 'circuitRetryAt' => null, 'circuitOpenings' => 0];
+        $defaults = [
+            'circuitState' => CircuitBreaker::CLOSED, 'circuitOpenedAt' => null, 'circuitRetryAt' => null, 'circuitOpenings' => 0,
+            'disabledReason' => null, 'disabledAt' => null,
+        ];
         foreach ($defaults as $field => $default) {
             $model->writeAttribute($field, array_key_exists($field, $snapshot) ? $snapshot[$field] : $default);
         }
+    }
+
+    /**
+     * A connection the circuit breaker disabled (disabledReason circuit) leaves `disabled` only after a test that
+     * succeeded since (422), and doing so closes its circuit, resets its streak and clears the reason, so the saved
+     * connection releases its key and its held jobs run (Integrations D-009).
+     *
+     * @param  ModelInterface $model
+     * @param  array          $snapshot The stored row
+     * @return bool
+     */
+    protected function checkReenable($model, array $snapshot)
+    {
+        if (($snapshot['disabledReason'] ?? null) !== CircuitBreaker::DISABLED_BY_CIRCUIT
+            || $model->readAttribute('status') === ConnectionStatus::DISABLED
+        ) {
+            return true;
+        }
+        if (!$this->testedSince((string) $model->readAttribute('id'), $snapshot['disabledAt'] ?? null)) {
+            return $this->reject($model, 'status', self::REENABLE_NEEDS_TEST);
+        }
+        $reset = [
+            'failureStreak' => 0, 'circuitState' => CircuitBreaker::CLOSED, 'circuitOpenedAt' => null,
+            'circuitRetryAt' => null, 'circuitOpenings' => 0, 'disabledReason' => null, 'disabledAt' => null,
+        ];
+        foreach ($reset as $field => $value) {
+            $model->writeAttribute($field, $value);
+        }
+
+        return true;
+    }
+
+    /**
+     * Whether any test of the connection passed after $since.
+     *
+     * @param  string      $connectionId
+     * @param  string|null $since        When the connection was disabled
+     * @return bool
+     */
+    protected function testedSince($connectionId, $since)
+    {
+        $tests = Integrationconnectiontest::find([
+            'conditions' => 'connectionId = :id: AND deleted = false AND status = :passed:',
+            'bind' => ['id' => $connectionId, 'passed' => ConnectionTestStatus::PASSED],
+        ]);
+        foreach ($tests as $test) {
+            if (empty($test->finishedAt)) {
+                continue;
+            }
+            if ($since === null || strtotime($test->finishedAt . ' UTC') > strtotime($since . ' UTC')) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

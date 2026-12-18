@@ -6,6 +6,7 @@
 
 namespace Gaia\Libraries\Integrations\Execution;
 
+use Gaia\Libraries\Integrations\ConnectionStatus;
 use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Limits\LimitResolver;
 use Gaia\Libraries\Limits\LimitScope;
@@ -25,6 +26,11 @@ use Phalcon\Logger\LoggerInterface;
  *   default threshold that is the doc's 1 min × 2^(n - 5) for n consecutive failures;
  * - half-open → closed when a call returns, or open again, with the next backoff, when the probe fails.
  *
+ * - at circuit.disableAfterFailures (the connector layer; 40 by default, 100 at most) the connection is disabled, with
+ *   disabledReason circuit and disabledAt, and its owner and the workspace's manager are notified once
+ *   (ConnectionDisabledNotice); it keeps its key held (status disabled, ConnectionKeyHolds) and an admin can set it active
+ *   only after a successful test (integrationconnectionBehavior), which also closes the circuit and resets the streak.
+ *
  * Opening holds the key connection:<id> until circuitRetryAt (ConnectionKeyHolds) and sets its cap to 1
  * (RuntimeKeyCaps), so the jobs stay queued and the half-open circuit runs one probe; closing releases the key and
  * restores the effective cap. Half-open is not stored: it is an open circuit whose circuitRetryAt has passed, since the
@@ -41,6 +47,11 @@ class CircuitBreaker
 {
     public const CLOSED = 'closed';
     public const OPEN = 'open';
+
+    /**
+     * Integrationconnection.disabledReason of a connection this breaker disabled.
+     */
+    public const DISABLED_BY_CIRCUIT = 'circuit';
 
     /**
      * The backoff of the first opening, in seconds.
@@ -61,6 +72,7 @@ class CircuitBreaker
     private RuntimeKeyCaps $caps;
     private LimitResolver $resolver;
     private ?LoggerInterface $logger;
+    private ConnectionDisabledNotice $notice;
 
     /**
      * @param AdapterInterface        $db       The caller's connection
@@ -68,15 +80,18 @@ class CircuitBreaker
      * @param RuntimeKeyCaps|null     $caps     Defaults to caps on $db
      * @param LimitResolver|null      $resolver Defaults to the configured catalog and system values
      * @param LoggerInterface|null    $logger   Logs a key write that failed; the global logger when null
+     * @param ConnectionDisabledNotice|null $notice Defaults to the notice on $db
      */
     public function __construct(
         AdapterInterface $db,
         ?ConnectionKeyHolds $holds = null,
         ?RuntimeKeyCaps $caps = null,
         ?LimitResolver $resolver = null,
-        ?LoggerInterface $logger = null
+        ?LoggerInterface $logger = null,
+        ?ConnectionDisabledNotice $notice = null
     ) {
         $this->db = $db;
+        $this->notice = $notice ?? new ConnectionDisabledNotice($db);
         $this->logger = $logger;
         $this->resolver = $resolver ?? LimitResolver::fromConfig();
         if ($holds === null || $caps === null) {
@@ -93,20 +108,28 @@ class CircuitBreaker
      * A failure while the circuit is open and not yet due (a call that started before it opened) only counts.
      *
      * @param string          $connectionId
-     * @param ConnectorLimits $limits The connector's limits, the layer circuit.pauseAfterFailures is read from
+     * @param ConnectorLimits $limits The connector's limits, the layer the circuit.* thresholds are read from
+     * @param string|null     $lastError The failure's message, masked, for the notice of a disabled connection
      * @return void
      */
-    public function failed(string $connectionId, ConnectorLimits $limits): void
+    public function failed(string $connectionId, ConnectorLimits $limits, ?string $lastError = null): void
     {
         $row = $this->db->fetchOne(
             'UPDATE integration_connections SET "failureStreak" = COALESCE("failureStreak", 0) + 1'
             . ' WHERE id = ? AND deleted = false'
-            . ' RETURNING "failureStreak", "circuitState", "circuitOpenings",'
+            . ' RETURNING "failureStreak", "circuitState", "circuitOpenings", status,'
             . ' ("circuitRetryAt" IS NULL OR "circuitRetryAt" <= ' . self::NOW . ') AS due',
             Enum::FETCH_ASSOC,
             [$connectionId]
         );
         if (!$row) {
+            return;
+        }
+        $scope = LimitScope::system()->withConnectorLimits($limits);
+        if ($row['status'] !== ConnectionStatus::DISABLED
+            && (int) $row['failureStreak'] >= (int) $this->resolver->effective('circuit.disableAfterFailures', $scope)
+        ) {
+            $this->disable($connectionId, (int) $row['failureStreak'], $lastError);
             return;
         }
         if ($row['circuitState'] === self::OPEN) {
@@ -115,10 +138,7 @@ class CircuitBreaker
             }
             return;
         }
-        $threshold = (int) $this->resolver->effective(
-            'circuit.pauseAfterFailures',
-            LimitScope::system()->withConnectorLimits($limits)
-        );
+        $threshold = (int) $this->resolver->effective('circuit.pauseAfterFailures', $scope);
         if ((int) $row['failureStreak'] >= $threshold) {
             $this->open($connectionId, 1);
         }
@@ -136,10 +156,10 @@ class CircuitBreaker
             'WITH before AS (SELECT id, "circuitState" FROM integration_connections WHERE id = ? FOR UPDATE)'
             . ' UPDATE integration_connections c SET "failureStreak" = 0, "circuitState" = ?, "circuitOpenedAt" = NULL,'
             . ' "circuitRetryAt" = NULL, "circuitOpenings" = 0'
-            . ' FROM before WHERE c.id = before.id AND (c."failureStreak" <> 0 OR c."circuitState" <> ?)'
+            . ' FROM before WHERE c.id = before.id AND c.status <> ? AND (c."failureStreak" <> 0 OR c."circuitState" <> ?)'
             . ' RETURNING before."circuitState" AS was',
             Enum::FETCH_ASSOC,
-            [$connectionId, self::CLOSED, self::CLOSED]
+            [$connectionId, self::CLOSED, ConnectionStatus::DISABLED, self::CLOSED]
         );
         if ($closed !== [] && $closed[0]['was'] !== self::CLOSED) {
             $this->writeKeys($connectionId, function () use ($connectionId) {
@@ -189,6 +209,38 @@ class CircuitBreaker
     }
 
     /**
+     * Disable the connection (once: only a connection that is not disabled yet changes) and tell its admins. The
+     * circuit stays as it is, so the key stays held until an admin re-enables it after a successful test.
+     *
+     * @param string      $connectionId
+     * @param int         $failures
+     * @param string|null $lastError
+     * @return void
+     */
+    private function disable(string $connectionId, int $failures, ?string $lastError): void
+    {
+        $changed = false;
+        // The status change and the notice share one savepoint: a failed notice undoes the disable, so the next
+        // failure retries both and the admins are never left untold.
+        $this->writeKeys($connectionId, function () use ($connectionId, $failures, $lastError, &$changed) {
+            $changed = (bool) $this->db->fetchOne(
+                'UPDATE integration_connections SET status = ?, "disabledReason" = ?, "disabledAt" = ' . self::NOW . ','
+                . ' "dateModified" = ' . self::NOW . ' WHERE id = ? AND deleted = false AND status <> ? RETURNING id',
+                Enum::FETCH_ASSOC,
+                [ConnectionStatus::DISABLED, self::DISABLED_BY_CIRCUIT, $connectionId, ConnectionStatus::DISABLED]
+            );
+            if ($changed) {
+                $this->notice->send($connectionId, $failures, $lastError);
+            }
+        });
+        if ($changed) {
+            $this->writeKeys($connectionId, function () use ($connectionId) {
+                $this->holds->sync([$connectionId]);
+            });
+        }
+    }
+
+    /**
      * Write the connection key's cap and hold in a savepoint; a failure is logged and rolled back alone.
      *
      * @param string   $connectionId
@@ -218,7 +270,7 @@ class CircuitBreaker
 
         $target = $this->logger ?? $logger;
         if ($target instanceof LoggerInterface) {
-            $target->error('circuit key write failed', ['connection_id' => $connectionId, 'error' => $error->getMessage()]);
+            $target->error('circuit key or notice write failed', ['connection_id' => $connectionId, 'error' => $error->getMessage()]);
         }
     }
 }
