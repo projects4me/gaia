@@ -597,6 +597,36 @@
       "attributes": {}
     },
     {
+      "id": "action:capacityestimate.get",
+      "type": "action",
+      "key": "capacityestimate.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:capacityestimate.list",
+      "type": "action",
+      "key": "capacityestimate.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:capacityestimate.options",
+      "type": "action",
+      "key": "capacityestimate.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:capacityestimate.post",
+      "type": "action",
+      "key": "capacityestimate.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:capacityestimate.related",
+      "type": "action",
+      "key": "capacityestimate.related",
+      "attributes": {}
+    },
+    {
       "id": "action:chatroom.delete",
       "type": "action",
       "key": "chatroom.delete",
@@ -5229,6 +5259,18 @@
       }
     },
     {
+      "id": "behaviour:capacityestimateBehavior",
+      "type": "behaviour",
+      "key": "capacityestimateBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\capacityestimateBehavior",
+        "file": "core/mvc/models/behaviors/capacityestimateBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:catalogWorkspaceBehavior",
       "type": "behaviour",
       "key": "catalogWorkspaceBehavior",
@@ -6980,6 +7022,40 @@
         "resource": "capacitycalibration",
         "enabled": true,
         "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "case",
+      "key": "acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "case",
+      "key": "acl/acl-capacityestimate-list-denied-acl-members",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/capacityestimate.json",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
         "placeholders": [],
         "stores": []
       }
@@ -16340,6 +16416,22 @@
       }
     },
     {
+      "id": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "case",
+      "key": "backend/get-capacityestimate-api-v1-capacityestimate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-chatroom-api-v1-chatroom",
       "type": "case",
       "key": "backend/get-chatroom-api-v1-chatroom",
@@ -19872,6 +19964,24 @@
       }
     },
     {
+      "id": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "case",
+      "key": "backend/post-capacityestimate-api-v1-capacityestimate",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "workflowId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/post-chatroom-api-v1-chatroom",
       "type": "case",
       "key": "backend/post-chatroom-api-v1-chatroom",
@@ -22562,6 +22672,269 @@
         "placeholders": [],
         "stores": [
           "runtime.calibrationId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-delete-not-routed",
+      "type": "case",
+      "key": "client/capacityestimate-delete-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "DELETE",
+        "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-get-reads-it-back",
+      "type": "case",
+      "key": "client/capacityestimate-get-reads-it-back",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-list-includes-it",
+      "type": "case",
+      "key": "client/capacityestimate-list-includes-it",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-patch-not-routed",
+      "type": "case",
+      "key": "client/capacityestimate-patch-not-routed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "PATCH",
+        "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "case",
+      "key": "client/capacityestimate-post-estimates-a-version",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId",
+          "runtime.capEstVersionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "case",
+      "key": "client/capacityestimate-post-estimates-the-draft",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId"
+        ],
+        "stores": [
+          "runtime.capEstId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "case",
+      "key": "client/capacityestimate-post-needs-a-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "case",
+      "key": "client/capacityestimate-post-unknown-version-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "case",
+      "key": "client/capacityestimate-post-unknown-workflow-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate",
+        "resource": "capacityestimate",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-publish-version",
+      "type": "case",
+      "key": "client/capacityestimate-publish-version",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/workflowversion",
+        "resource": "workflowversion",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId"
+        ],
+        "stores": [
+          "runtime.capEstVersionId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-setup-edge",
+      "type": "case",
+      "key": "client/capacityestimate-setup-edge",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/workflowedge",
+        "resource": "workflowedge",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstEndId",
+          "runtime.capEstFlowId",
+          "runtime.capEstTriggerId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-setup-end",
+      "type": "case",
+      "key": "client/capacityestimate-setup-end",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId"
+        ],
+        "stores": [
+          "runtime.capEstEndId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-setup-trigger",
+      "type": "case",
+      "key": "client/capacityestimate-setup-trigger",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.capEstFlowId"
+        ],
+        "stores": [
+          "runtime.capEstTriggerId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/capacityestimate-setup-workflow",
+      "type": "case",
+      "key": "client/capacityestimate-setup-workflow",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/capacityestimate.json",
+        "method": "POST",
+        "path": "/api/v1/workflow",
+        "resource": "workflow",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "projectId",
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.capEstFlowId"
         ]
       }
     },
@@ -45086,6 +45459,17 @@
       }
     },
     {
+      "id": "controller:capacityestimate",
+      "type": "controller",
+      "key": "capacityestimate",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\CapacityestimateController",
+        "file": "app/api/v1/controllers/CapacityestimateController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:chatroom",
       "type": "controller",
       "key": "chatroom",
@@ -47706,6 +48090,109 @@
         "length": "10",
         "null": false,
         "default": "queued"
+      }
+    },
+    {
+      "id": "field:Capacityestimate.createdUser",
+      "type": "field",
+      "key": "Capacityestimate.createdUser",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.createdUserName",
+      "type": "field",
+      "key": "Capacityestimate.createdUserName",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Capacityestimate.dateCreated",
+      "type": "field",
+      "key": "Capacityestimate.dateCreated",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.dateModified",
+      "type": "field",
+      "key": "Capacityestimate.dateModified",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.deleted",
+      "type": "field",
+      "key": "Capacityestimate.deleted",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Capacityestimate.id",
+      "type": "field",
+      "key": "Capacityestimate.id",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.verdict",
+      "type": "field",
+      "key": "Capacityestimate.verdict",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_VERDICT",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.workflowId",
+      "type": "field",
+      "key": "Capacityestimate.workflowId",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_WORKFLOW",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Capacityestimate.workflowVersionId",
+      "type": "field",
+      "key": "Capacityestimate.workflowVersionId",
+      "attributes": {
+        "label": "LBL_CAPACITY_ESTIMATES_WORKFLOW_VERSION",
+        "type": "varchar",
+        "length": "36",
+        "null": true,
+        "relatedIdentifier": true
       }
     },
     {
@@ -62948,6 +63435,28 @@
       }
     },
     {
+      "id": "model:Capacityestimate",
+      "type": "model",
+      "key": "Capacityestimate",
+      "attributes": {
+        "file": "app/metadata/model/Capacityestimate.php",
+        "tableName": "capacity_estimates",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": {
+          "permissions": {
+            "get": "workflow.get",
+            "create": "workflow.update"
+          },
+          "assignment": {
+            "field": "createdUser",
+            "condition": "Capacityestimate.createdUser=:userId:"
+          }
+        }
+      }
+    },
+    {
       "id": "model:Chatroom",
       "type": "model",
       "key": "Chatroom",
@@ -65395,6 +65904,24 @@
       "id": "permission:capacitycalibration.update",
       "type": "permission",
       "key": "capacitycalibration.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:capacityestimate.create",
+      "type": "permission",
+      "key": "capacityestimate.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:capacityestimate.get",
+      "type": "permission",
+      "key": "capacityestimate.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -68636,6 +69163,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Capacityestimate.createdBy",
+      "type": "relationship",
+      "key": "Capacityestimate.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Capacityestimate.workflow",
+      "type": "relationship",
+      "key": "Capacityestimate.workflow",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workflowId",
         "relatedKey": "id"
       }
     },
@@ -73436,6 +73983,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/capacityestimate",
+      "type": "route",
+      "key": "GET /api/v1/capacityestimate",
+      "attributes": {
+        "type": "rest",
+        "name": "capacityestimate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/capacityestimate/{id}",
+      "type": "route",
+      "key": "GET /api/v1/capacityestimate/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "capacityestimate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/capacityestimate/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/capacityestimate/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "capacityestimate",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/capacityestimate/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/chatroom",
       "type": "route",
       "key": "GET /api/v1/chatroom",
@@ -76484,6 +77067,18 @@
       }
     },
     {
+      "id": "route:OPTIONS /api/v1/capacityestimate",
+      "type": "route",
+      "key": "OPTIONS /api/v1/capacityestimate",
+      "attributes": {
+        "type": "rest",
+        "name": "capacityestimate",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/capacityestimate"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/chatroom",
       "type": "route",
       "key": "OPTIONS /api/v1/chatroom",
@@ -79148,6 +79743,18 @@
       }
     },
     {
+      "id": "route:POST /api/v1/capacityestimate",
+      "type": "route",
+      "key": "POST /api/v1/capacityestimate",
+      "attributes": {
+        "type": "rest",
+        "name": "capacityestimate",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/capacityestimate"
+      }
+    },
+    {
       "id": "route:POST /api/v1/chatroom",
       "type": "route",
       "key": "POST /api/v1/chatroom",
@@ -81500,6 +82107,26 @@
       "from": "action:capacitycalibration.related",
       "type": "requires",
       "to": "permission:capacitycalibration.get"
+    },
+    {
+      "from": "action:capacityestimate.get",
+      "type": "requires",
+      "to": "permission:capacityestimate.get"
+    },
+    {
+      "from": "action:capacityestimate.list",
+      "type": "requires",
+      "to": "permission:capacityestimate.get"
+    },
+    {
+      "from": "action:capacityestimate.post",
+      "type": "requires",
+      "to": "permission:capacityestimate.create"
+    },
+    {
+      "from": "action:capacityestimate.related",
+      "type": "requires",
+      "to": "permission:capacityestimate.get"
     },
     {
       "from": "action:chatroom.delete",
@@ -86000,6 +86627,71 @@
       "from": "case:acl/acl-capacitycalibration-list-denied-acl-no-setting",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-create-denied-without-workflow-update",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "exercises",
+      "to": "route:GET /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:acl/acl-capacityestimate-list-denied-acl-members",
+      "type": "runs_as",
+      "to": "profile:aclMembers"
     },
     {
       "from": "case:acl/acl-chatroom-comment-create-non-participant-not-found",
@@ -103897,6 +104589,31 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "exercises",
+      "to": "route:GET /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:backend/get-capacityestimate-api-v1-capacityestimate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-chatroom-api-v1-chatroom",
       "type": "asserts",
       "to": "assertion:shape"
@@ -110182,6 +110899,36 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-capacityestimate-api-v1-capacityestimate",
+      "type": "uses_fixture",
+      "to": "fixture:workflowId"
+    },
+    {
       "from": "case:backend/post-chatroom-api-v1-chatroom",
       "type": "asserts",
       "to": "assertion:shape"
@@ -114985,6 +115732,426 @@
       "from": "case:client/capacitycalibration-post-queues-the-calibration",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-delete-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-delete-not-routed",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-delete-not-routed",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-post-estimates-the-draft"
+    },
+    {
+      "from": "case:client/capacityestimate-delete-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-post-estimates-the-draft"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "exercises",
+      "to": "route:GET /api/v1/capacityestimate/{id}"
+    },
+    {
+      "from": "case:client/capacityestimate-get-reads-it-back",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-post-estimates-the-draft"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "exercises",
+      "to": "route:GET /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-list-includes-it",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-patch-not-routed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-patch-not-routed",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-patch-not-routed",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-post-estimates-the-draft"
+    },
+    {
+      "from": "case:client/capacityestimate-patch-not-routed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-publish-version"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-a-version",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-estimates-the-draft",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-needs-a-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-version-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "covers",
+      "to": "controller:capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/capacityestimate"
+    },
+    {
+      "from": "case:client/capacityestimate-post-unknown-workflow-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "covers",
+      "to": "controller:workflowversion"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowversion"
+    },
+    {
+      "from": "case:client/capacityestimate-publish-version",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "covers",
+      "to": "controller:workflowedge"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-end"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-trigger"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflowedge"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-edge",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-end",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "depends_on",
+      "to": "case:client/capacityestimate-setup-workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-trigger",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "covers",
+      "to": "controller:workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflow"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/capacityestimate-setup-workflow",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:client/client-agentlesson-create-by-agent",
@@ -155307,6 +156474,36 @@
       "to": "component:CapacityCalibrationQueue"
     },
     {
+      "from": "controller:capacityestimate",
+      "type": "has_action",
+      "to": "action:capacityestimate.get"
+    },
+    {
+      "from": "controller:capacityestimate",
+      "type": "has_action",
+      "to": "action:capacityestimate.list"
+    },
+    {
+      "from": "controller:capacityestimate",
+      "type": "has_action",
+      "to": "action:capacityestimate.options"
+    },
+    {
+      "from": "controller:capacityestimate",
+      "type": "has_action",
+      "to": "action:capacityestimate.post"
+    },
+    {
+      "from": "controller:capacityestimate",
+      "type": "has_action",
+      "to": "action:capacityestimate.related"
+    },
+    {
+      "from": "controller:capacityestimate",
+      "type": "serves",
+      "to": "model:Capacityestimate"
+    },
+    {
       "from": "controller:chatroom",
       "type": "has_action",
       "to": "action:chatroom.delete"
@@ -159507,6 +160704,11 @@
       "to": "field:Capacitycalibration.createdUser"
     },
     {
+      "from": "field:Capacityestimate.createdUserName",
+      "type": "linked_to",
+      "to": "field:Capacityestimate.createdUser"
+    },
+    {
       "from": "field:Chatroom.createdUserName",
       "type": "linked_to",
       "to": "field:Chatroom.createdUser"
@@ -161318,6 +162520,86 @@
     },
     {
       "from": "model:Capacitycalibration",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.createdUser"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.createdUserName"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.dateCreated"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.dateModified"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.deleted"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.id"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.verdict"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.workflowId"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_field",
+      "to": "field:Capacityestimate.workflowVersionId"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_relationship",
+      "to": "relationship:Capacityestimate.createdBy"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "has_relationship",
+      "to": "relationship:Capacityestimate.workflow"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "uses_behaviour",
+      "to": "behaviour:capacityestimateBehavior"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Capacityestimate",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Capacityestimate",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
     },
@@ -173587,6 +174869,16 @@
       "to": "model:User"
     },
     {
+      "from": "relationship:Capacityestimate.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Capacityestimate.workflow",
+      "type": "targets",
+      "to": "model:Workflow"
+    },
+    {
       "from": "relationship:Chatroom.comments",
       "type": "targets",
       "to": "model:Comment"
@@ -175872,6 +177164,21 @@
       "to": "action:capacitycalibration.related"
     },
     {
+      "from": "route:GET /api/v1/capacityestimate",
+      "type": "handled_by",
+      "to": "action:capacityestimate.list"
+    },
+    {
+      "from": "route:GET /api/v1/capacityestimate/{id}",
+      "type": "handled_by",
+      "to": "action:capacityestimate.get"
+    },
+    {
+      "from": "route:GET /api/v1/capacityestimate/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:capacityestimate.related"
+    },
+    {
       "from": "route:GET /api/v1/chatroom",
       "type": "handled_by",
       "to": "action:chatroom.list"
@@ -177142,6 +178449,11 @@
       "to": "action:capacitycalibration.options"
     },
     {
+      "from": "route:OPTIONS /api/v1/capacityestimate",
+      "type": "handled_by",
+      "to": "action:capacityestimate.options"
+    },
+    {
       "from": "route:OPTIONS /api/v1/chatroom",
       "type": "handled_by",
       "to": "action:chatroom.options"
@@ -178250,6 +179562,11 @@
       "from": "route:POST /api/v1/capacitycalibration",
       "type": "handled_by",
       "to": "action:capacitycalibration.post"
+    },
+    {
+      "from": "route:POST /api/v1/capacityestimate",
+      "type": "handled_by",
+      "to": "action:capacityestimate.post"
     },
     {
       "from": "route:POST /api/v1/chatroom",

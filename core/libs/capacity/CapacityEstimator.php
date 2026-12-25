@@ -153,17 +153,17 @@ class CapacityEstimator
      *     lanes: array<string, array{secondsAtPeak: float, percentOfCapacity: float|null}>,
      *     quotas: array[], dbWritesPerDay: float, dbWritePercent: float|null, verdict: string, advice: string[],
      *     notes: string[]}
-     * @throws \InvalidArgumentException When the workflow or the version is not found
+     * @throws CapacityTargetNotFound When the workflow or the version is not found
      */
     public function estimate(string $workflowId, ?string $versionId, ?\DateTimeImmutable $now = null): array
     {
         $now = $now ?? new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
         $workflow = $this->drafts->workflow($workflowId);
         if ($workflow === null) {
-            throw new \InvalidArgumentException("No workflow {$workflowId}.");
+            throw new CapacityTargetNotFound(CapacityTargetNotFound::WORKFLOW, "No workflow {$workflowId}.");
         }
         if ($versionId !== null && !$this->isVersionOf($versionId, $workflowId)) {
-            throw new \InvalidArgumentException("No version {$versionId} of workflow {$workflowId}.");
+            throw new CapacityTargetNotFound(CapacityTargetNotFound::VERSION, "No version {$versionId} of workflow {$workflowId}.");
         }
         $nodes = $versionId === null ? $this->drafts->nodes($workflowId) : $this->versions->nodes($versionId);
         $workspaceId = $workflow['workspaceId'] ?? null;

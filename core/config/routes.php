@@ -454,6 +454,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'capacityestimate' => array(
+                'path' => '/api/:version/capacityestimate',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowversion' => array(
                 'path' => '/api/:version/workflowversion',
                 'allowedMethods' => array(

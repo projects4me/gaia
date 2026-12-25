@@ -167,6 +167,17 @@
 | OPTIONS | /api/v1/capacitycalibration | rest | capacitycalibration.options |
 | POST | /api/v1/capacitycalibration | rest | capacitycalibration.post |
 
+<a id="capacityestimate"></a>
+## capacityestimate
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/capacityestimate | rest | capacityestimate.list |
+| GET | /api/v1/capacityestimate/{id} | rest | capacityestimate.get |
+| GET | /api/v1/capacityestimate/{id}/{relation} | rest | capacityestimate.related |
+| OPTIONS | /api/v1/capacityestimate | rest | capacityestimate.options |
+| POST | /api/v1/capacityestimate | rest | capacityestimate.post |
+
 <a id="chatroom"></a>
 ## chatroom
 

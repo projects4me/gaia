@@ -29,4 +29,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowversionController
 - routes: GET /api/v1/workflowversion, GET /api/v1/workflowversion/{id}, GET /api/v1/workflowversion/{id}/{relation}, OPTIONS /api/v1/workflowversion, POST /api/v1/workflowversion
 - components: LoadConfirmation, WorkflowPublish
-- cases: 12 (acl 2, backend 2, client 8); gaia-dev cases workflowversion
+- cases: 13 (acl 2, backend 2, client 9); gaia-dev cases workflowversion

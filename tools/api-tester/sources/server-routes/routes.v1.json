@@ -427,6 +427,14 @@
             ],
             "identifier": "id"
         },
+        "capacityestimate": {
+            "path": "/api/:version/capacityestimate",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "workflowversion": {
             "path": "/api/:version/workflowversion",
             "allowedMethods": [

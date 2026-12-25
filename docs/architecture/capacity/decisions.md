@@ -31,10 +31,20 @@ recorded in the Runtime decisions (event rates, cost profiles, calibration).
 | Why | Admission must warn before a workflow overloads the server, using what was measured rather than guesses: the trigger history and schedule say how often, the dry run says what one run does and the nightly profiles correct a dry run's in-memory timings with the live p95. Judging at the peak hour, on top of what the lanes already carry, catches a workflow that fits on average but not when its events arrive. One verdict from the worst check keeps the answer at activation simple. |
 | Consequences | No migration and no contract change: a library; agaia-5859 adds the resource and agaia-5860 the check at publish. Two `limits` Settings rows are seeded (empty = the defaults). The estimate is as good as its inputs: an event rate covers the whole workspace, not the workflow's scope, a dry run's path is the one its sample took, and a quota is checked per connection while a connector may share one bucket across connections of the same remote account. Schedules and current usage are in UTC hours, so a schedule's peak is compared with today's average load, not that hour's. For a workflow that already runs, the usage holds its own recent attempts, so its load is counted twice: the estimate errs high, which is the safe side for admission. The write check has no measured current write rate and compares the workflow's writes alone. Polls, backfills and workspace quotas are out of scope. |
 
+### D-002 — A Capacityestimate resource computes the estimate in its create and returns the verdict for a workflow's draft or a version
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5859, PP-018) |
+| Decision | `POST /api/v1/capacityestimate` with `{workflowId, workflowVersionId}` (`workflowVersionId` null or absent = the draft) runs `CapacityEstimator::estimate` synchronously (it only reads) in `capacityestimateBehavior` through `CapacityEstimateRequest` and stores the result in the row's `verdict` (JSON, with `createdUser`). `GET` reads rows back; `PUT`, `PATCH` and `DELETE` are not routed and an update is refused. Response shape of `verdict`: `{expectedRunsPerDay, peak: {hour, runs}, lanes: {<lane>: {secondsAtPeak, percentOfCapacity}}, quotas: [{connector, connectionId, callsAtPeak, limit, percent}], dbWritesPerDay, dbWritePercent, verdict: fits \| near \| exceeds, advice: [text], notes: [text]}`. A body without `workflowId` is 422; an unknown, deleted or other-workspace workflow, or a version of another workflow, is refused with a validation message on `workflowId` or `workflowVersionId`. Rights are Workflowdryrun's (Workflows D-014): `workflow.get` reads, `workflow.update` creates, a user reads the estimates they made. The `capacityEstimates` retention target deletes rows older than 30 days by `dateCreated` (`RETENTION_CAPACITY_ESTIMATES_DAYS`). |
+| Why | The workflow editor shows the verdict before an admin publishes (PP-018, doc §6.2) and must not call a library. A standard resource keeps the contract, ACL and tests like every other; storing the row lets the dialog and the publish check (agaia-5860) refer to what the admin saw. |
+| Consequences | Admission at publish is agaia-5860. The estimate is computed inside the request, so its cost is the estimator's queries. New table `capacity_estimates` (from the model metadata). |
+
 ---
 
 ## Changelog
 
 | Date | Change |
 |---|---|
+| 2026-12-25 | D-002: the `capacityestimate` resource (agaia-5859) |
 | 2026-12-18 | D-001: the capacity estimate (`CapacityEstimator`) and the `capacity.warnPercent` / `capacity.ceilingPercent` limits |
