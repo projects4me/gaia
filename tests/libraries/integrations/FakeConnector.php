@@ -30,6 +30,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  *   `exists: true` it ends in already_exists with the same id; with `status: <4xx/5xx>` (and `retryAfter`) it fails as
  *   that HTTP response would (ConnectorError::fromHttpStatus with this connector's limits, where 409 is retryable).
  * - `get_item` (external_read, sample output `{id: "item-sample"}`): returns `{id, name}` from the input.
+ * - either operation takes `sleepMs` milliseconds first when the input names it, as a slow remote would.
  * - preview(): `create_item` is `POST https://fake.example/items` with `{name}`, `get_item` is
  *   `GET https://fake.example/items/<id>`, both with `Authorization: Bearer <token secret>` masked; an unknown
  *   operation fails non-retryable. Previews are not recorded in calls().
@@ -136,6 +137,9 @@ class FakeConnector implements Connector
     public function execute(string $operation, array $input, ExecutionContext $context): OperationResult
     {
         $this->calls[] = [$operation, $input, $context->idempotencyKey()];
+        if (isset($input['sleepMs'])) {
+            usleep((int) $input['sleepMs'] * 1000);
+        }
         if (isset($input['status'])) {
             throw ConnectorError::fromHttpStatus((int) $input['status'], "Fake system answered {$input['status']}.", $input['retryAfter'] ?? null, $this->limits());
         }

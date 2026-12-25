@@ -54506,11 +54506,31 @@
       }
     },
     {
+      "id": "field:Runtimekey.adaptiveCap",
+      "type": "field",
+      "key": "Runtimekey.adaptiveCap",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_ADAPTIVE_CAP",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
       "id": "field:Runtimekey.cap",
       "type": "field",
       "key": "Runtimekey.cap",
       "attributes": {
         "label": "LBL_RUNTIMEKEY_CAP",
+        "type": "int",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Runtimekey.healthyStreak",
+      "type": "field",
+      "key": "Runtimekey.healthyStreak",
+      "attributes": {
+        "label": "LBL_RUNTIMEKEY_HEALTHY_STREAK",
         "type": "int",
         "null": true
       }
@@ -166078,7 +166098,17 @@
     {
       "from": "model:Runtimekey",
       "type": "has_field",
+      "to": "field:Runtimekey.adaptiveCap"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
       "to": "field:Runtimekey.cap"
+    },
+    {
+      "from": "model:Runtimekey",
+      "type": "has_field",
+      "to": "field:Runtimekey.healthyStreak"
     },
     {
       "from": "model:Runtimekey",

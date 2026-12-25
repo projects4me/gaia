@@ -5,7 +5,9 @@
 <a id="fields"></a>
 ## Fields
 
+- adaptiveCap int
 - cap int
+- healthyStreak int
 - heldUntil datetime
 - key varchar(255) required
 - reason varchar(255)

@@ -371,6 +371,55 @@ class PostgresJobQueueTest extends TestCase
     }
 
     /**
+     * Integrations D-012: the adaptive cap halves from the key's cap (else the configured prefix cap), never below 1,
+     * the claim keeps to the lower of the two caps, healthy calls raise it by 1 per step until it reaches the cap and
+     * is removed, and a key without one is left alone.
+     *
+     * @return void
+     */
+    public function testAdaptiveCapHalvesRisesAndBoundsTheClaim()
+    {
+        $prefix = $this->lane . ':conn:';
+        $queue = $this->queue(['concurrencyCaps' => [$prefix => 6]]);
+        $capped = $prefix . 'capped';
+        $queue->setKeyCap($capped, 4);
+        for ($i = 0; $i < 5; $i++) {
+            $this->enqueue($queue, ['concurrencyKey' => $capped]);
+        }
+
+        $this->assertSame([2, 1, 1], [
+            $queue->halveAdaptiveCap($capped),
+            $queue->halveAdaptiveCap($capped),
+            $queue->halveAdaptiveCap($capped),
+        ]);
+        $this->assertSame(3, $queue->halveAdaptiveCap($prefix . 'bare'), 'a key without a row starts from its prefix cap');
+        $this->assertCount(1, $queue->claim($this->lane, 'w1', 10), 'the claim keeps to the adaptive cap');
+
+        $this->assertSame(1, $queue->countHealthyCall($capped, 2));
+        $this->assertSame(2, $queue->countHealthyCall($capped, 2));
+        $this->assertCount(1, $queue->claim($this->lane, 'w2', 10), 'a raised cap leaves room');
+        foreach ([2, 3, 3, null, null] as $expected) {
+            $this->assertSame($expected, $queue->countHealthyCall($capped, 2));
+        }
+        $this->assertCount(2, $queue->claim($this->lane, 'w3', 10), 'at the cap only the cap applies');
+
+        $this->assertNull($queue->countHealthyCall($prefix . 'none', 2), 'a key without an adaptive cap is left alone');
+        $queue->setKeyCap($prefix . 'bare', null);
+        $this->assertSame(
+            [$capped],
+            array_column(
+                $this->db->fetchAll(
+                    'SELECT "key" FROM runtime_keys WHERE starts_with("key", ?)',
+                    Enum::FETCH_ASSOC,
+                    [$prefix]
+                ),
+                'key'
+            ),
+            'a key whose adaptive cap was cleared with its cap leaves no row'
+        );
+    }
+
+    /**
      * A job whose group key is at its cap waits while a job of another group is claimed; the group key counts the
      * leased jobs carrying it whatever their own concurrency key.
      *
