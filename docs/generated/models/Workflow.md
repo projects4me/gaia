@@ -38,4 +38,4 @@
 - controller: Gaia\MVC\REST\Controllers\WorkflowController
 - routes: DELETE /api/v1/workflow, DELETE /api/v1/workflow/{id}, GET /api/v1/workflow, GET /api/v1/workflow/{id}, GET /api/v1/workflow/{id}/{relation}, OPTIONS /api/v1/workflow, PATCH /api/v1/workflow, PATCH /api/v1/workflow/{id}, POST /api/v1/workflow, PUT /api/v1/workflow, PUT /api/v1/workflow/{id}
 - components: LoadConfirmation, WorkflowSchedules
-- cases: 61 (acl 12, backend 6, client 38, live 5); gaia-dev cases workflow
+- cases: 62 (acl 12, backend 6, client 39, live 5); gaia-dev cases workflow

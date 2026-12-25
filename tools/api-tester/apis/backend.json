@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 312,
-        "enabled": 273,
-        "disabled": 39,
-        "routeResources": 99,
-        "withMetadata": 73,
+        "total": 314,
+        "enabled": 274,
+        "disabled": 40,
+        "routeResources": 100,
+        "withMetadata": 74,
         "skippedResources": 24
     },
     "apis": [
@@ -2570,6 +2570,44 @@
             },
             "enabled": false,
             "skipReason": "A POST validates a sample and queues a job whose trace is stored (Workflows D-014); client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-capacityestimate-api-v1-capacityestimate",
+            "method": "GET",
+            "path": "/api/v1/capacityestimate",
+            "resource": "capacityestimate",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-capacityestimate-api-v1-capacityestimate",
+            "method": "POST",
+            "path": "/api/v1/capacityestimate",
+            "resource": "capacityestimate",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "capacityestimate",
+                    "attributes": {
+                        "workflowId": "{workflowId}"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST computes the estimate of an existing workflow or version in the create (Capacity D-002); client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

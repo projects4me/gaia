@@ -17,7 +17,8 @@
  *   stop) is older. workflowRuns the finished runs (from finishedAt; their steps, tokens and actor steps go with
  *   them), deliveriesSucceeded and deliveriesFailed the integration deliveries by outcome (from createdAt),
  *   webhookInbox the inbox rows already handled (from receivedAt) and connectionTests the connection tests (from
- *   dateCreated). eventRates the hourly event and webhook counts (from hourStart).
+ *   dateCreated). eventRates the hourly event and webhook counts (from hourStart), capacityEstimates the capacity
+ *   estimates (from dateCreated).
  */
 $retentionDays = function ($name, $default) {
     $value = filter_var(getenv($name), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -40,6 +41,7 @@ $config['retention'] = array(
         'webhookInbox' => $retentionDays('RETENTION_WEBHOOK_INBOX_DAYS', 14),
         'connectionTests' => $retentionDays('RETENTION_CONNECTION_TESTS_DAYS', 30),
         'eventRates' => $retentionDays('RETENTION_EVENT_RATES_DAYS', 90),
+        'capacityEstimates' => $retentionDays('RETENTION_CAPACITY_ESTIMATES_DAYS', 30),
         'rateBuckets' => $retentionDays('RETENTION_RATE_BUCKETS_DAYS', 1),
     ),
 );

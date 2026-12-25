@@ -1,0 +1,284 @@
+{
+  "apis": [
+    {
+      "id": "capacityestimate-setup-workflow",
+      "method": "POST",
+      "path": "/api/v1/workflow",
+      "resource": "workflow",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflow",
+          "attributes": {
+            "name": "Capacity estimates {runId}",
+            "workspaceId": "{workspaceId}",
+            "scope": [
+              "{projectId}"
+            ]
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.capEstFlowId": "data.id"
+      }
+    },
+    {
+      "id": "capacityestimate-setup-trigger",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}",
+            "category": "trigger",
+            "kind": "issue.modified",
+            "name": "Modified"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.capEstTriggerId": "data.id"
+      }
+    },
+    {
+      "id": "capacityestimate-setup-end",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}",
+            "category": "action",
+            "kind": "end",
+            "name": "End"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.capEstEndId": "data.id"
+      }
+    },
+    {
+      "id": "capacityestimate-setup-edge",
+      "method": "POST",
+      "path": "/api/v1/workflowedge",
+      "resource": "workflowedge",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowedge",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}",
+            "fromNodeId": "{runtime.capEstTriggerId}",
+            "fromPort": "next",
+            "toNodeId": "{runtime.capEstEndId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "capacityestimate-publish-version",
+      "method": "POST",
+      "path": "/api/v1/workflowversion",
+      "resource": "workflowversion",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflowversion",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.capEstVersionId": "data.id"
+      }
+    },
+    {
+      "id": "capacityestimate-post-estimates-the-draft",
+      "method": "POST",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.capEstId": "data.id"
+      }
+    },
+    {
+      "id": "capacityestimate-post-estimates-a-version",
+      "method": "POST",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}",
+            "workflowVersionId": "{runtime.capEstVersionId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "capacityestimate-get-reads-it-back",
+      "method": "GET",
+      "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+      "resource": "capacityestimate",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.capEstId}"
+        ]
+      }
+    },
+    {
+      "id": "capacityestimate-list-includes-it",
+      "method": "GET",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.capEstId}"
+        ]
+      }
+    },
+    {
+      "id": "capacityestimate-post-needs-a-workflow",
+      "method": "POST",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {}
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "capacityestimate-post-unknown-workflow-refused",
+      "method": "POST",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {
+            "workflowId": "no-such-workflow"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "capacityestimate-post-unknown-version-refused",
+      "method": "POST",
+      "path": "/api/v1/capacityestimate",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {
+            "workflowId": "{runtime.capEstFlowId}",
+            "workflowVersionId": "no-such-version"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "capacityestimate-patch-not-routed",
+      "method": "PATCH",
+      "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+      "resource": "capacityestimate",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "capacityestimate",
+          "attributes": {
+            "verdict": "{}"
+          }
+        }
+      },
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    },
+    {
+      "id": "capacityestimate-delete-not-routed",
+      "method": "DELETE",
+      "path": "/api/v1/capacityestimate/{runtime.capEstId}",
+      "resource": "capacityestimate",
+      "auth": true,
+      "expects": {
+        "status": [
+          404,
+          405
+        ]
+      }
+    }
+  ]
+}

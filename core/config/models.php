@@ -107,6 +107,7 @@ $config['models'] = [
     'Runtoken',
     'Workflowversion',
     'Workflowdryrun',
+    'Capacityestimate',
     'Capacitycalibration',
     'Workspace',
     'Workspacemember',

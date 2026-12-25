@@ -187,8 +187,10 @@ class CostProfilerTest extends TestCase
     private function cleanUp(): void
     {
         $this->db->execute('DELETE FROM cost_profiles');
-        $this->db->execute('DELETE FROM workflow_run_steps WHERE kind LIKE \'zz_test_kind_%\'');
-        $this->db->execute('DELETE FROM integration_deliveries WHERE "createdAt" < ?', ['2001-01-01 00:00:00']);
+        // The profiler reads every finished step and delivery after its window start, so rows the api suites left in
+        // the test database would be counted too: start from none.
+        $this->db->execute('DELETE FROM workflow_run_steps');
+        $this->db->execute('DELETE FROM integration_deliveries');
         $this->db->execute('DELETE FROM integration_connections WHERE "connectorKey" = \'zzconn\'');
     }
 }
