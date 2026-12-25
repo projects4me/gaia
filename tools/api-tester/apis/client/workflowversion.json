@@ -139,7 +139,8 @@
         "shape": "jsonapi.resource",
         "attributesEqual": {
           "number": 1
-        }
+        },
+        "attributesPresent": ["capacityVerdict"]
       },
       "store": {
         "runtime.versionOneId": "data.id"

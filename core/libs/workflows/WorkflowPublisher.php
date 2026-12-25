@@ -17,7 +17,8 @@ use function Gaia\Libraries\Utils\create_guid;
  * WorkflowPublishComponent `activate`s the workflow in the same transaction) and `PATCH /workflow status=Active`
  * (workflowBehavior takes the number from `plan` and, for a change, `record`s the version after the update). A draft
  * that does not run, or that equals the latest version, is not published; the unique (workflowId, number) index
- * refuses a second publish of the same number.
+ * refuses a second publish of the same number. Both ways check the draft's projected load first
+ * (PublishCapacityCheck, PP-018 §6.3) and store the verdict on the version.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Workflows
@@ -114,16 +115,18 @@ class WorkflowPublisher
      * after the workflow already carries the new number.
      *
      * @param  string              $workflowId
-     * @param  WorkflowPublication $plan A plan with no refusals
+     * @param  WorkflowPublication $plan     A plan with no refusals
+     * @param  array|null          $capacity The capacity check's verdict (`PublishCapacityCheck::check`), stored as is
      * @return Workflowversion
      * @throws \RuntimeException When the version is refused, so the caller's transaction rolls back
      */
-    public function record(string $workflowId, WorkflowPublication $plan): Workflowversion
+    public function record(string $workflowId, WorkflowPublication $plan, ?array $capacity = null): Workflowversion
     {
         $version = new Workflowversion();
         $version->id = create_guid();
         $version->workflowId = $workflowId;
         $version->publication = $plan;
+        $version->capacityVerdict = $capacity === null ? null : self::encodeVerdict($capacity);
         if (!$version->save()) {
             throw new \RuntimeException('The workflow version was not written: ' . self::messages($version));
         }
@@ -256,6 +259,17 @@ class WorkflowPublisher
         }
 
         return ['id' => (string) $version->id, 'number' => (int) $version->number, 'graphHash' => (string) $version->graphHash];
+    }
+
+    /**
+     * The capacity verdict as stored in `Workflowversion.capacityVerdict`.
+     *
+     * @param  array $verdict
+     * @return string
+     */
+    public static function encodeVerdict(array $verdict): string
+    {
+        return (string) json_encode($verdict, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PARTIAL_OUTPUT_ON_ERROR);
     }
 
     /**

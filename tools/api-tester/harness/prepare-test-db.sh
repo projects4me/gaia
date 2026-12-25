@@ -1324,6 +1324,13 @@ INSERT INTO workers (id, host, pid, lanes, "startedAt", "lastSeenAt", "stoppedAt
 VALUES ('api-test-worker-overdue', 'api-tester', 1, 'default', '2020-01-01 00:00:00', '2020-01-01 00:00:00', NULL)
 ON CONFLICT (id) DO UPDATE SET "lastSeenAt" = EXCLUDED."lastSeenAt", "stoppedAt" = NULL;
 
+-- A live worker (heartbeat far ahead), so the capacity check at publish (PP-018 §6.3) has capacity to judge against:
+-- with no live worker and no calibration a lane has no capacity and every publish exceeds. Not on the external lane,
+-- which CapacityCalibrationTest needs without a worker.
+INSERT INTO workers (id, host, pid, lanes, "startedAt", "lastSeenAt", "stoppedAt")
+VALUES ('api-test-worker-live', 'api-tester', 2, 'dispatcher,internal,agent,bulk', '2020-01-01 00:00:00', '2100-01-01 00:00:00', NULL)
+ON CONFLICT (id) DO UPDATE SET lanes = EXCLUDED.lanes, "lastSeenAt" = EXCLUDED."lastSeenAt", "stoppedAt" = NULL;
+
 INSERT INTO oauth_access_tokens (access_token, client_id, user_id, expires, scope)
 VALUES
   ('api-test-introspect-user', 'projects4me', 'api-tester@example.com', NOW() + INTERVAL '10 years', 'application'),

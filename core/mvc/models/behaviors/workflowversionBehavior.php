@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Capacity\PublishCapacityCheck;
 use Gaia\Libraries\Workflows\WorkflowPublication;
 use Gaia\Libraries\Workflows\WorkflowPublisher;
 use Gaia\Libraries\Workflows\WorkflowScope;
@@ -20,7 +21,10 @@ use Phalcon\Mvc\Model\Behavior;
  * request; the workflow must exist and belong to a project (it becomes Active), and its draft must run and differ
  * from its latest version. WorkflowPublisher then fills the number (latest + 1), the graph and its hash, who
  * published it and when. A version that WorkflowPublisher::record writes for a workflow activated by PATCH carries
- * the plan made before that update (`publication`), which is used as it is. A version is never changed.
+ * the plan made before that update (`publication`), which is used as it is, with the verdict of that activation's
+ * capacity check. Otherwise the draft's projected load is checked (PublishCapacityCheck, PP-018 §6.3): near the limit
+ * the publish needs `confirmLoad: true` (409 without), above the ceiling it is refused (422), and the verdict is
+ * stored as `capacityVerdict`. A version is never changed.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -46,6 +50,7 @@ class workflowversionBehavior extends Behavior implements BehaviorInterface
     /**
      * @param  ModelInterface $model
      * @return bool
+     * @throws \Gaia\Exception\CapacityRefused When the projected load is refused
      */
     protected function beforeValidationOnCreate($model)
     {
@@ -70,7 +75,13 @@ class workflowversionBehavior extends Behavior implements BehaviorInterface
         if ($refusals !== []) {
             return false;
         }
-        $publisher->stamp($model, $plan, $this->currentUserId());
+        $userId = $this->currentUserId();
+        if (!$planned instanceof WorkflowPublication) {
+            // A version WorkflowPublisher::record writes carries the verdict of the activation's check.
+            $verdict = $this->capacity()->check($workflowId, ($model->confirmLoad ?? null) === true, $userId);
+            $model->capacityVerdict = WorkflowPublisher::encodeVerdict($verdict);
+        }
+        $publisher->stamp($model, $plan, $userId);
 
         return true;
     }
@@ -108,6 +119,14 @@ class workflowversionBehavior extends Behavior implements BehaviorInterface
     protected function publisher(): WorkflowPublisher
     {
         return new WorkflowPublisher();
+    }
+
+    /**
+     * @return PublishCapacityCheck
+     */
+    protected function capacity(): PublishCapacityCheck
+    {
+        return new PublishCapacityCheck();
     }
 
     /**

@@ -44599,6 +44599,22 @@
       }
     },
     {
+      "id": "component:LoadConfirmation",
+      "type": "component",
+      "key": "LoadConfirmation",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\LoadConfirmationComponent",
+        "file": "app/api/v1/controllers/components/LoadConfirmationComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "beforeCreate",
+          "beforeUpdate"
+        ]
+      }
+    },
+    {
       "id": "component:Notification",
       "type": "component",
       "key": "Notification",
@@ -60832,6 +60848,16 @@
         "label": "LBL_WORKFLOW_RUN_STEPS_TOKEN_ID",
         "type": "varchar",
         "length": "36",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Workflowversion.capacityVerdict",
+      "type": "field",
+      "key": "Workflowversion.capacityVerdict",
+      "attributes": {
+        "label": "LBL_WORKFLOW_VERSIONS_CAPACITY_VERDICT",
+        "type": "text",
         "null": true
       }
     },
@@ -146523,6 +146549,11 @@
     {
       "from": "case:client/workflowversion-publish-first-is-version-one",
       "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/workflowversion-publish-first-is-version-one",
+      "type": "asserts",
       "to": "assertion:shape"
     },
     {
@@ -158923,6 +158954,11 @@
     {
       "from": "controller:workflow",
       "type": "uses_component",
+      "to": "component:LoadConfirmation"
+    },
+    {
+      "from": "controller:workflow",
+      "type": "uses_component",
       "to": "component:WorkflowSchedules"
     },
     {
@@ -159254,6 +159290,11 @@
       "from": "controller:workflowversion",
       "type": "serves",
       "to": "model:Workflowversion"
+    },
+    {
+      "from": "controller:workflowversion",
+      "type": "uses_component",
+      "to": "component:LoadConfirmation"
     },
     {
       "from": "controller:workflowversion",
@@ -170509,6 +170550,11 @@
       "from": "model:Workflowrunstep",
       "type": "uses_behaviour",
       "to": "behaviour:softDeleteBehavior"
+    },
+    {
+      "from": "model:Workflowversion",
+      "type": "has_field",
+      "to": "field:Workflowversion.capacityVerdict"
     },
     {
       "from": "model:Workflowversion",

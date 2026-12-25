@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Capacity\PublishCapacityCheck;
 use Gaia\Libraries\Workflows\LiveRecords;
 use Gaia\Libraries\Workflows\WorkflowCascade;
 use Gaia\Libraries\Workflows\WorkflowPublication;
@@ -25,7 +26,8 @@ use Phalcon\Mvc\Model\Behavior;
  * an existing user, `allowWorkflowTriggers` is a boolean (false for a new
  * workflow) and `selfTriggerLimit` a whole number (0 for a new workflow;
  * Workflows D-003). Activating a workflow publishes it (WorkflowPublisher,
- * Workflows D-001): its whole graph must run (`WorkflowGraph::errors`); a
+ * Workflows D-001): its whole graph must run (`WorkflowGraph::errors`) and
+ * its projected load must fit (PublishCapacityCheck, PP-018 §6.3); a
  * graph that differs from the latest Workflowversion becomes the next
  * version, written in the update's transaction, and an unchanged one
  * activates the latest version again. While active, `version` follows the
@@ -126,16 +128,21 @@ class workflowBehavior extends Behavior implements BehaviorInterface
         if (!$plan instanceof WorkflowPublication) {
             return;
         }
+        $capacity = $model->pendingCapacity ?? null;
         $model->pendingPublication = null;
-        $this->publisher()->record((string) $model->id, $plan);
+        $model->pendingCapacity = null;
+        $this->publisher()->record((string) $model->id, $plan, is_array($capacity) ? $capacity : null);
     }
 
     /**
-     * Activating publishes through WorkflowPublisher (Workflows D-001): the graph must run; a draft that differs from
-     * the latest version becomes the next version (written after the update), otherwise the latest is activated again.
+     * Activating publishes through WorkflowPublisher (Workflows D-001): the graph must run and its projected load
+     * must fit (PublishCapacityCheck, PP-018 §6.3: near the limit only with `confirmLoad: true`, never above the
+     * ceiling); a draft that differs from the latest version becomes the next version (written after the update, with
+     * the check's verdict), otherwise the latest is activated again.
      *
      * @param  ModelInterface $model
      * @return bool
+     * @throws \Gaia\Exception\CapacityRefused When the projected load is refused
      */
     protected function activate($model)
     {
@@ -146,9 +153,11 @@ class workflowBehavior extends Behavior implements BehaviorInterface
         if ($plan->errors() !== []) {
             return false;
         }
+        $capacity = $this->capacity()->check((string) $model->id, ($model->confirmLoad ?? null) === true, $this->currentUserId());
         $model->writeAttribute('version', $plan->number());
         if ($plan->isChange()) {
             $model->pendingPublication = $plan;
+            $model->pendingCapacity = $capacity;
         }
 
         return true;
@@ -249,6 +258,24 @@ class workflowBehavior extends Behavior implements BehaviorInterface
     protected function publisher()
     {
         return new WorkflowPublisher();
+    }
+
+    /**
+     * @return PublishCapacityCheck
+     */
+    protected function capacity()
+    {
+        return new PublishCapacityCheck();
+    }
+
+    /**
+     * @return string|null
+     */
+    protected function currentUserId()
+    {
+        global $currentUser;
+
+        return isset($currentUser->id) && $currentUser->id !== '' ? (string) $currentUser->id : null;
     }
 
     /**
