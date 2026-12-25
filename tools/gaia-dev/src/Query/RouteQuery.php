@@ -26,8 +26,8 @@ class RouteQuery implements Query
         'list' => ['rest:afterRead'],
         'post' => ['rest:beforeCreate', 'rest:afterCreate'],
         'put' => ['rest:afterUpdate'],
-        'patch' => ['rest:afterUpdate'],
-        'patchCollection' => ['rest:afterUpdate'],
+        'patch' => ['rest:beforeUpdate', 'rest:afterUpdate'],
+        'patchCollection' => ['rest:beforeUpdate', 'rest:afterUpdate'],
         'delete' => ['rest:afterDelete'],
     ];
 

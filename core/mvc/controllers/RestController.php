@@ -979,6 +979,9 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
 
                 //print_r($value);
                 $model->assign($value);
+
+                // Components may hand request values that are not columns to the save (e.g. confirmLoad).
+                $this->eventsManager->fire('rest:beforeUpdate', $this, $model);
                 if ($this->saveInTransaction($model, $value, 'afterUpdate')) {
                     $this->eventsManager->fire('rest:afterUpdate', $this, $model);
                     $dataResponse = get_object_vars($model);
@@ -1055,6 +1058,7 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
             $updatedData = $model->cloneResult($model, $temp);
             $updatedData->setTransaction($transaction);
             try {
+                $this->eventsManager->fire('rest:beforeUpdate', $this, $updatedData);
                 $saved = $this->saveInTransaction($updatedData, null, 'afterUpdate');
             } catch (\Throwable $e) {
                 // A listener that throws inside the batch must not leave it open.

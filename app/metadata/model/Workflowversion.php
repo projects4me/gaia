@@ -74,6 +74,14 @@ $models['Workflowversion'] = array(
             'type' => 'datetime',
             'null' => false,
         ),
+        // The capacity check at publish (PP-018 §6.3): the estimate and who confirmed a load near the limit, or
+        // {verdict: unknown, error} when the estimator failed. Null on versions published before the check.
+        'capacityVerdict' => array(
+            'name' => 'capacityVerdict',
+            'label' => 'LBL_WORKFLOW_VERSIONS_CAPACITY_VERDICT',
+            'type' => 'text',
+            'null' => true,
+        ),
         'deleted' => array(
             'name' => 'deleted',
             'label' => 'LBL_WORKFLOW_VERSIONS_DELETED',

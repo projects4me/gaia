@@ -5,6 +5,7 @@
 <a id="fields"></a>
 ## Fields
 
+- capacityVerdict text
 - graph text required
 - graphHash varchar(64) required
 - number int required
@@ -27,5 +28,5 @@
 - acl: permissions={"get":"workflow.get","create":"workflow.update"}
 - controller: Gaia\MVC\REST\Controllers\WorkflowversionController
 - routes: GET /api/v1/workflowversion, GET /api/v1/workflowversion/{id}, GET /api/v1/workflowversion/{id}/{relation}, OPTIONS /api/v1/workflowversion, POST /api/v1/workflowversion
-- components: WorkflowPublish
+- components: LoadConfirmation, WorkflowPublish
 - cases: 12 (acl 2, backend 2, client 8); gaia-dev cases workflowversion

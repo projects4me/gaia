@@ -6,6 +6,8 @@
 
 namespace Gaia\Tests\Models\Behaviors;
 
+use Gaia\Exception\CapacityRefused;
+use Gaia\Libraries\Capacity\PublishCapacityCheck;
 use Gaia\Libraries\Transform\TransformCatalog;
 use Gaia\Libraries\Workflows\WorkflowPublication;
 use Gaia\Libraries\Workflows\WorkflowPublisher;
@@ -14,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Unit tests for workflowversionBehavior: a version is published for an existing workflow with a project, from a
- * draft that runs and differs from the latest version, and is never changed.
+ * draft that runs and differs from the latest version and whose projected load is accepted, and is never changed.
  *
  * @author   Agent Odysseus <agent.odysseus@projects4.me>
  * @package  Gaia\Tests
@@ -24,6 +26,7 @@ use PHPUnit\Framework\TestCase;
 class WorkflowversionBehaviorTest extends TestCase
 {
     use WorkflowModelStub;
+    use CapacityCheckStub;
 
     public function testAChangedDraftIsStampedAsTheNextNumber()
     {
@@ -59,13 +62,68 @@ class WorkflowversionBehaviorTest extends TestCase
 
     public function testThePlanCarriedByTheRowIsUsedAsItIs()
     {
-        $model = $this->model(['workflowId' => 'wf-1']);
+        $model = $this->model(['workflowId' => 'wf-1', 'capacityVerdict' => '{"verdict":"fits","confirmedBy":null}']);
         $model->publication = new WorkflowPublication([], 'carried', [], null, 6);
 
-        $this->assertTrue($this->behavior(new WorkflowPublication([], 'same', [], $this->latest(3)))
+        $this->assertTrue($this->behavior(new WorkflowPublication([], 'same', [], $this->latest(3)), 'exceeds')
             ->notify('beforeValidationOnCreate', $model));
         $this->assertSame(7, $model->number);
         $this->assertSame('carried', $model->graphHash);
+        $this->assertSame(0, $this->estimates, 'The activation that carried the plan already checked the load.');
+        $this->assertSame('{"verdict":"fits","confirmedBy":null}', $model->capacityVerdict);
+    }
+
+    public function testAFittingDraftStoresItsVerdict()
+    {
+        $model = $this->model(['workflowId' => 'wf-1', 'capacityVerdict' => 'forged']);
+
+        $this->assertTrue($this->behavior(new WorkflowPublication([], 'new', [], null))
+            ->notify('beforeValidationOnCreate', $model));
+        $this->assertSame(['verdict' => 'fits', 'advice' => [], 'confirmedBy' => null], json_decode($model->capacityVerdict, true));
+    }
+
+    public function testADraftNearTheLimitIsRefusedUntilConfirmed()
+    {
+        $model = $this->model(['workflowId' => 'wf-1']);
+        try {
+            $this->behavior(new WorkflowPublication([], 'new', [], null), 'near')->notify('beforeValidationOnCreate', $model);
+            $this->fail('A load near the limit was published without a confirmation.');
+        } catch (CapacityRefused $refusal) {
+            $this->assertSame(409, $refusal->getCode());
+        }
+
+        $confirmed = $this->model(['workflowId' => 'wf-1', 'confirmLoad' => true]);
+        $this->assertTrue($this->behavior(new WorkflowPublication([], 'new', [], null), 'near')
+            ->notify('beforeValidationOnCreate', $confirmed));
+        $this->assertSame(1, $confirmed->number);
+        $this->assertSame('user-1', json_decode($confirmed->capacityVerdict, true)['confirmedBy']);
+    }
+
+    public function testADraftAboveTheCeilingIsRefused()
+    {
+        $this->expectException(CapacityRefused::class);
+        $this->expectExceptionCode(422);
+
+        $this->behavior(new WorkflowPublication([], 'new', [], null), 'exceeds')
+            ->notify('beforeValidationOnCreate', $this->model(['workflowId' => 'wf-1', 'confirmLoad' => true]));
+    }
+
+    public function testAFailingEstimatorStillPublishesWithVerdictUnknown()
+    {
+        $model = $this->model(['workflowId' => 'wf-1']);
+
+        $this->assertTrue($this->behavior(new WorkflowPublication([], 'new', [], null), new \RuntimeException('boom'))
+            ->notify('beforeValidationOnCreate', $model));
+        $this->assertSame(['verdict' => 'unknown', 'error' => 'The capacity estimate failed.', 'confirmedBy' => null], json_decode($model->capacityVerdict, true));
+    }
+
+    public function testARefusedDraftIsNotEstimated()
+    {
+        $model = $this->model(['workflowId' => 'wf-1']);
+
+        $this->assertFalse($this->behavior(new WorkflowPublication([], 'same', [], $this->latest(3)), 'exceeds')
+            ->notify('beforeValidationOnCreate', $model));
+        $this->assertSame(0, $this->estimates);
     }
 
     /**
@@ -108,10 +166,11 @@ class WorkflowversionBehaviorTest extends TestCase
     }
 
     /**
-     * @param  WorkflowPublication $plan What the publisher plans
+     * @param  WorkflowPublication $plan     What the publisher plans
+     * @param  string|\Throwable   $capacity The estimate's verdict, or what the estimator throws
      * @return workflowversionBehavior
      */
-    private function behavior(WorkflowPublication $plan)
+    private function behavior(WorkflowPublication $plan, $capacity = 'fits')
     {
         $publisher = new class ($plan) extends WorkflowPublisher {
             private $planned;
@@ -128,12 +187,19 @@ class WorkflowversionBehaviorTest extends TestCase
             }
         };
 
-        return new class ($publisher) extends workflowversionBehavior {
+        return new class ($publisher, $this->capacityCheck($capacity)) extends workflowversionBehavior {
             private $publisher;
+            private $check;
 
-            public function __construct(WorkflowPublisher $publisher)
+            public function __construct(WorkflowPublisher $publisher, PublishCapacityCheck $check)
             {
                 $this->publisher = $publisher;
+                $this->check = $check;
+            }
+
+            protected function capacity(): PublishCapacityCheck
+            {
+                return $this->check;
             }
 
             protected function workflowScope(string $workflowId): ?array

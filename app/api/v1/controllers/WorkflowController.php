@@ -25,7 +25,7 @@ class WorkflowController extends RestController
      *
      * @var array
      */
-    public $uses = array('WorkflowSchedules');
+    public $uses = array('WorkflowSchedules', 'LoadConfirmation');
 
     /**
      * Add each workflow's effective limits to every response this controller sends (Limits D-002).

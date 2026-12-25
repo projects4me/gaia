@@ -6,6 +6,8 @@
 
 namespace Gaia\Tests\Models\Behaviors;
 
+use Gaia\Exception\CapacityRefused;
+use Gaia\Libraries\Capacity\PublishCapacityCheck;
 use Gaia\Libraries\Workflows\WorkflowPublication;
 use Gaia\Libraries\Workflows\WorkflowPublisher;
 use Gaia\Libraries\Workflows\WorkflowSnapshot;
@@ -25,6 +27,7 @@ use PHPUnit\Framework\TestCase;
 class WorkflowBehaviorTest extends TestCase
 {
     use WorkflowModelStub;
+    use CapacityCheckStub;
 
     public function testCreateStartsAsADraftAtVersionZero()
     {
@@ -147,9 +150,58 @@ class WorkflowBehaviorTest extends TestCase
         $this->assertSame([], $behavior->recorded);
 
         $behavior->notify('afterUpdate', $model);
-        $this->assertSame([['wf-1', 3]], $behavior->recorded);
+        $this->assertSame([['wf-1', 3, ['verdict' => 'fits', 'advice' => [], 'confirmedBy' => null]]], $behavior->recorded);
         $behavior->notify('afterUpdate', $model);
         $this->assertCount(1, $behavior->recorded);
+    }
+
+    public function testActivatingNearTheLimitIsRefusedUntilConfirmed()
+    {
+        $values = ['id' => 'wf-1', 'name' => 'Triage', 'status' => 'Active', 'version' => 0, 'scope' => ['project-1']];
+        $model = $this->model($values, ['status' => 'Draft', 'version' => 0]);
+        try {
+            $this->behavior(null, [], null, 'near')->notify('beforeValidationOnUpdate', $model);
+            $this->fail('A load near the limit was activated without a confirmation.');
+        } catch (CapacityRefused $refusal) {
+            $this->assertSame(409, $refusal->getCode());
+        }
+
+        $confirmed = $this->model($values + ['confirmLoad' => true], ['status' => 'Draft', 'version' => 0]);
+        $behavior = $this->behavior(null, [], null, 'near');
+        $this->assertNotFalse($behavior->notify('beforeValidationOnUpdate', $confirmed));
+        $behavior->notify('afterUpdate', $confirmed);
+        $this->assertSame('user-1', $behavior->recorded[0][2]['confirmedBy']);
+    }
+
+    public function testActivatingAboveTheCeilingIsRefused()
+    {
+        $model = $this->model(['id' => 'wf-1', 'name' => 'Triage', 'status' => 'Active', 'version' => 0,
+            'scope' => ['project-1'], 'confirmLoad' => true], ['status' => 'Draft', 'version' => 0]);
+
+        $this->expectException(CapacityRefused::class);
+        $this->expectExceptionCode(422);
+        $this->behavior(null, [], null, 'exceeds')->notify('beforeValidationOnUpdate', $model);
+    }
+
+    public function testActivatingWithAFailingEstimatorStillPublishes()
+    {
+        $model = $this->model(['id' => 'wf-1', 'name' => 'Triage', 'status' => 'Active', 'version' => 0,
+            'scope' => ['project-1']], ['status' => 'Draft', 'version' => 0]);
+        $behavior = $this->behavior(null, [], null, new \RuntimeException('boom'));
+
+        $this->assertNotFalse($behavior->notify('beforeValidationOnUpdate', $model));
+        $behavior->notify('afterUpdate', $model);
+        $this->assertSame('unknown', $behavior->recorded[0][2]['verdict']);
+    }
+
+    public function testReactivatingAnUnchangedGraphChecksTheLoadToo()
+    {
+        $model = $this->model(['id' => 'wf-1', 'name' => 'Triage', 'status' => 'Active', 'version' => 99,
+            'scope' => ['project-1']], ['status' => 'Disabled', 'version' => 4]);
+
+        $this->expectException(CapacityRefused::class);
+        $this->behavior(null, [], ['number' => 4, 'graphHash' => 'same'], 'exceeds')
+            ->notify('beforeValidationOnUpdate', $model);
     }
 
     public function testReactivatingAnUnchangedGraphActivatesTheLatestVersion()
@@ -188,9 +240,10 @@ class WorkflowBehaviorTest extends TestCase
      * @param  array|null $nodes  the graph; null for a valid one
      * @param  array      $edges
      * @param  array|null $latest the latest version (number, graphHash 'same' for the given graph); none when null
+     * @param  string|\Throwable $capacity the estimate's verdict, or what the estimator throws
      * @return workflowBehavior
      */
-    private function behavior(?array $nodes = null, array $edges = [], ?array $latest = null)
+    private function behavior(?array $nodes = null, array $edges = [], ?array $latest = null, $capacity = 'fits')
     {
         if ($nodes === null) {
             $nodes = [
@@ -200,12 +253,14 @@ class WorkflowBehaviorTest extends TestCase
             $edges = [['id' => 'e', 'fromNodeId' => 't', 'fromPort' => 'next', 'toNodeId' => 'end']];
         }
 
-        return new class ($nodes, $edges, $latest) extends workflowBehavior {
+        return new class ($nodes, $edges, $latest, $this->capacityCheck($capacity)) extends workflowBehavior {
             public $recorded = [];
             private $publisher;
+            private $check;
 
-            public function __construct(array $nodes, array $edges, ?array $latest)
+            public function __construct(array $nodes, array $edges, ?array $latest, PublishCapacityCheck $check)
             {
+                $this->check = $check;
                 $this->publisher = new class ($nodes, $edges, $latest, $this) extends WorkflowPublisher {
                     private $nodes;
                     private $edges;
@@ -225,9 +280,9 @@ class WorkflowBehaviorTest extends TestCase
                         $this->latestRow = $latest === null ? null : $latest + ['id' => 'v-latest'];
                     }
 
-                    public function record(string $workflowId, WorkflowPublication $plan): Workflowversion
+                    public function record(string $workflowId, WorkflowPublication $plan, ?array $capacity = null): Workflowversion
                     {
-                        $this->behavior->recorded[] = [$workflowId, $plan->number()];
+                        $this->behavior->recorded[] = [$workflowId, $plan->number(), $capacity];
                         return (new \ReflectionClass(Workflowversion::class))->newInstanceWithoutConstructor();
                     }
 
@@ -255,6 +310,16 @@ class WorkflowBehaviorTest extends TestCase
             protected function publisher()
             {
                 return $this->publisher;
+            }
+
+            protected function capacity()
+            {
+                return $this->check;
+            }
+
+            protected function currentUserId()
+            {
+                return 'user-1';
             }
 
             protected function exists($model, $id)

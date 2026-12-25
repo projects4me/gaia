@@ -23,5 +23,5 @@ class WorkflowversionController extends RestController
      *
      * @var array
      */
-    public $uses = array('WorkflowPublish');
+    public $uses = array('WorkflowPublish', 'LoadConfirmation');
 }
