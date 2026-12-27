@@ -224,6 +224,10 @@ Add a recording rule by adding it to `rules/gaia-web.yaml` or a new `rules/*.yam
   model calls per model and outcome, call duration (p50, p95) and tokens per model. Variables `environment`, `agent`, `model`. Talos has no timeout
   outcome (a budget stop is `needs_input`), Ares reports no cost, and neither reports tool calls, so none of those has a panel. Talos sends
   `deployment.environment`, which is not promoted to a label, so its series match only `All` in `environment`.
+  Six more panels read Gaia's `agentblock` and `agentevent` resources through the Gaia (Infinity) datasource with the observability service client
+  (Agent runtime D-001, AR-006): open blocks by class, blocks per day by class, median time blocked, escalations, retries that ended `retried_ok` vs
+  `escalated`, and the top signatures of 7 days. They read up to 1000 rows and group them in Grafana; the Alerts group Agents has Agent escalations
+  (more than `alerting.agentEscalations.count`, 5, `escalated` events within `alerting.agentEscalations.window`, 1h).
 - **Platform health**: queue lag, ready jobs and dead jobs per lane (see [Queue watchdog](#queue-watchdog)); the runtime's overdue expectations by kind and the clock (Ticking or Stalled), from the
   [clock watchdog](#clock-watchdog)'s Gaia; Gaia request rate, 5xx rate and p95 per route (from the recorded series above), log error
   rate per service, and a log panel across services filtered by the `Correlation id` box (a prefix is enough); variable

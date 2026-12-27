@@ -36,6 +36,19 @@
 | PUT | /api/v1/agent | rest | agent.putCollection |
 | PUT | /api/v1/agent/{id} | rest | agent.put |
 
+<a id="agentblock"></a>
+## agentblock
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/agentblock | rest | agentblock.list |
+| GET | /api/v1/agentblock/{id} | rest | agentblock.get |
+| GET | /api/v1/agentblock/{id}/{relation} | rest | agentblock.related |
+| OPTIONS | /api/v1/agentblock | rest | agentblock.options |
+| PATCH | /api/v1/agentblock | rest | agentblock.patchCollection |
+| PATCH | /api/v1/agentblock/{id} | rest | agentblock.patch |
+| POST | /api/v1/agentblock | rest | agentblock.post |
+
 <a id="agentcredential"></a>
 ## agentcredential
 
@@ -52,6 +65,17 @@
 | POST | /api/v1/agentcredential | rest | agentcredential.post |
 | PUT | /api/v1/agentcredential | rest | agentcredential.putCollection |
 | PUT | /api/v1/agentcredential/{id} | rest | agentcredential.put |
+
+<a id="agentevent"></a>
+## agentevent
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/agentevent | rest | agentevent.list |
+| GET | /api/v1/agentevent/{id} | rest | agentevent.get |
+| GET | /api/v1/agentevent/{id}/{relation} | rest | agentevent.related |
+| OPTIONS | /api/v1/agentevent | rest | agentevent.options |
+| POST | /api/v1/agentevent | rest | agentevent.post |
 
 <a id="agentlesson"></a>
 ## agentlesson

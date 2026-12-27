@@ -699,6 +699,581 @@
           }
         }
       ]
+    },
+    {
+      "id": 13,
+      "type": "bargauge",
+      "title": "Open blocks by class",
+      "description": "Blocks not resolved yet (open, retry due, retrying or escalated), grouped by class. Read through the Gaia datasource (Infinity) from the agentblock resource, up to 1000 rows (Agent runtime D-001, AR-006); counts cover the newest 1000 rows.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 36,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentblock",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1000"
+              },
+              {
+                "key": "query",
+                "value": "((Agentblock.status !: resolved))"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.class",
+              "text": "class",
+              "type": "string"
+            },
+            {
+              "selector": "id",
+              "text": "blocks",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^Blocks$/",
+          "values": true
+        },
+        "orientation": "horizontal"
+      },
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "class": {
+                "operation": "groupby"
+              },
+              "blocks": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "class": "Class",
+              "blocks (count)": "Blocks"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "type": "barchart",
+      "title": "Blocks per day by class",
+      "description": "Blocks first reported in the selected range, per day and class. Read through the Gaia datasource (Infinity) from the agentblock resource, up to 1000 rows (Agent runtime D-001, AR-006); counts cover the newest 1000 rows.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 36,
+        "w": 16,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentblock",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1000"
+              },
+              {
+                "key": "query",
+                "value": "((Agentblock.firstBlockedAt >: '${__from:date:iso}'))"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.firstBlockedAt",
+              "text": "day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "attributes.class",
+              "text": "class",
+              "type": "string"
+            },
+            {
+              "selector": "id",
+              "text": "blocks",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "stacking": "normal",
+        "xField": "day\\class",
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom"
+        }
+      },
+      "transformations": [
+        {
+          "id": "formatTime",
+          "options": {
+            "timeField": "day",
+            "outputFormat": "YYYY-MM-DD",
+            "useTimezone": true
+          }
+        },
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "day": {
+                "operation": "groupby"
+              },
+              "class": {
+                "operation": "groupby"
+              },
+              "blocks": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "class",
+            "rowField": "day",
+            "valueField": "blocks (count)"
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "stat",
+      "title": "Median time blocked (range)",
+      "description": "Median of resolvedAt minus firstBlockedAt over the blocks resolved in the selected range. Read through the Gaia datasource (Infinity) from the agentblock resource, up to 1000 rows (Agent runtime D-001, AR-006); counts cover the newest 1000 rows.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 44,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentblock",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1000"
+              },
+              {
+                "key": "query",
+                "value": "((Agentblock.status : resolved) AND (Agentblock.resolvedAt >: '${__from:date:iso}'))"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.firstBlockedAt",
+              "text": "firstBlockedAt",
+              "type": "timestamp"
+            },
+            {
+              "selector": "attributes.resolvedAt",
+              "text": "resolvedAt",
+              "type": "timestamp"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "median"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      },
+      "transformations": [
+        {
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "binary": {
+              "left": "resolvedAt",
+              "operator": "-",
+              "right": "firstBlockedAt"
+            },
+            "alias": "blocked",
+            "replaceFields": true
+          }
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "type": "stat",
+      "title": "Escalations (range)",
+      "description": "Blocks that went to escalated in the selected range, by the escalated event (Agentevent). Read through the Gaia datasource (Infinity) from the agentevent resource, up to 1000 rows (Agent runtime D-001, AR-006); each row is one event.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 44,
+        "w": 6,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentevent",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1"
+              },
+              {
+                "key": "query",
+                "value": "((Agentevent.kind : escalated) AND (Agentevent.at >: '${__from:date:iso}'))"
+              }
+            ]
+          },
+          "root_selector": "meta",
+          "columns": [
+            {
+              "selector": "count",
+              "text": "escalations",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "none"
+      }
+    },
+    {
+      "id": 17,
+      "type": "piechart",
+      "title": "Retries: retried_ok vs escalated (range)",
+      "description": "Blocks that had at least one retry and ended retried_ok (resolved by the retry) or escalated, among those last blocked in the selected range. Read through the Gaia datasource (Infinity) from the agentblock resource, up to 1000 rows (Agent runtime D-001, AR-006); counts cover the newest 1000 rows.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 44,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentblock",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1000"
+              },
+              {
+                "key": "query",
+                "value": "((Agentblock.retryCount > 0) AND (Agentblock.lastBlockedAt >: '${__from:date:iso}') AND ((Agentblock.resolution : retried_ok) OR (Agentblock.status : escalated)))"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.status",
+              "text": "status",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.resolution",
+              "text": "resolution",
+              "type": "string"
+            },
+            {
+              "selector": "id",
+              "text": "blocks",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "/^blocks \\(count\\)$/",
+          "values": true
+        },
+        "legend": {
+          "displayMode": "list",
+          "placement": "right"
+        }
+      },
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "status": {
+                "operation": "groupby"
+              },
+              "resolution": {
+                "operation": "groupby"
+              },
+              "blocks": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "type": "table",
+      "title": "Top block signatures (7 days)",
+      "description": "The signatures reported most often in the last 7 days (this panel ignores the dashboard range), with their blocks. Read through the Gaia datasource (Infinity) from the agentblock resource, up to 1000 rows (Agent runtime D-001, AR-006); counts cover the newest 1000 rows.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "gaia"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 50,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "gaia"
+          },
+          "type": "json",
+          "source": "url",
+          "parser": "backend",
+          "format": "table",
+          "url": "/api/v1/agentblock",
+          "url_options": {
+            "method": "GET",
+            "params": [
+              {
+                "key": "limit",
+                "value": "1000"
+              },
+              {
+                "key": "query",
+                "value": "((Agentblock.firstBlockedAt >: '${__from:date:iso}'))"
+              }
+            ]
+          },
+          "root_selector": "data",
+          "columns": [
+            {
+              "selector": "attributes.signature",
+              "text": "signature",
+              "type": "string"
+            },
+            {
+              "selector": "attributes.class",
+              "text": "class",
+              "type": "string"
+            },
+            {
+              "selector": "id",
+              "text": "blocks",
+              "type": "string"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {},
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true
+      },
+      "transformations": [
+        {
+          "id": "groupBy",
+          "options": {
+            "fields": {
+              "signature": {
+                "operation": "groupby"
+              },
+              "class": {
+                "operation": "groupby"
+              },
+              "blocks": {
+                "operation": "aggregate",
+                "aggregations": [
+                  "count"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "sort": [
+              {
+                "field": "blocks (count)",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": "limit",
+          "options": {
+            "limitField": 10
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "renameByName": {
+              "signature": "Signature",
+              "class": "Class",
+              "blocks (count)": "Blocks"
+            }
+          }
+        }
+      ],
+      "timeFrom": "7d"
     }
   ]
 }

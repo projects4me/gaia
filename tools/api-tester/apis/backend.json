@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 316,
-        "enabled": 274,
-        "disabled": 42,
-        "routeResources": 102,
-        "withMetadata": 74,
+        "total": 320,
+        "enabled": 276,
+        "disabled": 44,
+        "routeResources": 104,
+        "withMetadata": 76,
         "skippedResources": 26
     },
     "apis": [
@@ -2588,6 +2588,94 @@
             },
             "enabled": false,
             "skipReason": "A POST validates a sample and queues a job whose trace is stored (Workflows D-014); client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentblock-api-v1-agentblock",
+            "method": "GET",
+            "path": "/api/v1/agentblock",
+            "resource": "agentblock",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-agentblock-api-v1-agentblock",
+            "method": "POST",
+            "path": "/api/v1/agentblock",
+            "resource": "agentblock",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "agentblock",
+                    "attributes": {
+                        "issueId": "{issueId}",
+                        "projectId": "{projectId}",
+                        "agentId": "{agentId}",
+                        "step": "api-agentblock-step",
+                        "signature": "api-agentblock-signature",
+                        "signatureHash": "api-agentblock-signatureHash",
+                        "status": "new",
+                        "firstBlockedAt": "CURRENT_DATETIME",
+                        "lastBlockedAt": "CURRENT_DATETIME"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "Only a runtime reports a block, for an agent it serves, and users only read (Agent runtime D-001); PHPUnit, client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-agentevent-api-v1-agentevent",
+            "method": "GET",
+            "path": "/api/v1/agentevent",
+            "resource": "agentevent",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-agentevent-api-v1-agentevent",
+            "method": "POST",
+            "path": "/api/v1/agentevent",
+            "resource": "agentevent",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "agentevent",
+                    "attributes": {
+                        "issueId": "{issueId}",
+                        "projectId": "{projectId}",
+                        "agentId": "{agentId}",
+                        "kind": "api-agentevent-kind",
+                        "at": "CURRENT_DATETIME"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "Only a runtime posts a hand-off, for an agent it serves, and users only read (Agent runtime D-001); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

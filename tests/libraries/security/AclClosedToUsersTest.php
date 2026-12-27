@@ -14,7 +14,8 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Tests `acl.users` false (Rbac D-077): users and agents are refused the
- * resource whatever their permissions, services keep their opt-in.
+ * resource whatever their permissions, services keep their opt-in. A list
+ * in `acl.users` names the only actions users may perform (Agent runtime D-001).
  *
  * @author   Agent Odysseus <agent.odysseus@projects4.me>
  * @package  Gaia\Tests
@@ -36,6 +37,13 @@ class AclClosedToUsersTest extends TestCase
             'acl' => ['users' => true],
         ],
         'Plain' => ['fields' => ['id' => ['name' => 'id', 'type' => 'char']]],
+        'Report' => [
+            'fields' => ['id' => ['name' => 'id', 'type' => 'char']],
+            'acl' => [
+                'users' => ['get'],
+                'service' => ['actions' => ['get', 'create'], 'kinds' => ['runtime']],
+            ],
+        ],
     ];
 
     protected function setUp(): void
@@ -61,6 +69,25 @@ class AclClosedToUsersTest extends TestCase
 
         $this->assertTrue($acl->isModelActionAllowed('Note', 'get'));
         $this->assertTrue($acl->isModelActionAllowed('Plain', 'create'));
+    }
+
+    public function testAUserMayPerformOnlyTheActionsTheUsersListNames()
+    {
+        $acl = $this->userAcl();
+
+        $this->assertTrue($acl->isModelActionAllowed('Report', 'get'));
+        $this->assertFalse($acl->isModelActionAllowed('Report', 'create'));
+        $this->assertFalse($acl->isModelActionAllowed('Report', 'update'));
+        $this->assertFalse($acl->isModelActionAllowed('Report', 'delete'));
+    }
+
+    public function testAServiceIsNotBoundByTheUsersList()
+    {
+        $di = $this->di();
+        $runtime = new ServiceAcl($di, 'runtime', new ServiceAccess($di->get('metaManager')), 'svc-runtime');
+        $runtime->setTokenScope(new TokenScope('report.get report.create'));
+
+        $this->assertTrue($runtime->isModelActionAllowed('Report', 'create'));
     }
 
     public function testAServiceKeepsItsOptIn()

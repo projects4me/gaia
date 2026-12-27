@@ -14,12 +14,13 @@
  */
 $config['serviceClients'] = array(
     'kinds' => array(
-        // A Talos runtime: acts for the agents it runs and reads their work, and reports its machine health
-        // (Runtime D-020).
+        // A Talos runtime: acts for the agents it runs and reads their work, reports their blocks and
+        // hand-offs (Agent runtime D-001) and its machine health (Runtime D-020).
         'runtime' => array(
             'scopes' => array(
                 'agent.delegate', 'agent.read', 'project.read', 'issue.read',
                 'agent.get', 'agentspec.get', 'agenttool.get', 'agentskill.get', 'skill.get', 'workspace.get', 'repository.get',
+                'agentblock.get', 'agentblock.create', 'agentblock.update', 'agentevent.get', 'agentevent.create',
                 'runtimehealth.create', 'runtimehealth.get', 'serviceclient.rotate',
             ),
         ),
@@ -54,9 +55,10 @@ $config['serviceClients'] = array(
             ),
         ),
         // The observability service (Grafana watchdog): reads the runtime's
-        // overdue expectations through Gaia (Clock D-004).
+        // overdue expectations through Gaia (Clock D-004) and the agents'
+        // blocks and events (Agent runtime D-001).
         'observability' => array(
-            'scopes' => array('runtimeoverdue.get', 'runtimelane.get', 'runtimehealth.get', 'serviceclient.rotate'),
+            'scopes' => array('runtimeoverdue.get', 'runtimelane.get', 'agentblock.get', 'agentevent.get', 'runtimehealth.get', 'serviceclient.rotate'),
         ),
     ),
     // Enrollment (Serviceenrollment, D-066): how long a request waits for an

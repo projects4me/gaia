@@ -91,6 +91,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Security" => APP_PATH . '/core/libs/security/',
         "Gaia\\Core\\MVC\\Http" => APP_PATH . '/core/mvc/http/',
         "Gaia\\Libraries\\Agents" => APP_PATH . '/core/libs/agents/',
+        "Gaia\\Libraries\\Agents\\Blocks" => APP_PATH . '/core/libs/agents/blocks/',
         "Gaia\\Libraries\\Tools" => APP_PATH . '/core/libs/tools/',
         "Gaia\\Libraries\\Workflows" => APP_PATH . '/core/libs/workflows/',
         "Gaia\\Libraries\\Workspaces" => APP_PATH . '/core/libs/workspaces/',

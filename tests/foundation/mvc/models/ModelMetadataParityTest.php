@@ -118,6 +118,8 @@ class ModelMetadataParityTest extends TestCase
         'Costprofile.dataTypes.p95ExternalMs' => self::DOUBLE,
         'Costprofile.dataTypes.p50PayloadBytes' => self::DOUBLE,
         'Costprofile.dataTypes.p95PayloadBytes' => self::DOUBLE,
+        'Runtimehealth.dataTypes.load1' => self::DOUBLE,
+        'Runtimehealth.dataTypes.memAvailablePercent' => self::DOUBLE,
 
         'Issue.dataTypes.searchEmbedding' => self::SEARCH_COLUMN,
         'Issue.dataTypes.searchVector' => self::SEARCH_COLUMN,

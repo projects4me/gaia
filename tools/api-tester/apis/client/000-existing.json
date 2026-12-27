@@ -5618,6 +5618,484 @@
       }
     },
     {
+      "id": "agentblock-report-creates-an-open-block",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "  client block in /home/a/.runs/issue-12/gaia/core/libs/Foo.php:41 ",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "step": "ci_fix",
+          "retryCount": 0,
+          "signature": "client block in <path>/Foo.php:<n>",
+          "class": "other"
+        }
+      },
+      "store": {
+        "runtime.clientAgentblockId": "data.id"
+      }
+    },
+    {
+      "id": "agentblock-report-without-a-class-is-classified",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client docker block",
+            "detail": "npm ci\nCannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "service_down"
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-keeps-the-class-it-was-sent",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client contention block",
+            "class": "contention",
+            "detail": "Cannot connect to the Docker daemon"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "class": "contention"
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-needs-a-block-class",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client flaky block",
+            "class": "flaky"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "class must be one of contention, service_down, broken, other."
+        }
+      }
+    },
+    {
+      "id": "agentblock-repeat-report-updates-the-open-block",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "client block in D:\\work\\gaia\\core\\libs\\Foo.php:97",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.clientAgentblockId}"
+        ]
+      }
+    },
+    {
+      "id": "agentblock-read-with-events",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": true,
+      "query": {
+        "query": "((Agentblock.id : {runtime.clientAgentblockId}))",
+        "rels": "events"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.clientAgentblockId}"
+        ],
+        "includedTypesPresent": [
+          "agentevent"
+        ]
+      }
+    },
+    {
+      "id": "agentblock-repeat-added-a-blocked-event",
+      "method": "GET",
+      "path": "/api/v1/agentevent",
+      "resource": "agentblock",
+      "auth": true,
+      "query": {
+        "query": "((Agentevent.blockId : {runtime.clientAgentblockId}))",
+        "limit": "1"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "attributesEqual": {
+          "kind": "blocked"
+        }
+      }
+    },
+    {
+      "id": "agentblock-retrying-counts-a-retry",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.clientAgentblockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "retrying"
+          },
+          "id": "{runtime.clientAgentblockId}"
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retrying",
+          "retryCount": 1
+        }
+      }
+    },
+    {
+      "id": "agentblock-resolve-needs-a-resolution",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.clientAgentblockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "resolved"
+          },
+          "id": "{runtime.clientAgentblockId}"
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "resolution must be one of retried_ok, fixed_by_issue, person, cancelled."
+        }
+      }
+    },
+    {
+      "id": "agentblock-resolve",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.clientAgentblockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "resolved",
+            "resolution": "retried_ok"
+          },
+          "id": "{runtime.clientAgentblockId}"
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "resolved",
+          "resolution": "retried_ok"
+        }
+      }
+    },
+    {
+      "id": "agentblock-resolved-block-stays-resolved",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.clientAgentblockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "open"
+          },
+          "id": "{runtime.clientAgentblockId}"
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "An agent block cannot move from resolved to open."
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-after-resolution-opens-a-new-block",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "client block in /srv/gaia/core/libs/Foo.php:3",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsExcludes": [
+          "{runtime.clientAgentblockId}"
+        ]
+      }
+    },
+    {
+      "id": "agentblock-report-needs-a-known-step",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "lunch",
+            "signature": "x"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "step must be one of implement, ci_fix, conflict_fix, review_fix, other."
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-needs-a-signature",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "other"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "signature is required."
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-needs-an-issue",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "no-such-issue",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "no issue {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "issueId must be an existing issue."
+        }
+      }
+    },
+    {
+      "id": "agentevent-hand-off-without-a-block",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "kind": "handed_off",
+            "note": "to a person"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "handed_off",
+          "note": "to a person"
+        }
+      }
+    },
+    {
+      "id": "agentevent-hand-off-of-a-block",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "kind": "handed_off",
+            "note": "to a person",
+            "blockId": "{agentblockId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "kind": "handed_off",
+          "blockId": "{agentblockId}"
+        }
+      }
+    },
+    {
+      "id": "agentevent-runtime-posts-only-hand-offs",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "kind": "resolved",
+            "note": "to a person"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "kind must be handed_off; the other kinds follow an agent block."
+        }
+      }
+    },
+    {
+      "id": "agentevent-block-of-another-issue-refused",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "kind": "handed_off",
+            "note": "to a person",
+            "blockId": "{otherProjectAgentblockId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "blockId must be an agent block of the issue."
+        }
+      }
+    },
+    {
       "id": "serviceclient-rotate-own-secret",
       "method": "PATCH",
       "path": "/api/v1/serviceclient/{serviceclientId}",
