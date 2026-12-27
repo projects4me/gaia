@@ -1,0 +1,133 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Integrations;
+
+/**
+ * Describes the registered connectors for the admin UI and the workflow editor: one entry per connector key and
+ * version, with its configuration fields, auth types, scopes, operations and webhook triggers. It reads the
+ * ConnectorRegistry only; no connection data and no secret ever reaches it.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Integrations
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+final class ConnectorCatalog
+{
+    /**
+     * @var ConnectorRegistry
+     */
+    private ConnectorRegistry $registry;
+
+    /**
+     * @param ConnectorRegistry $registry
+     */
+    public function __construct(ConnectorRegistry $registry)
+    {
+        $this->registry = $registry;
+    }
+
+    /**
+     * Every registered connector version, by key and then by version.
+     *
+     * @return array[] Each: key, version, name, latest, authTypes, configFields, requiredScopes, operations, triggers.
+     */
+    public function all(): array
+    {
+        $entries = [];
+        foreach ($this->registry->keys() as $key) {
+            $versions = $this->registry->versions($key);
+            $latest = end($versions);
+            foreach ($versions as $version) {
+                $entries[] = $this->entry($key, $version, $version === $latest);
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * @param string $key
+     * @param string $version
+     * @param bool   $latest
+     * @return array
+     */
+    private function entry(string $key, string $version, bool $latest): array
+    {
+        $connector = $this->registry->get($key, $version);
+        $description = $connector->describe();
+
+        return [
+            'key' => $description->key(),
+            'version' => $description->version(),
+            'name' => $description->name(),
+            'latest' => $latest,
+            'authTypes' => $description->authTypes(),
+            'configFields' => $this->fields($description),
+            'requiredScopes' => $description->requiredScopes(),
+            'operations' => $this->operations($connector),
+            'triggers' => $this->triggers($connector),
+        ];
+    }
+
+    /**
+     * @param mixed $description The connector's description.
+     * @return array[]
+     */
+    private function fields($description): array
+    {
+        $fields = [];
+        foreach ($description->configFields() as $field) {
+            $fields[] = [
+                'name' => $field->name(),
+                'label' => $field->label(),
+                'type' => $field->type(),
+                'required' => $field->isRequired(),
+                'secret' => $field->isSecret(),
+            ];
+        }
+
+        return $fields;
+    }
+
+    /**
+     * @param mixed $connector
+     * @return array[]
+     */
+    private function operations($connector): array
+    {
+        $operations = [];
+        foreach ($connector->operations() as $operation) {
+            $operations[] = [
+                'name' => $operation->name(),
+                'sideEffectClass' => $operation->sideEffect(),
+                'inputSchema' => $operation->inputSchema(),
+                'outputSchema' => $operation->outputSchema(),
+                'businessOutcomes' => $operation->businessOutcomes(),
+                'idempotent' => $operation->isIdempotent(),
+            ];
+        }
+
+        return $operations;
+    }
+
+    /**
+     * @param mixed $connector
+     * @return array[]
+     */
+    private function triggers($connector): array
+    {
+        $triggers = [];
+        foreach ($connector->triggers() as $trigger) {
+            $triggers[] = [
+                'eventType' => $trigger->eventType(),
+                'payloadSchema' => $trigger->payloadSchema(),
+            ];
+        }
+
+        return $triggers;
+    }
+}
