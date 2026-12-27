@@ -11,9 +11,9 @@ global:
     tls:
       enabled: true
       issuer: letsencrypt
-  # The clock watchdog reads the dev environment's Gaia (release gaia-dev in the gaia-dev namespace).
+  # The clock watchdog reads the dev environment's Gaia (release gaia-dev in the default namespace).
   watchdog:
-    gaiaUrl: http://gaia-dev.gaia-dev.svc.cluster.local
+    gaiaUrl: http://gaia-dev.default.svc.cluster.local
 
 # Recipients of alert emails. Placeholder: set the real address before deploying.
 alerting:

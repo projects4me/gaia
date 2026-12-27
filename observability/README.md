@@ -60,7 +60,9 @@ upstream defaults' jaeger, zipkin and self-scrape from `config`); the presets ad
 
 - **Environment.** `transform/environment` sets the resource attribute `deployment.environment.name` from the
   namespace suffix: `gaia-dev` → `dev`, `hermes-qa` → `qa` (also `staging`, `prod`). A value the sender sets wins.
-  Namespaces without such a suffix (`observability`, `kube-system`) get none. It is `deployment.environment.name`
+  Namespaces without such a suffix (`observability`, `kube-system`, `default`) get none: on the OVH cluster the dev
+  stack still runs in `default`, so its logs and kubelet metrics carry no environment until it moves to a suffixed
+  namespace. It is `deployment.environment.name`
   (the current semantic convention), the attribute the metrics store already promotes to a label.
 - **JSON log lines** (Gaia, `core/libs/telemetry/JsonLogFormatter.php`). `transform/json-logs` parses a log body
   that is a JSON object: `level` becomes the OTLP severity (Loki's `detected_level`), `correlation_id` a log
@@ -92,7 +94,8 @@ kubectl -n observability run otlp-smoke --rm -i --restart=Never --image=curlimag
 ```
 
 In Grafana Explore: `{service_name="otlp-smoke"}` on Loki shows the line with `password` = `****` and
-`deployment_environment_name` = `dev`; `{k8s_namespace_name="gaia-dev"}` shows the Gaia pods' logs;
+`deployment_environment_name` = `dev`; `{k8s_namespace_name="default", k8s_deployment_name=~"gaia-dev.*"}` shows the Gaia pods' logs (on the OVH cluster;
+use the release's namespace elsewhere);
 `container_cpu_time_seconds_total` or `k8s_pod_memory_working_set_bytes` on the metrics store shows the kubelet
 metrics.
 
@@ -277,7 +280,7 @@ Gaia stays the only gatekeeper.
   `grafana.grafana.ini.plugins.preinstall_sync` and installed by Grafana on start. Grafana needs grafana.com on start: if the install fails, Grafana does not
   start and the `--atomic` deploy rolls back.
 - **Datasource** `Gaia` (uid `gaia`): base URL `global.watchdog.gaiaUrl` (in-cluster, required;
-  `values-ovh.yaml` points at the dev environment's Gaia, `http://gaia-dev.gaia-dev.svc.cluster.local`). It gets an
+  `values-ovh.yaml` points at the dev environment's Gaia, `http://gaia-dev.default.svc.cluster.local`). It gets an
   OAuth2 client-credentials token from `<gaiaUrl>/api/v1/token` as an `observability` service client, and sends it only
   to that host. The client id and secret come from the `grafana-gaia-watchdog` secret, never from values.
 - **Queries.** Each rule and panel asks for one kind with `?limit=1&query=((Runtimeoverdue.kind : <kind>))` and reads
