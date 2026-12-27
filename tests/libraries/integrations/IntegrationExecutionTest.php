@@ -446,8 +446,9 @@ class IntegrationExecutionTest extends TestCase
         ksort($counts);
         $this->assertSame(['queued' => 1, 'succeeded' => 2], $counts);
         $this->assertSame('succeeded', $statuses[3]);
-        // The account's bucket is empty, the other account's has one token spent, and no connection has its own.
-        $this->assertSame(0, $this->millitokens('fake-account:' . $shared));
+        // The account's bucket holds less than a token (what refilled between the two takes, a few millitokens on a slow
+        // run), the other account's has one token spent, and no connection has its own.
+        $this->assertLessThan(1000, $this->millitokens('fake-account:' . $shared));
         $this->assertSame(1000, $this->millitokens('fake-account:' . $apart));
         foreach ([$first, $second, $other] as $connection) {
             $this->assertNull($this->millitokens('connection:' . $connection));
