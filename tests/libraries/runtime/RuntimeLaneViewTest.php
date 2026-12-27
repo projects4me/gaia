@@ -184,11 +184,14 @@ class RuntimeLaneViewTest extends TestCase
     /**
      * Live workers count per lane; a stopped worker and one past the heartbeat deadline do not. With no calibration of
      * the lane the capacity is the workers x 3600, and the used seconds are the lane's attempts of the last hour.
+     * A newest done calibration with 0 for the lane puts it on that fallback whatever other calibrations the
+     * database holds.
      *
      * @return void
      */
     public function testWorkersCapacityAndUtilisationOfTheLastHour()
     {
+        $this->calibration('done', 0, '+10 years');
         $before = $this->lane();
         $this->worker(self::LANE . ',agent', '-10 seconds');
         $this->worker(self::LANE, '-10 seconds', '-1 second');
