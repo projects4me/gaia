@@ -763,6 +763,14 @@
             ],
             "identifier": "id"
         },
+        "runtimehealth": {
+            "path": "/api/:version/runtimehealth",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "runtimelane": {
             "path": "/api/:version/runtimelane",
             "allowedMethods": [

@@ -202,6 +202,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | AR-007: an agent's own tooling must be allowed by its definition. Nine issues blocked because the permission layer refused the agent's design review, an approved force-with-lease push, or its test migration. |
 | Consequences | Gaia only stores and validates the list. Applying it to a session is Talos' job (adt-5891). A Prometheus field is out of scope. |
 
+### D-020 — Each runtime reports its machine health to `runtime_health`, one row per runtime, and Gaia judges it
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5882) |
+| Decision | The model `Runtimehealth` (table `runtime_health`; GET and POST, standard CRUD) keeps the latest report of each runtime: `runtimeId` (the Serviceclient record id, unique), `serviceClientId` (the oauth client id, stamped by Gaia, never taken from the body), `dockerHealthy`, `load1`, `cpuCount`, `memAvailablePercent`, `runningSuites` (a JSON list of repository names) , `gaiaReachable` and `reportedAt` (the database clock). A POST never inserts a row per report: `Runtimehealth::save()` calls `RuntimeHealthReports::record()`, one `INSERT … ON CONFLICT ("runtimeId") DO UPDATE` with no read first, which finds the runtime from the calling client's id. `runtimehealthBehavior` checks the fields (flags are booleans, load from 0, cpu count from 1, memory 0 to 100, suites a list of names) and refuses a create with no calling service client, so users cannot create. A runtime (scopes `runtimehealth.create` and `runtimehealth.get`, filter on its own `serviceClientId`) reads its own row, the observability service reads all (`runtimehealth.get`), and users read as system administrators through the role. `RuntimeHealthJudge` answers `isHealthy(runtimeId)` (a report no older than `agent.health.staleSeconds`, Docker healthy, Gaia reachable; no report counts as unhealthy) and `isCalm(runtimeId, repo)` (healthy, load1 per cpu not above `agent.health.maxLoadPerCpu`, no suite of the repo running). Limits: `agent.health.maxLoadPerCpu` 0.8, `agent.health.staleSeconds` 180. |
+| Why | A retry of a blocked agent run must wait out contention only while the machine is calm, and service-down only after a health check passes (AR-004). Only the runtime's machine knows its Docker, load and running suites, so it reports and Gaia judges. |
+| Consequences | A list in the body of a POST must be sent as `{"data": {"attributes": {...}}}` or as a JSON string, as `RestController` reads a flat body with a nested array as a batch. Age is measured on the database clock, so the runtime's clock does not matter. A deleted or unknown service client cannot report (the insert writes nothing and the request fails). The Talos side reports every minute (separate issue). |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -213,6 +222,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 | Date | Change |
 |------|--------|
 | 2026-12-27 | D-019: `agents.allowedCommands`, validated by `AgentAllowedCommands` in `agentConfigBehavior` (agaia-5883) |
+| 2026-12-27 | D-020: `Runtimehealth` resource, `RuntimeHealthJudge`, limits `agent.health.maxLoadPerCpu` and `agent.health.staleSeconds` (agaia-5882) |
 | 2026-12-18 | D-016: capacity calibration (`Capacitycalibration`, `CapacityCalibrationJob`, `CapacityMeasurements`, `CalibrationResult`, `InstallCalibration`, `capacity.calibrate` and `capacity.probe` handlers) (agaia-5857) |
 | 2026-12-18 | D-018: nightly `capacity.profiles` job and `cost_profiles` table (`Costprofile`, `CostProfiler`) (agaia-5856) |
 | 2026-12-18 | D-017: hourly `capacity.eventrates` job and `event_rates` table (`Eventrate`, `EventRateRollup`), 90-day `eventRates` retention (agaia-5855) |

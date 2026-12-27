@@ -1,0 +1,200 @@
+{
+  "name": "gaia-acl-apis",
+  "version": 2,
+  "basePath": "/api/v1",
+  "description": "Runtime health (Runtime D-020): a runtime creates and reads its own report, the observability service reads, users read and cannot create.",
+  "apis": [
+    {
+      "id": "acl-service-token-runtime-runtimehealth-create-allowed",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "source": "acl-service-token",
+      "store": {
+        "runtime.runtimeHealthId": "data.id"
+      }
+    },
+    {
+      "id": "acl-runtimehealth-create-by-user-refused",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": true,
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      },
+      "source": "acl-runtimehealth"
+    },
+    {
+      "id": "acl-runtimehealth-list-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.runtimeHealthId}"
+        ]
+      },
+      "source": "acl-runtimehealth"
+    },
+    {
+      "id": "acl-service-token-unbound-runtimehealth-create-denied",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceUnboundRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-runtimehealth-create-denied",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceHermes",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-observability-runtimehealth-create-denied",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceObservability",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-observability-runtimehealth-list-allowed",
+      "method": "GET",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceObservability",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.runtimeHealthId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-unbound-runtimehealth-list-denied",
+      "method": "GET",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceUnboundRuntime",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-runtimehealth-list-denied",
+      "method": "GET",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceHermes",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    }
+  ]
+}

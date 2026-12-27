@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 319,
+        "total": 320,
         "enabled": 276,
-        "disabled": 43,
-        "routeResources": 103,
+        "disabled": 44,
+        "routeResources": 104,
         "withMetadata": 76,
-        "skippedResources": 25
+        "skippedResources": 26
     },
     "apis": [
         {
@@ -4942,6 +4942,20 @@
                 ],
                 "shape": "json"
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-runtimehealth-api-v1-runtimehealth",
+            "method": "GET",
+            "path": "/api/v1/runtimehealth",
+            "resource": "runtimehealth",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "enabled": false,
+            "skipReason": "Service only: a runtime reports its own machine health, one row per runtime, and users are denied; acl and client cases cover it (Runtime D-020)",
             "source": "backend-metadata"
         },
         {

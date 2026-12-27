@@ -1,0 +1,166 @@
+{
+  "name": "gaia-client-apis",
+  "version": 1,
+  "basePath": "/api/v1",
+  "apis": [
+    {
+      "id": "runtimehealth-first-report-creates-the-row",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.runtimeHealthId": "data.id"
+      }
+    },
+    {
+      "id": "runtimehealth-repeat-report-updates-the-one-row",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 2.25,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.runtimeHealthId}"
+        ]
+      }
+    },
+    {
+      "id": "runtimehealth-running-suites-as-a-json-string",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "dockerHealthy": true,
+        "load1": 0.1,
+        "cpuCount": 2,
+        "memAvailablePercent": 80,
+        "runningSuites": "[\"ares\"]",
+        "gaiaReachable": true
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.runtimeHealthId}"
+        ]
+      }
+    },
+    {
+      "id": "runtimehealth-runtime-reads-its-own-row",
+      "method": "GET",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.runtimeHealthId}"
+        ]
+      }
+    },
+    {
+      "id": "runtimehealth-create-rejects-a-bad-cpu-count",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": true,
+            "load1": 0.5,
+            "cpuCount": 0,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "runtimehealth-create-rejects-suites-that-are-not-a-list",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "dockerHealthy": true,
+        "load1": 0.5,
+        "cpuCount": 4,
+        "memAvailablePercent": 62.5,
+        "runningSuites": "gaia",
+        "gaiaReachable": true
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "runtimehealth-create-rejects-a-flag-that-is-not-a-boolean",
+      "method": "POST",
+      "path": "/api/v1/runtimehealth",
+      "resource": "runtimehealth",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "attributes": {
+            "dockerHealthy": "maybe",
+            "load1": 0.5,
+            "cpuCount": 4,
+            "memAvailablePercent": 62.5,
+            "runningSuites": [
+              "gaia"
+            ],
+            "gaiaReachable": true
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    }
+  ]
+}

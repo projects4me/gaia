@@ -159,6 +159,10 @@ final class LimitCatalog
             // Capacity estimate (Capacity D-001, §6.2): near at or above warn, exceeds above the ceiling.
             new L('capacity.warnPercent', L::UNIT_PERCENT, 70, 1, 100, []),
             new L('capacity.ceilingPercent', L::UNIT_PERCENT, 90, 1, 100, []),
+            // Runtime health (Runtime D-020): a machine is calm below this one-minute load per cpu, and a report older
+            // than the stale seconds counts as unhealthy.
+            new L('agent.health.maxLoadPerCpu', L::UNIT_FACTOR, 0.8, 0.1, 10, []),
+            new L('agent.health.staleSeconds', L::UNIT_SECONDS, 180, 1, 3600, []),
         ];
     }
 }

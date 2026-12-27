@@ -65,6 +65,7 @@ $skipResources = [
     'runtimelane' => 'Service only: the observability service reads the lane view and users are denied (PP-007); acl and client cases cover it',
     'runtimeoverdue' => 'Service only: the observability service reads the overdue view and users are denied (Clock D-004); acl and client cases cover it',
     'clocktick' => 'Service only: Hermes posts its heartbeat, one row per subscriber, and users are denied (Schedules D-002); acl and client cases cover it',
+    'runtimehealth' => 'Service only: a runtime reports its own machine health, one row per runtime, and users are denied; acl and client cases cover it (Runtime D-020)',
 ];
 
 /** Resources where mutations are unsafe even if metadata exists (GET still enabled). */

@@ -87,15 +87,16 @@
 | resetpassword | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | role | gcud | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | runattention | ---- | ---- | g--- | ---- | g--- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
+| runtimehealth | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | runtimelane | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | runtimeoverdue | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
-| runtoken | ---- | ---- | g--- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 
 <a id="matrix-3-4"></a>
 ## Matrix (3/4)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| runtoken | ---- | ---- | g--- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | savedsearch | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | scoreboard | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
 | search | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- |
@@ -129,13 +130,13 @@
 | workflowdryrun | ---- | ---- | ---- | ---- | ---- | -c-- | ---- | ---- | ---- | gc-- | ---- | ---- | ---- | ---- | ---- | ---- |
 | workflowedge | ---- | ---- | ---- | ---- | ---- | -c-- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | workflowevent | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
-| workflownode | ---- | ---- | ---- | ---- | ---- | -cu- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 
 <a id="matrix-4-4"></a>
 ## Matrix (4/4)
 
 | Resource | aclAgent | aclFields | aclMembers | aclNoConversation | aclNoProject | aclNoSetting | aclProjectOnly | aclScopedToken | anonymous | default | serviceAres | serviceHermes | serviceMnemosyne | serviceObservability | serviceRuntime | serviceUnboundRuntime |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| workflownode | ---- | ---- | ---- | ---- | ---- | -cu- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | workflowreference | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | workflowrun | ---- | -c-- | g--- | ---- | ---- | -c-- | -c-- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
 | workflowrunstep | ---- | ---- | g--- | ---- | ---- | ---- | ---- | ---- | ---- | gcud | ---- | ---- | ---- | ---- | ---- | ---- |
