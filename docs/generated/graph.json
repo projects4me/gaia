@@ -22973,6 +22973,240 @@
       }
     },
     {
+      "id": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "case",
+      "key": "client/agentblock-retry-broken-block-was-escalated",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.retryBrokenBlockId}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryBrokenBlockId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "case",
+      "key": "client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.retryIssueId"
+        ],
+        "stores": [
+          "runtime.retryBrokenBlockId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "case",
+      "key": "client/agentblock-retry-contention-report-plans-a-retry",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.retryIssueId"
+        ],
+        "stores": [
+          "runtime.retryContentionBlockId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-due-again",
+      "type": "case",
+      "key": "client/agentblock-retry-due-again",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryContentionBlockId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "case",
+      "key": "client/agentblock-retry-due-counts-the-retry",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryContentionBlockId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "case",
+      "key": "client/agentblock-retry-escalation-commented-the-history",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/comment",
+        "resource": "comment",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentUserId",
+          "runtime.retryIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "case",
+      "key": "client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issue/{runtime.retryIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "case",
+      "key": "client/agentblock-retry-escalation-wrote-its-event",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentevent",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryBrokenBlockId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "case",
+      "key": "client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.retryContentionBlockId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "case",
+      "key": "client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentevent",
+        "resource": "agentevent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.retryIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "case",
+      "key": "client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.retryContentionBlockId",
+          "runtime.retryIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-retry-setup-issue",
+      "type": "case",
+      "key": "client/agentblock-retry-setup-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "otherAgentUserId",
+          "projectId",
+          "projectShortcode",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.retryIssueId"
+        ]
+      }
+    },
+    {
       "id": "case:client/agentblock-retrying-counts-a-retry",
       "type": "case",
       "key": "client/agentblock-retrying-counts-a-retry",
@@ -45701,6 +45935,23 @@
         "implements": [],
         "hooks": [
           "afterDelete"
+        ]
+      }
+    },
+    {
+      "id": "component:Events\\AgentRetryLiveEvents",
+      "type": "component",
+      "key": "Events\\AgentRetryLiveEvents",
+      "attributes": {
+        "kind": "event",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\Events\\AgentRetryLiveEvents",
+        "file": "app/api/v1/controllers/components/events/AgentRetryLiveEvents.php",
+        "extends": null,
+        "implements": [
+          "AgentRetryRequests"
+        ],
+        "hooks": [
+          "retryRequested"
         ]
       }
     },
@@ -118688,6 +118939,486 @@
       "from": "case:client/agentblock-resolved-block-stays-resolved",
       "type": "runs_as",
       "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-broken-report-is-queued-to-escalate"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-block-was-escalated",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-broken-report-is-queued-to-escalate",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-contention-report-plans-a-retry",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-contention-report-plans-a-retry"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-again",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-contention-report-plans-a-retry"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblock-retry-due-counts-the-retry",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "covers",
+      "to": "controller:comment"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "exercises",
+      "to": "route:GET /api/v1/comment"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-commented-the-history",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-broken-report-is-queued-to-escalate"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentevent"
+    },
+    {
+      "from": "case:client/agentblock-retry-escalation-wrote-its-event",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-contention-report-plans-a-retry"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolved-as-retried-ok",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "covers",
+      "to": "controller:agentevent"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentevent"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-hand-off-resolves-the-retrying-block",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-contention-report-plans-a-retry"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "depends_on",
+      "to": "case:client/agentblock-retry-setup-issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/agentblock-retry-setup-issue",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
     },
     {
       "from": "case:client/agentblock-retrying-counts-a-retry",

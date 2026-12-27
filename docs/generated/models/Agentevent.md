@@ -30,4 +30,4 @@
 - controller: Gaia\MVC\REST\Controllers\AgenteventController
 - routes: GET /api/v1/agentevent, GET /api/v1/agentevent/{id}, GET /api/v1/agentevent/{id}/{relation}, OPTIONS /api/v1/agentevent, POST /api/v1/agentevent
 - components: -
-- cases: 12 (acl 6, backend 2, client 4); gaia-dev cases agentevent
+- cases: 13 (acl 6, backend 2, client 5); gaia-dev cases agentevent

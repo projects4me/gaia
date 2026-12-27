@@ -40,9 +40,17 @@ final class AgentBlockVocabulary
         self::STATUS_RESOLVED,
     ];
 
+    /**
+     * The statuses of a block being retried: Gaia set it retry_due (Agent runtime D-004) and the runtime may move it to
+     * retrying while the retry runs.
+     */
+    public const RETRY_STATUSES = [self::STATUS_RETRY_DUE, self::STATUS_RETRYING];
+
+    public const RESOLUTION_RETRIED_OK = 'retried_ok';
+
     public const RESOLUTION_FIXED_BY_ISSUE = 'fixed_by_issue';
 
-    public const RESOLUTIONS = ['retried_ok', self::RESOLUTION_FIXED_BY_ISSUE, 'person', 'cancelled'];
+    public const RESOLUTIONS = [self::RESOLUTION_RETRIED_OK, self::RESOLUTION_FIXED_BY_ISSUE, 'person', 'cancelled'];
 
     public const EVENT_BLOCKED = 'blocked';
     public const EVENT_RETRIED = 'retried';

@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Agents\Blocks\AgentBlockHandOffs;
 use Gaia\Libraries\Agents\Blocks\AgentBlockReferences;
 use Gaia\Libraries\Agents\Blocks\AgentBlockText;
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary as V;
@@ -21,7 +22,9 @@ use Phalcon\Mvc\Model\Behavior;
  * is, with `at` stamped. An event a runtime posts comes from a runtime (the stamped `serviceClientId`) for an agent
  * it serves, on a live issue, and is a hand-off (`handed_off`): the other kinds follow a block's status changes. Its
  * `blockId`, when given, must be a block of the same issue. projectId comes from the issue, `at` is now and the note
- * is cut to 2,000 characters. An event is never changed.
+ * is cut to 2,000 characters. An event is never changed. After a posted hand-off is saved, the agent's blocks of the
+ * issue that are being retried (only its `blockId` when given) are resolved as retried_ok (AgentBlockHandOffs, D-004),
+ * in the event's transaction.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -44,6 +47,9 @@ class agenteventBehavior extends Behavior implements BehaviorInterface
                 return $this->check($model);
             case 'beforeValidationOnUpdate':
                 return $this->reject($model, 'id', 'An agent event cannot be changed.');
+            case 'afterCreate':
+                $this->afterHandOff($model);
+                return null;
         }
 
         return null;
@@ -94,6 +100,27 @@ class agenteventBehavior extends Behavior implements BehaviorInterface
         $model->note = $text->note($model->note ?? null);
 
         return true;
+    }
+
+    /**
+     * @param  ModelInterface $model
+     * @return void
+     */
+    protected function afterHandOff($model)
+    {
+        if (($model instanceof Agentevent && $model->isWrittenForBlock()) || ($model->kind ?? null) !== V::EVENT_HANDED_OFF) {
+            return;
+        }
+        $blockId = ($model->blockId ?? '') !== '' ? (string) $model->blockId : null;
+        $this->handOffs()->resolveRetried((string) $model->issueId, (string) $model->agentId, $blockId);
+    }
+
+    /**
+     * @return AgentBlockHandOffs
+     */
+    protected function handOffs(): AgentBlockHandOffs
+    {
+        return new AgentBlockHandOffs();
     }
 
     /**

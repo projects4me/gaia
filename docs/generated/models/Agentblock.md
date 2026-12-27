@@ -44,4 +44,4 @@
 - controller: Gaia\MVC\REST\Controllers\AgentblockController
 - routes: GET /api/v1/agentblock, GET /api/v1/agentblock/{id}, GET /api/v1/agentblock/{id}/{relation}, OPTIONS /api/v1/agentblock, PATCH /api/v1/agentblock, PATCH /api/v1/agentblock/{id}, POST /api/v1/agentblock
 - components: -
-- cases: 30 (acl 13, backend 2, client 15); gaia-dev cases agentblock
+- cases: 38 (acl 13, backend 2, client 23); gaia-dev cases agentblock

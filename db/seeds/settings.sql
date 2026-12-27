@@ -43,5 +43,11 @@ VALUES
     ('0d23f886-a5a5-59e1-8927-d3c8702e2fff', 'capacity.warnPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('080d2a9c-3945-5335-915c-583f317f0b70', 'capacity.ceilingPercent', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('ed27b09f-5ac9-526d-913d-3cece9ce04ad', 'agent.health.maxLoadPerCpu', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
-    ('a8a76e9f-8dde-5e55-bc1f-d17c621879df', 'agent.health.staleSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
+    ('a8a76e9f-8dde-5e55-bc1f-d17c621879df', 'agent.health.staleSeconds', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('9c346184-aca5-5294-a23a-aec503bb29f2', 'agent.retry.contentionMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('32285a90-505d-535f-bae5-f87478a11101', 'agent.retry.serviceDownMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('d3e9bf4c-f97c-5fb1-91dc-db52fe02c469', 'agent.retry.serviceDownMaxMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('14c2839e-20d1-570d-a162-c98c98f83e57', 'agent.retry.rearmMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('8d64efff-b4b2-538a-9981-fe3fb183f255', 'agent.retry.maxRetries', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('278b7d3c-0503-5a56-bbdb-ce0891f63bce', 'agent.retry.windowMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
 ON CONFLICT (name) DO NOTHING;

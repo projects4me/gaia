@@ -14,8 +14,16 @@
  *   `broken`). Patterns are PCRE bodies without delimiters, matched case-insensitively and per line (`^`/`$`).
  * - class: contention (the machine was busy: retry soon), service_down (a service the agent needs was down: retry
  *   when it is back) or broken (the agent's environment or the base is broken: needs a fix first).
+ * - retry: who is expected to act on a blocked issue, and the status an escalated issue moves to (BlockRetryRules).
  */
 $config['agentBlocks'] = array(
+    // Retries (Agent runtime D-004; the timings are the agent.retry.* limits): a block is not retried while a person
+    // is expected to act on its issue, that is while the issue's status is one of waitingStatuses (compared without
+    // case) or the issue is not assigned to the agent's user. An escalated block's issue moves to escalationStatus.
+    'retry' => array(
+        'waitingStatuses' => array('feedback', 'pending'),
+        'escalationStatus' => 'feedback',
+    ),
     'rules' => array(
         array(
             'name' => 'docker_down',

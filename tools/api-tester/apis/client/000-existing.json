@@ -6096,6 +6096,290 @@
       }
     },
     {
+      "id": "agentblock-retry-setup-issue",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Agent block retry {runId}",
+            "owner": "{userId}",
+            "assignee": "{otherAgentUserId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "assignee": "{otherAgentUserId}"
+        }
+      },
+      "store": {
+        "runtime.retryIssueId": "data.id"
+      }
+    },
+    {
+      "id": "agentblock-retry-broken-report-is-queued-to-escalate",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.retryIssueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "retry broken block",
+            "class": "broken",
+            "reason": "base_test_failed"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "broken",
+          "nextRetryAt": null
+        }
+      },
+      "drain": [
+        "agent"
+      ],
+      "store": {
+        "runtime.retryBrokenBlockId": "data.id"
+      }
+    },
+    {
+      "id": "agentblock-retry-broken-block-was-escalated",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.retryBrokenBlockId}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "escalated",
+          "retryCount": 0
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-escalation-wrote-its-event",
+      "method": "GET",
+      "path": "/api/v1/agentevent",
+      "resource": "agentblock",
+      "auth": true,
+      "query": {
+        "query": "((Agentevent.blockId : {runtime.retryBrokenBlockId}) AND (Agentevent.kind : escalated))",
+        "limit": "1"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "attributesEqual": {
+          "kind": "escalated"
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-escalation-commented-the-history",
+      "method": "GET",
+      "path": "/api/v1/comment",
+      "resource": "comment",
+      "auth": true,
+      "query": {
+        "query": "((Comment.relatedId : {runtime.retryIssueId}))",
+        "limit": "1"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "attributesEqual": {
+          "relatedTo": "issue",
+          "createdUser": "{otherAgentUserId}"
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-escalation-moved-the-issue-to-feedback",
+      "method": "GET",
+      "path": "/api/v1/issue/{runtime.retryIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "feedback"
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-contention-report-plans-a-retry",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.retryIssueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "retry contention block",
+            "class": "contention"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "contention"
+        },
+        "attributesPresent": [
+          "nextRetryAt"
+        ]
+      },
+      "store": {
+        "runtime.retryContentionBlockId": "data.id"
+      }
+    },
+    {
+      "id": "agentblock-retry-due-counts-the-retry",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "id": "{runtime.retryContentionBlockId}",
+          "attributes": {
+            "status": "retry_due"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retry_due",
+          "retryCount": 1
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-repeat-while-retrying-reopens-the-block",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.retryIssueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "retry contention block",
+            "class": "contention"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "idsIncludes": [
+          "{runtime.retryContentionBlockId}"
+        ],
+        "attributesEqual": {
+          "status": "open",
+          "retryCount": 1
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-due-again",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "id": "{runtime.retryContentionBlockId}",
+          "attributes": {
+            "status": "retry_due"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retry_due",
+          "retryCount": 2
+        }
+      }
+    },
+    {
+      "id": "agentblock-retry-hand-off-resolves-the-retrying-block",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{runtime.retryIssueId}",
+            "agentId": "{otherAgentId}",
+            "kind": "handed_off",
+            "note": "PR opened"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "agentblock-retry-hand-off-resolved-as-retried-ok",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.retryContentionBlockId}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "resolved",
+          "resolution": "retried_ok"
+        }
+      }
+    },
+    {
       "id": "serviceclient-rotate-own-secret",
       "method": "PATCH",
       "path": "/api/v1/serviceclient/{serviceclientId}",
