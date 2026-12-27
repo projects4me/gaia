@@ -90,6 +90,12 @@ alerting:
   laneUtilisation:
     percent: 90
     for: 15m
+  # More than `count` agent blocks escalated within `window` (Gaia's agentevent resource, kind escalated);
+  # `windowSeconds` is the same window in seconds; change both together.
+  agentEscalations:
+    count: 5
+    window: 1h
+    windowSeconds: 3600
   # Backpressure on (rules/gaia-protections.yaml p4m_backpressure_on:rate5m) for `for`.
   backpressure:
     for: 15m
