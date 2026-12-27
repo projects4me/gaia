@@ -480,3 +480,50 @@ groups:
               expression: B
               conditions:
                 - evaluator: { type: gt, params: [0] }
+
+  # Agent blocks (Agent runtime D-001, AR-006): the escalated events of Gaia's agentevent resource, read with the
+  # observability service client. Each escalation is a block no retry could clear and is now waiting for a person.
+  - orgId: 1
+    name: Agents
+    folder: Observability
+    interval: 1m
+    rules:
+      - uid: p4m-agent-escalations
+        title: Agent escalations
+        condition: C
+        for: 0s
+        noDataState: Alerting
+        execErrState: Alerting
+        isPaused: false
+        labels:
+          severity: warning
+        annotations:
+          summary: More than {{ .Values.alerting.agentEscalations.count }} agent blocks were escalated in the last {{ .Values.alerting.agentEscalations.window }}.
+          description: "List them with GET /api/v1/agentevent?query=((Agentevent.kind : escalated)) (observability service token); each event names its block, issue and agent. The Agents dashboard shows the open blocks by class and the top signatures."
+        data:
+          - refId: A
+            relativeTimeRange: { from: {{ .Values.alerting.agentEscalations.windowSeconds }}, to: 0 }
+            datasourceUid: gaia
+            model:
+              refId: A
+              type: json
+              source: url
+              parser: backend
+              format: table
+              url: /api/v1/agentevent
+              url_options:
+                method: GET
+                params:
+                  - { key: limit, value: "1" }
+                  - { key: query, value: "((Agentevent.kind : escalated) AND (Agentevent.at >: '${__from:date:iso}'))" }
+              root_selector: meta
+              columns:
+                - { selector: count, text: escalations, type: number }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [{{ .Values.alerting.agentEscalations.count }}] }
