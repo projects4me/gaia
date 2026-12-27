@@ -21,5 +21,5 @@
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 23
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 15
 - serviceObservability no login | allow 0, members 0, deny 0 | cases 17
-- serviceRuntime no login | allow 0, members 0, deny 0 | cases 49
+- serviceRuntime no login | allow 0, members 0, deny 0 | cases 52
 - serviceUnboundRuntime no login | allow 0, members 0, deny 0 | cases 6

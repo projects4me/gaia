@@ -22,7 +22,7 @@ final class AgentBlockVocabulary
     public const STEPS = ['implement', 'ci_fix', 'conflict_fix', 'review_fix', 'other'];
 
     /**
-     * The class of a block; null until it is classified (agaia-5881).
+     * The class of a block: sent by the runtime or given by BlockClassifier on the report (Agent runtime D-002).
      */
     public const CLASSES = ['contention', 'service_down', 'broken', 'other'];
 

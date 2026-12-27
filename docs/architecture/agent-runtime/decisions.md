@@ -7,7 +7,7 @@ resolutions, as data (Gaia doc *Process Platform — Agent runtime requirements*
 |-------|-------|
 | Status | Accepted |
 | Scope | Agent blocks and agent events reported by runtimes |
-| Primary code | `app/metadata/model/Agentblock.php`, `app/metadata/model/Agentevent.php`, `app/models/Agentblock.php`, `core/mvc/models/behaviors/agentblockBehavior.php`, `core/mvc/models/behaviors/agenteventBehavior.php`, `core/libs/agents/blocks/AgentBlockLifecycle.php`, `core/libs/agents/blocks/AgentBlockRepeats.php`, `core/libs/agents/blocks/AgentBlockText.php`, `core/libs/agents/blocks/AgentEvents.php`, `core/libs/agents/RuntimeAgents.php` |
+| Primary code | `app/metadata/model/Agentblock.php`, `app/metadata/model/Agentevent.php`, `app/models/Agentblock.php`, `core/mvc/models/behaviors/agentblockBehavior.php`, `core/mvc/models/behaviors/agenteventBehavior.php`, `core/libs/agents/blocks/AgentBlockLifecycle.php`, `core/libs/agents/blocks/AgentBlockRepeats.php`, `core/libs/agents/blocks/AgentBlockText.php`, `core/libs/agents/blocks/AgentEvents.php`, `core/libs/agents/blocks/BlockClassifier.php`, `core/libs/agents/blocks/BlockSignature.php`, `config/agentblocks.php`, `core/libs/agents/RuntimeAgents.php` |
 
 ---
 
@@ -29,6 +29,15 @@ resolutions, as data (Gaia doc *Process Platform — Agent runtime requirements*
 | Why | Talos wrote blocks only as comment text, so how long an issue was blocked, how often a failure recurred and what unblocked it could not be counted (AR-006). Matching a repeat on the issue and the signature hash keeps one row per block, so counts and durations stay honest; the lock keeps two reports of the same block at once from making two rows. Writing the event in the save's transaction keeps the story and the state from drifting apart. Users only reading keeps the record the runtime's account of what happened. |
 | Consequences | New tables `agent_blocks` and `agent_events` (from the model metadata). Existing runtime and observability clients keep their stored scopes: an admin adds the new ones to each. Classifying a block and normalising its signature are agaia-5881; retries and Prometheus UI are out of scope; the Agents dashboard panels are agaia-5887. |
 
+### D-002 — Gaia classifies a reported block by ordered rules and normalises its signature
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5881, AR-004) |
+| Decision | **Class.** A block's `class` decides how it is retried (agaia-5885). A class the runtime sends on the report is kept when it is one of contention, service_down, broken, other, and refused (422, `class must be one of …`) otherwise; a change (`PATCH`) may set it only to one of them too. A report without a class gets one from `BlockClassifier`, with the ordered rules of `config/agentblocks.php` (ported from Talos' `classifier.py` RULES): a reason equal to one of a rule's structured reasons (base_test_failed, runtime_restart, suite_timeout, permission_refused, permission_denied) picks that rule first; otherwise the first rule with a pattern (case-insensitive, per line) found in the reason, the reported signature or the masked detail wins. **service_down**: Docker down, Gaia 5xx, Postgres down, runtime restart. **contention**: Docker memory or disk pressure, test contention (tree changed, overwritten logs, hung runner, no free slot), suite timeout. **broken**: bad worktree, missing package or tool, stale runtime copy, migration needed, dirty generated files, base_test_failed, permission refused. No match is **other**, retried like broken. Talos' merge_conflict, ci_failed and handback_failed incidents are not block classes and come out as other. **Signature.** `BlockSignature` takes the first line of the reported signature that reads as an error (else its first line with text), or of the detail when no signature was sent (a report needs one of them: `signature is required.`), and replaces timestamps and clock times (`<time>`), UUIDs (`<id>`), temporary folders and names (`<tmp>`), a path's folders (`<path>/` before the file name), hex ids (`<hex>`) and numbers (`<n>`), collapses white space and cuts it to 255 characters; `signatureHash` is its SHA-256. The stored signature is the normalised one, so a repeat (D-001) matches the same failure from another checkout, run or line. A repeat keeps the open block's class. |
+| Why | The class decides the retry, so the runtime that retries must own the rules, not each worker (AR-004); keeping them in a config file lets them change without code. A signature that keeps paths, line numbers or ids would make every run of the same failure a new block and its counts meaningless. A class sent by the runtime is kept because it may know more than the log shows. |
+| Consequences | Retry timing, caps and escalation by class are agaia-5885; Talos reporting blocks to Gaia is adt-5888. A block's class is not re-derived when a repeat brings a new detail. Numbers, HTTP status codes included, become `<n>`, so failures that differ only in a number share one block. Blocks opened before this change keep their raw signature; none exist yet, since no runtime reports blocks before adt-5888. |
+
 ---
 
 ## Changelog
@@ -36,3 +45,4 @@ resolutions, as data (Gaia doc *Process Platform — Agent runtime requirements*
 | Date | Change |
 |---|---|
 | 2026-12-27 | D-001: Agentblock and Agentevent record agent blocks and events; `acl.users` may list the actions users may perform (agaia-5880) |
+| 2026-12-27 | D-002: a reported block is classified by the rules in config/agentblocks.php and its signature normalised (agaia-5881) |

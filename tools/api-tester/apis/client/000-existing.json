@@ -5630,7 +5630,7 @@
             "issueId": "{issueId}",
             "agentId": "{otherAgentId}",
             "step": "ci_fix",
-            "signature": "  client block {runId} ",
+            "signature": "  client block in /home/a/.runs/issue-12/gaia/core/libs/Foo.php:41 ",
             "reason": "CI red"
           }
         }
@@ -5642,11 +5642,92 @@
           "status": "open",
           "step": "ci_fix",
           "retryCount": 0,
-          "signature": "client block {runId}"
+          "signature": "client block in <path>/Foo.php:<n>",
+          "class": "other"
         }
       },
       "store": {
         "runtime.clientAgentblockId": "data.id"
+      }
+    },
+    {
+      "id": "agentblock-report-without-a-class-is-classified",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client docker block",
+            "detail": "npm ci\nCannot connect to the Docker daemon at unix:///var/run/docker.sock. Is the docker daemon running?"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "service_down"
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-keeps-the-class-it-was-sent",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client contention block",
+            "class": "contention",
+            "detail": "Cannot connect to the Docker daemon"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "class": "contention"
+        }
+      }
+    },
+    {
+      "id": "agentblock-report-needs-a-block-class",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "client flaky block",
+            "class": "flaky"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "class must be one of contention, service_down, broken, other."
+        }
       }
     },
     {
@@ -5662,7 +5743,7 @@
             "issueId": "{issueId}",
             "agentId": "{otherAgentId}",
             "step": "ci_fix",
-            "signature": "client block {runId}",
+            "signature": "client block in D:\\work\\gaia\\core\\libs\\Foo.php:97",
             "reason": "CI red"
           }
         }
@@ -5822,7 +5903,7 @@
             "issueId": "{issueId}",
             "agentId": "{otherAgentId}",
             "step": "ci_fix",
-            "signature": "client block {runId}",
+            "signature": "client block in /srv/gaia/core/libs/Foo.php:3",
             "reason": "CI red"
           }
         }

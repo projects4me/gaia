@@ -8,6 +8,7 @@ namespace Gaia\Tests\Models\Behaviors;
 
 use Gaia\Libraries\Agents\Blocks\AgentBlockReferences;
 use Gaia\Libraries\Agents\Blocks\AgentEvents;
+use Gaia\Libraries\Agents\Blocks\BlockClassifier;
 use Gaia\Libraries\Agents\RuntimeAgents;
 use Gaia\MVC\Models\Behaviors\agentblockBehavior;
 use PHPUnit\Framework\TestCase;
@@ -39,10 +40,62 @@ class AgentblockBehaviorTest extends TestCase
         $this->assertSame('project-1', $model->projectId);
         $this->assertSame('db down', $model->signature);
         $this->assertSame(hash('sha256', 'db down'), $model->signatureHash);
-        $this->assertNull($model->class);
+        $this->assertSame('broken', $model->class);
         $this->assertSame('open', $model->status);
         $this->assertSame(0, $model->retryCount);
         $this->assertSame($model->firstBlockedAt, $model->lastBlockedAt);
+    }
+
+    public function testAReportWithoutAClassIsClassified()
+    {
+        $model = $this->model($this->report(['class' => '', 'detail' => "npm ci\nCannot connect to the Docker daemon at unix:///var/run/docker.sock"]));
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('service_down', $model->class);
+
+        $model = $this->model($this->report(['reason' => 'base_test_failed', 'detail' => 'out of memory']));
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('broken', $model->class);
+
+        $model = $this->model($this->report());
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('other', $model->class);
+    }
+
+    public function testAClassThatIsNotABlockClassIsRefused()
+    {
+        $model = $this->model($this->report(['class' => 'flaky']));
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertSame(['class must be one of contention, service_down, broken, other.'], $model->messages);
+
+        $model = $this->model($this->stored(['class' => 'flaky']), $this->stored());
+        $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertSame(['class must be one of contention, service_down, broken, other.'], $model->messages);
+    }
+
+    public function testTheSameFailureFromAnotherCheckoutHasTheSameSignature()
+    {
+        $first = $this->model($this->report([
+            'signature' => 'PHP Fatal error: Uncaught Error in /home/a/.runs/issue-12/gaia/core/libs/Foo.php:41',
+        ]));
+        $second = $this->model($this->report([
+            'signature' => 'PHP Fatal error: Uncaught Error in /home/b/.runs/issue-98/gaia/core/libs/Foo.php:57',
+        ]));
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $first));
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $second));
+        $this->assertSame('PHP Fatal error: Uncaught Error in <path>/Foo.php:<n>', $first->signature);
+        $this->assertSame($first->signature, $second->signature);
+        $this->assertSame($first->signatureHash, $second->signatureHash);
+        $this->assertSame(hash('sha256', $first->signature), $first->signatureHash);
+    }
+
+    public function testWithoutASignatureItIsTakenFromTheDetail()
+    {
+        $model = $this->model($this->report(['signature' => null, 'detail' => "running suite\nError: tree changed at 12:01:33"]));
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('Error: tree changed at <time>', $model->signature);
+        $this->assertSame('contention', $model->class);
     }
 
     public function testAReportNeedsARuntimeThatServesTheAgent()
@@ -277,6 +330,14 @@ class AgentblockBehaviorTest extends TestCase
             {
                 $this->test = $test;
                 $this->locked = $locked;
+            }
+
+            protected function classifier(): BlockClassifier
+            {
+                $config = [];
+                require __DIR__ . '/../../../config/agentblocks.php';
+
+                return new BlockClassifier($config['agentBlocks']['rules']);
             }
 
             protected function references(): AgentBlockReferences
