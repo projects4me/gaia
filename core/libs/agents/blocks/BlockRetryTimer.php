@@ -73,6 +73,25 @@ class BlockRetryTimer
     }
 
     /**
+     * Cancels the block's waiting timer: the one of its current retry, and the re-armed one due at its nextRetryAt
+     * (Agent runtime D-005, a block that waits for its blocker issue).
+     *
+     * @param  string      $blockId
+     * @param  int         $retryCount
+     * @param  string|null $nextRetryAt UTC date and time the timer was re-armed for; null when it was not
+     * @return void
+     */
+    public function cancel(string $blockId, int $retryCount, ?string $nextRetryAt): void
+    {
+        $key = self::key($blockId, $retryCount);
+        $this->jobs->cancelLive($key);
+        if ($nextRetryAt !== null && $nextRetryAt !== '') {
+            $due = new \DateTimeImmutable($nextRetryAt, new \DateTimeZone('UTC'));
+            $this->jobs->cancelLive($key . ':rearm:' . $due->getTimestamp());
+        }
+    }
+
+    /**
      * @param  string             $blockId
      * @param  string             $key
      * @param  \DateTimeImmutable $dueAt

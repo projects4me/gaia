@@ -10,6 +10,8 @@ use Gaia\Core\MVC\Models\Model;
 use Gaia\Libraries\Agents\Blocks\AgentBlockRepeats;
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary;
 use Gaia\Libraries\Agents\Blocks\AgentEvents;
+use Gaia\Libraries\Agents\Blocks\SignatureBlockerDetector;
+use Gaia\Libraries\Utils\Savepoint;
 use Gaia\Libraries\Utils\TransactionScope;
 
 /**
@@ -28,7 +30,9 @@ class Agentblock extends Model
      * open block's lastBlockedAt (and its reason, detail and blocker when reported) is updated and a blocked event
      * added. A repeat of a block being retried (retry_due or retrying) is that retry failing: the block moves back to
      * open, which writes the blocked event and plans the next retry (agentblockBehavior, Agent runtime D-004). The
-     * record then carries the open block's id, which the response reads back.
+     * record then carries the open block's id, which the response reads back. Either way the block's signature is
+     * then given its blocker issue when it needs one (SignatureBlockerDetector, Agent runtime D-005), in the same
+     * transaction.
      *
      * @return bool false when the report is refused (the messages say why)
      */
@@ -67,10 +71,31 @@ class Agentblock extends Model
         $open = (new AgentBlockRepeats($this->getWriteConnection()))
             ->lockAndFindOpen((string) $this->issueId, (string) $this->signatureHash);
         if ($open !== null) {
-            return $this->repeat($open);
+            return $this->repeat($open) && $this->detectBlocker($open);
         }
 
-        return parent::save();
+        return parent::save() && $this->detectBlocker($this);
+    }
+
+    /**
+     * @param  Agentblock $block The block reported, or the open block a repeat updated.
+     * @return bool
+     */
+    private function detectBlocker(Agentblock $block): bool
+    {
+        // Grouping is a side effect of the report: a failure there (a refused blocker issue, link or save) is rolled
+        // back to the savepoint and logged, so the block itself is still recorded and retried or escalated by class.
+        $error = (new Savepoint($this->getWriteConnection(), 'agent_blocker_detect'))->run(function () use ($block) {
+            SignatureBlockerDetector::fromLimits()
+                ->detect($block, new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
+
+            return null;
+        });
+        if ($error !== null) {
+            error_log('agent.blocker: grouping block ' . $block->id . ' failed: ' . $error);
+        }
+
+        return true;
     }
 
     /**

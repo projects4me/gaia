@@ -7,8 +7,10 @@
 namespace Gaia\Libraries\Runtime\Handlers;
 
 use Gaia\Libraries\Agents\Blocks\AgentBlockEscalation;
+use Gaia\Libraries\Agents\Blocks\AgentBlockers;
 use Gaia\Libraries\Agents\Blocks\AgentBlockRetries;
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary as V;
+use Gaia\Libraries\Agents\Blocks\AgentRetryRequest;
 use Gaia\Libraries\Agents\Blocks\AgentRetryRequests;
 use Gaia\Libraries\Agents\Blocks\BlockRetryDecision;
 use Gaia\Libraries\Agents\Blocks\BlockRetryRules;
@@ -32,7 +34,8 @@ use Gaia\MVC\REST\Controllers\Components\Events\AgentRetryLiveEvents;
  * block's row locked, and applies what BlockRetryDecision decides:
  *
  * - skip: nothing;
- * - wait (a person is expected to act, BlockRetryRules): the block stays open with no nextRetryAt and no timer;
+ * - wait (a person is expected to act, BlockRetryRules, or the block's blocker issue is open, Agent runtime D-005):
+ *   the block stays open with no nextRetryAt and no timer;
  * - escalate: AgentBlockEscalation;
  * - rearm (a contention block's runtime is not calm, a service_down block's not healthy, RuntimeHealthJudge; the
  *   runtime is the agent's own, else its workspace's; none counts as not ready): nextRetryAt and a timer at the next
@@ -53,6 +56,7 @@ class AgentBlockRetryHandler implements JobHandler
     private ?AgentBlockEscalation $escalation;
     private ?BlockRetryTimer $timer;
     private ?AgentRetryRequests $requests;
+    private ?AgentBlockers $blockers;
 
     /**
      * Each null is built on first use, with the config, the limits and Gaia's shared `db`.
@@ -64,6 +68,7 @@ class AgentBlockRetryHandler implements JobHandler
      * @param AgentBlockEscalation|null $escalation
      * @param BlockRetryTimer|null      $timer
      * @param AgentRetryRequests|null   $requests
+     * @param AgentBlockers|null        $blockers
      */
     public function __construct(
         ?AgentBlockRetries $retries = null,
@@ -72,7 +77,8 @@ class AgentBlockRetryHandler implements JobHandler
         ?RuntimeHealthJudge $health = null,
         ?AgentBlockEscalation $escalation = null,
         ?BlockRetryTimer $timer = null,
-        ?AgentRetryRequests $requests = null
+        ?AgentRetryRequests $requests = null,
+        ?AgentBlockers $blockers = null
     ) {
         $this->retries = $retries;
         $this->times = $times;
@@ -81,6 +87,7 @@ class AgentBlockRetryHandler implements JobHandler
         $this->escalation = $escalation;
         $this->timer = $timer;
         $this->requests = $requests;
+        $this->blockers = $blockers;
     }
 
     /**
@@ -116,7 +123,8 @@ class AgentBlockRetryHandler implements JobHandler
             (string) $block->class,
             $retries->retriesOf((string) $block->issueId, (string) $block->signatureHash),
             (string) $block->firstBlockedAt,
-            $this->rules()->personExpected($issue->status, $issue->assignee, (string) $agent->userId),
+            $this->rules()->personExpected($issue->status, $issue->assignee, (string) $agent->userId)
+                || $this->blockers()->isOpenBlocker($block->blockerIssueId),
             function () use ($block, $issue, $agent) {
                 return $this->runtimeReady($block, $issue, $agent);
             },
@@ -142,14 +150,7 @@ class AgentBlockRetryHandler implements JobHandler
         $block->status = V::STATUS_RETRY_DUE;
         $block->nextRetryAt = null;
         $this->save($block);
-        $retry = [
-            'blockId' => (string) $block->id,
-            'issueId' => (string) $block->issueId,
-            'agentId' => (string) $block->agentId,
-            'attempt' => (int) $block->retryCount,
-            'agentUserId' => (string) $agent->userId,
-            'delegable' => $this->delegable($agent),
-        ];
+        $retry = AgentRetryRequest::of($block, $agent);
         $requests = $this->requests();
         $context->afterCommit(function () use ($requests, $retry) {
             $requests->retryRequested($retry);
@@ -182,17 +183,6 @@ class AgentBlockRetryHandler implements JobHandler
         }
 
         return true;
-    }
-
-    /**
-     * @param  Agent $agent
-     * @return bool Whether any runtime may take the agent's work (it has delegation scopes, live-updates D-012).
-     */
-    private function delegable(Agent $agent): bool
-    {
-        $scopes = trim((string) ($agent->delegationScopes ?? ''));
-
-        return $scopes !== '' && $scopes !== '[]';
     }
 
     /**
@@ -276,6 +266,14 @@ class AgentBlockRetryHandler implements JobHandler
         }
 
         return $this->timer;
+    }
+
+    /**
+     * @return AgentBlockers
+     */
+    private function blockers(): AgentBlockers
+    {
+        return $this->blockers = $this->blockers ?? new AgentBlockers();
     }
 
     /**

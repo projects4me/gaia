@@ -56,9 +56,9 @@
 <a id="summary"></a>
 ## Summary
 
-- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, issueAgentWorkspaceBehavior, issueParentCycleBehavior, mentionsBehavior, modifiedUserBehavior, softDeleteBehavior
+- behaviours: auditBehavior, createdUserBehavior, dateCreatedBehavior, dateModifiedBehavior, issueAgentWorkspaceBehavior, issueBlockerReleaseBehavior, issueParentCycleBehavior, mentionsBehavior, modifiedUserBehavior, softDeleteBehavior
 - acl: group Project via projectId; service={"actions":["get"],"kinds":["mnemosyne"],"filter":"Issue.projectId IN (SELECT IssueProjectai.projectId FROM Gaia\\MVC\\Models\\Projectai IssueProjectai WHERE IssueProjectai.enabled = true AND IssueProjectai.deleted = false)","ignoreGroups":true}
 - controller: Gaia\MVC\REST\Controllers\IssueController
 - routes: DELETE /api/v1/issue, DELETE /api/v1/issue/{id}, GET /api/v1/issue, GET /api/v1/issue/{id}, GET /api/v1/issue/{id}/{relation}, OPTIONS /api/v1/issue, PATCH /api/v1/issue, PATCH /api/v1/issue/{id}, POST /api/v1/issue, PUT /api/v1/issue, PUT /api/v1/issue/{id}
 - components: Events\IssueLiveEvents, Events\WorkflowReplies, Events\WorkflowTriggers, Filethumb, Issueactivities, Notification
-- cases: 190 (acl 44, backend 6, client 134, live 6); gaia-dev cases issue
+- cases: 195 (acl 44, backend 6, client 139, live 6); gaia-dev cases issue

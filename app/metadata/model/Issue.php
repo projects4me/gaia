@@ -396,7 +396,8 @@ $models['Issue'] = array(
         'softDeleteBehavior',
         'mentionsBehavior',
         'issueAgentWorkspaceBehavior',
-        'issueParentCycleBehavior'
+        'issueParentCycleBehavior',
+        'issueBlockerReleaseBehavior'
     ),
     'mentions' => ['fields' => ['description']],
     'acl' => [

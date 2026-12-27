@@ -173,6 +173,9 @@ final class LimitCatalog
             new L('agent.retry.rearmMinutes', L::UNIT_MINUTES, 5, 1, 120, []),
             new L('agent.retry.maxRetries', L::UNIT_COUNT, 3, 0, 20, []),
             new L('agent.retry.windowMinutes', L::UNIT_MINUTES, 120, 1, 1440, []),
+            // Blocker issues (Agent runtime D-005): blocks of different issues with one signature, reported within
+            // windowMinutes of each other, share one blocker issue.
+            new L('agent.blocker.windowMinutes', L::UNIT_MINUTES, 60, 1, 1440, []),
         ];
     }
 }

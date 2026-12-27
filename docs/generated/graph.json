@@ -5687,6 +5687,18 @@
       }
     },
     {
+      "id": "behaviour:issueBlockerReleaseBehavior",
+      "type": "behaviour",
+      "key": "issueBlockerReleaseBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\issueBlockerReleaseBehavior",
+        "file": "core/mvc/models/behaviors/issueBlockerReleaseBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:issueLinkBehavior",
       "type": "behaviour",
       "key": "issueLinkBehavior",
@@ -23222,6 +23234,358 @@
           "runtime.clientAgentblockId"
         ],
         "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "case",
+      "key": "client/agentblocker-blocker-blocks-each-blocked-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuelink",
+        "resource": "issuelink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBugId",
+          "runtime.blockerIssueA"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "case",
+      "key": "client/agentblocker-blocker-done-releases-its-blocks",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "PATCH",
+        "path": "/api/v1/issue/{runtime.blockerBugId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "doneIssuestatusId",
+          "runtime.blockerBugId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "case",
+      "key": "client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issue/{runtime.blockerBugId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentUserId",
+          "projectId",
+          "runtime.blockerBugId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "case",
+      "key": "client/agentblocker-first-block-alone-was-escalated",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockA"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "case",
+      "key": "client/agentblocker-first-block-shares-the-blocker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockA",
+          "runtime.blockerBugId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "case",
+      "key": "client/agentblocker-first-issue-report-gets-no-blocker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runId",
+          "runtime.blockerIssueA"
+        ],
+        "stores": [
+          "runtime.blockerBlockA"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-hand-off-after-release",
+      "type": "case",
+      "key": "client/agentblocker-hand-off-after-release",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentevent",
+        "resource": "agentevent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runtime.blockerIssueB"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "case",
+      "key": "client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockB",
+          "runtime.blockerBugId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "case",
+      "key": "client/agentblocker-released-block-is-retry-due",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockB"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "case",
+      "key": "client/agentblocker-released-escalated-block-is-retry-due",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockA"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "case",
+      "key": "client/agentblocker-second-block-waits-for-a-blocker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockB"
+        ],
+        "stores": [
+          "runtime.blockerBugId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "case",
+      "key": "client/agentblocker-second-issue-report-groups-the-signature",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runId",
+          "runtime.blockerIssueB"
+        ],
+        "stores": [
+          "runtime.blockerBlockB"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-setup-issue-a",
+      "type": "case",
+      "key": "client/agentblocker-setup-issue-a",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "otherAgentUserId",
+          "projectId",
+          "projectShortcode",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.blockerIssueA"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-setup-issue-b",
+      "type": "case",
+      "key": "client/agentblocker-setup-issue-b",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "otherAgentUserId",
+          "projectId",
+          "projectShortcode",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.blockerIssueB"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-setup-issue-c",
+      "type": "case",
+      "key": "client/agentblocker-setup-issue-c",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "otherAgentUserId",
+          "projectId",
+          "projectShortcode",
+          "runId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.blockerIssueC"
+        ]
+      }
+    },
+    {
+      "id": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "case",
+      "key": "client/agentblocker-third-block-joined-without-a-retry",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/agentblock/{runtime.blockerBlockC}",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.blockerBlockC",
+          "runtime.blockerBugId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "case",
+      "key": "client/agentblocker-third-issue-report-reuses-the-blocker",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherAgentId",
+          "runId",
+          "runtime.blockerIssueC"
+        ],
+        "stores": [
+          "runtime.blockerBlockC"
+        ]
       }
     },
     {
@@ -119456,6 +119820,711 @@
       "to": "profile:serviceRuntime"
     },
     {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "covers",
+      "to": "controller:issuelink"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-setup-issue-a"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuelink"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-blocks-each-blocked-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-done-releases-its-blocks",
+      "type": "uses_fixture",
+      "to": "fixture:doneIssuestatusId"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblocker-blocker-is-an-issue-of-the-agent",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-first-issue-report-gets-no-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-alone-was-escalated",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-first-issue-report-gets-no-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-first-block-shares-the-blocker",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-setup-issue-a"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblocker-first-issue-report-gets-no-blocker",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "covers",
+      "to": "controller:agentevent"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-setup-issue-b"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentevent"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-after-release",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-issue-report-groups-the-signature"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-issue-report-groups-the-signature"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-released-block-is-retry-due",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-first-issue-report-gets-no-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-released-escalated-block-is-retry-due",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-issue-report-groups-the-signature"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-second-block-waits-for-a-blocker",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-setup-issue-b"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblocker-second-issue-report-groups-the-signature",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-a",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-b",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentUserId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/agentblocker-setup-issue-c",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-second-block-waits-for-a-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-third-issue-report-reuses-the-blocker"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "exercises",
+      "to": "route:GET /api/v1/agentblock/{id}"
+    },
+    {
+      "from": "case:client/agentblocker-third-block-joined-without-a-retry",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "depends_on",
+      "to": "case:client/agentblocker-setup-issue-c"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblocker-third-issue-report-reuses-the-blocker",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
       "from": "case:client/agentcredential-detail-hides-secret",
       "type": "asserts",
       "to": "assertion:attributesAbsent"
@@ -171709,6 +172778,11 @@
       "from": "model:Issue",
       "type": "uses_behaviour",
       "to": "behaviour:issueAgentWorkspaceBehavior"
+    },
+    {
+      "from": "model:Issue",
+      "type": "uses_behaviour",
+      "to": "behaviour:issueBlockerReleaseBehavior"
     },
     {
       "from": "model:Issue",

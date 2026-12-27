@@ -49,5 +49,6 @@ VALUES
     ('d3e9bf4c-f97c-5fb1-91dc-db52fe02c469', 'agent.retry.serviceDownMaxMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('14c2839e-20d1-570d-a162-c98c98f83e57', 'agent.retry.rearmMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
     ('8d64efff-b4b2-538a-9981-fe3fb183f255', 'agent.retry.maxRetries', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
-    ('278b7d3c-0503-5a56-bbdb-ce0891f63bce', 'agent.retry.windowMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
+    ('278b7d3c-0503-5a56-bbdb-ce0891f63bce', 'agent.retry.windowMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan'),
+    ('30eaae52-5a43-5460-b237-265208d58290', 'agent.blocker.windowMinutes', 'limits', NULL, FALSE, NOW(), NOW(), FALSE, '1', 'Hammad Hassan', '1', 'Hammad Hassan')
 ON CONFLICT (name) DO NOTHING;
