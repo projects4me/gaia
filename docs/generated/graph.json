@@ -22550,7 +22550,6 @@
         "placeholders": [
           "issueId",
           "otherAgentId",
-          "runId",
           "runtime.clientAgentblockId"
         ],
         "stores": []
@@ -22571,7 +22570,6 @@
         "placeholders": [
           "issueId",
           "otherAgentId",
-          "runId",
           "runtime.clientAgentblockId"
         ],
         "stores": []
@@ -22591,12 +22589,49 @@
         "source": null,
         "placeholders": [
           "issueId",
-          "otherAgentId",
-          "runId"
+          "otherAgentId"
         ],
         "stores": [
           "runtime.clientAgentblockId"
         ]
+      }
+    },
+    {
+      "id": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "case",
+      "key": "client/agentblock-report-keeps-the-class-it-was-sent",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "otherAgentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-report-needs-a-block-class",
+      "type": "case",
+      "key": "client/agentblock-report-needs-a-block-class",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "otherAgentId"
+        ],
+        "stores": []
       }
     },
     {
@@ -22652,6 +22687,25 @@
         "placeholders": [
           "otherAgentId",
           "runId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "case",
+      "key": "client/agentblock-report-without-a-class-is-classified",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/agentblock",
+        "resource": "agentblock",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issueId",
+          "otherAgentId"
         ],
         "stores": []
       }
@@ -64759,6 +64813,7 @@
                 "agentId",
                 "step",
                 "signature",
+                "class",
                 "reason",
                 "detail",
                 "blockerIssueId",
@@ -117398,6 +117453,86 @@
       "to": "fixture:otherAgentId"
     },
     {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/agentblock-report-keeps-the-class-it-was-sent",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/agentblock-report-needs-a-block-class",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
       "from": "case:client/agentblock-report-needs-a-known-step",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -117509,6 +117644,46 @@
     },
     {
       "from": "case:client/agentblock-report-needs-an-issue",
+      "type": "uses_fixture",
+      "to": "fixture:otherAgentId"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "covers",
+      "to": "controller:agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "exercises",
+      "to": "route:POST /api/v1/agentblock"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "runs_as",
+      "to": "profile:serviceRuntime"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
+      "type": "uses_fixture",
+      "to": "fixture:issueId"
+    },
+    {
+      "from": "case:client/agentblock-report-without-a-class-is-classified",
       "type": "uses_fixture",
       "to": "fixture:otherAgentId"
     },

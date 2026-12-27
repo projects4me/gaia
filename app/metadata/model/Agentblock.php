@@ -14,7 +14,7 @@
  * times) and writes a `blocked` event. A report that repeats an open block (same issue and signature hash, status not
  * resolved) updates that block instead of adding a row (Agentblock::save). The runtime moves the status with `PATCH`
  * (status, nextRetryAt, resolution, resolvedByIssueId, reason, detail, blockerIssueId); each move writes its event
- * in the same transaction (AgentBlockLifecycle). `class` stays null until classified (agaia-5881).
+ * in the same transaction (AgentBlockLifecycle). `class` is the one the runtime sent or the one BlockClassifier gives (D-002).
  *
  * ACL: users and agents only read (`users` get), the blocks of their projects' issues with issue.get; the runtime
  * kind reads, creates and updates the blocks of the agents it serves (Rbac D-073, D-080); the observability kind
@@ -265,7 +265,7 @@ $models['Agentblock'] = array(
                 'kinds' => ['runtime'],
                 'filter' => "Agentblock.agentId IN (SELECT BlockAgent.id FROM Gaia\\MVC\\Models\\Agent BlockAgent WHERE BlockAgent.deleted = false AND COALESCE(NULLIF(BlockAgent.runtimeId, ''), (SELECT BlockWorkspace.runtimeId FROM Gaia\\MVC\\Models\\Workspace BlockWorkspace WHERE BlockWorkspace.id = BlockAgent.workspaceId AND BlockWorkspace.deleted = false)) IN (SELECT BoundClient.id FROM Gaia\\MVC\\Models\\Serviceclient BoundClient WHERE BoundClient.deleted = false AND BoundClient.clientId = :serviceClientId:))",
                 'fields' => [
-                    'issueId', 'agentId', 'step', 'signature', 'reason', 'detail', 'blockerIssueId',
+                    'issueId', 'agentId', 'step', 'signature', 'class', 'reason', 'detail', 'blockerIssueId',
                     'status', 'nextRetryAt', 'resolution', 'resolvedByIssueId',
                 ],
                 'ignoreGroups' => true,

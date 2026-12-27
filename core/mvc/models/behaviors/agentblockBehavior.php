@@ -11,6 +11,8 @@ use Gaia\Libraries\Agents\Blocks\AgentBlockReferences;
 use Gaia\Libraries\Agents\Blocks\AgentBlockText;
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary as V;
 use Gaia\Libraries\Agents\Blocks\AgentEvents;
+use Gaia\Libraries\Agents\Blocks\BlockClassifier;
+use Gaia\Libraries\Agents\Blocks\BlockSignature;
 use Gaia\Libraries\Agents\RuntimeAgents;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
@@ -21,9 +23,10 @@ use Phalcon\Mvc\Model\Behavior;
  * Checks and completes an agent block (Agent runtime D-001).
  *
  * A report (create) comes from a runtime (the stamped `serviceClientId`) for an agent it serves, on a live issue,
- * with a known step and a signature. The behaviour derives projectId from the issue, signatureHash from the
- * signature, status open, retryCount 0 and the block times, masks and cuts the detail, and clears what only a later
- * change sets (class, nextRetryAt, resolution). A change (update) is checked against the stored row read under lock,
+ * with a known step and a signature (or a detail to take it from). The behaviour masks and cuts the detail,
+ * normalises the signature (BlockSignature, D-002) and derives signatureHash from it, keeps a valid class the runtime
+ * sent or classifies the block (BlockClassifier, D-002), derives projectId from the issue, status open, retryCount 0
+ * and the block times, and clears what only a later change sets (nextRetryAt, resolution). A change (update) is checked against the stored row read under lock,
  * and may not touch what identifies the block or anything of a resolved block; a status
  * move must be allowed by AgentBlockLifecycle; resolving needs a resolution (and the resolving issue for
  * fixed_by_issue) and stamps resolvedAt; retrying counts a retry. After the save, the report writes a blocked event
@@ -104,9 +107,16 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         if (!in_array($model->step ?? null, V::STEPS, true)) {
             return $this->reject($model, 'step', 'step must be one of ' . implode(', ', V::STEPS) . '.');
         }
-        $signature = $text->signature($model->signature ?? null);
+        $detail = $text->detail($model->detail ?? null);
+        $reported = $model->signature ?? null;
+        $signatures = $this->signatures();
+        $signature = $signatures->normalise($reported) ?? $signatures->normalise($detail);
         if ($signature === null) {
             return $this->reject($model, 'signature', 'signature is required.');
+        }
+        $class = $this->reportedClass($model, $reported, $detail);
+        if ($class === null) {
+            return false;
         }
         if (!$this->checkIssueField($model, 'blockerIssueId')) {
             return false;
@@ -117,10 +127,10 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         $model->issueId = $issueId;
         $model->projectId = $projectId;
         $model->signature = $signature;
-        $model->signatureHash = $text->signatureHash($signature);
+        $model->signatureHash = $signatures->hash($signature);
         $model->reason = $text->reason($model->reason ?? null);
-        $model->detail = $text->detail($model->detail ?? null);
-        $model->class = null;
+        $model->detail = $detail;
+        $model->class = $class;
         $model->status = V::STATUS_OPEN;
         $model->retryCount = 0;
         $model->firstBlockedAt = $now;
@@ -155,6 +165,9 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         if ($from === V::STATUS_RESOLVED && $this->changedSince($model, $snapshot)) {
             return $this->reject($model, 'resolution', 'A resolved agent block cannot be changed.');
         }
+        if (($model->class ?? null) !== null && !$this->isClass($model->class)) {
+            return $this->reject($model, 'class', $this->classMessage());
+        }
         if (!$this->checkIssueField($model, 'blockerIssueId') || !$this->checkTime($model, 'nextRetryAt')) {
             return false;
         }
@@ -171,6 +184,48 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         }
 
         return true;
+    }
+
+    /**
+     * The class of a report: the one the runtime sent, when it is a block class (refused otherwise), else the one
+     * BlockClassifier gives the reason, the reported signature and the detail.
+     *
+     * @param  ModelInterface $model
+     * @param  mixed          $reported The signature as reported, before it was normalised.
+     * @param  string|null    $detail   The masked detail.
+     * @return string|null null when the sent class is refused (the message says why)
+     */
+    protected function reportedClass($model, $reported, ?string $detail)
+    {
+        $sent = $model->class ?? null;
+        $sent = is_scalar($sent) ? trim((string) $sent) : $sent;
+        if ($sent === null || $sent === '') {
+            $reason = is_scalar($model->reason ?? null) ? (string) $model->reason : null;
+            return $this->classifier()->classify($reason, is_scalar($reported) ? (string) $reported : null, $detail);
+        }
+        if ($this->isClass($sent)) {
+            return $sent;
+        }
+        $this->reject($model, 'class', $this->classMessage());
+
+        return null;
+    }
+
+    /**
+     * @param  mixed $value
+     * @return bool true when the value is one of the block classes
+     */
+    private function isClass($value)
+    {
+        return in_array($value, V::CLASSES, true);
+    }
+
+    /**
+     * @return string
+     */
+    private function classMessage()
+    {
+        return 'class must be one of ' . implode(', ', V::CLASSES) . '.';
     }
 
     /**
@@ -300,6 +355,22 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
     protected function text(): AgentBlockText
     {
         return new AgentBlockText();
+    }
+
+    /**
+     * @return BlockSignature
+     */
+    protected function signatures(): BlockSignature
+    {
+        return new BlockSignature($this->text());
+    }
+
+    /**
+     * @return BlockClassifier
+     */
+    protected function classifier(): BlockClassifier
+    {
+        return BlockClassifier::fromConfig();
     }
 
     /**
