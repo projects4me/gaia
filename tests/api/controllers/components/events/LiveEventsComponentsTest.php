@@ -13,6 +13,7 @@ use Gaia\MVC\REST\Controllers\Components\Events\ChatroomLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\ChatroomCommentLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\ConverserLiveEventsComponent;
 use Gaia\MVC\REST\Controllers\Components\Events\AgentRunLiveEvents;
+use Gaia\MVC\REST\Controllers\Components\Events\AgentRetryLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\WorkflowRunLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\NotificationLiveEvents;
 use Gaia\MVC\REST\Controllers\Components\Events\MentionLiveEvents;
@@ -483,6 +484,55 @@ class LiveEventsComponentsTest extends TestCase
             'entityId' => 'issue-1',
         ), $this->metaWithoutActor($posted[0]));
         $this->assertStringNotContainsString('Secret plan', json_encode($posted[0]));
+    }
+
+    public function testAgentRetryRequestGoesToTheAgentsUserScopeWithIdsOnly()
+    {
+        $posted = array();
+        $publisher = new HermesPublisher(function ($envelope) use (&$posted) {
+            $posted[] = $envelope;
+        });
+        $events = new AgentRetryLiveEvents($publisher);
+
+        $events->retryRequested(array(
+            'blockId' => 'block-1',
+            'issueId' => 'issue-1',
+            'agentId' => 'agent-1',
+            'attempt' => 2,
+            'agentUserId' => 'user-agent',
+            'delegable' => false,
+        ));
+        $events->retryRequested(array('blockId' => 'block-2', 'issueId' => 'issue-1'));
+
+        $this->assertCount(1, $posted);
+        $this->assertEquals(EventNames::AGENT_RETRY_REQUESTED, $posted[0]['eventName']);
+        $this->assertEquals('user:user-agent', $posted[0]['projectId']);
+        $this->assertEquals(array('type' => 'agentblock', 'id' => 'block-1'), $posted[0]['resource']);
+        $this->assertEquals(array(
+            'blockId' => 'block-1',
+            'issueId' => 'issue-1',
+            'agentId' => 'agent-1',
+            'attempt' => 2,
+        ), $this->metaWithoutActor($posted[0]));
+    }
+
+    public function testADelegableAgentsRetryRequestAlsoGoesToTheRuntimes()
+    {
+        $posted = array();
+        $publisher = new HermesPublisher(function ($envelope) use (&$posted) {
+            $posted[] = $envelope;
+        });
+
+        (new AgentRetryLiveEvents($publisher))->retryRequested(array(
+            'blockId' => 'block-1',
+            'issueId' => 'issue-1',
+            'agentId' => 'agent-1',
+            'attempt' => 1,
+            'agentUserId' => 'user-agent',
+            'delegable' => true,
+        ));
+
+        $this->assertSame(array('user:user-agent', 'runtimes'), array_column($posted, 'projectId'));
     }
 
     public function testStartedRunIsPublishedToItsProjectWithIdsOnly()

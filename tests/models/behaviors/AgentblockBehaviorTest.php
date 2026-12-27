@@ -8,7 +8,10 @@ namespace Gaia\Tests\Models\Behaviors;
 
 use Gaia\Libraries\Agents\Blocks\AgentBlockReferences;
 use Gaia\Libraries\Agents\Blocks\AgentEvents;
+use Gaia\Libraries\Agents\Blocks\AgentBlockRetries;
 use Gaia\Libraries\Agents\Blocks\BlockClassifier;
+use Gaia\Libraries\Agents\Blocks\BlockRetryPolicy;
+use Gaia\Libraries\Agents\Blocks\BlockRetryTimes;
 use Gaia\Libraries\Agents\RuntimeAgents;
 use Gaia\MVC\Models\Behaviors\agentblockBehavior;
 use PHPUnit\Framework\TestCase;
@@ -32,6 +35,13 @@ class AgentblockBehaviorTest extends TestCase
      */
     private $events = [];
 
+    /**
+     * The ids of the blocks whose retry timer the behaviour queued.
+     *
+     * @var string[]
+     */
+    private $queued = [];
+
     public function testAReportIsCompletedFromTheIssueAndSignature()
     {
         $model = $this->model($this->report(['class' => 'broken', 'status' => 'resolved', 'retryCount' => 9]));
@@ -44,6 +54,7 @@ class AgentblockBehaviorTest extends TestCase
         $this->assertSame('open', $model->status);
         $this->assertSame(0, $model->retryCount);
         $this->assertSame($model->firstBlockedAt, $model->lastBlockedAt);
+        $this->assertNull($model->nextRetryAt);
     }
 
     public function testAReportWithoutAClassIsClassified()
@@ -147,14 +158,64 @@ class AgentblockBehaviorTest extends TestCase
         $this->assertSame([['retried', 'agent-1', 'flaky']], $this->events);
     }
 
-    public function testRetryDueWritesNoEvent()
+    public function testRetryDueStartsTheRetry()
     {
         $behavior = $this->behavior();
-        $model = $this->model($this->stored(['status' => 'retry_due', 'nextRetryAt' => '2027-01-01 00:00:00']), $this->stored());
+        $model = $this->model($this->stored(['status' => 'retry_due']), $this->stored());
 
         $this->assertTrue($behavior->notify('beforeValidationOnUpdate', $model));
         $behavior->notify('afterUpdate', $model);
+        $this->assertSame(2, $model->retryCount);
+        $this->assertSame([['retried', 'agent-1', 'flaky']], $this->events);
+        $this->assertSame([], $this->queued);
+    }
+
+    public function testTheRuntimeTakingUpADueRetryIsTheSameRetry()
+    {
+        $behavior = $this->behavior();
+        $model = $this->model($this->stored(['status' => 'retrying']), $this->stored(['status' => 'retry_due']));
+
+        $this->assertTrue($behavior->notify('beforeValidationOnUpdate', $model));
+        $behavior->notify('afterUpdate', $model);
+        $this->assertSame(1, $model->retryCount);
         $this->assertSame([], $this->events);
+    }
+
+    public function testAReportPlansItsRetryAndQueuesItsTimer()
+    {
+        $behavior = $this->behavior();
+        $model = $this->model($this->report(['class' => 'contention']));
+
+        $this->assertTrue($behavior->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('2027-01-01 00:15:00', $model->nextRetryAt);
+        $behavior->notify('afterCreate', $model);
+        $this->assertSame(['block-1'], $this->queued);
+    }
+
+    public function testABrokenReportHasNoRetryAndIsQueuedToEscalate()
+    {
+        $behavior = $this->behavior();
+        $model = $this->model($this->report(['class' => 'broken']));
+
+        $this->assertTrue($behavior->notify('beforeValidationOnCreate', $model));
+        $this->assertNull($model->nextRetryAt);
+        $behavior->notify('afterCreate', $model);
+        $this->assertSame(['block-1'], $this->queued);
+    }
+
+    public function testAFailedRetryReopensTheBlockAndPlansTheNextRetry()
+    {
+        $behavior = $this->behavior();
+        $model = $this->model(
+            $this->stored(['status' => 'open', 'class' => 'service_down', 'firstBlockedAt' => '2027-01-01 00:00:00']),
+            $this->stored(['status' => 'retry_due', 'class' => 'service_down', 'firstBlockedAt' => '2027-01-01 00:00:00'])
+        );
+
+        $this->assertTrue($behavior->notify('beforeValidationOnUpdate', $model));
+        $this->assertSame('2027-01-01 00:30:00', $model->nextRetryAt);
+        $behavior->notify('afterUpdate', $model);
+        $this->assertSame([['blocked', 'agent-1', 'flaky']], $this->events);
+        $this->assertSame(['block-1'], $this->queued);
     }
 
     public function testResolvingNeedsAResolutionAndStampsTheTime()
@@ -320,6 +381,7 @@ class AgentblockBehaviorTest extends TestCase
     private function behavior(?array $locked = null)
     {
         $this->events = [];
+        $this->queued = [];
         $test = $this;
 
         return new class ($test, $locked) extends agentblockBehavior {
@@ -376,6 +438,38 @@ class AgentblockBehaviorTest extends TestCase
                 };
             }
 
+            protected function now(): \DateTimeImmutable
+            {
+                return new \DateTimeImmutable('2027-01-01 00:00:00', new \DateTimeZone('UTC'));
+            }
+
+            protected function retryPolicy(): BlockRetryPolicy
+            {
+                $test = $this->test;
+                // One retry made on the issue for the signature.
+                $retries = new class extends AgentBlockRetries {
+                    public function retriesOf(string $issueId, string $signatureHash): int
+                    {
+                        return 1;
+                    }
+                };
+
+                return new class ($test, $retries) extends BlockRetryPolicy {
+                    private $test;
+
+                    public function __construct($test, $retries)
+                    {
+                        parent::__construct(new BlockRetryTimes(15, 15, 60, 5, 3, 120), $retries);
+                        $this->test = $test;
+                    }
+
+                    public function queue(\Phalcon\Mvc\ModelInterface $block, \DateTimeImmutable $now): void
+                    {
+                        $this->test->recordQueued((string) $block->id);
+                    }
+                };
+            }
+
             protected function events(): AgentEvents
             {
                 $test = $this->test;
@@ -404,5 +498,14 @@ class AgentblockBehaviorTest extends TestCase
     public function recordEvent(array $event)
     {
         $this->events[] = $event;
+    }
+
+    /**
+     * @param  string $blockId
+     * @return void
+     */
+    public function recordQueued(string $blockId)
+    {
+        $this->queued[] = $blockId;
     }
 }

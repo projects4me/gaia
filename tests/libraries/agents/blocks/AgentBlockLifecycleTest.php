@@ -37,14 +37,26 @@ class AgentBlockLifecycleTest extends TestCase
         $this->assertFalse($lifecycle->canMove('open', 'paused'));
     }
 
-    public function testEachMoveWritesItsEventAndRetryDueNone()
+    public function testEachMoveWritesItsEvent()
     {
         $lifecycle = new AgentBlockLifecycle();
 
-        $this->assertSame('blocked', $lifecycle->eventKind('open'));
-        $this->assertSame('retried', $lifecycle->eventKind('retrying'));
-        $this->assertSame('escalated', $lifecycle->eventKind('escalated'));
-        $this->assertSame('resolved', $lifecycle->eventKind('resolved'));
-        $this->assertNull($lifecycle->eventKind('retry_due'));
+        $this->assertSame('blocked', $lifecycle->eventKind('retrying', 'open'));
+        $this->assertSame('escalated', $lifecycle->eventKind('open', 'escalated'));
+        $this->assertSame('resolved', $lifecycle->eventKind('retry_due', 'resolved'));
+        $this->assertNull($lifecycle->eventKind('open', 'open'));
+    }
+
+    public function testEnteringARetryStatusStartsARetryAndMovingBetweenThemDoesNot()
+    {
+        $lifecycle = new AgentBlockLifecycle();
+
+        $this->assertSame('retried', $lifecycle->eventKind('open', 'retry_due'));
+        $this->assertSame('retried', $lifecycle->eventKind('escalated', 'retrying'));
+        $this->assertTrue($lifecycle->startsRetry('open', 'retry_due'));
+        $this->assertNull($lifecycle->eventKind('retry_due', 'retrying'));
+        $this->assertNull($lifecycle->eventKind('retrying', 'retry_due'));
+        $this->assertFalse($lifecycle->startsRetry('retry_due', 'retrying'));
+        $this->assertFalse($lifecycle->startsRetry('open', 'escalated'));
     }
 }

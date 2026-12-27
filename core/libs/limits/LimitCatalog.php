@@ -163,6 +163,16 @@ final class LimitCatalog
             // than the stale seconds counts as unhealthy.
             new L('agent.health.maxLoadPerCpu', L::UNIT_FACTOR, 0.8, 0.1, 10, []),
             new L('agent.health.staleSeconds', L::UNIT_SECONDS, 180, 1, 3600, []),
+            // Agent block retries (Agent runtime D-004): a contention block is retried after contentionMinutes, a
+            // service_down block after serviceDownMinutes doubled per retry up to serviceDownMaxMinutes; a retry
+            // waiting for a calm or healthy runtime looks again after rearmMinutes. At most maxRetries per issue and
+            // signature, and none after windowMinutes from the block's first report: then it is escalated.
+            new L('agent.retry.contentionMinutes', L::UNIT_MINUTES, 15, 1, 1440, []),
+            new L('agent.retry.serviceDownMinutes', L::UNIT_MINUTES, 15, 1, 1440, []),
+            new L('agent.retry.serviceDownMaxMinutes', L::UNIT_MINUTES, 60, 1, 1440, []),
+            new L('agent.retry.rearmMinutes', L::UNIT_MINUTES, 5, 1, 120, []),
+            new L('agent.retry.maxRetries', L::UNIT_COUNT, 3, 0, 20, []),
+            new L('agent.retry.windowMinutes', L::UNIT_MINUTES, 120, 1, 1440, []),
         ];
     }
 }

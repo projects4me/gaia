@@ -214,6 +214,14 @@ class EventNames
     const WORKFLOW_AGENT_RUN_REQUESTED = 'workflow.agent.run.requested';
 
     /**
+     * A blocked issue is due for its timed retry (Agent runtime D-004). Scoped to
+     * user:<agentUserId>, and also runtimes for a delegable agent; carries ids only.
+     *
+     * @var string
+     */
+    const AGENT_RETRY_REQUESTED = 'agent.retry.requested';
+
+    /**
      * The worker started a workflow run an event triggered. Scoped to the
      * run's project; carries ids only.
      *

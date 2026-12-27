@@ -1,5 +1,18 @@
 [
     {
+        "name": "agent.retry.requested",
+        "scopes": [
+            "user",
+            "runtimes"
+        ],
+        "channels": [
+            "hermes"
+        ],
+        "enabled": true,
+        "planned": false,
+        "description": "A blocked issue is due for its timed retry; scoped to user:<agentUserId>, and also runtimes for a delegable agent; ids only: blockId, issueId, agentId, attempt (Agent runtime D-004)."
+    },
+    {
         "name": "chatroom.comment.created",
         "scopes": [
             "user"

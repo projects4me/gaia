@@ -12,6 +12,7 @@ use Gaia\Libraries\Agents\Blocks\AgentBlockText;
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary as V;
 use Gaia\Libraries\Agents\Blocks\AgentEvents;
 use Gaia\Libraries\Agents\Blocks\BlockClassifier;
+use Gaia\Libraries\Agents\Blocks\BlockRetryPolicy;
 use Gaia\Libraries\Agents\Blocks\BlockSignature;
 use Gaia\Libraries\Agents\RuntimeAgents;
 use Phalcon\Messages\Message;
@@ -29,8 +30,12 @@ use Phalcon\Mvc\Model\Behavior;
  * and the block times, and clears what only a later change sets (nextRetryAt, resolution). A change (update) is checked against the stored row read under lock,
  * and may not touch what identifies the block or anything of a resolved block; a status
  * move must be allowed by AgentBlockLifecycle; resolving needs a resolution (and the resolving issue for
- * fixed_by_issue) and stamps resolvedAt; retrying counts a retry. After the save, the report writes a blocked event
- * and each status move its own (AgentEvents), in the save's transaction.
+ * fixed_by_issue) and stamps resolvedAt; entering retry_due or retrying from another status counts a retry. After the
+ * save, the report writes a blocked event and each status move its own (AgentEvents), in the save's transaction.
+ *
+ * Retries (D-004): a block that is reported, or moves back to open, gets its next retry from BlockRetryPolicy
+ * (nextRetryAt, null when it is escalated instead), and after the save its retry timer is queued in the same
+ * transaction.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -75,6 +80,7 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
                 return $this->checkChange($model, $this->storedState($model));
             case 'afterCreate':
                 $this->events()->record($model, V::EVENT_BLOCKED, (string) $model->agentId, $model->reason ?? null);
+                $this->retryPolicy()->queue($model, $this->now());
                 return null;
             case 'afterUpdate':
                 $this->recordMove($model);
@@ -122,7 +128,7 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
             return false;
         }
 
-        $now = gmdate('Y-m-d H:i:s');
+        $now = $this->now()->format('Y-m-d H:i:s');
         $model->agentId = $agentId;
         $model->issueId = $issueId;
         $model->projectId = $projectId;
@@ -135,11 +141,11 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         $model->retryCount = 0;
         $model->firstBlockedAt = $now;
         $model->lastBlockedAt = $now;
-        $model->nextRetryAt = null;
         $model->resolvedAt = null;
         $model->resolution = null;
         $model->resolvedByIssueId = null;
         $model->deleted = 0;
+        $model->nextRetryAt = $this->retryPolicy()->nextRetryAt($model, $this->now());
 
         return true;
     }
@@ -174,7 +180,10 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         $text = $this->text();
         $model->reason = $text->reason($model->reason ?? null);
         $model->detail = $text->detail($model->detail ?? null);
-        $model->retryCount = (int) ($snapshot['retryCount'] ?? 0) + ($to === V::STATUS_RETRYING && $from !== $to ? 1 : 0);
+        $model->retryCount = (int) ($snapshot['retryCount'] ?? 0) + ($this->lifecycle()->startsRetry($from, $to) ? 1 : 0);
+        if ($to === V::STATUS_OPEN && $from !== $to) {
+            $model->nextRetryAt = $this->retryPolicy()->nextRetryAt($model, $this->now());
+        }
 
         if ($to === V::STATUS_RESOLVED) {
             return $from === $to ? true : $this->resolve($model);
@@ -341,12 +350,14 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
         if ($from === null || $from === $to) {
             return;
         }
-        $kind = $this->lifecycle()->eventKind($to);
-        if ($kind === null) {
-            return;
+        $kind = $this->lifecycle()->eventKind($from, $to);
+        if ($kind !== null) {
+            $note = $kind === V::EVENT_RESOLVED ? ($model->resolution ?? null) : ($model->reason ?? null);
+            $this->events()->record($model, $kind, (string) $model->agentId, $note);
         }
-        $note = $kind === V::EVENT_RESOLVED ? ($model->resolution ?? null) : ($model->reason ?? null);
-        $this->events()->record($model, $kind, (string) $model->agentId, $note);
+        if ($to === V::STATUS_OPEN) {
+            $this->retryPolicy()->queue($model, $this->now());
+        }
     }
 
     /**
@@ -379,6 +390,22 @@ class agentblockBehavior extends Behavior implements BehaviorInterface
     protected function lifecycle(): AgentBlockLifecycle
     {
         return new AgentBlockLifecycle();
+    }
+
+    /**
+     * @return BlockRetryPolicy
+     */
+    protected function retryPolicy(): BlockRetryPolicy
+    {
+        return BlockRetryPolicy::fromLimits();
+    }
+
+    /**
+     * @return \DateTimeImmutable
+     */
+    protected function now(): \DateTimeImmutable
+    {
+        return new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
     }
 
     /**

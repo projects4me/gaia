@@ -300,6 +300,14 @@ return [
         'consumers' => ['talos'],
         'enabled' => true,
     ],
+    'agent.retry.requested' => [
+        'description' => "A blocked issue is due for its timed retry; scoped to user:<agentUserId>, and also runtimes "
+            . 'for a delegable agent; ids only: blockId, issueId, agentId, attempt (Agent runtime D-004).',
+        'scopes' => ['user', 'runtimes'],
+        'channels' => ['hermes'],
+        'consumers' => ['talos'],
+        'enabled' => true,
+    ],
     'workflow.run.started' => [
         'description' => "The worker started a workflow run an event triggered; scoped to the run's project; ids only.",
         'scopes' => ['project'],

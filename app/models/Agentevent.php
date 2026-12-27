@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models;
 
 use Gaia\Core\MVC\Models\Model;
+use Gaia\Libraries\Utils\TransactionScope;
 
 /**
  * Agent event Model (Agent runtime D-001): one thing that happened to an agent's work on an issue.
@@ -24,6 +25,21 @@ class Agentevent extends Model
      * @var bool
      */
     private $writtenForBlock = false;
+
+    /**
+     * Save the event in one transaction with what it changes: a hand-off resolves the blocks being retried
+     * (agenteventBehavior, Agent runtime D-004), so a resolve that fails leaves no event.
+     *
+     * @return bool
+     */
+    public function save(): bool
+    {
+        return (bool) (new TransactionScope($this->getWriteConnection()))->join(function () {
+            return parent::save();
+        }, function ($saved) {
+            return (bool) $saved;
+        });
+    }
 
     /**
      * @return void

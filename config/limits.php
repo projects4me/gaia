@@ -50,6 +50,12 @@ $limitsKeys = array(
     'capacity.ceilingPercent',
     'agent.health.maxLoadPerCpu',
     'agent.health.staleSeconds',
+    'agent.retry.contentionMinutes',
+    'agent.retry.serviceDownMinutes',
+    'agent.retry.serviceDownMaxMinutes',
+    'agent.retry.rearmMinutes',
+    'agent.retry.maxRetries',
+    'agent.retry.windowMinutes',
 );
 
 // The environment variables the limits had before the catalog (Limits D-003): still read, as the config layer, when

@@ -149,7 +149,7 @@ class EventRegistryTest extends TestCase
 
         $this->assertSame($declared, $hermes);
         $this->assertSame((new EventRegistry())->names(EventRegistry::CHANNEL_HERMES), EventNames::allowed());
-        $this->assertCount(35, $declared);
+        $this->assertCount(36, $declared);
     }
 
     public function testTheFileRaisesEveryWorkflowTriggerWithTheCatalogsSource()
@@ -179,13 +179,13 @@ class EventRegistryTest extends TestCase
             $registry->names(EventRegistry::CHANNEL_WORKFLOW)
         ));
 
-        $this->assertCount(41, $everyName);
+        $this->assertCount(42, $everyName);
         foreach ($everyName as $name) {
             $definition = $registry->definition($name);
             $this->assertNotEmpty($definition['description'], $name);
             $this->assertIsArray($definition['consumers'], $name);
             $expected = in_array($name, self::USER_SCOPED, true) ? ['user'] : ['project'];
-            if ($name === EventNames::WORKFLOW_AGENT_RUN_REQUESTED) {
+            if ($name === EventNames::WORKFLOW_AGENT_RUN_REQUESTED || $name === EventNames::AGENT_RETRY_REQUESTED) {
                 $expected = ['user', 'runtimes'];
             }
             if ($name === EventNames::SEARCH_SEMANTIC_CHANGED) {

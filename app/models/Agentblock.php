@@ -26,7 +26,9 @@ class Agentblock extends Model
      * Save the block in one transaction with the event it writes. A new block that repeats an open one (same issue
      * and signature hash, AgentBlockRepeats) is not inserted: once agentblockBehavior has checked the report, the
      * open block's lastBlockedAt (and its reason, detail and blocker when reported) is updated and a blocked event
-     * added. The record then carries the open block's id, which the response reads back.
+     * added. A repeat of a block being retried (retry_due or retrying) is that retry failing: the block moves back to
+     * open, which writes the blocked event and plans the next retry (agentblockBehavior, Agent runtime D-004). The
+     * record then carries the open block's id, which the response reads back.
      *
      * @return bool false when the report is refused (the messages say why)
      */
@@ -78,6 +80,10 @@ class Agentblock extends Model
     private function repeat(Agentblock $open): bool
     {
         $open->lastBlockedAt = $this->lastBlockedAt;
+        $retryFailed = in_array((string) $open->status, AgentBlockVocabulary::RETRY_STATUSES, true);
+        if ($retryFailed) {
+            $open->status = AgentBlockVocabulary::STATUS_OPEN;
+        }
         foreach (['reason', 'detail', 'blockerIssueId'] as $field) {
             if ($this->$field !== null) {
                 $open->$field = $this->$field;
@@ -89,7 +95,9 @@ class Agentblock extends Model
             }
             return false;
         }
-        (new AgentEvents())->record($open, AgentBlockVocabulary::EVENT_BLOCKED, (string) $this->agentId, $this->reason);
+        if (!$retryFailed) {
+            (new AgentEvents())->record($open, AgentBlockVocabulary::EVENT_BLOCKED, (string) $this->agentId, $this->reason);
+        }
         $this->id = $open->id;
         $this->newId = $open->id;
 
