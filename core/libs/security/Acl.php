@@ -514,7 +514,7 @@ class Acl
      */
     public function isModelActionAllowed($modelName, $action)
     {
-        if ($this->isModelClosedToActor($modelName)) {
+        if ($this->isModelClosedToActor($modelName, $action)) {
             return false;
         }
 
@@ -552,18 +552,34 @@ class Acl
     }
 
     /**
-     * Whether the model is closed to this request's actor. A user or agent is
-     * refused a model whose metadata sets `acl.users` to false (D-077), even
-     * where no permission row exists and the resolution mode is permissive.
+     * Whether the model is closed to this request's actor for the action. A
+     * user or agent is refused a model whose metadata sets `acl.users` to
+     * false (D-077), or an action missing from the list `acl.users` names
+     * (`['get']` for a resource only services write, Agent runtime D-001),
+     * even where no permission row exists and the resolution mode is
+     * permissive.
      *
-     * @param  string $modelName
+     * @param  string      $modelName
+     * @param  string|null $action Null (no action known) counts as closed when `acl.users` is a list.
      * @return bool
      */
-    protected function isModelClosedToActor($modelName)
+    protected function isModelClosedToActor($modelName, $action = null)
     {
         $metadata = $this->di->get('metaManager')->getModelMeta($modelName);
+        if (!isset($metadata['acl']['users'])) {
+            return false;
+        }
 
-        return isset($metadata['acl']['users']) && $metadata['acl']['users'] === false;
+        $users = $metadata['acl']['users'];
+        if ($users === false) {
+            return true;
+        }
+
+        if (!is_array($users)) {
+            return false;
+        }
+
+        return $action === null || !in_array($action, $users, true);
     }
 
     /**

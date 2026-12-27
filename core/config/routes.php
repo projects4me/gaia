@@ -454,6 +454,23 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'agentblock' => array(
+                'path' => '/api/:version/agentblock',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'PATCH',
+                ),
+                'identifier' => 'id',
+            ),
+            'agentevent' => array(
+                'path' => '/api/:version/agentevent',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'capacityestimate' => array(
                 'path' => '/api/:version/capacityestimate',
                 'allowedMethods' => array(

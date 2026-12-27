@@ -598,7 +598,7 @@ These scenarios are settled and should become tests later:
 | Status | Accepted (agaia-5292) |
 | Decision | Model metadata `'acl' => ['users' => false]` closes the resource to every user and agent token: `Acl::isModelActionAllowed()` refuses each action (403) before any permission row is read, so neither a role nor the permissive resolution mode opens it. `ServiceAcl` overrides `isModelClosedToActor()`, so services keep their `acl.service` opt-in (D-066, D-076). Such a resource's controller sets `$aclAllowed = false`, which keeps it out of the permission catalog, so no role is offered or seeded its permissions. `Clocktick` (Schedules D-002) is one such resource; the first, `Scheduletick` (Schedules D-001), was removed by agaia-5678. |
 | Rationale | A resource built only for services (Hermes posting schedule ticks) had no way to refuse users: with no permission rows the permissive mode allows the action, so any user, admins included, could post ticks. A flag in the metadata keeps the rule declarative and next to `acl.service`, instead of a check in one controller. |
-| Implications | The check covers every REST action and the related reads that go through `isModelActionAllowed()`. A resource without the key, or with `users` true, is unchanged. |
+| Implications | The check covers every REST action and the related reads that go through `isModelActionAllowed()`. A resource without the key, or with `users` true, is unchanged. Amended by Agent runtime D-001: `users` may also be a list of the actions users and agents may perform (`['get']` for `Agentblock` and `Agentevent`, which only services write); `Acl::isModelClosedToActor()` refuses any other action. |
 
 ### D-078 — A resource's service access is one rule per service kind
 
@@ -702,6 +702,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-27 | D-077 amended: `acl.users` may list the actions users may perform (Agent runtime D-001, agaia-5880) |
 | 2026-12-15 | D-088: the `ares` kind's default scopes add `agent.delegate`, `doc.get`, `docaioptout.get` and `agent.get`, everything Clio uses; the ares read of `Docaioptout` is limited to AI-enabled projects, as `Doc`'s (agaia-5746) |
 | 2026-12-12 | D-087: a Project `groupKeys` binding may list `alsoFields`; such a row, listed, read, written or included, needs every bound project in the members scope (agaia-5551) |
 | 2026-12-11 | D-086: `sort`, `group`, `count`, `order` and `fields=` accept plain field names only; any expression is 400 (agaia-4669) |

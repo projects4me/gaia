@@ -1281,7 +1281,7 @@ ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, statu
 INSERT INTO serviceclients (
   id, name, kind, status, scopes, "clientId", "lastUsedAt", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-serviceclient-000001', 'API Tester Runtime', 'runtime', 'active', '["agent.delegate","agent.read","project.read","issue.read","agent.get","agentspec.get","agenttool.get","agentskill.get","skill.get","workspace.get","repository.get","serviceclient.rotate"]', 'service-api-tester-runtime', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000001', 'API Tester Runtime', 'runtime', 'active', '["agent.delegate","agent.read","project.read","issue.read","agent.get","agentspec.get","agenttool.get","agentskill.get","skill.get","workspace.get","repository.get","agentblock.get","agentblock.create","agentblock.update","agentevent.get","agentevent.create","serviceclient.rotate"]', 'service-api-tester-runtime', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 -- Token introspection (D-065): the serviceHermes profile signs in as a hermes service client with the
@@ -1316,7 +1316,7 @@ INSERT INTO serviceclients (
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","doc.get","docaioptout.get","projectai.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000008', 'API Tester Observability', 'observability', 'active', '["runtimeoverdue.get","runtimelane.get","serviceclient.rotate"]', 'service-api-tester-observability', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000008', 'API Tester Observability', 'observability', 'active', '["runtimeoverdue.get","runtimelane.get","agentblock.get","agentevent.get","serviceclient.rotate"]', 'service-api-tester-observability', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 -- A worker that stopped sending heartbeats long ago: one overdue row (worker.heartbeat) for the Runtimeoverdue cases.
@@ -2242,6 +2242,33 @@ VALUES
   ('atp-acl-mem-wsmilestone-get', 'api-test-role-acl-mem', 'workspacemilestone.get', 0, NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET allowed = EXCLUDED.allowed;
 
+-- Agent blocks and events (Agent runtime D-001): a block of agent 2 (its workspace is bound to the serviceRuntime
+-- client) on an issue of the members' project, and one of agent 3 (another workspace) on an issue of another
+-- project, each with its blocked event. Members read the first, the runtime reads and changes only the first,
+-- observability reads both.
+INSERT INTO agent_blocks (
+  id, "issueId", "projectId", "agentId", step, class, signature, "signatureHash", reason, detail, status, "retryCount",
+  "firstBlockedAt", "lastBlockedAt", "nextRetryAt", "resolvedAt", resolution, "resolvedByIssueId", "blockerIssueId",
+  "serviceClientId", deleted, "dateCreated", "dateModified"
+) VALUES
+  ('api-test-agentblock-000001', 'api-test-issue-000001', 'api-test-project-001', 'api-test-agent-000002', 'ci_fix',
+   NULL, 'seeded ci failure', encode(sha256('seeded ci failure'::bytea), 'hex'), 'CI failed', NULL, 'open', 0,
+   NOW(), NOW(), NULL, NULL, NULL, NULL, NULL, 'service-api-tester-runtime', FALSE, NOW(), NOW()),
+  ('api-test-agentblock-000002', 'api-test-issue-000003', 'api-test-project-002', 'api-test-agent-000003', 'implement',
+   NULL, 'seeded other block', encode(sha256('seeded other block'::bytea), 'hex'), 'Stack down', NULL, 'open', 0,
+   NOW(), NOW(), NULL, NULL, NULL, NULL, NULL, 'service-api-tester-runtime', FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET status = 'open', "retryCount" = 0, resolution = NULL, "resolvedAt" = NULL,
+  "resolvedByIssueId" = NULL, "nextRetryAt" = NULL, deleted = FALSE;
+
+INSERT INTO agent_events (
+  id, "issueId", "projectId", "agentId", "blockId", kind, "at", note, "serviceClientId", deleted, "dateCreated", "dateModified"
+) VALUES
+  ('api-test-agentevent-000001', 'api-test-issue-000001', 'api-test-project-001', 'api-test-agent-000002',
+   'api-test-agentblock-000001', 'blocked', NOW(), 'CI failed', 'service-api-tester-runtime', FALSE, NOW(), NOW()),
+  ('api-test-agentevent-000002', 'api-test-issue-000003', 'api-test-project-002', 'api-test-agent-000003',
+   'api-test-agentblock-000002', 'blocked', NOW(), 'Stack down', 'service-api-tester-runtime', FALSE, NOW(), NOW())
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
+
 -- Refresh auth materialized views when present (used by RLS helpers)
 DO $$
 BEGIN
@@ -2421,6 +2448,10 @@ data = {
     "agentUserId": "api-test-user-acl-agent",
     "otherAgentId": "api-test-agent-000002",
     "inactiveAgentId": "api-test-agent-000003",
+    "agentblockId": "api-test-agentblock-000001",
+    "otherProjectAgentblockId": "api-test-agentblock-000002",
+    "agenteventId": "api-test-agentevent-000001",
+    "otherProjectAgenteventId": "api-test-agentevent-000002",
     "otherAgentUserId": "api-test-user-agent2",
     "agentRoleId": "api-test-role-acl-agent",
     "agentUserroleId": "api-test-userrole-acl-agent",

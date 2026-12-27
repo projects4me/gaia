@@ -1,0 +1,285 @@
+{
+  "name": "gaia-acl-apis",
+  "version": 2,
+  "basePath": "/api/v1",
+  "description": "Agent blocks (Agent runtime D-001): members read their projects' blocks, users never write, the runtime reads and writes the blocks of the agents it serves, observability reads all.",
+  "apis": [
+    {
+      "id": "acl-agentblock-list-member-sees-own-project",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "aclMembers",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{agentblockId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectAgentblockId}"
+        ]
+      },
+      "source": "acl-agentblock"
+    },
+    {
+      "id": "acl-agentblock-list-denied-without-issue-get",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "aclProjectOnly",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-agentblock"
+    },
+    {
+      "id": "acl-agentblock-create-denied-user",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "user report {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-agentblock"
+    },
+    {
+      "id": "acl-agentblock-update-denied-user",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{agentblockId}",
+      "resource": "agentblock",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "escalated"
+          },
+          "id": "{agentblockId}"
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-agentblock"
+    },
+    {
+      "id": "acl-agentblock-create-denied-agent",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "aclAgent",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "agent report {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-agentblock"
+    },
+    {
+      "id": "acl-service-token-runtime-agentblock-list-served-only",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{agentblockId}"
+        ],
+        "idsExcludes": [
+          "{otherProjectAgentblockId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-runtime-agentblock-create-allowed",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "acl runtime report {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "projectId": "{projectId}"
+        }
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-runtime-agentblock-create-unserved-agent-refused",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{otherProjectIssueId}",
+            "agentId": "{inactiveAgentId}",
+            "step": "ci_fix",
+            "signature": "acl unserved {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "agentId must be an agent this runtime serves."
+        }
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-runtime-agentblock-update-unserved-denied",
+      "method": "PATCH",
+      "path": "/api/v1/agentblock/{otherProjectAgentblockId}",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "status": "escalated"
+          },
+          "id": "{otherProjectAgentblockId}"
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-unbound-runtime-agentblock-create-denied",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceUnboundRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "acl unbound {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-observability-agentblock-list-all",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceObservability",
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{agentblockId}",
+          "{otherProjectAgentblockId}"
+        ]
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-observability-agentblock-create-denied",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceObservability",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{issueId}",
+            "agentId": "{otherAgentId}",
+            "step": "ci_fix",
+            "signature": "acl observability {runId}",
+            "reason": "CI red"
+          }
+        }
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    },
+    {
+      "id": "acl-service-token-hermes-agentblock-list-denied",
+      "method": "GET",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceHermes",
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "Access Denied"
+      },
+      "source": "acl-service-token"
+    }
+  ]
+}

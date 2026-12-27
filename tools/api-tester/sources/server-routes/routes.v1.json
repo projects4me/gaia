@@ -427,6 +427,23 @@
             ],
             "identifier": "id"
         },
+        "agentblock": {
+            "path": "/api/:version/agentblock",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "PATCH"
+            ],
+            "identifier": "id"
+        },
+        "agentevent": {
+            "path": "/api/:version/agentevent",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "capacityestimate": {
             "path": "/api/:version/capacityestimate",
             "allowedMethods": [

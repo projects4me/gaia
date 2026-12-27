@@ -108,6 +108,8 @@ $config['models'] = [
     'Workflowversion',
     'Workflowdryrun',
     'Capacityestimate',
+    'Agentblock',
+    'Agentevent',
     'Capacitycalibration',
     'Workspace',
     'Workspacemember',
