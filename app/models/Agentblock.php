@@ -1,0 +1,98 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\MVC\Models;
+
+use Gaia\Core\MVC\Models\Model;
+use Gaia\Libraries\Agents\Blocks\AgentBlockRepeats;
+use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary;
+use Gaia\Libraries\Agents\Blocks\AgentEvents;
+use Gaia\Libraries\Utils\TransactionScope;
+
+/**
+ * Agent block Model (Agent runtime D-001): one block of an agent's work on an issue.
+ *
+ * @author Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Foundation
+ * @category Model
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class Agentblock extends Model
+{
+    /**
+     * Save the block in one transaction with the event it writes. A new block that repeats an open one (same issue
+     * and signature hash, AgentBlockRepeats) is not inserted: once agentblockBehavior has checked the report, the
+     * open block's lastBlockedAt (and its reason, detail and blocker when reported) is updated and a blocked event
+     * added. The record then carries the open block's id, which the response reads back.
+     *
+     * @return bool false when the report is refused (the messages say why)
+     */
+    public function save(): bool
+    {
+        if ($this->getDirtyState() !== self::DIRTY_STATE_TRANSIENT) {
+            return $this->saveInScope(function () {
+                return parent::save();
+            });
+        }
+
+        return $this->saveInScope(function () {
+            return $this->report();
+        });
+    }
+
+    /**
+     * @param  callable $work
+     * @return bool
+     */
+    private function saveInScope(callable $work): bool
+    {
+        return (bool) (new TransactionScope($this->getWriteConnection()))->join($work, function ($saved) {
+            return (bool) $saved;
+        });
+    }
+
+    /**
+     * @return bool
+     */
+    private function report(): bool
+    {
+        if ($this->fireEventCancel('beforeValidationOnCreate') === false) {
+            return false;
+        }
+        $open = (new AgentBlockRepeats($this->getWriteConnection()))
+            ->lockAndFindOpen((string) $this->issueId, (string) $this->signatureHash);
+        if ($open !== null) {
+            return $this->repeat($open);
+        }
+
+        return parent::save();
+    }
+
+    /**
+     * @param  Agentblock $open
+     * @return bool
+     */
+    private function repeat(Agentblock $open): bool
+    {
+        $open->lastBlockedAt = $this->lastBlockedAt;
+        foreach (['reason', 'detail', 'blockerIssueId'] as $field) {
+            if ($this->$field !== null) {
+                $open->$field = $this->$field;
+            }
+        }
+        if (!$open->save()) {
+            foreach ($open->getMessages() as $message) {
+                $this->appendMessage($message);
+            }
+            return false;
+        }
+        (new AgentEvents())->record($open, AgentBlockVocabulary::EVENT_BLOCKED, (string) $this->agentId, $this->reason);
+        $this->id = $open->id;
+        $this->newId = $open->id;
+
+        return true;
+    }
+}

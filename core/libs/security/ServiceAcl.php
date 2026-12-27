@@ -221,10 +221,11 @@ class ServiceAcl extends Acl
      * `acl.users` closes a model to users and agents only (D-077); a service
      * is held to the model's `acl.service` opt-in instead.
      *
-     * @param  string $modelName
+     * @param  string      $modelName
+     * @param  string|null $action
      * @return bool
      */
-    protected function isModelClosedToActor($modelName)
+    protected function isModelClosedToActor($modelName, $action = null)
     {
         return false;
     }
