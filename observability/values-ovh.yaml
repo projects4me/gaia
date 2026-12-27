@@ -46,12 +46,13 @@ tempo:
 
 # Postgres exporters, one per environment database (README: Postgres exporter). Each needs its environment's Postgres
 # host and database (Gaia's DB_HOST and DB_NAME there) and the p4m_exporter role created in that database's server.
+# dev: gaia-dev's Postgres is the `postgres` Service in the default namespace, database pr4m (its DB_HOST and DB_NAME).
 postgres-exporter-dev:
-  enabled: false
+  enabled: true
   config:
     datasource:
-      host: ""
-      database: ""
+      host: postgres.default.svc.cluster.local
+      database: pr4m
 
 postgres-exporter-qa:
   enabled: false
