@@ -766,6 +766,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'runtimehealth' => array(
+                'path' => '/api/:version/runtimehealth',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'runtimelane' => array(
                 'path' => '/api/:version/runtimelane',
                 'allowedMethods' => array(

@@ -830,6 +830,17 @@
 | GET | /api/v1/runattention/{id}/{relation} | rest | runattention.related |
 | OPTIONS | /api/v1/runattention | rest | runattention.options |
 
+<a id="runtimehealth"></a>
+## runtimehealth
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/runtimehealth | rest | runtimehealth.list |
+| GET | /api/v1/runtimehealth/{id} | rest | runtimehealth.get |
+| GET | /api/v1/runtimehealth/{id}/{relation} | rest | runtimehealth.related |
+| OPTIONS | /api/v1/runtimehealth | rest | runtimehealth.options |
+| POST | /api/v1/runtimehealth | rest | runtimehealth.post |
+
 <a id="runtimelane"></a>
 ## runtimelane
 

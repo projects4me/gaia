@@ -877,6 +877,9 @@ ON CONFLICT (id) DO UPDATE SET deleted = FALSE;
 -- Clock state (Schedules D-002): cleared, so the clocktick cases start with no row for a subscriber.
 DELETE FROM clock_state;
 
+-- Runtime health (Runtime D-020): cleared, so the runtimehealth cases start with no report.
+DELETE FROM runtime_health;
+
 -- Tags (Tags D-001): the same name in each project, so per-project names and the
 -- members scope can be checked; one tagging per project on its seeded issue.
 INSERT INTO tags (
@@ -1281,7 +1284,7 @@ ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, statu
 INSERT INTO serviceclients (
   id, name, kind, status, scopes, "clientId", "lastUsedAt", deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified"
 ) VALUES
-  ('api-test-serviceclient-000001', 'API Tester Runtime', 'runtime', 'active', '["agent.delegate","agent.read","project.read","issue.read","agent.get","agentspec.get","agenttool.get","agentskill.get","skill.get","workspace.get","repository.get","serviceclient.rotate"]', 'service-api-tester-runtime', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000001', 'API Tester Runtime', 'runtime', 'active', '["agent.delegate","agent.read","project.read","issue.read","agent.get","agentspec.get","agenttool.get","agentskill.get","skill.get","workspace.get","repository.get","runtimehealth.create","runtimehealth.get","serviceclient.rotate"]', 'service-api-tester-runtime', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 -- Token introspection (D-065): the serviceHermes profile signs in as a hermes service client with the
@@ -1316,7 +1319,7 @@ INSERT INTO serviceclients (
   ('api-test-serviceclient-000003', 'API Tester Delegator', 'runtime', 'active', '["agent.delegate","agent.read"]', 'service-api-tester-delegator', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000004', 'API Tester Ares', 'ares', 'active', '["issue.get","issue.update","searchpending.get","serviceclient.rotate","agent.delegate","agent.get","doc.get","docaioptout.get","projectai.get"]', 'service-api-tester-ares', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
   ('api-test-serviceclient-000007', 'API Tester Mnemosyne', 'mnemosyne', 'active', '["token.introspect","repository.get","workspace.get","project.get","issue.get","comment.get","doc.get","doccontent.get","projectai.get","serviceclient.rotate"]', 'service-api-tester-mnemosyne', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW()),
-  ('api-test-serviceclient-000008', 'API Tester Observability', 'observability', 'active', '["runtimeoverdue.get","runtimelane.get","serviceclient.rotate"]', 'service-api-tester-observability', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
+  ('api-test-serviceclient-000008', 'API Tester Observability', 'observability', 'active', '["runtimeoverdue.get","runtimelane.get","runtimehealth.get","serviceclient.rotate"]', 'service-api-tester-observability', NULL, FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(), NOW())
 ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, kind = EXCLUDED.kind, status = 'active', scopes = EXCLUDED.scopes, "clientId" = EXCLUDED."clientId", deleted = FALSE;
 
 -- A worker that stopped sending heartbeats long ago: one overdue row (worker.heartbeat) for the Runtimeoverdue cases.

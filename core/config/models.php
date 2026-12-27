@@ -61,6 +61,7 @@ $config['models'] = [
     'Repository',
     'Role',
     'Runattention',
+    'Runtimehealth',
     'Runtimekey',
     'Runtimelane',
     'Runtimeoverdue',

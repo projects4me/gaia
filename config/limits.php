@@ -48,6 +48,8 @@ $limitsKeys = array(
     'backpressure.dbPoolPercent',
     'capacity.warnPercent',
     'capacity.ceilingPercent',
+    'agent.health.maxLoadPerCpu',
+    'agent.health.staleSeconds',
 );
 
 // The environment variables the limits had before the catalog (Limits D-003): still read, as the config layer, when
