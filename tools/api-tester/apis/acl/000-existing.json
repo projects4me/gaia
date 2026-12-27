@@ -2360,6 +2360,39 @@
       "note": "trigger kinds hold dots, which the id route doesn't take"
     },
     {
+      "id": "acl-integrationconnector-list-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/integrationconnector",
+      "resource": "integrationconnector",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": ["github:1"],
+        "jsonEqual": {
+          "data.0.attributes.key": "github",
+          "data.0.attributes.latest": true
+        }
+      }
+    },
+    {
+      "id": "acl-integrationconnector-list-denied-without-grant",
+      "method": "GET",
+      "path": "/api/v1/integrationconnector",
+      "resource": "integrationconnector",
+      "auth": "aclNoSetting",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
+      "id": "acl-integrationconnector-has-no-detail",
+      "method": "GET",
+      "path": "/api/v1/integrationconnector/github",
+      "resource": "integrationconnector",
+      "auth": true,
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Integration connectors are read as a list." },
+      "note": "ids hold a colon, which the id route doesn't take"
+    },
+    {
       "id": "acl-workflowactorstep-denied-acl-members",
       "method": "GET",
       "path": "/api/v1/workflowactorstep",

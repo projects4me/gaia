@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 315,
+        "total": 316,
         "enabled": 274,
-        "disabled": 41,
-        "routeResources": 101,
+        "disabled": 42,
+        "routeResources": 102,
         "withMetadata": 74,
-        "skippedResources": 25
+        "skippedResources": 26
     },
     "apis": [
         {
@@ -1889,6 +1889,24 @@
             "method": "GET",
             "path": "/api/v1/workflowevent",
             "resource": "workflowevent",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "enabled": false,
+            "skipReason": "No app/metadata/model for resource",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationconnector-api-v1-integrationconnector",
+            "method": "GET",
+            "path": "/api/v1/integrationconnector",
+            "resource": "integrationconnector",
             "auth": true,
             "expects": {
                 "status": 200,

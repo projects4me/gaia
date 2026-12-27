@@ -1749,6 +1749,30 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationconnector.get",
+      "type": "action",
+      "key": "integrationconnector.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnector.list",
+      "type": "action",
+      "key": "integrationconnector.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnector.options",
+      "type": "action",
+      "key": "integrationconnector.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationconnector.related",
+      "type": "action",
+      "key": "integrationconnector.related",
+      "attributes": {}
+    },
+    {
       "id": "action:integrationdelivery.get",
       "type": "action",
       "key": "integrationdelivery.get",
@@ -8513,6 +8537,54 @@
         "method": "POST",
         "path": "/api/v1/integrationconnectiontest",
         "resource": "integrationconnectiontest",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "case",
+      "key": "acl/acl-integrationconnector-has-no-detail",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector/github",
+        "resource": "integrationconnector",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "case",
+      "key": "acl/acl-integrationconnector-list-allowed-default",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector",
+        "resource": "integrationconnector",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "case",
+      "key": "acl/acl-integrationconnector-list-denied-without-grant",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector",
+        "resource": "integrationconnector",
         "enabled": true,
         "source": null,
         "placeholders": [],
@@ -17386,6 +17458,22 @@
         "path": "/api/v1/integrationconnectiontest",
         "resource": "integrationconnectiontest",
         "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-integrationconnector-api-v1-integrationconnector",
+      "type": "case",
+      "key": "backend/get-integrationconnector-api-v1-integrationconnector",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector",
+        "resource": "integrationconnector",
+        "enabled": false,
         "source": "backend-metadata",
         "placeholders": [],
         "stores": []
@@ -46130,6 +46218,17 @@
       }
     },
     {
+      "id": "controller:integrationconnector",
+      "type": "controller",
+      "key": "integrationconnector",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationconnectorController",
+        "file": "app/api/v1/controllers/IntegrationconnectorController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:integrationdelivery",
       "type": "controller",
       "key": "integrationdelivery",
@@ -67180,6 +67279,42 @@
       }
     },
     {
+      "id": "permission:integrationconnector.create",
+      "type": "permission",
+      "key": "integrationconnector.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationconnector.delete",
+      "type": "permission",
+      "key": "integrationconnector.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationconnector.get",
+      "type": "permission",
+      "key": "integrationconnector.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationconnector.update",
+      "type": "permission",
+      "key": "integrationconnector.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
       "id": "permission:integrationdelivery.get",
       "type": "permission",
       "key": "integrationdelivery.get",
@@ -75361,6 +75496,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/integrationconnector",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnector",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnector",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationconnector/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnector/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnector",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationconnector/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationconnector/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnector",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationconnector/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/integrationdelivery",
       "type": "route",
       "key": "GET /api/v1/integrationdelivery",
@@ -77962,6 +78133,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationconnectiontest"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationconnector",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationconnector",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationconnector",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationconnector"
       }
     },
     {
@@ -83453,6 +83636,21 @@
       "from": "action:integrationconnectiontest.related",
       "type": "requires",
       "to": "permission:integrationconnectiontest.get"
+    },
+    {
+      "from": "action:integrationconnector.get",
+      "type": "requires",
+      "to": "permission:integrationconnector.get"
+    },
+    {
+      "from": "action:integrationconnector.list",
+      "type": "requires",
+      "to": "permission:integrationconnector.get"
+    },
+    {
+      "from": "action:integrationconnector.related",
+      "type": "requires",
+      "to": "permission:integrationconnector.get"
     },
     {
       "from": "action:integrationdelivery.get",
@@ -90061,6 +90259,101 @@
     },
     {
       "from": "case:acl/acl-integrationconnectiontest-create-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "covers",
+      "to": "controller:integrationconnector"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnector/{id}"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-has-no-detail",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "covers",
+      "to": "controller:integrationconnector"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnector"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-allowed-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "covers",
+      "to": "controller:integrationconnector"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnector"
+    },
+    {
+      "from": "case:acl/acl-integrationconnector-list-denied-without-grant",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
     },
@@ -106911,6 +107204,31 @@
     },
     {
       "from": "case:backend/get-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-integrationconnector-api-v1-integrationconnector",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationconnector-api-v1-integrationconnector",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationconnector-api-v1-integrationconnector",
+      "type": "covers",
+      "to": "controller:integrationconnector"
+    },
+    {
+      "from": "case:backend/get-integrationconnector-api-v1-integrationconnector",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationconnector"
+    },
+    {
+      "from": "case:backend/get-integrationconnector-api-v1-integrationconnector",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -158925,6 +159243,26 @@
       "to": "component:ConnectionTestQueue"
     },
     {
+      "from": "controller:integrationconnector",
+      "type": "has_action",
+      "to": "action:integrationconnector.get"
+    },
+    {
+      "from": "controller:integrationconnector",
+      "type": "has_action",
+      "to": "action:integrationconnector.list"
+    },
+    {
+      "from": "controller:integrationconnector",
+      "type": "has_action",
+      "to": "action:integrationconnector.options"
+    },
+    {
+      "from": "controller:integrationconnector",
+      "type": "has_action",
+      "to": "action:integrationconnector.related"
+    },
+    {
       "from": "controller:integrationdelivery",
       "type": "has_action",
       "to": "action:integrationdelivery.get"
@@ -174222,6 +174560,11 @@
     {
       "from": "profile:aclNoSetting",
       "type": "denies",
+      "to": "permission:integrationconnector.get"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "denies",
       "to": "permission:job.get"
     },
     {
@@ -175163,6 +175506,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:ideaplanissue.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:integrationconnector.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:integrationconnector.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:integrationconnector.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:integrationconnector.update"
     },
     {
       "from": "profile:default",
@@ -178860,6 +179223,21 @@
       "to": "action:integrationconnectiontest.related"
     },
     {
+      "from": "route:GET /api/v1/integrationconnector",
+      "type": "handled_by",
+      "to": "action:integrationconnector.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationconnector/{id}",
+      "type": "handled_by",
+      "to": "action:integrationconnector.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationconnector/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationconnector.related"
+    },
+    {
       "from": "route:GET /api/v1/integrationdelivery",
       "type": "handled_by",
       "to": "action:integrationdelivery.list"
@@ -179943,6 +180321,11 @@
       "from": "route:OPTIONS /api/v1/integrationconnectiontest",
       "type": "handled_by",
       "to": "action:integrationconnectiontest.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationconnector",
+      "type": "handled_by",
+      "to": "action:integrationconnector.options"
     },
     {
       "from": "route:OPTIONS /api/v1/integrationdelivery",
