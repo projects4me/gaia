@@ -193,6 +193,15 @@ connector calls, agent steps) goes through, and the workers that consume it. The
 | Why | PP-018 (capacity estimation) needs the typical and the worst-case cost of a step before a workflow runs, and the raw steps and deliveries are cleaned up by retention (D-011). |
 | Consequences | Between runs the profiles are up to a day old. A subject that drops below 5 samples loses its profile at the next run, and the estimator must treat a missing profile as unknown. Using the profiles is the estimator's job (agaia-5858). |
 
+### D-019 — An agent's allowedCommands lists the tools and commands it may run without a prompt
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5883) |
+| Decision | `agents.allowedCommands` is a JSON list of permission rules in Claude Code form: a tool name alone, or a tool name with a pattern in parentheses, for example the Bash tool limited to the design-review command, or the tool mcp__gaia__gaia_get_issue. `agentConfigBehavior` validates it through `AgentAllowedCommands`: an array of strings, at most 100 entries of 200 characters, and a bare Bash rule or a Bash rule with the pattern `*` is refused with a 422 naming the entry. The runtime reads it through the existing Agent ACL; holders of `agent.update` write it. |
+| Why | AR-007: an agent's own tooling must be allowed by its definition. Nine issues blocked because the permission layer refused the agent's design review, an approved force-with-lease push, or its test migration. |
+| Consequences | Gaia only stores and validates the list. Applying it to a session is Talos' job (adt-5891). A Prometheus field is out of scope. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -203,6 +212,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-27 | D-019: `agents.allowedCommands`, validated by `AgentAllowedCommands` in `agentConfigBehavior` (agaia-5883) |
 | 2026-12-18 | D-016: capacity calibration (`Capacitycalibration`, `CapacityCalibrationJob`, `CapacityMeasurements`, `CalibrationResult`, `InstallCalibration`, `capacity.calibrate` and `capacity.probe` handlers) (agaia-5857) |
 | 2026-12-18 | D-018: nightly `capacity.profiles` job and `cost_profiles` table (`Costprofile`, `CostProfiler`) (agaia-5856) |
 | 2026-12-18 | D-017: hourly `capacity.eventrates` job and `event_rates` table (`Eventrate`, `EventRateRollup`), 90-day `eventRates` retention (agaia-5855) |

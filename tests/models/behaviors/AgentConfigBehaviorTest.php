@@ -90,6 +90,37 @@ class AgentConfigBehaviorTest extends TestCase
     }
 
     /**
+     * allowedCommands sent as a list is stored as its JSON text.
+     *
+     * @return void
+     */
+    public function testAllowedCommandsListIsStoredAsJson()
+    {
+        $model = AgentConfigFakeModel::make(['allowedCommands' => ['Bash(dev-tools/ai/ai design-review:*)', 'mcp__gaia__gaia_get_issue']]);
+
+        $this->assertNotFalse((new agentConfigBehavior())->notify('beforeValidationOnCreate', $model));
+        $this->assertSame('["Bash(dev-tools/ai/ai design-review:*)","mcp__gaia__gaia_get_issue"]', $model->allowedCommands);
+        $this->assertSame([], $model->messages);
+    }
+
+    /**
+     * allowedCommands refuses bad lists and a catch-all Bash rule.
+     *
+     * @return void
+     */
+    public function testAllowedCommandsRefusesInvalidRules()
+    {
+        $tooMany = json_encode(array_fill(0, 101, 'Read'));
+        $tooLong = json_encode(['Bash(' . str_repeat('a', 200) . ')']);
+        foreach (['not json', '{"a":"Read"}', '[1]', '[""]', '["Bash"]', '["Bash(*)"]', '["Bash(:*)"]', '["Bash(**)"]', '["Bash(*:*)"]', '["Bash(* *)"]', '["Read\\n"]', '["has space"]', $tooMany, $tooLong] as $value) {
+            $model = AgentConfigFakeModel::make(['allowedCommands' => $value]);
+
+            $this->assertFalse((new agentConfigBehavior())->notify('beforeValidationOnCreate', $model), $value);
+            $this->assertSame(['allowedCommands'], $model->messages);
+        }
+    }
+
+    /**
      * The run limits must be positive whole numbers.
      *
      * @return void
@@ -141,6 +172,7 @@ class AgentConfigFakeModel extends \Phalcon\Mvc\Model
     public $maxTurns;
     public $maxRunsPerIssue;
     public $delegationScopes;
+    public $allowedCommands;
 
     /**
      * Fields of the messages appended by the behavior.
