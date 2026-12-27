@@ -6,6 +6,7 @@
 
 namespace Gaia\MVC\Models\Behaviors;
 
+use Gaia\Libraries\Agents\AgentAllowedCommands;
 use Gaia\Libraries\Agents\AgentDelegationScopes;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
@@ -16,7 +17,9 @@ use Phalcon\Mvc\Model\Behavior;
  * This behavior checks an agent's runtime config: `modelConfig` is a JSON
  * object (an object sent as JSON is stored as its JSON text),
  * `delegationScopes` is a JSON list of permission patterns (see
- * `AgentDelegationScopes`; a list is stored as its JSON text), `maxTurns` and
+ * `AgentDelegationScopes`; a list is stored as its JSON text),
+ * `allowedCommands` is a JSON list of permission rules (see
+ * `AgentAllowedCommands`; stored the same way), `maxTurns` and
  * `maxRunsPerIssue` are positive whole numbers, and `userId` never changes
  * once the agent exists, so the agent stays tied to its users row.
  *
@@ -105,6 +108,18 @@ class agentConfigBehavior extends Behavior implements BehaviorInterface
                 'delegationScopes must be a JSON list of permission names, such as ["issue.get", "comment.*"]',
                 'delegationScopes'
             ));
+            return false;
+        }
+
+        $allowedCommands = $model->readAttribute('allowedCommands');
+        if (is_array($allowedCommands)) {
+            $allowedCommands = json_encode($allowedCommands, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+            $model->writeAttribute('allowedCommands', $allowedCommands);
+        }
+
+        $problem = AgentAllowedCommands::problem($allowedCommands);
+        if ($problem !== null) {
+            $model->appendMessage(new Message($problem, 'allowedCommands'));
             return false;
         }
 

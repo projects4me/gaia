@@ -117,6 +117,14 @@ $models['Agent'] = array(
             'type' => 'text',
             'null' => true,
         ),
+        // JSON list of permission rules (`Tool` or `Tool(pattern)`) the runtime
+        // lets this agent run without a prompt (Runtime D-019).
+        'allowedCommands' => array(
+            'name' => 'allowedCommands',
+            'label' => 'LBL_AGENTS_ALLOWED_COMMANDS',
+            'type' => 'text',
+            'null' => true,
+        ),
         'createdUser' => array(
             'name' => 'createdUser',
             'label' => 'LBL_AGENTS_CREATED_USER',

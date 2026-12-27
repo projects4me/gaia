@@ -21292,6 +21292,60 @@
       }
     },
     {
+      "id": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "case",
+      "key": "client/agent-allowed-commands-bare-bash-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-allowed-commands.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{agentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "case",
+      "key": "client/agent-allowed-commands-not-a-list-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-allowed-commands.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{agentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "case",
+      "key": "client/agent-allowed-commands-valid-list-saved",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/agent-allowed-commands.json",
+        "method": "PATCH",
+        "path": "/api/v1/agent/{agentId}",
+        "resource": "agent",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "agentId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/agent-assignment-in-other-workspace-refused",
       "type": "case",
       "key": "client/agent-assignment-in-other-workspace-refused",
@@ -46799,6 +46853,16 @@
         "length": "1",
         "null": false,
         "default": 0
+      }
+    },
+    {
+      "id": "field:Agent.allowedCommands",
+      "type": "field",
+      "key": "Agent.allowedCommands",
+      "attributes": {
+        "label": "LBL_AGENTS_ALLOWED_COMMANDS",
+        "type": "text",
+        "null": true
       }
     },
     {
@@ -113084,6 +113148,111 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-bare-bash-refused",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-not-a-list-refused",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "covers",
+      "to": "controller:agent"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/agent/{id}"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/agent-allowed-commands-valid-list-saved",
+      "type": "uses_fixture",
+      "to": "fixture:agentId"
+    },
+    {
       "from": "case:client/agent-assignment-in-other-workspace-refused",
       "type": "asserts",
       "to": "assertion:jsonEqual"
@@ -161507,6 +161676,11 @@
       "from": "model:Agent",
       "type": "has_field",
       "to": "field:Agent.aiAllProjects"
+    },
+    {
+      "from": "model:Agent",
+      "type": "has_field",
+      "to": "field:Agent.allowedCommands"
     },
     {
       "from": "model:Agent",

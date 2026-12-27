@@ -1,0 +1,72 @@
+{
+  "apis": [
+    {
+      "id": "agent-allowed-commands-valid-list-saved",
+      "description": "An agent's allowedCommands takes a list of permission rules in Claude Code form (Runtime D-019).",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{agentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{agentId}",
+          "attributes": {
+            "allowedCommands": "[\"Bash(dev-tools/ai/ai design-review:*)\",\"mcp__gaia__gaia_get_issue\"]"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "allowedCommands": "[\"Bash(dev-tools/ai/ai design-review:*)\",\"mcp__gaia__gaia_get_issue\"]"
+        }
+      }
+    },
+    {
+      "id": "agent-allowed-commands-bare-bash-refused",
+      "description": "A bare Bash rule would switch the prompt off for every command, so it is refused with a message naming the entry.",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{agentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{agentId}",
+          "attributes": {
+            "allowedCommands": "[\"Read\",\"Bash(*)\"]"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {"messages.0": "allowedCommands entry \"Bash(*)\" would allow every Bash command without a prompt"}
+      }
+    },
+    {
+      "id": "agent-allowed-commands-not-a-list-refused",
+      "description": "allowedCommands must be a JSON list of strings.",
+      "method": "PATCH",
+      "path": "/api/v1/agent/{agentId}",
+      "resource": "agent",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "agent",
+          "id": "{agentId}",
+          "attributes": {
+            "allowedCommands": "{\"Bash\":\"ls\"}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {"messages.0": "allowedCommands must be a JSON list of permission rules, such as [\"Bash(dev-tools/ai/ai design-review:*)\"]"}
+      }
+    }
+  ]
+}
