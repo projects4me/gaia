@@ -25,7 +25,7 @@ global:
   # datasource from it.
   watchdog:
     # The Gaia whose overdue expectations Grafana reads, in-cluster, without a trailing slash, e.g.
-    # http://gaia-dev.gaia-dev.svc.cluster.local. Required: set it in values-<env>.yaml or with --set.
+    # http://gaia-dev.default.svc.cluster.local. Required: set it in values-<env>.yaml or with --set.
     gaiaUrl: ""
 
 # ---------------------------------------------------------------------------------------------------
