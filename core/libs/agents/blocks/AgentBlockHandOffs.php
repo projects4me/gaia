@@ -7,11 +7,13 @@
 namespace Gaia\Libraries\Agents\Blocks;
 
 use Gaia\Libraries\Agents\Blocks\AgentBlockVocabulary as V;
+use Gaia\Libraries\Issues\IssueDoneStatuses;
 
 /**
  * What an agent's hand-off does to its blocks (Agent runtime D-004): a hand-off reported while a block of the issue is
  * being retried (retry_due or retrying) means the retry worked, so each such block of the agent is resolved as
- * retried_ok. A hand-off that names its block resolves only that block. Each resolve writes its resolved event (agentblockBehavior); one that cannot be saved throws, so the
+ * retried_ok, or as fixed_by_issue by its blocker issue when it has one that is done (Agent runtime D-005: the block
+ * was released when its blocker was done). A hand-off that names its block resolves only that block. Each resolve writes its resolved event (agentblockBehavior); one that cannot be saved throws, so the
  * caller's transaction rolls back.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -22,12 +24,16 @@ class AgentBlockHandOffs
 {
     private AgentBlockRetries $retries;
 
+    private IssueDoneStatuses $done;
+
     /**
      * @param AgentBlockRetries|null $retries
+     * @param IssueDoneStatuses|null $done
      */
-    public function __construct(?AgentBlockRetries $retries = null)
+    public function __construct(?AgentBlockRetries $retries = null, ?IssueDoneStatuses $done = null)
     {
         $this->retries = $retries ?? new AgentBlockRetries();
+        $this->done = $done ?? new IssueDoneStatuses();
     }
 
     /**
@@ -45,7 +51,13 @@ class AgentBlockHandOffs
                 continue;
             }
             $block->status = V::STATUS_RESOLVED;
-            $block->resolution = V::RESOLUTION_RETRIED_OK;
+            $blocker = (string) ($block->blockerIssueId ?? '');
+            if ($blocker !== '' && $this->done->isIssueDone($blocker)) {
+                $block->resolution = V::RESOLUTION_FIXED_BY_ISSUE;
+                $block->resolvedByIssueId = $blocker;
+            } else {
+                $block->resolution = V::RESOLUTION_RETRIED_OK;
+            }
             if (!$block->save()) {
                 $messages = array_map('strval', (array) $block->getMessages());
                 throw new \RuntimeException('The retried agent block could not be resolved: ' . implode('; ', $messages));

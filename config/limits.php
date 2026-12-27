@@ -56,6 +56,7 @@ $limitsKeys = array(
     'agent.retry.rearmMinutes',
     'agent.retry.maxRetries',
     'agent.retry.windowMinutes',
+    'agent.blocker.windowMinutes',
 );
 
 // The environment variables the limits had before the catalog (Limits D-003): still read, as the config layer, when

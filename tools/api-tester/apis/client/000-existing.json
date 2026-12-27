@@ -6380,6 +6380,398 @@
       }
     },
     {
+      "id": "agentblocker-setup-issue-a",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Agent blocker A {runId}",
+            "owner": "{userId}",
+            "assignee": "{otherAgentUserId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.blockerIssueA": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-setup-issue-b",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Agent blocker B {runId}",
+            "owner": "{userId}",
+            "assignee": "{otherAgentUserId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.blockerIssueB": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-setup-issue-c",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Agent blocker C {runId}",
+            "owner": "{userId}",
+            "assignee": "{otherAgentUserId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      },
+      "store": {
+        "runtime.blockerIssueC": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-first-issue-report-gets-no-blocker",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.blockerIssueA}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "agent blocker group {runId}",
+            "class": "broken",
+            "reason": "base_test_failed"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "broken"
+        }
+      },
+      "drain": [
+        "agent"
+      ],
+      "store": {
+        "runtime.blockerBlockA": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-first-block-alone-was-escalated",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "escalated",
+          "blockerIssueId": null
+        }
+      }
+    },
+    {
+      "id": "agentblocker-second-issue-report-groups-the-signature",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.blockerIssueB}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "agent blocker group {runId}",
+            "class": "broken",
+            "reason": "base_test_failed"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "broken"
+        }
+      },
+      "drain": [
+        "agent"
+      ],
+      "store": {
+        "runtime.blockerBlockB": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-second-block-waits-for-a-blocker",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "nextRetryAt": null
+        },
+        "attributesPresent": [
+          "blockerIssueId"
+        ]
+      },
+      "store": {
+        "runtime.blockerBugId": "data.attributes.blockerIssueId"
+      }
+    },
+    {
+      "id": "agentblocker-first-block-shares-the-blocker",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "escalated",
+          "blockerIssueId": "{runtime.blockerBugId}"
+        }
+      }
+    },
+    {
+      "id": "agentblocker-blocker-is-an-issue-of-the-agent",
+      "method": "GET",
+      "path": "/api/v1/issue/{runtime.blockerBugId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "projectId": "{projectId}",
+          "createdUser": "{otherAgentUserId}",
+          "assignee": "{otherAgentUserId}",
+          "priority": "high"
+        }
+      }
+    },
+    {
+      "id": "agentblocker-blocker-blocks-each-blocked-issue",
+      "method": "GET",
+      "path": "/api/v1/issuelink",
+      "resource": "issuelink",
+      "auth": true,
+      "query": {
+        "query": "((Issuelink.sourceIssueId : {runtime.blockerBugId}) AND (Issuelink.targetIssueId : {runtime.blockerIssueA}))",
+        "limit": "1"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "attributesEqual": {
+          "type": "blocks",
+          "targetIssueId": "{runtime.blockerIssueA}"
+        }
+      }
+    },
+    {
+      "id": "agentblocker-third-issue-report-reuses-the-blocker",
+      "method": "POST",
+      "path": "/api/v1/agentblock",
+      "resource": "agentblock",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentblock",
+          "attributes": {
+            "issueId": "{runtime.blockerIssueC}",
+            "agentId": "{otherAgentId}",
+            "step": "implement",
+            "signature": "agent blocker group {runId}",
+            "class": "contention",
+            "reason": "base_test_failed"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "class": "contention"
+        }
+      },
+      "drain": [
+        "agent"
+      ],
+      "store": {
+        "runtime.blockerBlockC": "data.id"
+      }
+    },
+    {
+      "id": "agentblocker-third-block-joined-without-a-retry",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockC}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "open",
+          "nextRetryAt": null,
+          "blockerIssueId": "{runtime.blockerBugId}"
+        }
+      }
+    },
+    {
+      "id": "agentblocker-blocker-done-releases-its-blocks",
+      "method": "PATCH",
+      "path": "/api/v1/issue/{runtime.blockerBugId}",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "id": "{runtime.blockerBugId}",
+          "attributes": {
+            "statusId": "{doneIssuestatusId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource"
+      },
+      "drain": [
+        "agent"
+      ]
+    },
+    {
+      "id": "agentblocker-released-block-is-retry-due",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retry_due",
+          "retryCount": 1
+        }
+      }
+    },
+    {
+      "id": "agentblocker-released-escalated-block-is-retry-due",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockA}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "retry_due",
+          "retryCount": 1
+        }
+      }
+    },
+    {
+      "id": "agentblocker-hand-off-after-release",
+      "method": "POST",
+      "path": "/api/v1/agentevent",
+      "resource": "agentevent",
+      "auth": "serviceRuntime",
+      "body": {
+        "data": {
+          "type": "agentevent",
+          "attributes": {
+            "issueId": "{runtime.blockerIssueB}",
+            "agentId": "{otherAgentId}",
+            "kind": "handed_off",
+            "note": "PR opened"
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "agentblocker-hand-off-resolves-as-fixed-by-the-blocker",
+      "method": "GET",
+      "path": "/api/v1/agentblock/{runtime.blockerBlockB}",
+      "resource": "agentblock",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "resolved",
+          "resolution": "fixed_by_issue",
+          "resolvedByIssueId": "{runtime.blockerBugId}"
+        }
+      }
+    },
+    {
       "id": "serviceclient-rotate-own-secret",
       "method": "PATCH",
       "path": "/api/v1/serviceclient/{serviceclientId}",
