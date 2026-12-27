@@ -539,6 +539,16 @@
 | OPTIONS | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.options |
 | POST | /api/v1/integrationconnectiontest | rest | integrationconnectiontest.post |
 
+<a id="integrationconnector"></a>
+## integrationconnector
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/integrationconnector | rest | integrationconnector.list |
+| GET | /api/v1/integrationconnector/{id} | rest | integrationconnector.get |
+| GET | /api/v1/integrationconnector/{id}/{relation} | rest | integrationconnector.related |
+| OPTIONS | /api/v1/integrationconnector | rest | integrationconnector.options |
+
 <a id="integrationdelivery"></a>
 ## integrationdelivery
 

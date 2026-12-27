@@ -327,6 +327,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationconnector' => array(
+                'path' => '/api/:version/integrationconnector',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowrun' => array(
                 'path' => '/api/:version/workflowrun',
                 'allowedMethods' => array(

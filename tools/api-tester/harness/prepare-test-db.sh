@@ -500,7 +500,7 @@ FROM (
     ('issuestatus'), ('membership'), ('milestone'), ('project'), ('role'),
     ('permission'), ('tag'), ('tagged'), ('timelog'), ('user'), ('userskill'),
     ('userqualification'), ('wiki'), ('vote'), ('savedsearch'), ('upload'),
-    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken'), ('capacitycalibration'), ('runattention')
+    ('systemsetting'), ('userrole'), ('doc'), ('doccontent'), ('docversionstate'), ('docversion'), ('docassist'), ('projectai'), ('idea'), ('ideamessage'), ('ideaplan'), ('ideaplanissue'), ('agent'), ('agentcredential'), ('serviceclient'), ('serviceenrollment'), ('serviceenrollmenttoken'), ('toolserver'), ('tool'), ('agenttool'), ('useridentity'), ('skill'), ('agentskill'), ('agentspec'), ('workflow'), ('workflownode'), ('workflowedge'), ('workflowreference'), ('workflowevent'), ('integrationconnector'), ('workflowactorstep'), ('workflowrun'), ('workflowrunstep'), ('workspace'), ('repository'), ('workspacemember'), ('workspacemilestone'), ('issuelink'), ('chatroom'), ('converser'), ('doclink'), ('job'), ('jobattempt'), ('agentstate'), ('agentlesson'), ('runtoken'), ('capacitycalibration'), ('runattention')
 ) AS m(module)
 CROSS JOIN (
   VALUES ('get'), ('create'), ('update'), ('delete')
@@ -1409,6 +1409,7 @@ VALUES
   ('atp-acl-no-setting-agenttool-get', 'api-test-role-acl-ns', 'agenttool.get', 0, NOW(), NOW()),
   ('atp-acl-no-setting-agentspec-get', 'api-test-role-acl-ns', 'agentspec.get', 0, NOW(), NOW()),
   ('atp-acl-no-setting-workflowevent-get', 'api-test-role-acl-ns', 'workflowevent.get', 0, NOW(), NOW()),
+  ('atp-acl-ns-integrationconnector-get', 'api-test-role-acl-ns', 'integrationconnector.get', 0, NOW(), NOW()),
   ('atp-acl-no-setting-bulk-create', 'api-test-role-acl-ns', 'bulk.create', 0, NOW(), NOW());
 -- Useridentity: seed records (gaia-dev scaffold resource)
 INSERT INTO user_identities (

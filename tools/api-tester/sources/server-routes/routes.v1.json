@@ -300,6 +300,13 @@
             ],
             "identifier": "id"
         },
+        "integrationconnector": {
+            "path": "/api/:version/integrationconnector",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "workflowrun": {
             "path": "/api/:version/workflowrun",
             "allowedMethods": [
