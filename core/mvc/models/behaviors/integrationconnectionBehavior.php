@@ -14,6 +14,7 @@ use Gaia\Libraries\Integrations\ConnectionTestStatus;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\Execution\CircuitBreaker;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
+use Gaia\Libraries\Integrations\Webhooks\RemoteWebhookInvalidation;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 use Gaia\MVC\Models\Integrationconnection;
 use Gaia\MVC\Models\Integrationconnectiontest;
@@ -46,7 +47,8 @@ use function Gaia\Libraries\Utils\create_guid;
  *   create, and on an update whose request asked for a reset (IntegrationconnectionController marks it in
  *   IssuedHookSecrets for `PATCH /integrationconnection/<id>` with `hookSecret: null`). Any other change to it is
  *   refused (422), so no save issues a secret that no response shows. The plain secret is kept in IssuedHookSecrets
- *   for the response, which shows it once.
+ *   for the response, which shows it once. A reset marks the connection's remote webhooks failed
+ *   (RemoteWebhookInvalidation, Integrations D-016), since their callback URLs hold the old secret.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -159,6 +161,28 @@ class integrationconnectionBehavior extends Behavior implements BehaviorInterfac
         }
 
         return true;
+    }
+
+    /**
+     * After a hook-secret reset, the connection's remote webhooks no longer reach Gaia (Integrations D-016).
+     *
+     * @param  ModelInterface $model
+     * @return void
+     */
+    protected function afterUpdate($model)
+    {
+        $id = (string) $model->readAttribute('id');
+        if (empty($model->isDeleting) && $this->hookSecrets()->isResetRequested($id)) {
+            $this->webhookInvalidation()->afterSecretReset($id);
+        }
+    }
+
+    /**
+     * @return RemoteWebhookInvalidation
+     */
+    protected function webhookInvalidation(): RemoteWebhookInvalidation
+    {
+        return new RemoteWebhookInvalidation();
     }
 
     /**

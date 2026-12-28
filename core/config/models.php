@@ -39,6 +39,7 @@ $config['models'] = [
     'Integrationdelivery',
     'Integrationinbox',
     'Integrationratebucket',
+    'Integrationwebhook',
     'Issue',
     'Issuelink',
     'Issuestatus',

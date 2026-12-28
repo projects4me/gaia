@@ -10,6 +10,7 @@ use Gaia\Libraries\Integrations\ConnectionCredentials;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\HookSecret;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
+use Gaia\Libraries\Integrations\Webhooks\RemoteWebhookInvalidation;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Gaia\MVC\Models\Behaviors\integrationconnectionBehavior;
 use PHPUnit\Framework\TestCase;
@@ -238,5 +239,40 @@ class IntegrationconnectionBehaviorTest extends TestCase
         $reset = $this->model(['hookSecret' => null] + $stored, $stored);
         $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $reset));
         $this->assertSame(HookSecret::hash((string) $this->issued->take('c3')), $reset->hookSecret);
+    }
+
+    public function testOnlyAHookSecretResetMarksTheRemoteWebhooksFailed()
+    {
+        $invalidation = new class extends RemoteWebhookInvalidation {
+            public array $connections = [];
+
+            public function afterSecretReset(string $connectionId): int
+            {
+                $this->connections[] = $connectionId;
+                return 1;
+            }
+        };
+        $behavior = new class (null, null, $this->issued, $invalidation) extends integrationconnectionBehavior {
+            private RemoteWebhookInvalidation $invalidation;
+
+            public function __construct($registry, $credentials, $issued, RemoteWebhookInvalidation $invalidation)
+            {
+                parent::__construct($registry, $credentials, $issued);
+                $this->invalidation = $invalidation;
+            }
+
+            protected function webhookInvalidation(): RemoteWebhookInvalidation
+            {
+                return $this->invalidation;
+            }
+        };
+
+        $behavior->notify('afterUpdate', $this->model(['id' => 'c4']));
+        $this->issued->requestReset('c4');
+        $behavior->notify('afterUpdate', $this->model(['id' => 'c4', 'isDeleting' => true]));
+        $this->assertSame([], $invalidation->connections, 'an ordinary save or a delete leaves the webhooks alone');
+
+        $behavior->notify('afterUpdate', $this->model(['id' => 'c4']));
+        $this->assertSame(['c4'], $invalidation->connections);
     }
 }

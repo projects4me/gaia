@@ -1,0 +1,38 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationwebhook-create-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001",
+            "scope": "board-acl",
+            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection=api-test-intconn-000001&secret=x"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration webhooks."
+      }
+    },
+    {
+      "id": "acl-integrationwebhook-delete-denied-without-workspace-update",
+      "method": "DELETE",
+      "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
+      "resource": "integrationwebhook",
+      "auth": "aclNoSetting",
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may change integration webhooks."
+      }
+    }
+  ]
+}
