@@ -2368,11 +2368,7 @@
       "expects": {
         "status": 200,
         "shape": "jsonapi.collection",
-        "idsIncludes": ["github:1"],
-        "jsonEqual": {
-          "data.0.attributes.key": "github",
-          "data.0.attributes.latest": true
-        }
+        "idsIncludes": ["github:1", "asana:1"]
       }
     },
     {

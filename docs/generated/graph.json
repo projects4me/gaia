@@ -94331,11 +94331,6 @@
     {
       "from": "case:acl/acl-integrationconnector-list-allowed-default",
       "type": "asserts",
-      "to": "assertion:jsonEqual"
-    },
-    {
-      "from": "case:acl/acl-integrationconnector-list-allowed-default",
-      "type": "asserts",
       "to": "assertion:shape"
     },
     {
