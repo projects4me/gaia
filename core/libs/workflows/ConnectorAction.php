@@ -8,11 +8,14 @@ namespace Gaia\Libraries\Workflows;
 
 use Gaia\Libraries\Integrations\Execution\ExecuteRequest;
 use Gaia\Libraries\Integrations\Execution\IntegrationExecuteJob;
+use Gaia\Libraries\Integrations\Links\LinkSubject;
 
 /**
  * The connector_action node of an integration flow (Workflows D-015; Process Platform — Integration platform PP-008):
  * it calls an operation of a connection by name, never raw HTTP or a token. Its config is `connection` (a connection
- * name in the workflow's workspace), `operation` and `inputs` (name => value or expression).
+ * name in the workflow's workspace), `operation`, `inputs` (name => value or expression) and `linkRecord` (optional,
+ * true by default): whether the call names the run's record (RunContext::record) as its link subject, so an
+ * operation that creates or targets a linked remote record reads and writes that record's link (Integrations D-014).
  *
  * A step resolves the connection and the operation (ConnectorOperations) and its inputs, asks for the
  * integration.execute call (RunContext::requestConnectorCall, queued by WorkflowStepJob with the wait) and waits. The
@@ -43,6 +46,11 @@ class ConnectorAction
     public const KEY = 'connector';
 
     /**
+     * The setting that switches the link subject off when false.
+     */
+    public const LINK_RECORD = 'linkRecord';
+
+    /**
      * Why a business workflow cannot use the kind (Workflows D-005, D-015).
      */
     public const BUSINESS_REFUSAL = 'Only an integration flow can use connector_action nodes.';
@@ -70,7 +78,7 @@ class ConnectorAction
     /**
      * Ask for the step's call and describe its wait.
      *
-     * @param  array      $config  connection, operation, inputs
+     * @param  array      $config  connection, operation, inputs, linkRecord
      * @param  RunContext $context The run at the step; its step id is set
      * @return array The waiting step's outputs: the call under KEY (connectionId, operation, sideEffect)
      * @throws WorkflowStepException When the workflow is not an integration flow, or the connection or operation is
@@ -97,7 +105,8 @@ class ConnectorAction
             $operationName,
             $this->inputs($config, $context),
             $stepId,
-            $stepId
+            $stepId,
+            self::linkSubject($config, $context)
         ));
 
         return [self::KEY => [
@@ -105,6 +114,23 @@ class ConnectorAction
             'operation' => $operationName,
             'sideEffect' => $operation->sideEffect(),
         ]];
+    }
+
+    /**
+     * The Gaia record a step's call links: the run's record, unless the node's linkRecord setting is false.
+     *
+     * @param  array      $config
+     * @param  RunContext $context
+     * @return LinkSubject|null
+     */
+    public static function linkSubject(array $config, RunContext $context): ?LinkSubject
+    {
+        if (($config[self::LINK_RECORD] ?? true) === false) {
+            return null;
+        }
+        $record = $context->record();
+
+        return $record === null ? null : LinkSubject::maybe($record['type'], $record['id']);
     }
 
     /**

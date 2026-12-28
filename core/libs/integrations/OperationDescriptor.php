@@ -12,7 +12,9 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * One typed operation of a connector (Integrations D-001): its name, the JSON schemas of its input and output, its
  * side-effect class (external_read or external_write, so its steps run on the external lane), the business outcomes it
  * may return instead of an output (such as already_exists), whether it honours an idempotency key and, for a read, a
- * sample output a dry run uses in place of calling the external system (Integrations D-010).
+ * sample output a dry run uses in place of calling the external system (Integrations D-010) and how it uses the link
+ * between a Gaia record and a remote record (Integrations D-014): a creates operation also declares the business
+ * outcome already_linked.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -41,6 +43,7 @@ final class OperationDescriptor
     private array $businessOutcomes;
     private bool $idempotent;
     private ?array $sampleOutput;
+    private ?OperationLink $link;
 
     /**
      * @param string $name
@@ -51,9 +54,10 @@ final class OperationDescriptor
      * @param bool $idempotent Whether a repeat with the same idempotency key has no further effect
      * @param array|null $sampleOutput An output matching the output schema that a dry run of a read uses instead of
      *                                 calling the external system; null when the operation has none
+     * @param OperationLink|null $link Whether it creates or targets a linked remote record; null when it does neither
      * @throws \InvalidArgumentException When a value is not valid
      */
-    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false, ?array $sampleOutput = null)
+    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false, ?array $sampleOutput = null, ?OperationLink $link = null)
     {
         if (!preg_match(self::NAME_PATTERN, $name)) {
             throw new \InvalidArgumentException('Invalid operation name ' . var_export($name, true) . '.');
@@ -67,6 +71,9 @@ final class OperationDescriptor
                 throw new \InvalidArgumentException("Operation {$name} has the invalid business outcome " . var_export($outcome, true) . '.');
             }
         }
+        if ($link !== null && $link->isCreates() && !in_array(OperationLink::ALREADY_LINKED, $outcomes, true)) {
+            $outcomes[] = OperationLink::ALREADY_LINKED;
+        }
         $this->name = $name;
         $this->inputSchema = $inputSchema;
         $this->outputSchema = $outputSchema;
@@ -74,6 +81,7 @@ final class OperationDescriptor
         $this->businessOutcomes = $outcomes;
         $this->idempotent = $idempotent;
         $this->sampleOutput = $sampleOutput;
+        $this->link = $link;
     }
 
     public function name(): string
@@ -123,5 +131,13 @@ final class OperationDescriptor
     public function sampleOutput(): ?array
     {
         return $this->sampleOutput;
+    }
+
+    /**
+     * @return OperationLink|null How the operation uses links; null when it neither creates nor targets a linked record
+     */
+    public function link(): ?OperationLink
+    {
+        return $this->link;
     }
 }

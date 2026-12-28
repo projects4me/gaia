@@ -118,6 +118,15 @@ class RunContext
     public $vars = [];
 
     /**
+     * The run's record (Workflowrun entityType, entityId): the record its trigger event was about. Null for a run
+     * without a stored row (a dry or test run), or whose row was read without them, which reads its trigger payload's
+     * resource instead (record()).
+     *
+     * @var array|null {type, id}
+     */
+    public $entity = null;
+
+    /**
      * @var array[] The runs sub-process steps called, launched once the run is saved as waiting.
      */
     private $calls = [];
@@ -206,8 +215,8 @@ class RunContext
      * The context of a stored run: its id and version from the run row, its
      * name and acting user from the workflow (none when the workflow is gone).
      *
-     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion, pins and actingUserId
-     *                              (optional).
+     * @param  array      $run      The workflow_runs row: id, workflowId, workflowVersion, pins, and optionally
+     *                              actingUserId, entityType and entityId.
      * @param  array|null $workflow The workflow as WorkflowGraphReader::workflow returns it.
      * @param  array      $payload  What the run's steps read.
      * @return self
@@ -232,8 +241,34 @@ class RunContext
         $context->versionId = $versionId === '' ? null : $versionId;
         $vars = json_decode((string) ($run['vars'] ?? ''), true);
         $context->vars = is_array($vars) ? $vars : [];
+        if (array_key_exists('entityType', $run) || array_key_exists('entityId', $run)) {
+            $context->entity = ['type' => $run['entityType'] ?? null, 'id' => $run['entityId'] ?? null];
+        }
 
         return $context;
+    }
+
+    /**
+     * The record the run is about: its row's entityType and entityId, or for a run without a row the trigger
+     * payload's resource, as WorkflowRunner journals it.
+     *
+     * @return array|null {type, id}, both non-blank strings; null when the run has no record
+     */
+    public function record()
+    {
+        if ($this->entity !== null) {
+            $type = $this->entity['type'] ?? null;
+            $id = $this->entity['id'] ?? null;
+        } else {
+            $resource = isset($this->payload['resource']) && is_array($this->payload['resource']) ? $this->payload['resource'] : [];
+            $type = $resource['type'] ?? null;
+            $id = $resource['id'] ?? null;
+        }
+        if (!is_string($type) || !is_string($id) || $type === '' || $id === '') {
+            return null;
+        }
+
+        return ['type' => $type, 'id' => $id];
     }
 
     /**

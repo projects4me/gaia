@@ -17,6 +17,12 @@ use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\IntegrationLog;
+use Gaia\Libraries\Integrations\Links\LinkConflict;
+use Gaia\Libraries\Integrations\Links\LinkStore;
+use Gaia\Libraries\Integrations\Links\OperationLinks;
+use Gaia\Libraries\Integrations\OperationDescriptor;
+use Gaia\Libraries\Integrations\OperationLink;
+use Gaia\Libraries\Integrations\OperationResult;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RemoteResponse;
 use Gaia\Libraries\Runtime\Job;
@@ -52,6 +58,12 @@ use Phalcon\Db\Adapter\AdapterInterface;
  *   rate-limited and, for a rate-limited or slow one on a closed circuit, the halving of the connection's adaptive
  *   cap (D-012). Once the job is dead, the waiting step is resumed with the failure:
  *   its runtime class, or `timeout` when the last attempt ran out of time.
+ * - Links (D-014): a creates call for a Gaia record already linked to a remote record of its type ends, without a
+ *   call, in the business outcome already_linked with the link's remote id, key and URL as output; a successful create
+ *   links the record to the remote id its output carries, in the job's transaction (an output without one fails
+ *   non-retryable, after the call). A targets call without a remoteId in its input gets the link's; with no link it
+ *   ends in not_linked when the operation declares it, else fails non-retryable, without a call. A call answered
+ *   from the link writes no delivery and does not count on the circuit, bucket or adaptive cap.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Execution
@@ -76,6 +88,7 @@ class IntegrationExecution
     private RateBuckets $buckets;
     private ProtectionLog $protectionLog;
     private AdaptiveConcurrency $adaptive;
+    private OperationLinks $links;
 
     /**
      * @param AdapterInterface $db The job's connection
@@ -92,6 +105,7 @@ class IntegrationExecution
      *                               connection of their own (RateBuckets::onOwnConnection)
      * @param ProtectionLog|null $protectionLog Writes the ratelimit.wait line of a call that waits for its bucket
      * @param AdaptiveConcurrency|null $adaptive Adapts the connection's cap to each call; defaults to one on $db
+     * @param OperationLinks|null $links Reads and writes the links of creates and targets calls; defaults to one on $db
      */
     public function __construct(
         AdapterInterface $db,
@@ -105,7 +119,8 @@ class IntegrationExecution
         ?ConnectionKeyHolds $holds = null,
         ?RateBuckets $buckets = null,
         ?ProtectionLog $protectionLog = null,
-        ?AdaptiveConcurrency $adaptive = null
+        ?AdaptiveConcurrency $adaptive = null,
+        ?OperationLinks $links = null
     ) {
         $this->protectionLog = $protectionLog ?? new ProtectionLog();
         $this->db = $db;
@@ -120,6 +135,7 @@ class IntegrationExecution
         $this->holds = $holds ?? new ConnectionKeyHolds($db, $queue);
         $this->buckets = $buckets ?? RateBuckets::onOwnConnection();
         $this->adaptive = $adaptive ?? new AdaptiveConcurrency($queue, new CostProfiles($db));
+        $this->links = $links ?? new OperationLinks(new LinkStore($db));
     }
 
     /**
@@ -187,6 +203,16 @@ class IntegrationExecution
         } catch (ConnectorNotFound $notFound) {
             throw new NonRetryableJobError($notFound->getMessage(), 0, $notFound);
         }
+        list($answer, $input) = $this->resolveLink($request, $operation);
+        if ($answer !== null) {
+            if ($request->stepId() !== null) {
+                $this->resumer->resume($request->stepId(), ExecuteResult::of($answer));
+            }
+
+            return;
+        }
+        $subject = $request->subject();
+        $linksCreate = $subject !== null && $operation->link() !== null && $operation->link()->isCreates();
         try {
             $secrets = $this->credentials->open($row['credentials']);
         } catch (\RuntimeException $sealed) {
@@ -215,13 +241,19 @@ class IntegrationExecution
         try {
             $result = $connector->execute(
                 $request->operation(),
-                $request->input(),
+                $input,
                 new ExecutionContext($connection, $request->idempotencyKey(), $job->traceparent())
             );
             if ($result->isBusinessOutcome() && !$operation->declaresOutcome((string) $result->businessOutcome())) {
                 throw ConnectorError::nonRetryable(
                     "Operation {$request->operation()} returned the business outcome {$result->businessOutcome()},"
                     . ' which it does not declare.'
+                );
+            }
+            if ($linksCreate && !$result->isBusinessOutcome() && OperationLinks::createdId($result->output()) === null) {
+                throw ConnectorError::nonRetryable(
+                    "Operation {$request->operation()} created a {$operation->link()->remoteType()} but returned no"
+                    . ' usable ' . OperationLink::REMOTE_ID . ', so it cannot be linked.'
                 );
             }
         } catch (\Throwable $error) {
@@ -246,6 +278,9 @@ class IntegrationExecution
             'outcome' => $execute->kind(),
             'businessOutcome' => $execute->businessOutcome(),
         ]);
+        if ($linksCreate && !$result->isBusinessOutcome()) {
+            $this->recordLink($request, $row, $operation, $result);
+        }
         $this->circuit->succeeded($request->connectionId());
         $this->adaptive->returned(
             $request->connectionId(),
@@ -258,6 +293,67 @@ class IntegrationExecution
         }
         // Last, so an attempt rolled back by a failed write above is not counted as a good call and then again on retry.
         $this->logCall($job, $request, $row, $durationMs, null, $result->response());
+    }
+
+    /**
+     * Apply the operation's link role before the call (D-014).
+     *
+     * @param ExecuteRequest $request
+     * @param OperationDescriptor $operation
+     * @return array [OperationResult|null: the call's answer when the link settles it without a call, array: the input
+     *               to call with]
+     * @throws NonRetryableJobError When a targets call has no remoteId and no link, and does not declare not_linked
+     */
+    private function resolveLink(ExecuteRequest $request, OperationDescriptor $operation): array
+    {
+        $link = $operation->link();
+        $input = $request->input();
+        $subject = $request->subject();
+        if ($link === null || ($link->isTargets() && !OperationLinks::needsTarget($operation, $input))) {
+            return [null, $input];
+        }
+        if ($link->isCreates() && $subject === null) {
+            return [null, $input];
+        }
+        $linked = $this->links->find($request->connectionId(), $operation, $subject);
+        if ($link->isCreates()) {
+            return $linked === null
+                ? [null, $input]
+                : [OperationResult::outcome(OperationLink::ALREADY_LINKED, OperationLinks::output($linked)), $input];
+        }
+        if ($linked !== null) {
+            return [null, OperationLinks::withTarget($input, $linked)];
+        }
+        if ($operation->declaresOutcome(OperationLink::NOT_LINKED)) {
+            return [OperationResult::outcome(OperationLink::NOT_LINKED), $input];
+        }
+        throw new NonRetryableJobError(OperationLinks::missingTarget($request->operation(), $link, $subject));
+    }
+
+    /**
+     * Link the call's record to the remote record its create returned, in the job's transaction (D-014).
+     *
+     * @param ExecuteRequest $request
+     * @param array $row The connection row
+     * @param OperationDescriptor $operation
+     * @param OperationResult $result
+     * @return void
+     * @throws NonRetryableJobError When the remote record is linked to another Gaia record of the connection
+     */
+    private function recordLink(ExecuteRequest $request, array $row, OperationDescriptor $operation, OperationResult $result): void
+    {
+        try {
+            $this->links->record(
+                $request->connectionId(),
+                (string) $row['workspaceId'],
+                $operation,
+                $request->subject(),
+                $result->output()
+            );
+        } catch (LinkConflict $conflict) {
+            // A retry would create the remote record again.
+            throw new NonRetryableJobError($conflict->getMessage(), 0, $conflict);
+        }
     }
 
     /**

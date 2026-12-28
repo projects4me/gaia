@@ -155,6 +155,9 @@ class NodeConfigRules
                 ? null
                 : "config.{$name} must be one of " . implode(', ', MisfirePolicy::POLICIES) . '.';
         }
+        if ($type === 'boolean') {
+            return is_bool($value) ? null : "config.{$name} must be true or false.";
+        }
         if ($type === 'joinMode') {
             return is_string($value) && in_array($value, JoinMode::MODES, true)
                 ? null

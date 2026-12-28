@@ -6,13 +6,15 @@
 
 namespace Gaia\Libraries\Integrations\Execution;
 
+use Gaia\Libraries\Integrations\Links\LinkSubject;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 
 /**
  * What an integration.execute job asks for (Integrations D-006): the connection, the operation, the input already
- * resolved by the caller, the idempotency key the connector sends with the call, and the waiting step to resume with
- * the final result. It is the job's payload; a payload without a connection id or operation, or with an input that
- * is not an object, is refused as non-retryable, since no retry can fix it.
+ * resolved by the caller, the idempotency key the connector sends with the call, the waiting step to resume with
+ * the final result and the Gaia record whose link a creates or targets operation reads and writes (D-014). It is the
+ * job's payload; a payload without a connection id or operation, with an input that is not an object, or with a link
+ * subject that is not an entityType and localId, is refused as non-retryable, since no retry can fix it.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Execution
@@ -25,6 +27,7 @@ final class ExecuteRequest
     private array $input;
     private ?string $idempotencyKey;
     private ?string $stepId;
+    private ?LinkSubject $subject;
 
     /**
      * @param string $connectionId
@@ -32,13 +35,15 @@ final class ExecuteRequest
      * @param array $input
      * @param string|null $idempotencyKey
      * @param string|null $stepId
+     * @param LinkSubject|null $subject The Gaia record the call creates or targets a remote record for
      */
     public function __construct(
         string $connectionId,
         string $operation,
         array $input = [],
         ?string $idempotencyKey = null,
-        ?string $stepId = null
+        ?string $stepId = null,
+        ?LinkSubject $subject = null
     ) {
         if (trim($connectionId) === '' || trim($operation) === '') {
             throw new \InvalidArgumentException('A connector call needs a connection id and an operation.');
@@ -48,6 +53,7 @@ final class ExecuteRequest
         $this->input = $input;
         $this->idempotencyKey = $idempotencyKey === '' ? null : $idempotencyKey;
         $this->stepId = $stepId === '' ? null : $stepId;
+        $this->subject = $subject;
     }
 
     /**
@@ -71,7 +77,25 @@ final class ExecuteRequest
             );
         }
 
-        return new self($text('connectionId'), $text('operation'), $input, $text('idempotencyKey'), $text('stepId'));
+        $subject = null;
+        if (isset($payload['link'])) {
+            $link = $payload['link'];
+            $subject = is_array($link) ? LinkSubject::maybe($link['entityType'] ?? null, $link['localId'] ?? null) : null;
+            if ($subject === null) {
+                throw new NonRetryableJobError(
+                    'The link of an ' . IntegrationExecuteJob::KIND . ' job needs an entityType and a localId.'
+                );
+            }
+        }
+
+        return new self(
+            $text('connectionId'),
+            $text('operation'),
+            $input,
+            $text('idempotencyKey'),
+            $text('stepId'),
+            $subject
+        );
     }
 
     /**
@@ -85,6 +109,7 @@ final class ExecuteRequest
             'input' => (object) $this->input,
             'idempotencyKey' => $this->idempotencyKey,
             'stepId' => $this->stepId,
+            'link' => $this->subject === null ? null : $this->subject->toArray(),
         ], function ($value) {
             return $value !== null;
         });
@@ -128,5 +153,13 @@ final class ExecuteRequest
     public function stepId(): ?string
     {
         return $this->stepId;
+    }
+
+    /**
+     * @return LinkSubject|null The Gaia record whose link the call reads and writes; null when it uses none
+     */
+    public function subject(): ?LinkSubject
+    {
+        return $this->subject;
     }
 }
