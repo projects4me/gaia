@@ -54925,6 +54925,28 @@
       }
     },
     {
+      "id": "field:Integrationinbox.remoteId",
+      "type": "field",
+      "key": "Integrationinbox.remoteId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_REMOTE_ID",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationinbox.remoteType",
+      "type": "field",
+      "key": "Integrationinbox.remoteType",
+      "attributes": {
+        "label": "LBL_INTEGRATION_INBOX_REMOTE_TYPE",
+        "type": "varchar",
+        "length": "100",
+        "null": true
+      }
+    },
+    {
       "id": "field:Integrationinbox.status",
       "type": "field",
       "key": "Integrationinbox.status",
@@ -174602,6 +174624,16 @@
       "from": "model:Integrationinbox",
       "type": "has_field",
       "to": "field:Integrationinbox.receivedAt"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.remoteId"
+    },
+    {
+      "from": "model:Integrationinbox",
+      "type": "has_field",
+      "to": "field:Integrationinbox.remoteType"
     },
     {
       "from": "model:Integrationinbox",

@@ -14,8 +14,9 @@ use Phalcon\Db\Enum;
 use function Gaia\Libraries\Utils\create_guid;
 
 /**
- * Stores verified webhook deliveries in integration_inbox (Integrations D-007, PP-009), once per connection and
- * delivery id: the unique index on (connectionId, deliveryId) makes a redelivery a no-op. It is one insert with no
+ * Stores verified webhook deliveries in integration_inbox (Integrations D-007, PP-009), with the remote record the
+ * event names, if any (Integrations D-015), once per connection and delivery id: the unique index on
+ * (connectionId, deliveryId) makes a redelivery a no-op. It is one insert with no
  * behaviours, events or other writes, so the endpoint can acknowledge fast; a stored delivery then wakes the
  * dispatcher lane (a NOTIFY, no write), which starts the integration flows listening to it (InboxDispatcher,
  * Workflows D-016).
@@ -78,8 +79,8 @@ class WebhookInbox
         $now = gmdate('Y-m-d H:i:s');
         $row = $this->db->fetchOne(
             'INSERT INTO integration_inbox (id, "connectionId", "workspaceId", "deliveryId", "eventType", payload,'
-            . ' status, "receivedAt", "dateCreated", "dateModified", deleted)'
-            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false)'
+            . ' "remoteType", "remoteId", status, "receivedAt", "dateCreated", "dateModified", deleted)'
+            . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false)'
             . ' ON CONFLICT ("connectionId", "deliveryId") DO NOTHING'
             . ' RETURNING id',
             Enum::FETCH_ASSOC,
@@ -90,6 +91,8 @@ class WebhookInbox
                 $event->deliveryId(),
                 $event->eventType(),
                 json_encode($event->payload(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
+                $event->remoteType(),
+                $event->remoteId(),
                 self::RECEIVED,
                 $now,
                 $now,

@@ -271,6 +271,45 @@ class ConnectorContractTest extends TestCase
         $this->assertSame('d-1', $event->deliveryId());
         $this->assertSame('item.created', $event->eventType());
         $this->assertSame(['id' => 'item-1'], $event->payload());
+        $this->assertSame([FakeConnector::RECORD, 'item-1'], [$event->remoteType(), $event->remoteId()]);
+
+        $plain = $connector->parseWebhook(new WebhookRequest([
+            'X-Fake-Delivery' => 'd-2',
+            'X-Fake-Event' => 'item.created',
+        ], '{"name":"no id"}'), $connection);
+        $this->assertSame([null, null], [$plain->remoteType(), $plain->remoteId()], 'an event about no record names none');
+    }
+
+    /**
+     * The remote reference of an event is both a remote type and an id, or neither (Integrations D-015).
+     *
+     * @dataProvider invalidRemoteReferences
+     * @param string|null $remoteType
+     * @param string|null $remoteId
+     * @return void
+     */
+    public function testAnEventRefusesAnInvalidRemoteReference(?string $remoteType, ?string $remoteId)
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new WebhookEvent('d-1', 'item.updated', [], $remoteType, $remoteId);
+    }
+
+    /**
+     * @return array[]
+     */
+    public static function invalidRemoteReferences(): array
+    {
+        return [
+            'type without id' => ['jira.issue', null],
+            'id without type' => [null, '10001'],
+            'blank id' => ['jira.issue', '  '],
+            'type with a trailing newline' => ["jira.issue\n", '10001'],
+            'padded id' => ['jira.issue', ' 10001 '],
+            'id with a trailing newline' => ['jira.issue', "10001\n"],
+            'id too long' => ['jira.issue', str_repeat('x', 256)],
+            'not a remote type' => ['Jira Issue', '10001'],
+            'type too long' => [str_repeat('a', 101), '10001'],
+        ];
     }
 
     /**
