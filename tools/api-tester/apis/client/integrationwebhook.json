@@ -35,43 +35,7 @@
       }
     },
     {
-      "id": "integrationwebhook-create-masks-callback-secret",
-      "method": "POST",
-      "path": "/api/v1/integrationwebhook",
-      "resource": "integrationwebhook",
-      "auth": true,
-      "body": {
-        "data": {
-          "type": "integrationwebhook",
-          "attributes": {
-            "connectionId": "{runtime.webhookConnectionId}",
-            "scope": "board-{runId}",
-            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret={runtime.webhookHookSecret}",
-            "status": "active",
-            "remoteWebhookId": "forged",
-            "handshakeSecret": "forged"
-          }
-        }
-      },
-      "store": {
-        "runtime.integrationwebhookId": "data.id"
-      },
-      "expects": {
-        "status": 201,
-        "shape": "jsonapi.resource",
-        "attributesEqual": {
-          "scope": "board-{runId}",
-          "status": "pending",
-          "remoteWebhookId": null,
-          "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret=***"
-        },
-        "attributesAbsent": [
-          "handshakeSecret"
-        ]
-      }
-    },
-    {
-      "id": "integrationwebhook-create-rejects-duplicate-scope",
+      "id": "integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "method": "POST",
       "path": "/api/v1/integrationwebhook",
       "resource": "integrationwebhook",
@@ -157,14 +121,14 @@
     {
       "id": "integrationwebhook-read-masks-callback-secret",
       "method": "GET",
-      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
       "resource": "integrationwebhook",
       "auth": true,
       "expects": {
         "status": 200,
         "shape": "jsonapi.resource",
         "attributesEqual": {
-          "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret=***"
+          "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection=api-test-intconn-000001&secret=***"
         },
         "attributesAbsent": [
           "handshakeSecret"
@@ -172,32 +136,32 @@
       }
     },
     {
-      "id": "integrationwebhook-list-includes-created",
+      "id": "integrationwebhook-list-includes-seeded",
       "method": "GET",
       "path": "/api/v1/integrationwebhook",
       "resource": "integrationwebhook",
       "auth": true,
       "query": {
-        "query": "((Integrationwebhook.connectionId : {runtime.webhookConnectionId}))"
+        "query": "((Integrationwebhook.connectionId : api-test-intconn-000001))"
       },
       "expects": {
         "status": 200,
         "shape": "jsonapi.collection",
         "idsIncludes": [
-          "{runtime.integrationwebhookId}"
+          "api-test-intwebhook-000001"
         ]
       }
     },
     {
       "id": "integrationwebhook-secret-reset-fails-webhooks",
       "method": "PATCH",
-      "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+      "path": "/api/v1/integrationconnection/api-test-intconn-000001",
       "resource": "integrationconnection",
       "auth": true,
       "body": {
         "data": {
           "type": "integrationconnection",
-          "id": "{runtime.webhookConnectionId}",
+          "id": "api-test-intconn-000001",
           "attributes": {
             "hookSecret": null
           }
@@ -215,7 +179,7 @@
     {
       "id": "integrationwebhook-read-after-secret-reset-is-failed",
       "method": "GET",
-      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
       "resource": "integrationwebhook",
       "auth": true,
       "expects": {
@@ -228,9 +192,9 @@
       }
     },
     {
-      "id": "integrationwebhook-delete",
+      "id": "integrationwebhook-delete-marks-removing",
       "method": "DELETE",
-      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
       "resource": "integrationwebhook",
       "auth": true,
       "expects": {
@@ -239,6 +203,20 @@
           204
         ],
         "shape": "json"
+      }
+    },
+    {
+      "id": "integrationwebhook-read-after-delete-is-removing",
+      "method": "GET",
+      "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "removing"
+        }
       }
     },
     {

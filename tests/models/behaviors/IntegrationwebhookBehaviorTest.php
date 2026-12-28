@@ -32,21 +32,28 @@ class IntegrationwebhookBehaviorTest extends TestCase
         $this->cipher = new SettingsCipher(base64_encode(str_repeat('k', SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
     }
 
-    private function behavior(bool $admin = true, ?array $connection = null, bool $taken = false): integrationwebhookBehavior
+    private function behavior(bool $admin = true, ?array $connection = null, bool $taken = false, bool $registers = true): integrationwebhookBehavior
     {
         $connection = $connection ?? ['workspaceId' => 'w1', 'hookSecret' => HookSecret::hash('s3cret')];
 
-        return new class ($admin, $connection, $taken, $this->cipher) extends integrationwebhookBehavior {
+        return new class ($admin, $connection, $taken, $registers, $this->cipher) extends integrationwebhookBehavior {
             private bool $admin;
             private array $found;
             private bool $taken;
+            private bool $registers;
 
-            public function __construct(bool $admin, array $found, bool $taken, SettingsCipher $cipher)
+            public function __construct(bool $admin, array $found, bool $taken, bool $registers, SettingsCipher $cipher)
             {
                 parent::__construct($cipher);
                 $this->admin = $admin;
                 $this->found = $found;
                 $this->taken = $taken;
+                $this->registers = $registers;
+            }
+
+            protected function registersWebhooks(array $connection)
+            {
+                return $this->registers;
             }
 
             protected function authorize()
@@ -107,6 +114,7 @@ class IntegrationwebhookBehaviorTest extends TestCase
             [$this->behavior(), ['connectionId' => 'c1', 'scope' => 'b', 'callbackUrl' => str_replace('s3cret', 'other', self::URL)], CallbackUrl::WRONG_SECRET],
             [$this->behavior(), ['connectionId' => 'c1', 'scope' => 'b', 'callbackUrl' => '/api/v1/integrationhook?connection=c1&secret=s3cret'], CallbackUrl::NOT_HTTPS],
             [$this->behavior(true, null, true), ['connectionId' => 'c1', 'scope' => 'b', 'callbackUrl' => self::URL], 'already has a webhook'],
+            [$this->behavior(true, null, false, false), ['connectionId' => 'c1', 'scope' => 'b', 'callbackUrl' => self::URL], integrationwebhookBehavior::CANNOT_REGISTER],
         ];
         foreach ($cases as [$behavior, $values, $expected]) {
             $model = $this->model($values);
@@ -143,5 +151,43 @@ class IntegrationwebhookBehaviorTest extends TestCase
         $model = $this->model(['status' => 'gone'] + $snapshot, $snapshot);
         $this->assertFalse($this->behavior()->notify('beforeValidationOnUpdate', $model));
         $this->assertStringContainsString('status must be one of', $model->messages[0]);
+    }
+
+    public function testADeleteKeepsTheRowAndMarksItRemoving()
+    {
+        $snapshot = ['connectionId' => 'c1', 'workspaceId' => 'w1', 'scope' => 'b', 'callbackUrl' => self::URL, 'status' => 'active', 'deleted' => 0];
+        $model = $this->model(['isDeleting' => true, 'deleted' => '1', 'status' => 'active', 'remoteWebhookId' => 'r1'] + $snapshot, $snapshot);
+
+        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $this->assertSame(0, $model->deleted);
+        $this->assertSame('removing', $model->status);
+        $this->assertSame('r1', $model->remoteWebhookId);
+    }
+
+    public function testTheRealConnectorCheckRefusesAConnectorWithoutWebhookRegistration()
+    {
+        $di = new \Phalcon\Di\FactoryDefault();
+        $previous = \Phalcon\Di\Di::getDefault();
+        $di->setShared(\Gaia\Libraries\Integrations\ConnectorRegistry::SERVICE, new \Gaia\Libraries\Integrations\ConnectorRegistry([
+            'fake' => ['1' => \Gaia\Tests\Libraries\Integrations\FakeConnector::class],
+            'fake-hooks' => ['1' => \Gaia\Tests\Libraries\Integrations\WebhookRegisteringFakeConnector::class],
+        ]));
+        \Phalcon\Di\Di::setDefault($di);
+        try {
+            $check = new class ($this->cipher) extends integrationwebhookBehavior {
+                public function registers(array $connection)
+                {
+                    return $this->registersWebhooks($connection);
+                }
+            };
+
+            $this->assertTrue($check->registers(['connectorKey' => 'fake-hooks', 'connectorVersion' => '1']));
+            $this->assertFalse($check->registers(['connectorKey' => 'fake', 'connectorVersion' => '1']));
+            $this->assertFalse($check->registers(['connectorKey' => 'gone', 'connectorVersion' => '1']));
+        } finally {
+            if ($previous !== null) {
+                \Phalcon\Di\Di::setDefault($previous);
+            }
+        }
     }
 }
