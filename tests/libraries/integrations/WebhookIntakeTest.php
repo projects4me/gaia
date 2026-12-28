@@ -20,6 +20,7 @@ use Gaia\Libraries\Integrations\Webhooks\WebhookIntake;
 use Gaia\Libraries\Integrations\Webhooks\WebhookRefused;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTarget;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTargets;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Integrations\Webhooks\WebhookUnreadable;
 use Gaia\Libraries\Utils\SettingsCipher;
@@ -218,7 +219,7 @@ class WebhookIntakeTest extends TestCase
     public function testAConnectorThatThrowsWhileVerifyingRefusesTheDelivery()
     {
         $connector = new class extends FakeConnector {
-            public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool
+            public function verifyWebhook(WebhookRequest $request, WebhookContext $context): bool
             {
                 throw new \InvalidArgumentException('The signature header is malformed.');
             }
@@ -232,7 +233,7 @@ class WebhookIntakeTest extends TestCase
     public function testAConnectorBugWhileVerifyingIsRefusedAndLogged()
     {
         $connector = new class extends FakeConnector {
-            public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool
+            public function verifyWebhook(WebhookRequest $request, WebhookContext $context): bool
             {
                 return $this->brokenVerdict();
             }

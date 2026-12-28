@@ -11,6 +11,7 @@ use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\RegistersWebhooks;
 use Gaia\Libraries\Integrations\Webhooks\CallbackUrl;
+use Gaia\Libraries\Integrations\Webhooks\RemoteWebhookRows;
 use Gaia\Libraries\Integrations\Webhooks\RemoteWebhookStatus;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
@@ -141,6 +142,8 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
     {
         if (!empty($model->isDeleting)) {
             $this->authorize();
+            // Wait for a register job holding the row (D-018), so the status changes after its remote id is stored.
+            $this->lockForStatusChange($model);
             $model->writeAttribute('deleted', 0);
             $model->writeAttribute('status', RemoteWebhookStatus::REMOVING);
             return true;
@@ -163,6 +166,15 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
         }
 
         return true;
+    }
+
+    /**
+     * @param  ModelInterface $model
+     * @return void
+     */
+    protected function lockForStatusChange($model)
+    {
+        (new RemoteWebhookRows($model->getWriteConnection()))->lockForStatusChange((string) $model->readAttribute('id'));
     }
 
     /**

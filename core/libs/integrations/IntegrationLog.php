@@ -37,6 +37,7 @@ class IntegrationLog
     public const REJECTED = 'rejected';
     public const DUPLICATE = 'duplicate';
     public const DROPPED = 'dropped';
+    public const HANDSHAKE = 'handshake';
 
     private ?LoggerInterface $logger;
 
@@ -88,7 +89,7 @@ class IntegrationLog
      * @param string $connector The connector key
      * @param string $connectionId
      * @param string|null $eventType Null when the delivery was refused before its event was read
-     * @param string $result VERIFIED, DUPLICATE, REJECTED or DROPPED
+     * @param string $result VERIFIED, DUPLICATE, REJECTED, DROPPED or HANDSHAKE (answered, D-018)
      * @return void
      */
     public function webhook(string $connector, string $connectionId, ?string $eventType, string $result): void

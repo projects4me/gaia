@@ -89,8 +89,46 @@ class RemoteWebhookJobsTest extends TestCase
     {
         $this->registration($this->webhook('pending'))->run(['webhookId' => 'h1'], $this->context());
 
-        $this->assertSame([['registerWebhook', 'board-1', 'https://gaia.example.com/hook']], WebhookRegisteringFakeConnector::$calls);
+        // The remote is given the row's id as the webhook marker (D-018), so its handshake names the row.
+        $this->assertSame([['registerWebhook', 'board-1', 'https://gaia.example.com/hook?webhook=h1']], WebhookRegisteringFakeConnector::$calls);
         $this->assertSame([['activate', 'h1', 'hook-board-1']], $this->writes);
+    }
+
+    public function testRegisteringHoldsTheRowForKeyShareNotTheStatusLock()
+    {
+        $rows = $this->createMock(RemoteWebhookRows::class);
+        $rows->expects($this->never())->method('lock');
+        $rows->expects($this->once())->method('claim')->with('h1')->willReturn($this->webhook('pending'));
+        $rows->expects($this->once())->method('activate')->with('h1', 'hook-board-1');
+
+        (new RemoteWebhookRegistration($rows, $this->calls([])))->run(['webhookId' => 'h1'], $this->context());
+    }
+
+    public function testTheRegisterJobHoldsTheRowForKeyShareWhileStatusWritersLockItForUpdate()
+    {
+        $sql = [];
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('fetchOne')->willReturnCallback(function (string $statement, $mode, array $values) use (&$sql) {
+            $sql[] = [$statement, $values];
+            return ['id' => 'h1', 'status' => 'pending'];
+        });
+        $db->method('fetchAll')->willReturnCallback(function (string $statement, $mode, array $values) use (&$sql) {
+            $sql[] = [$statement, $values];
+            return [];
+        });
+        $rows = new RemoteWebhookRows($db);
+
+        $this->assertSame(['id' => 'h1', 'status' => 'pending'], $rows->claim('h1'));
+        $rows->lockForStatusChange('h1');
+        $rows->lockLiveForStatusChange('c1');
+        $rows->lock('h1');
+
+        $this->assertSame(['SELECT pg_advisory_xact_lock(hashtext(?))', ['integration.webhook.register:h1']], $sql[0]);
+        $this->assertStringEndsWith('FOR KEY SHARE', $sql[1][0]);
+        $this->assertStringEndsWith('FOR UPDATE', $sql[2][0]);
+        $this->assertStringEndsWith('ORDER BY id FOR UPDATE', $sql[3][0]);
+        $this->assertSame(['c1', 'pending', 'active'], $sql[3][1]);
+        $this->assertStringEndsWith('FOR UPDATE', $sql[4][0]);
     }
 
     public function testARetryableFailureRetriesAndOnlyTheDeadJobStoresTheMaskedError()
@@ -298,6 +336,7 @@ class RemoteWebhookJobsTest extends TestCase
     {
         $rows = $this->createMock(RemoteWebhookRows::class);
         $rows->method('lock')->willReturn($webhook);
+        $rows->method('claim')->willReturn($webhook);
         foreach (['activate', 'fail', 'removed'] as $method) {
             $rows->method($method)->willReturnCallback(function (...$arguments) use ($method) {
                 $this->writes[] = array_merge([$method], $arguments);

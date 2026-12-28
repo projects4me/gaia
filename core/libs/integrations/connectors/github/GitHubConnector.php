@@ -20,6 +20,7 @@ use Gaia\Libraries\Integrations\OperationResult;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RequestPreview;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Runtime\JobError;
@@ -314,9 +315,9 @@ class GitHubConnector implements Connector, RateLimitScoped
     /**
      * {@inheritdoc}
      */
-    public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool
+    public function verifyWebhook(WebhookRequest $request, WebhookContext $context): bool
     {
-        return $this->webhooks()->verify($request, $connection);
+        return $this->webhooks()->verify($request, $context->connection());
     }
 
     /**

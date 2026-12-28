@@ -564,6 +564,7 @@
 
 | Method | Path | Type | Action |
 |---|---|---|---|
+| HEAD | /api/v1/integrationhook | rest | integrationhook.head |
 | OPTIONS | /api/v1/integrationhook | rest | integrationhook.options |
 | POST | /api/v1/integrationhook | rest | integrationhook.post |
 

@@ -17,6 +17,7 @@ use Gaia\Libraries\Integrations\Http\DestinationPolicy;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\Http\HostResolver;
 use Gaia\Libraries\Integrations\Http\HttpLimits;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Telemetry\LogRedactor;
 use Gaia\Libraries\Runtime\JobError;
@@ -416,7 +417,7 @@ class GitHubConnectorTest extends TestCase
         $connector = $this->connector([]);
         $body = self::body('webhook_release');
 
-        $this->assertTrue($connector->verifyWebhook($this->delivery($body), $this->connection()));
+        $this->assertTrue($connector->verifyWebhook($this->delivery($body), new WebhookContext($this->connection())));
         $this->assertSame([], $this->requests(), 'verification calls nothing');
     }
 
@@ -431,10 +432,10 @@ class GitHubConnectorTest extends TestCase
             'sha1 form' => $this->delivery($body, ['signature' => 'sha1=' . hash_hmac('sha1', $body, 'whsec')]),
         ];
         foreach ($cases as $name => $request) {
-            $this->assertFalse($connector->verifyWebhook($request, $this->connection()), $name);
+            $this->assertFalse($connector->verifyWebhook($request, new WebhookContext($this->connection())), $name);
         }
         $this->assertFalse(
-            $connector->verifyWebhook($this->delivery($body), $this->connection(['webhookSecret' => ''])),
+            $connector->verifyWebhook($this->delivery($body), new WebhookContext($this->connection(['webhookSecret' => '']))),
             'a connection without a webhook secret verifies nothing'
         );
     }

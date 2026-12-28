@@ -7,10 +7,13 @@
 namespace Gaia\MVC\REST\Controllers;
 
 use Gaia\Core\MVC\REST\Controllers\RestController;
+use Gaia\Libraries\Integrations\HandshakeReply;
 use Gaia\Libraries\Integrations\HookUrl;
 use Gaia\Libraries\Integrations\WebhookRequest;
+use Gaia\Libraries\Integrations\Webhooks\WebhookHandshakes;
 use Gaia\Libraries\Integrations\Webhooks\WebhookIntake;
 use Gaia\Libraries\Integrations\Webhooks\WebhookRefused;
+use Gaia\Libraries\Integrations\Webhooks\WebhookRegistrations;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTargets;
 use Gaia\Libraries\Integrations\Webhooks\WebhookUnreadable;
 
@@ -22,6 +25,12 @@ use Gaia\Libraries\Integrations\Webhooks\WebhookUnreadable;
  * `meta.status` stored, duplicate or ignored (an event type the connector does not declare). WebhookTargets finds the
  * connection and WebhookIntake verifies and stores the delivery; this controller only reads the request and shapes
  * the answer.
+ *
+ * Handshakes (D-018): `HEAD` on the same URL is 200 with no body once WebhookTargets accepts the connection and
+ * secret (Trello's check), else 401. Before a POST goes to WebhookIntake, WebhookHandshakes asks a connector that
+ * implements WebhookHandshake whether it is a handshake (a monday.com challenge, Asana's X-Hook-Secret); its reply is
+ * sent as it is and nothing goes to the inbox. Both get a WebhookContext from WebhookRegistrations: the connection's
+ * active registrations and the Integrationwebhook the request names in its `webhook` query value.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -39,7 +48,27 @@ class IntegrationhookController extends RestController
      * A delivery needs no token.
      * @var array
      */
-    protected $anonymousActions = array('post');
+    protected $anonymousActions = array('post', 'head');
+
+    /**
+     * Answer a check of the hook URL: 200 with no body when the connection and secret are right.
+     * @return \Phalcon\Http\Response
+     * @throws \Gaia\Exception\UnAuthorized
+     */
+    public function headAction()
+    {
+        $connectionId = $this->queryText(HookUrl::CONNECTION);
+        try {
+            $this->targets()->target($connectionId, $this->queryText(HookUrl::SECRET));
+        } catch (WebhookRefused $e) {
+            $this->logRefusal($connectionId, $e->reason());
+            throw new \Gaia\Exception\UnAuthorized(self::REFUSED);
+        }
+
+        $this->response->setStatusCode(200, 'OK');
+        $this->response->setContent('');
+        return $this->response;
+    }
 
     /**
      * Take in one delivery.
@@ -53,8 +82,18 @@ class IntegrationhookController extends RestController
         $connectionId = $this->queryText(HookUrl::CONNECTION);
         try {
             $target = $this->targets()->target($connectionId, $this->queryText(HookUrl::SECRET));
-            $body = $this->readBody($target->maxBodyBytes());
-            $status = $this->intake()->accept($target, new WebhookRequest($this->request->getHeaders(), $body));
+            $request = new WebhookRequest(
+                $this->request->getHeaders(),
+                $this->readBody($target->maxBodyBytes()),
+                $this->request->getMethod()
+            );
+            $registrations = $this->registrations();
+            $context = $registrations->context($target, $this->queryText(HookUrl::WEBHOOK));
+            $reply = $this->handshakes($registrations)->answer($target, $request, $context);
+            if ($reply !== null) {
+                return $this->handshakeResponse($reply);
+            }
+            $status = $this->intake()->accept($target, $request, $context);
         } catch (WebhookRefused $e) {
             $this->logRefusal($connectionId, $e->reason());
             throw new \Gaia\Exception\UnAuthorized(self::REFUSED);
@@ -64,6 +103,22 @@ class IntegrationhookController extends RestController
 
         $this->response->setStatusCode(202, 'Accepted');
         return $this->returnResponse(['meta' => ['status' => $status]]);
+    }
+
+    /**
+     * A connector's handshake reply, sent as it is.
+     * @param HandshakeReply $reply
+     * @return \Phalcon\Http\Response
+     */
+    private function handshakeResponse(HandshakeReply $reply)
+    {
+        $this->response->setStatusCode($reply->status());
+        foreach ($reply->headers() as $name => $value) {
+            $this->response->setHeader($name, $value);
+        }
+        $this->response->setContent($reply->body());
+
+        return $this->response;
     }
 
     /**
@@ -126,6 +181,23 @@ class IntegrationhookController extends RestController
     protected function targets()
     {
         return new WebhookTargets();
+    }
+
+    /**
+     * @return WebhookRegistrations
+     */
+    protected function registrations()
+    {
+        return new WebhookRegistrations($this->getDI()->getShared('db'));
+    }
+
+    /**
+     * @param WebhookRegistrations $registrations
+     * @return WebhookHandshakes
+     */
+    protected function handshakes(WebhookRegistrations $registrations)
+    {
+        return new WebhookHandshakes($registrations);
     }
 
     /**

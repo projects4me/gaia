@@ -19,6 +19,7 @@ use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
 use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Integrations\TriggerDescriptor;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Workflows\SideEffectClass;
@@ -246,9 +247,9 @@ class FakeConnector implements Connector
     /**
      * {@inheritdoc}
      */
-    public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool
+    public function verifyWebhook(WebhookRequest $request, WebhookContext $context): bool
     {
-        $secret = $connection->secret('webhookSecret');
+        $secret = $context->connection()->secret('webhookSecret');
         $signature = $request->header('X-Fake-Signature');
         if ($secret === null || $secret === '' || $signature === null) {
             return false;

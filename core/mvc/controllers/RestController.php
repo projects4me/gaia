@@ -175,6 +175,10 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
             'action' => 'get',
             'controllerAction' => 'relatedAction',
         ),
+        'head' => array(
+            'action' => 'get',
+            'controllerAction' => 'headAction',
+        ),
         'post' => array(
             'action' => 'create',
             'controllerAction' => 'postAction',

@@ -36,6 +36,9 @@ class RouteExtractor
         'POST' => [
             ['POST', '', 'post'],
         ],
+        'HEAD' => [
+            ['HEAD', '', 'head'],
+        ],
         'PUT' => [
             ['PUT', '/{id}', 'put'],
             ['PUT', '', 'putCollection'],

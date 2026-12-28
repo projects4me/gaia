@@ -10,7 +10,8 @@ namespace Gaia\Libraries\Integrations;
  * Curated code for one external system (Integrations D-001; Process Platform — Integration platform, PP-008, 3.1).
  * Connections, the execute job, the workflow node and the webhook endpoint talk to an external system only through
  * this contract. A connector is a gateway (PoEAA): it knows the external API and nothing of Gaia, so it never reads or
- * writes Gaia models; it gets what it needs as plain values (ConnectorConnection, ExecutionContext, WebhookRequest).
+ * writes Gaia models; it gets what it needs as plain values (ConnectorConnection, ExecutionContext, WebhookRequest,
+ * WebhookContext).
  *
  * A connector is registered in app/metadata/integrations.php under its key and version, and is built with no
  * constructor arguments. Its failures are ConnectorErrors, which map onto the runtime's error classes (Runtime D-003);
@@ -84,13 +85,14 @@ interface Connector
     public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview;
 
     /**
-     * Whether an inbound delivery carries the connector's valid signature for this connection.
+     * Whether an inbound delivery carries the connector's valid signature for this connection. The context holds the
+     * connection and its active registrations on the remote (callback URL, handshake secret; D-018).
      *
      * @param WebhookRequest $request
-     * @param ConnectorConnection $connection
+     * @param WebhookContext $context
      * @return bool
      */
-    public function verifyWebhook(WebhookRequest $request, ConnectorConnection $connection): bool;
+    public function verifyWebhook(WebhookRequest $request, WebhookContext $context): bool;
 
     /**
      * Extract the event from a verified delivery. The event type may be one the connector does not declare; the

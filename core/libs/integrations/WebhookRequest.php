@@ -7,8 +7,8 @@
 namespace Gaia\Libraries\Integrations;
 
 /**
- * An inbound webhook delivery as a plain value (Integrations D-001): its headers and its raw body, which a signature
- * is computed over. The webhook endpoint builds it from the HTTP request, so a connector never handles one.
+ * An inbound webhook delivery as a plain value (Integrations D-001): its HTTP method, its headers and its raw body,
+ * which a signature is computed over. The webhook endpoint builds it from the HTTP request, so a connector never handles one.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -21,12 +21,14 @@ final class WebhookRequest
      */
     private array $headers = [];
     private string $body;
+    private string $method;
 
     /**
      * @param array $headers Header values by name (any case); a list value keeps its first entry
      * @param string $body The raw body
+     * @param string $method The HTTP method, upper-cased (D-018: a handshake may come as another method than POST)
      */
-    public function __construct(array $headers, string $body)
+    public function __construct(array $headers, string $body, string $method = 'POST')
     {
         foreach ($headers as $name => $value) {
             if (is_array($value)) {
@@ -38,6 +40,7 @@ final class WebhookRequest
             $this->headers[strtolower((string) $name)] = (string) $value;
         }
         $this->body = $body;
+        $this->method = strtoupper($method);
     }
 
     /**
@@ -54,5 +57,10 @@ final class WebhookRequest
     public function body(): string
     {
         return $this->body;
+    }
+
+    public function method(): string
+    {
+        return $this->method;
     }
 }

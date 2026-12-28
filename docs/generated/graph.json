@@ -1869,6 +1869,12 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationhook.head",
+      "type": "action",
+      "key": "integrationhook.head",
+      "attributes": {}
+    },
+    {
       "id": "action:integrationhook.options",
       "type": "action",
       "key": "integrationhook.options",
@@ -29775,6 +29781,43 @@
         "method": "PATCH",
         "path": "/api/v1/integrationconnection",
         "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-head-check-accepted",
+      "type": "case",
+      "key": "client/integrationhook-head-check-accepted",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "HEAD",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.hookConnectionId",
+          "runtime.hookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "case",
+      "key": "client/integrationhook-head-check-wrong-secret-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "HEAD",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
         "enabled": true,
         "source": null,
         "placeholders": [
@@ -70368,6 +70411,15 @@
       }
     },
     {
+      "id": "permission:integrationhook.get",
+      "type": "permission",
+      "key": "integrationhook.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
       "id": "permission:integrationinbox.get",
       "type": "permission",
       "key": "integrationinbox.get",
@@ -81117,6 +81169,18 @@
       }
     },
     {
+      "id": "route:HEAD /api/v1/integrationhook",
+      "type": "route",
+      "key": "HEAD /api/v1/integrationhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationhook",
+        "version": "v1",
+        "method": "HEAD",
+        "path": "/api/v1/integrationhook"
+      }
+    },
+    {
       "id": "route:OPTIONS /api/v1/activity",
       "type": "route",
       "key": "OPTIONS /api/v1/activity",
@@ -87213,6 +87277,11 @@
       "from": "action:integrationdelivery.related",
       "type": "requires",
       "to": "permission:integrationdelivery.get"
+    },
+    {
+      "from": "action:integrationhook.head",
+      "type": "requires",
+      "to": "permission:integrationhook.get"
     },
     {
       "from": "action:integrationhook.post",
@@ -133030,6 +133099,56 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/integrationhook-head-check-accepted",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-accepted",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-accepted",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-accepted",
+      "type": "exercises",
+      "to": "route:HEAD /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-accepted",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-shows-hook-url-once"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "exercises",
+      "to": "route:HEAD /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
       "from": "case:client/integrationhook-list-query-value-refused",
       "type": "asserts",
       "to": "assertion:errorEqual"
@@ -166517,6 +166636,11 @@
     {
       "from": "controller:integrationhook",
       "type": "has_action",
+      "to": "action:integrationhook.head"
+    },
+    {
+      "from": "controller:integrationhook",
+      "type": "has_action",
       "to": "action:integrationhook.options"
     },
     {
@@ -188083,6 +188207,11 @@
       "from": "route:GET /api/v1/workspacemilestone/{id}/{relation}",
       "type": "handled_by",
       "to": "action:workspacemilestone.related"
+    },
+    {
+      "from": "route:HEAD /api/v1/integrationhook",
+      "type": "handled_by",
+      "to": "action:integrationhook.head"
     },
     {
       "from": "route:OPTIONS /api/v1/activity",

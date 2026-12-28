@@ -118,6 +118,34 @@
       }
     },
     {
+      "id": "integrationhook-head-check-accepted",
+      "method": "HEAD",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "{runtime.hookSecret}"
+      },
+      "expects": {
+        "status": 200
+      }
+    },
+    {
+      "id": "integrationhook-head-check-wrong-secret-refused",
+      "method": "HEAD",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.hookConnectionId}",
+        "secret": "not-the-secret"
+      },
+      "expects": {
+        "status": 401
+      }
+    },
+    {
       "id": "integrationhook-signed-list-body-unreadable",
       "method": "POST",
       "path": "/api/v1/integrationhook",

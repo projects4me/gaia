@@ -100,6 +100,12 @@ class Router extends PhalconRouter\Router
                                 $this->addPatch($path,array('controller'=> $module,'action' => 'patchCollection'));
                                 break;
 
+                                case 'HEAD':
+                                // A check that the collection's URL answers (Integrations D-018: a webhook callback)
+                                $path = (($basepath[0] === '/')?'':'/').$basepath;
+                                $this->addHead($path,array('controller'=> $module,'action' => 'head'));
+                                break;
+
                                 case 'DELETE':
                                 // Allow deletion of an entity
                                 $path = (($basepath[0] === '/')?'':'/').$basepath.'/([a-zA-Z0-9_-]+)';

@@ -27,6 +27,10 @@ class HttpClient
 
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_CUSTOMREQUEST, strtoupper($method));
+        if (strtoupper($method) === 'HEAD') {
+            // A HEAD answer has headers only; without this curl waits for the body its Content-Length announces.
+            curl_setopt($ch, CURLOPT_NOBODY, true);
+        }
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
         curl_setopt($ch, CURLOPT_HEADER, true);
         curl_setopt($ch, CURLOPT_TIMEOUT, $this->timeout);
