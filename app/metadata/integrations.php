@@ -13,6 +13,9 @@
  */
 
 return [
+    'asana' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\Asana\AsanaConnector::class,
+    ],
     'github' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\GitHub\GitHubConnector::class,
     ],
