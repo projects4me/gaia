@@ -7,12 +7,16 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Exception\Access;
+use Gaia\Libraries\Integrations\ConnectorNotFound;
+use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\RegistersWebhooks;
 use Gaia\Libraries\Integrations\Webhooks\CallbackUrl;
 use Gaia\Libraries\Integrations\Webhooks\RemoteWebhookStatus;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Gaia\Libraries\Workspaces\WorkspaceAdmin;
 use Gaia\MVC\Models\Integrationconnection;
 use Gaia\MVC\Models\Integrationwebhook;
+use Phalcon\Di\Di;
 use Phalcon\Messages\Message;
 use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\BehaviorInterface;
@@ -24,8 +28,11 @@ use Phalcon\Mvc\Model\Behavior;
  * - creating or deleting one needs `workspace.update`, as writing a connection does (403, Integrations D-003);
  * - on create only `connectionId`, `scope` and `callbackUrl` are taken from the request: the connection must exist,
  *   the scope is set (255 characters at most) and unique among the connection's webhooks, and the callback URL is the
- *   connection's hook URL with its current secret (CallbackUrl, 422). `workspaceId` is the connection's; the row
- *   starts `pending` with no remote id, error or handshake secret;
+ *   connection's hook URL with its current secret (CallbackUrl, 422), and the connection's connector implements
+ *   RegistersWebhooks (422, Integrations D-017). `workspaceId` is the connection's; the row starts `pending` with no
+ *   remote id, error or handshake secret;
+ * - a delete does not delete the row: it marks it `removing`, and the remove job queued with it deletes the webhook
+ *   on the remote and then soft-deletes the row (Integrations D-017);
  * - any other update is the system's (the registering job, or a hook-secret reset through
  *   RemoteWebhookInvalidation): the connection, workspace, scope and callback URL never change, the status is a
  *   RemoteWebhookStatus (422), and a changed `handshakeSecret` is encrypted with SettingsCipher before auditBehavior
@@ -40,6 +47,7 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
 {
     public const NOT_ALLOWED = 'Only a workspace admin may change integration webhooks.';
     public const SCOPE_MAX = 255;
+    public const CANNOT_REGISTER = "The connection's connector cannot register webhooks on its remote system.";
 
     private ?SettingsCipher $cipher;
 
@@ -98,6 +106,9 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
         if ($this->scopeTaken($connectionId, $scope)) {
             return $this->reject($model, 'scope', 'This connection already has a webhook for scope ' . $scope . '.');
         }
+        if (!$this->registersWebhooks($connection)) {
+            return $this->reject($model, 'connectionId', self::CANNOT_REGISTER);
+        }
 
         $values = [
             'connectionId' => $connectionId,
@@ -117,7 +128,8 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * A delete is a request's and needs the workspace-admin right; any other update is the system's (the remote
+     * A delete is a request's and needs the workspace-admin right; it keeps the row and marks it `removing` for the
+     * remove job (the job soft-deletes it without this behaviour). Any other update is the system's (the remote
      * register job, RemoteWebhookInvalidation). That is safe only because the resource routes no PATCH or PUT: routing
      * one would make status and handshakeSecret client-writable, so it must add its own guard.
      *
@@ -129,6 +141,8 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
     {
         if (!empty($model->isDeleting)) {
             $this->authorize();
+            $model->writeAttribute('deleted', 0);
+            $model->writeAttribute('status', RemoteWebhookStatus::REMOVING);
             return true;
         }
         $snapshot = $model->getSnapshotData();
@@ -163,10 +177,11 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
     }
 
     /**
-     * The live connection's workspace and stored hook-secret hash, or null when there is none.
+     * The live connection's workspace, stored hook-secret hash and connector, or null when there is none.
      *
      * @param  string $connectionId
-     * @return array|null ['workspaceId' => string, 'hookSecret' => string|null]
+     * @return array|null ['workspaceId' => string, 'hookSecret' => string|null, 'connectorKey' => string,
+     *                    'connectorVersion' => string]
      */
     protected function connection($connectionId)
     {
@@ -181,7 +196,25 @@ class integrationwebhookBehavior extends Behavior implements BehaviorInterface
         return [
             'workspaceId' => (string) $connection->workspaceId,
             'hookSecret' => $connection->hookSecret === null ? null : (string) $connection->hookSecret,
+            'connectorKey' => (string) $connection->connectorKey,
+            'connectorVersion' => (string) $connection->connectorVersion,
         ];
+    }
+
+    /**
+     * @param  array $connection What connection() found
+     * @return bool Whether the connection's connector is registered and implements RegistersWebhooks
+     */
+    protected function registersWebhooks(array $connection)
+    {
+        try {
+            $connector = Di::getDefault()->getShared(ConnectorRegistry::SERVICE)
+                ->get($connection['connectorKey'], $connection['connectorVersion']);
+        } catch (ConnectorNotFound $missing) {
+            return false;
+        }
+
+        return $connector instanceof RegistersWebhooks;
     }
 
     /**

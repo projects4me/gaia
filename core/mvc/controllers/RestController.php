@@ -12,6 +12,7 @@ use Phalcon\Mvc\Model\Transaction\Manager as TransactionManager;
 use Phalcon\Events\Manager as EventsManager;
 use Gaia\Libraries\Utils\Util;
 use Gaia\Libraries\Utils\TransactionalSave;
+use Gaia\Libraries\Utils\TransactionScope;
 use Phalcon\Events\ManagerInterface as EventsManagerInterface;
 use Gaia\Libraries\Utils\Csv;
 use Gaia\Libraries\Utils\Zip;
@@ -1236,6 +1237,35 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
     }
 
     /**
+     * Deletes the model; when a component of this controller listens to
+     * 'rest:afterDeleteInTransaction', the delete and what the listeners do
+     * share one transaction, as saveInTransaction does for saves (a job the
+     * delete queues commits if and only if the delete does). 'rest:afterDelete'
+     * still fires after the commit.
+     *
+     * @param  \Phalcon\Mvc\ModelInterface $model
+     * @return bool Whether the model was deleted.
+     * @throws \Throwable What the delete or a listener threw, after rolling back.
+     */
+    protected function deleteInTransaction($model): bool
+    {
+        if (!$this->componentsListenTo('afterDeleteInTransaction')) {
+            return (bool) $model->delete();
+        }
+
+        return (bool) (new TransactionScope($model->getWriteConnection()))->join(function () use ($model) {
+            $deleted = (bool) $model->delete();
+            if ($deleted) {
+                $this->eventsManager->fire('rest:afterDeleteInTransaction', $this, $model);
+            }
+
+            return $deleted;
+        }, function ($deleted) {
+            return $deleted;
+        });
+    }
+
+    /**
      * @param  string $event The component method of a 'rest:' event.
      * @return bool Whether a component of this controller handles it.
      */
@@ -1273,7 +1303,7 @@ class RestController extends \Phalcon\Mvc\Controller implements \Phalcon\Events\
             // Only the id is logged: deleted is not a field of every model
             // (Membership, Tagged and Vote are hard-deleted).
             $GLOBALS['logger']->debug('Deleting a record ' . $model->id);
-            if ($model->delete() == true) {
+            if ($this->deleteInTransaction($model)) {
                 $this->eventsManager->fire('rest:afterDelete', $this, $model);
                 $this->response->setJsonContent(array('data' => array('type' => Util::extractClassFromNamespace($modelName), "id" => $this->id)));
                 $this->response->setStatusCode(200, "OK");

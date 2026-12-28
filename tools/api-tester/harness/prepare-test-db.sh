@@ -1656,13 +1656,15 @@ ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'disabled', "failureStr
   "circuitOpenings" = 3, "disabledReason" = 'circuit', "disabledAt" = NOW() - INTERVAL '1 hour';
 
 -- Integrations D-016: a webhook registered on the remote of connection 1, which only a workspace admin may delete.
+-- The client cases read it, fail it with a hook-secret reset and delete it (D-017: it becomes removing), since the
+-- GitHub connector cannot register webhooks, so no case can create one.
 INSERT INTO integration_webhooks (id, "connectionId", "workspaceId", scope, "callbackUrl", "remoteWebhookId", status,
   deleted, "createdUser", "createdUserName", "modifiedUser", "modifiedUserName", "dateCreated", "dateModified") VALUES
   ('api-test-intwebhook-000001', 'api-test-intconn-000001', 'api-test-workspace-000001', 'board-api-test',
    'https://gaia.example.com/api/v1/integrationhook?connection=api-test-intconn-000001&secret=api-test-not-a-secret',
    'remote-api-test', 'active', FALSE, 'api-test-user-0001', 'API Tester', 'api-test-user-0001', 'API Tester', NOW(),
    NOW())
-ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'active';
+ON CONFLICT (id) DO UPDATE SET deleted = FALSE, status = 'active', "remoteWebhookId" = 'remote-api-test', error = NULL;
 
 INSERT INTO integration_connection_tests (id, "connectionId", status, message, "finishedAt", deleted, "createdUser",
   "createdUserName", "dateCreated", "dateModified") VALUES

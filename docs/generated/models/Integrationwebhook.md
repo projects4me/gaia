@@ -30,5 +30,5 @@
 - acl: -
 - controller: Gaia\MVC\REST\Controllers\IntegrationwebhookController
 - routes: DELETE /api/v1/integrationwebhook, DELETE /api/v1/integrationwebhook/{id}, GET /api/v1/integrationwebhook, GET /api/v1/integrationwebhook/{id}, GET /api/v1/integrationwebhook/{id}/{relation}, OPTIONS /api/v1/integrationwebhook, POST /api/v1/integrationwebhook
-- components: -
+- components: RemoteWebhookQueue
 - cases: 13 (acl 2, backend 2, client 9); gaia-dev cases integrationwebhook

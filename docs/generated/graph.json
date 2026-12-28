@@ -30047,31 +30047,9 @@
       }
     },
     {
-      "id": "case:client/integrationwebhook-create-masks-callback-secret",
+      "id": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "case",
-      "key": "client/integrationwebhook-create-masks-callback-secret",
-      "attributes": {
-        "catalog": "client",
-        "file": "tools/api-tester/apis/client/integrationwebhook.json",
-        "method": "POST",
-        "path": "/api/v1/integrationwebhook",
-        "resource": "integrationwebhook",
-        "enabled": true,
-        "source": null,
-        "placeholders": [
-          "runId",
-          "runtime.webhookConnectionId",
-          "runtime.webhookHookSecret"
-        ],
-        "stores": [
-          "runtime.integrationwebhookId"
-        ]
-      }
-    },
-    {
-      "id": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "case",
-      "key": "client/integrationwebhook-create-rejects-duplicate-scope",
+      "key": "client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
@@ -30148,27 +30126,25 @@
       }
     },
     {
-      "id": "case:client/integrationwebhook-delete",
+      "id": "case:client/integrationwebhook-delete-marks-removing",
       "type": "case",
-      "key": "client/integrationwebhook-delete",
+      "key": "client/integrationwebhook-delete-marks-removing",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
         "method": "DELETE",
-        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
         "resource": "integrationwebhook",
         "enabled": true,
         "source": null,
-        "placeholders": [
-          "runtime.integrationwebhookId"
-        ],
+        "placeholders": [],
         "stores": []
       }
     },
     {
-      "id": "case:client/integrationwebhook-list-includes-created",
+      "id": "case:client/integrationwebhook-list-includes-seeded",
       "type": "case",
-      "key": "client/integrationwebhook-list-includes-created",
+      "key": "client/integrationwebhook-list-includes-seeded",
       "attributes": {
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
@@ -30177,10 +30153,23 @@
         "resource": "integrationwebhook",
         "enabled": true,
         "source": null,
-        "placeholders": [
-          "runtime.integrationwebhookId",
-          "runtime.webhookConnectionId"
-        ],
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "case",
+      "key": "client/integrationwebhook-read-after-delete-is-removing",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -30192,13 +30181,11 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
         "method": "GET",
-        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
         "resource": "integrationwebhook",
         "enabled": true,
         "source": null,
-        "placeholders": [
-          "runtime.integrationwebhookId"
-        ],
+        "placeholders": [],
         "stores": []
       }
     },
@@ -30210,14 +30197,11 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
         "method": "GET",
-        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
         "resource": "integrationwebhook",
         "enabled": true,
         "source": null,
-        "placeholders": [
-          "runtime.integrationwebhookId",
-          "runtime.webhookConnectionId"
-        ],
+        "placeholders": [],
         "stores": []
       }
     },
@@ -30229,13 +30213,11 @@
         "catalog": "client",
         "file": "tools/api-tester/apis/client/integrationwebhook.json",
         "method": "PATCH",
-        "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+        "path": "/api/v1/integrationconnection/api-test-intconn-000001",
         "resource": "integrationconnection",
         "enabled": true,
         "source": null,
-        "placeholders": [
-          "runtime.webhookConnectionId"
-        ],
+        "placeholders": [],
         "stores": []
       }
     },
@@ -47734,6 +47716,22 @@
         "hooks": [
           "afterUpdate",
           "afterCreate"
+        ]
+      }
+    },
+    {
+      "id": "component:RemoteWebhookQueue",
+      "type": "component",
+      "key": "RemoteWebhookQueue",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\RemoteWebhookQueueComponent",
+        "file": "app/api/v1/controllers/components/RemoteWebhookQueueComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction",
+          "afterDeleteInTransaction"
         ]
       }
     },
@@ -133517,72 +133515,32 @@
       "to": "profile:default"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
-      "type": "asserts",
-      "to": "assertion:attributesAbsent"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
-      "type": "asserts",
-      "to": "assertion:attributesEqual"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "covers",
       "to": "controller:integrationwebhook"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "depends_on",
       "to": "case:client/integrationwebhook-setup-connection"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "exercises",
       "to": "route:POST /api/v1/integrationwebhook"
     },
     {
-      "from": "case:client/integrationwebhook-create-masks-callback-secret",
-      "type": "runs_as",
-      "to": "profile:default"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "asserts",
-      "to": "assertion:shape"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "asserts",
-      "to": "assertion:status"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "covers",
-      "to": "controller:integrationwebhook"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-setup-connection"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
-      "type": "exercises",
-      "to": "route:POST /api/v1/integrationwebhook"
-    },
-    {
-      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "from": "case:client/integrationwebhook-create-refused-for-connector-without-webhook-registration",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -133677,72 +133635,87 @@
       "to": "profile:default"
     },
     {
-      "from": "case:client/integrationwebhook-delete",
+      "from": "case:client/integrationwebhook-delete-marks-removing",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:client/integrationwebhook-delete",
+      "from": "case:client/integrationwebhook-delete-marks-removing",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/integrationwebhook-delete",
+      "from": "case:client/integrationwebhook-delete-marks-removing",
       "type": "covers",
       "to": "controller:integrationwebhook"
     },
     {
-      "from": "case:client/integrationwebhook-delete",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-create-masks-callback-secret"
-    },
-    {
-      "from": "case:client/integrationwebhook-delete",
+      "from": "case:client/integrationwebhook-delete-marks-removing",
       "type": "exercises",
       "to": "route:DELETE /api/v1/integrationwebhook/{id}"
     },
     {
-      "from": "case:client/integrationwebhook-delete",
+      "from": "case:client/integrationwebhook-delete-marks-removing",
       "type": "runs_as",
       "to": "profile:default"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
       "type": "asserts",
       "to": "assertion:idsIncludes"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
       "type": "asserts",
       "to": "assertion:shape"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
       "type": "asserts",
       "to": "assertion:status"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
       "type": "covers",
       "to": "controller:integrationwebhook"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-create-masks-callback-secret"
-    },
-    {
-      "from": "case:client/integrationwebhook-list-includes-created",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-setup-connection"
-    },
-    {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
       "type": "exercises",
       "to": "route:GET /api/v1/integrationwebhook"
     },
     {
-      "from": "case:client/integrationwebhook-list-includes-created",
+      "from": "case:client/integrationwebhook-list-includes-seeded",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationwebhook/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-delete-is-removing",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -133765,11 +133738,6 @@
       "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
       "type": "covers",
       "to": "controller:integrationwebhook"
-    },
-    {
-      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-create-masks-callback-secret"
     },
     {
       "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
@@ -133805,16 +133773,6 @@
       "from": "case:client/integrationwebhook-read-masks-callback-secret",
       "type": "covers",
       "to": "controller:integrationwebhook"
-    },
-    {
-      "from": "case:client/integrationwebhook-read-masks-callback-secret",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-create-masks-callback-secret"
-    },
-    {
-      "from": "case:client/integrationwebhook-read-masks-callback-secret",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-setup-connection"
     },
     {
       "from": "case:client/integrationwebhook-read-masks-callback-secret",
@@ -133845,11 +133803,6 @@
       "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
       "type": "covers",
       "to": "controller:integrationconnection"
-    },
-    {
-      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
-      "type": "depends_on",
-      "to": "case:client/integrationwebhook-setup-connection"
     },
     {
       "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
@@ -166660,6 +166613,11 @@
       "from": "controller:integrationwebhook",
       "type": "serves",
       "to": "model:Integrationwebhook"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "uses_component",
+      "to": "component:RemoteWebhookQueue"
     },
     {
       "from": "controller:introspect",
