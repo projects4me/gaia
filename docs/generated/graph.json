@@ -1905,6 +1905,48 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationwebhook.delete",
+      "type": "action",
+      "key": "integrationwebhook.delete",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.deleteCollection",
+      "type": "action",
+      "key": "integrationwebhook.deleteCollection",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.get",
+      "type": "action",
+      "key": "integrationwebhook.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.list",
+      "type": "action",
+      "key": "integrationwebhook.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.options",
+      "type": "action",
+      "key": "integrationwebhook.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.post",
+      "type": "action",
+      "key": "integrationwebhook.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationwebhook.related",
+      "type": "action",
+      "key": "integrationwebhook.related",
+      "attributes": {}
+    },
+    {
       "id": "action:introspect.options",
       "type": "action",
       "key": "introspect.options",
@@ -5675,6 +5717,18 @@
       }
     },
     {
+      "id": "behaviour:integrationwebhookBehavior",
+      "type": "behaviour",
+      "key": "integrationwebhookBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\integrationwebhookBehavior",
+        "file": "core/mvc/models/behaviors/integrationwebhookBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:issueAgentWorkspaceBehavior",
       "type": "behaviour",
       "key": "issueAgentWorkspaceBehavior",
@@ -8908,6 +8962,38 @@
         "method": "GET",
         "path": "/api/v1/integrationinbox",
         "resource": "integrationinbox",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationwebhook.json",
+        "method": "DELETE",
+        "path": "/api/v1/integrationwebhook/api-test-intwebhook-000001",
+        "resource": "integrationwebhook",
         "enabled": true,
         "source": null,
         "placeholders": [],
@@ -18031,6 +18117,22 @@
       }
     },
     {
+      "id": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "case",
+      "key": "backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-issue-api-v1-issue",
       "type": "case",
       "key": "backend/get-issue-api-v1-issue",
@@ -21111,6 +21213,24 @@
         "enabled": false,
         "source": "backend-metadata",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "case",
+      "key": "backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [
+          "workspaceId"
+        ],
         "stores": []
       }
     },
@@ -29726,6 +29846,239 @@
           "runtime.hookConnectionId"
         ],
         "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-cleanup-connection",
+      "type": "case",
+      "key": "client/integrationwebhook-cleanup-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "DELETE",
+        "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.webhookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "case",
+      "key": "client/integrationwebhook-create-masks-callback-secret",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.webhookConnectionId",
+          "runtime.webhookHookSecret"
+        ],
+        "stores": [
+          "runtime.integrationwebhookId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "case",
+      "key": "client/integrationwebhook-create-rejects-duplicate-scope",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.webhookConnectionId",
+          "runtime.webhookHookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "case",
+      "key": "client/integrationwebhook-create-rejects-hostless-url",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.webhookConnectionId",
+          "runtime.webhookHookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "case",
+      "key": "client/integrationwebhook-create-rejects-unknown-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.webhookConnectionId",
+          "runtime.webhookHookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "case",
+      "key": "client/integrationwebhook-create-rejects-wrong-secret",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "runtime.webhookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-delete",
+      "type": "case",
+      "key": "client/integrationwebhook-delete",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "DELETE",
+        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.integrationwebhookId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-list-includes-created",
+      "type": "case",
+      "key": "client/integrationwebhook-list-includes-created",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.integrationwebhookId",
+          "runtime.webhookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "case",
+      "key": "client/integrationwebhook-read-after-secret-reset-is-failed",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.integrationwebhookId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "case",
+      "key": "client/integrationwebhook-read-masks-callback-secret",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+        "resource": "integrationwebhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.integrationwebhookId",
+          "runtime.webhookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "case",
+      "key": "client/integrationwebhook-secret-reset-fails-webhooks",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.webhookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationwebhook-setup-connection",
+      "type": "case",
+      "key": "client/integrationwebhook-setup-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationwebhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.webhookConnectionId",
+          "runtime.webhookHookSecret"
+        ]
       }
     },
     {
@@ -47789,6 +48142,17 @@
       }
     },
     {
+      "id": "controller:integrationwebhook",
+      "type": "controller",
+      "key": "integrationwebhook",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationwebhookController",
+        "file": "app/api/v1/controllers/IntegrationwebhookController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:introspect",
       "type": "controller",
       "key": "introspect",
@@ -54393,6 +54757,188 @@
         "label": "LBL_INTEGRATIONRATEBUCKET_REFILLED_AT",
         "type": "datetime",
         "null": false
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.callbackUrl",
+      "type": "field",
+      "key": "Integrationwebhook.callbackUrl",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_CALLBACK_URL",
+        "type": "text",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.connectionId",
+      "type": "field",
+      "key": "Integrationwebhook.connectionId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.createdUser",
+      "type": "field",
+      "key": "Integrationwebhook.createdUser",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.createdUserName",
+      "type": "field",
+      "key": "Integrationwebhook.createdUserName",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.dateCreated",
+      "type": "field",
+      "key": "Integrationwebhook.dateCreated",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.dateModified",
+      "type": "field",
+      "key": "Integrationwebhook.dateModified",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.deleted",
+      "type": "field",
+      "key": "Integrationwebhook.deleted",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.error",
+      "type": "field",
+      "key": "Integrationwebhook.error",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_ERROR",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.handshakeSecret",
+      "type": "field",
+      "key": "Integrationwebhook.handshakeSecret",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_HANDSHAKE_SECRET",
+        "type": "text",
+        "null": true,
+        "secure": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.id",
+      "type": "field",
+      "key": "Integrationwebhook.id",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.modifiedUser",
+      "type": "field",
+      "key": "Integrationwebhook.modifiedUser",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_MODIFIED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.modifiedUserName",
+      "type": "field",
+      "key": "Integrationwebhook.modifiedUserName",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_MODIFIED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "modifiedUser"
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.remoteWebhookId",
+      "type": "field",
+      "key": "Integrationwebhook.remoteWebhookId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_REMOTE_WEBHOOK_ID",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.scope",
+      "type": "field",
+      "key": "Integrationwebhook.scope",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_SCOPE",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.status",
+      "type": "field",
+      "key": "Integrationwebhook.status",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_STATUS",
+        "type": "varchar",
+        "length": "20",
+        "null": false,
+        "default": "pending"
+      }
+    },
+    {
+      "id": "field:Integrationwebhook.workspaceId",
+      "type": "field",
+      "key": "Integrationwebhook.workspaceId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_WEBHOOKS_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
       }
     },
     {
@@ -66858,6 +67404,19 @@
       }
     },
     {
+      "id": "model:Integrationwebhook",
+      "type": "model",
+      "key": "Integrationwebhook",
+      "attributes": {
+        "file": "app/metadata/model/Integrationwebhook.php",
+        "tableName": "integration_webhooks",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
       "id": "model:Issue",
       "type": "model",
       "key": "Issue",
@@ -69449,6 +70008,33 @@
       "id": "permission:integrationinbox.get",
       "type": "permission",
       "key": "integrationinbox.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationwebhook.create",
+      "type": "permission",
+      "key": "integrationwebhook.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationwebhook.delete",
+      "type": "permission",
+      "key": "integrationwebhook.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationwebhook.get",
+      "type": "permission",
+      "key": "integrationwebhook.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -73068,6 +73654,46 @@
       }
     },
     {
+      "id": "relationship:Integrationwebhook.connection",
+      "type": "relationship",
+      "key": "Integrationwebhook.connection",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "connectionId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationwebhook.createdBy",
+      "type": "relationship",
+      "key": "Integrationwebhook.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationwebhook.modifiedBy",
+      "type": "relationship",
+      "key": "Integrationwebhook.modifiedBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "modifiedUser",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationwebhook.workspace",
+      "type": "relationship",
+      "key": "Integrationwebhook.workspace",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workspaceId",
+        "relatedKey": "id"
+      }
+    },
+    {
       "id": "relationship:Issue.activities",
       "type": "relationship",
       "key": "Issue.activities",
@@ -75779,6 +76405,30 @@
       }
     },
     {
+      "id": "route:DELETE /api/v1/integrationwebhook",
+      "type": "route",
+      "key": "DELETE /api/v1/integrationwebhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/integrationwebhook"
+      }
+    },
+    {
+      "id": "route:DELETE /api/v1/integrationwebhook/{id}",
+      "type": "route",
+      "key": "DELETE /api/v1/integrationwebhook/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "DELETE",
+        "path": "/api/v1/integrationwebhook/{id}"
+      }
+    },
+    {
       "id": "route:DELETE /api/v1/issue",
       "type": "route",
       "key": "DELETE /api/v1/issue",
@@ -77876,6 +78526,42 @@
         "version": "v1",
         "method": "GET",
         "path": "/api/v1/integrationinbox/{id}/{relation}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationwebhook",
+      "type": "route",
+      "key": "GET /api/v1/integrationwebhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationwebhook/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationwebhook/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationwebhook/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationwebhook/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationwebhook/{id}/{relation}"
       }
     },
     {
@@ -80480,6 +81166,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationinbox"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationwebhook",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationwebhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationwebhook"
       }
     },
     {
@@ -83168,6 +83866,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/integrationhook"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/integrationwebhook",
+      "type": "route",
+      "key": "POST /api/v1/integrationwebhook",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationwebhook",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/integrationwebhook"
       }
     },
     {
@@ -86083,6 +86793,31 @@
       "from": "action:integrationinbox.related",
       "type": "requires",
       "to": "permission:integrationinbox.get"
+    },
+    {
+      "from": "action:integrationwebhook.delete",
+      "type": "requires",
+      "to": "permission:integrationwebhook.delete"
+    },
+    {
+      "from": "action:integrationwebhook.get",
+      "type": "requires",
+      "to": "permission:integrationwebhook.get"
+    },
+    {
+      "from": "action:integrationwebhook.list",
+      "type": "requires",
+      "to": "permission:integrationwebhook.get"
+    },
+    {
+      "from": "action:integrationwebhook.post",
+      "type": "requires",
+      "to": "permission:integrationwebhook.create"
+    },
+    {
+      "from": "action:integrationwebhook.related",
+      "type": "requires",
+      "to": "permission:integrationwebhook.get"
     },
     {
       "from": "action:introspect.post",
@@ -93181,6 +93916,66 @@
     },
     {
       "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/integrationwebhook/{id}"
+    },
+    {
+      "from": "case:acl/acl-integrationwebhook-delete-denied-without-workspace-update",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
     },
@@ -110525,6 +111320,31 @@
       "to": "profile:default"
     },
     {
+      "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-issue-api-v1-issue",
       "type": "asserts",
       "to": "assertion:shape"
@@ -115978,6 +116798,36 @@
       "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-integrationwebhook-api-v1-integrationwebhook",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:backend/post-issue-api-v1-issue",
@@ -131908,6 +132758,411 @@
       "from": "case:client/integrationhook-wrong-secret-refused",
       "type": "runs_as",
       "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-cleanup-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:attributesAbsent"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-masks-callback-secret",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-duplicate-scope",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-hostless-url",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-unknown-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-create-rejects-wrong-secret",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-create-masks-callback-secret"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/integrationwebhook/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-delete",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-create-masks-callback-secret"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-list-includes-created",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-create-masks-callback-secret"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationwebhook/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-after-secret-reset-is-failed",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:attributesAbsent"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "covers",
+      "to": "controller:integrationwebhook"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-create-masks-callback-secret"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationwebhook/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-read-masks-callback-secret",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "depends_on",
+      "to": "case:client/integrationwebhook-setup-connection"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/integrationconnection/{id}"
+    },
+    {
+      "from": "case:client/integrationwebhook-secret-reset-fails-webhooks",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationwebhook-setup-connection",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:client/introspect-mnemosyne-caller-user-token",
@@ -164615,6 +165870,46 @@
       "to": "model:Integrationinbox"
     },
     {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.delete"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.deleteCollection"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.get"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.list"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.options"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.post"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "has_action",
+      "to": "action:integrationwebhook.related"
+    },
+    {
+      "from": "controller:integrationwebhook",
+      "type": "serves",
+      "to": "model:Integrationwebhook"
+    },
+    {
       "from": "controller:introspect",
       "type": "has_action",
       "to": "action:introspect.options"
@@ -167783,6 +169078,16 @@
       "from": "field:Integrationconnectiontest.createdUserName",
       "type": "linked_to",
       "to": "field:Integrationconnectiontest.createdUser"
+    },
+    {
+      "from": "field:Integrationwebhook.createdUserName",
+      "type": "linked_to",
+      "to": "field:Integrationwebhook.createdUser"
+    },
+    {
+      "from": "field:Integrationwebhook.modifiedUserName",
+      "type": "linked_to",
+      "to": "field:Integrationwebhook.modifiedUser"
     },
     {
       "from": "field:Issue.createdUserName",
@@ -172503,6 +173808,141 @@
       "from": "model:Integrationratebucket",
       "type": "has_field",
       "to": "field:Integrationratebucket.refilledAt"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.callbackUrl"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.connectionId"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.createdUser"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.createdUserName"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.dateCreated"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.dateModified"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.deleted"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.error"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.handshakeSecret"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.id"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.modifiedUser"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.modifiedUserName"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.remoteWebhookId"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.scope"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.status"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_field",
+      "to": "field:Integrationwebhook.workspaceId"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_relationship",
+      "to": "relationship:Integrationwebhook.connection"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_relationship",
+      "to": "relationship:Integrationwebhook.createdBy"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_relationship",
+      "to": "relationship:Integrationwebhook.modifiedBy"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "has_relationship",
+      "to": "relationship:Integrationwebhook.workspace"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:auditBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:integrationwebhookBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:modifiedUserBehavior"
+    },
+    {
+      "from": "model:Integrationwebhook",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
     },
     {
       "from": "model:Issue",
@@ -182700,6 +184140,26 @@
       "to": "model:Workspace"
     },
     {
+      "from": "relationship:Integrationwebhook.connection",
+      "type": "targets",
+      "to": "model:Integrationconnection"
+    },
+    {
+      "from": "relationship:Integrationwebhook.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Integrationwebhook.modifiedBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
+      "from": "relationship:Integrationwebhook.workspace",
+      "type": "targets",
+      "to": "model:Workspace"
+    },
+    {
       "from": "relationship:Issue.activities",
       "type": "targets",
       "to": "model:Activity"
@@ -184025,6 +185485,16 @@
       "to": "action:integrationconnection.delete"
     },
     {
+      "from": "route:DELETE /api/v1/integrationwebhook",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.deleteCollection"
+    },
+    {
+      "from": "route:DELETE /api/v1/integrationwebhook/{id}",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.delete"
+    },
+    {
       "from": "route:DELETE /api/v1/issue",
       "type": "handled_by",
       "to": "action:issue.deleteCollection"
@@ -184898,6 +186368,21 @@
       "from": "route:GET /api/v1/integrationinbox/{id}/{relation}",
       "type": "handled_by",
       "to": "action:integrationinbox.related"
+    },
+    {
+      "from": "route:GET /api/v1/integrationwebhook",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationwebhook/{id}",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationwebhook/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.related"
     },
     {
       "from": "route:GET /api/v1/issue",
@@ -185983,6 +187468,11 @@
       "from": "route:OPTIONS /api/v1/integrationinbox",
       "type": "handled_by",
       "to": "action:integrationinbox.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationwebhook",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.options"
     },
     {
       "from": "route:OPTIONS /api/v1/introspect",
@@ -187103,6 +188593,11 @@
       "from": "route:POST /api/v1/integrationhook",
       "type": "handled_by",
       "to": "action:integrationhook.post"
+    },
+    {
+      "from": "route:POST /api/v1/integrationwebhook",
+      "type": "handled_by",
+      "to": "action:integrationwebhook.post"
     },
     {
       "from": "route:POST /api/v1/introspect",

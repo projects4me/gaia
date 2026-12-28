@@ -577,6 +577,19 @@
 | GET | /api/v1/integrationinbox/{id}/{relation} | rest | integrationinbox.related |
 | OPTIONS | /api/v1/integrationinbox | rest | integrationinbox.options |
 
+<a id="integrationwebhook"></a>
+## integrationwebhook
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| DELETE | /api/v1/integrationwebhook | rest | integrationwebhook.deleteCollection |
+| DELETE | /api/v1/integrationwebhook/{id} | rest | integrationwebhook.delete |
+| GET | /api/v1/integrationwebhook | rest | integrationwebhook.list |
+| GET | /api/v1/integrationwebhook/{id} | rest | integrationwebhook.get |
+| GET | /api/v1/integrationwebhook/{id}/{relation} | rest | integrationwebhook.related |
+| OPTIONS | /api/v1/integrationwebhook | rest | integrationwebhook.options |
+| POST | /api/v1/integrationwebhook | rest | integrationwebhook.post |
+
 <a id="introspect"></a>
 ## introspect
 

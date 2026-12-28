@@ -438,6 +438,15 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationwebhook' => array(
+                'path' => '/api/:version/integrationwebhook',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                    'DELETE',
+                ),
+                'identifier' => 'id',
+            ),
             'integrationhook' => array(
                 'path' => '/api/:version/integrationhook',
                 'allowedMethods' => array(
