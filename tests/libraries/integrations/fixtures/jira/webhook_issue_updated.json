@@ -1,0 +1,1 @@
+{"timestamp":1797328800000,"webhookEvent":"jira:issue_updated","issue":{"id":"10002","key":"PROJ-42","fields":{"summary":"Fix the login redirect"}},"changelog":{"items":[{"field":"status","toString":"Done"}]}}

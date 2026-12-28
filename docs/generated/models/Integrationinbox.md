@@ -30,4 +30,4 @@
 - controller: Gaia\MVC\REST\Controllers\IntegrationinboxController
 - routes: GET /api/v1/integrationinbox, GET /api/v1/integrationinbox/{id}, GET /api/v1/integrationinbox/{id}/{relation}, OPTIONS /api/v1/integrationinbox
 - components: -
-- cases: 4 (acl 2, backend 1, client 1); gaia-dev cases integrationinbox
+- cases: 5 (acl 2, backend 1, client 2); gaia-dev cases integrationinbox

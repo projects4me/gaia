@@ -128,6 +128,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Integrations\\Http" => APP_PATH . '/core/libs/integrations/http/',
         "Gaia\\Libraries\\Integrations\\Webhooks" => APP_PATH . '/core/libs/integrations/webhooks/',
         "Gaia\\Libraries\\Integrations\\Connectors\\GitHub" => APP_PATH . '/core/libs/integrations/connectors/github/',
+        "Gaia\\Libraries\\Integrations\\Connectors\\Jira" => APP_PATH . '/core/libs/integrations/connectors/jira/',
         "Gaia\\Libraries\\Integrations\\Jobs" => APP_PATH . '/core/libs/integrations/jobs/',
         "Gaia\\Libraries\\Integrations\\Execution" => APP_PATH . '/core/libs/integrations/execution/',
         "Gaia\\Libraries\\Integrations\\Links" => APP_PATH . '/core/libs/integrations/links/',

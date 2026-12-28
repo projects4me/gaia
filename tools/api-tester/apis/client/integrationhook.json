@@ -372,6 +372,83 @@
           "meta.status": "stored"
         }
       }
+    },
+    {
+      "id": "integrationhook-jira-unsigned-refused",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.jiraHookConnectionId}",
+        "secret": "{runtime.jiraHookSecret}"
+      },
+      "body": {
+        "webhookEvent": "jira:issue_created",
+        "issue": {
+          "id": "10002",
+          "key": "PROJ-42"
+        }
+      },
+      "headers": {
+        "X-Atlassian-Webhook-Identifier": "api-tester-jira-1"
+      },
+      "expects": {
+        "status": 401,
+        "shape": "error",
+        "errorEqual": "The webhook delivery was refused."
+      }
+    },
+    {
+      "id": "integrationhook-jira-signed-issue-created-stored",
+      "method": "POST",
+      "path": "/api/v1/integrationhook",
+      "resource": "integrationhook",
+      "auth": false,
+      "query": {
+        "connection": "{runtime.jiraHookConnectionId}",
+        "secret": "{runtime.jiraHookSecret}"
+      },
+      "body": {
+        "webhookEvent": "jira:issue_created",
+        "issue": {
+          "id": "10002",
+          "key": "PROJ-42"
+        }
+      },
+      "headers": {
+        "X-Atlassian-Webhook-Identifier": "api-tester-jira-1",
+        "X-Hub-Signature": "sha256=ed17f4d6fb2fd512360555f4faf4f38bc56699d55862acb8872fb5385f86dfc7"
+      },
+      "expects": {
+        "status": 202,
+        "shape": "json",
+        "jsonEqual": {
+          "meta.status": "stored"
+        }
+      }
+    },
+    {
+      "id": "integrationhook-jira-stored-issue-created-in-inbox",
+      "method": "GET",
+      "path": "/api/v1/integrationinbox",
+      "resource": "integrationinbox",
+      "auth": true,
+      "query": {
+        "query": "((Integrationinbox.connectionId : {runtime.jiraHookConnectionId}))",
+        "limit": 10,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "jsonEqual": {
+          "meta.count": 1,
+          "data.0.attributes.deliveryId": "api-tester-jira-1",
+          "data.0.attributes.eventType": "jira.issue_created",
+          "data.0.attributes.status": "received"
+        }
+      }
     }
   ]
 }

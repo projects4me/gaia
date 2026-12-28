@@ -16,4 +16,7 @@ return [
     'github' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\GitHub\GitHubConnector::class,
     ],
+    'jira' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\Jira\JiraConnector::class,
+    ],
 ];
