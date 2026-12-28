@@ -270,7 +270,10 @@ class FakeConnector implements Connector
             throw ConnectorError::nonRetryable('Fake system delivery has no delivery id, event type or JSON body.');
         }
 
-        return new WebhookEvent($delivery, $type, $payload);
+        // A payload with an id is about that fake record, which flows may have linked to a Gaia record (Integrations D-015).
+        $remoteId = is_string($payload['id'] ?? null) && trim($payload['id']) !== '' ? $payload['id'] : null;
+
+        return new WebhookEvent($delivery, $type, $payload, $remoteId === null ? null : self::RECORD, $remoteId);
     }
 
     /**

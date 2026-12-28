@@ -8,7 +8,8 @@
  * One verified webhook delivery of a declared event type (Integrations D-007, PP-009): the webhook endpoint
  * (IntegrationhookController, WebhookIntake) inserts it and acknowledges at once; the inbound_webhook trigger
  * (a later issue) starts integration flows from it. A delivery id is stored once per connection, so a redelivery is
- * ignored. Read-only over the API: there is no create, update or delete route, and reading is for a workspace admin
+ * ignored. It keeps the remote record the event names, if any (Integrations D-015). Read-only over the API: there
+ * is no create, update or delete route, and reading is for a workspace admin
  * (`workspace.update`, the rule of Workflows D-005), mapped by the permission map (RBAC D-075).
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -61,6 +62,22 @@ $models['Integrationinbox'] = array(
             'name' => 'payload',
             'label' => 'LBL_INTEGRATION_INBOX_PAYLOAD',
             'type' => 'text',
+            'null' => true,
+        ),
+        // The remote record the event is about, when the connector names one (Integrations D-015); null on older
+        // rows and for connectors that name none. The inbound_webhook trigger resolves it to the linked Gaia record.
+        'remoteType' => array(
+            'name' => 'remoteType',
+            'label' => 'LBL_INTEGRATION_INBOX_REMOTE_TYPE',
+            'type' => 'varchar',
+            'length' => '100',
+            'null' => true,
+        ),
+        'remoteId' => array(
+            'name' => 'remoteId',
+            'label' => 'LBL_INTEGRATION_INBOX_REMOTE_ID',
+            'type' => 'varchar',
+            'length' => '255',
             'null' => true,
         ),
         // received until the dispatcher takes the row, then processed (it started integration flows) or ignored (none

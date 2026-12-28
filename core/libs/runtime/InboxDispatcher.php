@@ -29,7 +29,8 @@ class InboxDispatcher implements DispatchSource
     /**
      * Locks the oldest received row no other dispatcher holds.
      */
-    private const NEXT_ROW = 'SELECT id, "connectionId", "workspaceId", "deliveryId", "eventType", payload'
+    private const NEXT_ROW = 'SELECT id, "connectionId", "workspaceId", "deliveryId", "eventType", payload,'
+        . ' "remoteType", "remoteId"'
         . ' FROM integration_inbox WHERE status = ? AND deleted = false%s'
         . ' ORDER BY "receivedAt", id LIMIT 1 FOR UPDATE SKIP LOCKED';
 

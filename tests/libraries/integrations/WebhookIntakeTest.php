@@ -154,8 +154,10 @@ class WebhookIntakeTest extends TestCase
 
         $this->assertSame(WebhookIntake::STORED, $status);
         $this->assertCount(1, $this->inserts);
-        [, $connectionId, $workspaceId, $deliveryId, $eventType, $payload, $inboxStatus] = $this->inserts[0];
+        [, $connectionId, $workspaceId, $deliveryId, $eventType, $payload, $remoteType, $remoteId, $inboxStatus] = $this->inserts[0];
         $this->assertSame(['c1', 'w1', 'd-1', 'item.created', '{"id":"item-1"}', WebhookInbox::RECEIVED], [$connectionId, $workspaceId, $deliveryId, $eventType, $payload, $inboxStatus]);
+        // The fake connector names the record the event is about; the inbox keeps it (Integrations D-015).
+        $this->assertSame(['fake.record', 'item-1'], [$remoteType, $remoteId]);
     }
 
     public function testARedeliveryIsADuplicate()

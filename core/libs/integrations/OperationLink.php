@@ -44,7 +44,7 @@ final class OperationLink
     /**
      * A remote type: lower case names joined by dots, e.g. jira.issue.
      */
-    public const REMOTE_TYPE_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/';
+    public const REMOTE_TYPE_PATTERN = '/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)*$/D';
 
     private string $role;
     private string $remoteType;

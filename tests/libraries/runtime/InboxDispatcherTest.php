@@ -6,6 +6,7 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Integrations\Links\LinkStore;
 use Gaia\Libraries\Integrations\Webhooks\WebhookInbox;
 use Gaia\Libraries\Runtime\DispatchSources;
 use Gaia\Libraries\Runtime\InboxDispatcher;
@@ -131,6 +132,7 @@ class InboxDispatcherTest extends TestCase
         $this->db->execute("DELETE FROM run_tokens WHERE \"runId\" IN (SELECT id FROM workflow_runs WHERE \"workflowId\" IN ({$marks}))", $workflows);
         $this->db->execute("DELETE FROM workflow_runs WHERE \"workflowId\" IN ({$marks})", $workflows);
         $this->db->execute('DELETE FROM integration_inbox WHERE "connectionId" = ?', [$this->connection]);
+        $this->db->execute('DELETE FROM integration_links WHERE "connectionId" = ?', [$this->connection]);
         $this->db->execute('DELETE FROM integration_connections WHERE id = ?', [$this->connection]);
         $this->db->close();
     }
@@ -163,8 +165,80 @@ class InboxDispatcherTest extends TestCase
             $this->assertSame('delivery-1', $inputs['deliveryId']);
             $this->assertSame($this->nodes[0]['config']['connection'], $inputs['connection']);
             $this->assertSame(['action' => 'published', 'release' => ['tag_name' => 'v1.0']], $inputs['event']);
+            // A row stored before deliveries named remote records (no remoteType/remoteId) has no linked record.
+            $this->assertArrayHasKey('linked', $inputs);
+            $this->assertNull($inputs['linked']);
+            $this->assertNull($run['entityType']);
+            $this->assertNull($run['entityId']);
             $this->assertSame(1, $this->firstSteps($run['id']), 'the first step is queued');
         }
+    }
+
+    /**
+     * Acceptance (Integrations D-015): a delivery about a linked remote record starts runs whose record is the linked
+     * Gaia record and whose inputs carry it as `linked`, so connector_action nodes target it.
+     *
+     * @return void
+     */
+    public function testADeliveryAboutALinkedRemoteRecordGivesTheRunTheLinkedRecord()
+    {
+        $this->link('Issue', 'issue-local-1', 'jira.issue', '10001', 'PROJ-12');
+        $inboxId = $this->deliver('release', 'delivery-linked', 'jira.issue', '10001');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::PROCESSED, $this->inboxStatus($inboxId));
+        $runs = $this->runs();
+        $this->assertCount(2, $runs);
+        foreach ($runs as $run) {
+            $this->assertSame('Issue', $run['entityType']);
+            $this->assertSame('issue-local-1', $run['entityId']);
+            $inputs = json_decode($run['inputs'], true);
+            $this->assertSame(['entityType' => 'Issue', 'localId' => 'issue-local-1', 'remoteKey' => 'PROJ-12'], $inputs['linked']);
+            $context = RunContext::forRun($run, ['name' => 'Flow', 'ownerId' => 'owner-1'], []);
+            $this->assertSame(['type' => 'Issue', 'id' => 'issue-local-1'], $context->record(), 'connector_action steps target it');
+        }
+    }
+
+    /**
+     * A delivery about a remote record with no link (of that type, through this connection) starts its runs without
+     * a record, `linked` null.
+     *
+     * @return void
+     */
+    public function testADeliveryAboutAnUnlinkedRemoteRecordHasNoLinkedRecord()
+    {
+        // Linked under another remote type and another remote id: neither is the delivery's record.
+        $this->link('Issue', 'issue-local-2', 'jira.project', '10002', null);
+        $this->link('Issue', 'issue-local-3', 'jira.issue', '10003', null);
+        $inboxId = $this->deliver('release', 'delivery-unlinked', 'jira.issue', '10002');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $this->assertSame(WebhookInbox::PROCESSED, $this->inboxStatus($inboxId));
+        $runs = $this->runs();
+        $this->assertCount(2, $runs);
+        foreach ($runs as $run) {
+            $this->assertNull($run['entityType']);
+            $this->assertNull($run['entityId']);
+            $this->assertNull(json_decode($run['inputs'], true)['linked']);
+        }
+    }
+
+    /**
+     * A linked record with no remote key gives `remoteKey` null.
+     *
+     * @return void
+     */
+    public function testALinkWithoutARemoteKeyGivesANullKey()
+    {
+        $this->link('Milestone', 'milestone-local-1', 'jira.version', 'v-7', null);
+        $this->deliver('release', 'delivery-nokey', 'jira.version', 'v-7');
+
+        $this->dispatcher()->dispatchBatch(100);
+
+        $inputs = json_decode($this->runs()[0]['inputs'], true);
+        $this->assertSame(['entityType' => 'Milestone', 'localId' => 'milestone-local-1', 'remoteKey' => null], $inputs['linked']);
     }
 
     /**
@@ -337,14 +411,32 @@ class InboxDispatcherTest extends TestCase
     /**
      * Store a delivery for this test's connection, as the webhook endpoint does.
      *
-     * @param  string $eventType
-     * @param  string $deliveryId
+     * Without a remote reference the row is written as rows were before deliveries named remote records: the
+     * remoteType and remoteId columns are left out.
+     *
+     * @param  string      $eventType
+     * @param  string      $deliveryId
+     * @param  string|null $remoteType
+     * @param  string|null $remoteId
      * @return string The inbox row's id
      */
-    private function deliver(string $eventType, string $deliveryId): string
+    private function deliver(string $eventType, string $deliveryId, ?string $remoteType = null, ?string $remoteId = null): string
     {
         $id = create_guid();
         $now = gmdate('Y-m-d H:i:s');
+        if ($remoteType !== null) {
+            $this->db->execute(
+                'INSERT INTO integration_inbox (id, "connectionId", "workspaceId", "deliveryId", "eventType", payload,'
+                . ' "remoteType", "remoteId", status, "receivedAt", "dateCreated", "dateModified", deleted)'
+                . ' VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false)',
+                [
+                    $id, $this->connection, $this->workspace, $deliveryId, $eventType, json_encode(['id' => $remoteId]),
+                    $remoteType, $remoteId, WebhookInbox::RECEIVED, $now, $now, $now,
+                ]
+            );
+
+            return $id;
+        }
         $this->db->execute(
             'INSERT INTO integration_inbox (id, "connectionId", "workspaceId", "deliveryId", "eventType", payload, status,'
             . ' "receivedAt", "dateCreated", "dateModified", deleted) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, false)',
@@ -356,6 +448,21 @@ class InboxDispatcherTest extends TestCase
         );
 
         return $id;
+    }
+
+    /**
+     * Link a Gaia record to a remote record through this test's connection.
+     *
+     * @param  string      $entityType
+     * @param  string      $localId
+     * @param  string      $remoteType
+     * @param  string      $remoteId
+     * @param  string|null $remoteKey
+     * @return void
+     */
+    private function link(string $entityType, string $localId, string $remoteType, string $remoteId, ?string $remoteKey): void
+    {
+        (new LinkStore($this->db))->link($this->connection, $this->workspace, $entityType, $localId, $remoteType, $remoteId, $remoteKey);
     }
 
     /**

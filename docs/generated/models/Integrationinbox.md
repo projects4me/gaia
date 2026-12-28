@@ -10,6 +10,8 @@
 - eventType varchar(100) required
 - payload text
 - receivedAt datetime required
+- remoteId varchar(255)
+- remoteType varchar(100)
 - status varchar(20) required
 - workspaceId varchar(36) required
 - also: dateCreated, dateModified, deleted, id
