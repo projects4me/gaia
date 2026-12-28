@@ -72,6 +72,16 @@ class IntegrationwebhookBehaviorTest extends TestCase
             {
                 return $this->taken;
             }
+
+            /**
+             * @var int How often a status change locked the row (D-018)
+             */
+            public int $locks = 0;
+
+            protected function lockForStatusChange($model)
+            {
+                $this->locks++;
+            }
         };
     }
 
@@ -158,10 +168,12 @@ class IntegrationwebhookBehaviorTest extends TestCase
         $snapshot = ['connectionId' => 'c1', 'workspaceId' => 'w1', 'scope' => 'b', 'callbackUrl' => self::URL, 'status' => 'active', 'deleted' => 0];
         $model = $this->model(['isDeleting' => true, 'deleted' => '1', 'status' => 'active', 'remoteWebhookId' => 'r1'] + $snapshot, $snapshot);
 
-        $this->assertTrue($this->behavior()->notify('beforeValidationOnUpdate', $model));
+        $behavior = $this->behavior();
+        $this->assertTrue($behavior->notify('beforeValidationOnUpdate', $model));
         $this->assertSame(0, $model->deleted);
         $this->assertSame('removing', $model->status);
         $this->assertSame('r1', $model->remoteWebhookId);
+        $this->assertSame(1, $behavior->locks, 'a delete waits for a register job holding the row (D-018)');
     }
 
     public function testTheRealConnectorCheckRefusesAConnectorWithoutWebhookRegistration()

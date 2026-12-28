@@ -74,6 +74,24 @@ final class CallbackUrl
     }
 
     /**
+     * The URL Gaia registers on the remote for one Integrationwebhook (Integrations D-018): its stored callback URL
+     * (checked by problem()) with the webhook's id added as the `webhook` query value, so a handshake or delivery
+     * names the row it is for. The secret is left as it is, so mask() still finds it.
+     *
+     * @param  string $url       The webhook's stored callbackUrl
+     * @param  string $webhookId
+     * @return string
+     */
+    public static function forWebhook(string $url, string $webhookId): string
+    {
+        $end = strpos($url, '#');
+        $base = $end === false ? $url : substr($url, 0, $end);
+
+        return $base . (strpos($base, '?') === false ? '?' : '&')
+            . HookUrl::WEBHOOK . '=' . rawurlencode($webhookId);
+    }
+
+    /**
      * $url with its secret query value replaced by MASK; any other value is returned as it is.
      *
      * @param  mixed $url

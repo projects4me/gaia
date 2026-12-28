@@ -458,6 +458,7 @@ $config['routes'] = array(
                 'path' => '/api/:version/integrationhook',
                 'allowedMethods' => array(
                     'POST',
+                    'HEAD',
                 ),
                 'identifier' => 'id',
             ),

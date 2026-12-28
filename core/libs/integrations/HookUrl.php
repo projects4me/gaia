@@ -20,6 +20,10 @@ final class HookUrl
     public const PATH = '/api/v1/integrationhook';
     public const CONNECTION = 'connection';
     public const SECRET = 'secret';
+    /**
+     * The Integrationwebhook a registered webhook's deliveries are for (D-018); Gaia adds it to the URL it registers.
+     */
+    public const WEBHOOK = 'webhook';
 
     /**
      * @param string $connectionId

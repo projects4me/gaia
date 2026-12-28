@@ -16,6 +16,7 @@ use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Telemetry\LogRedactor;
 use Gaia\Libraries\Integrations\WebhookEvent;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Workflows\SideEffectClass;
 use PHPUnit\Framework\TestCase;
@@ -261,10 +262,10 @@ class ConnectorContractTest extends TestCase
         ], $body);
 
         $this->assertSame('d-1', $request->header('x-fake-delivery'));
-        $this->assertTrue($connector->verifyWebhook($request, $connection));
-        $this->assertFalse($connector->verifyWebhook($request, new ConnectorConnection('c1', [], ['webhookSecret' => 'other'])));
-        $this->assertFalse($connector->verifyWebhook($request, new ConnectorConnection('c1')));
-        $this->assertFalse($connector->verifyWebhook(new WebhookRequest(['X-Fake-Signature' => FakeConnector::sign($body, 'hook')], $body . ' '), $connection));
+        $this->assertTrue($connector->verifyWebhook($request, new WebhookContext($connection)));
+        $this->assertFalse($connector->verifyWebhook($request, new WebhookContext(new ConnectorConnection('c1', [], ['webhookSecret' => 'other']))));
+        $this->assertFalse($connector->verifyWebhook($request, new WebhookContext(new ConnectorConnection('c1'))));
+        $this->assertFalse($connector->verifyWebhook(new WebhookRequest(['X-Fake-Signature' => FakeConnector::sign($body, 'hook')], $body . ' '), new WebhookContext($connection)));
 
         $event = $connector->parseWebhook($request, $connection);
         $this->assertSame('d-1', $event->deliveryId());

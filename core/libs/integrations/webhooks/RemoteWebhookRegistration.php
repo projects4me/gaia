@@ -17,7 +17,9 @@ use Gaia\Libraries\Runtime\NonRetryableJobError;
 /**
  * Runs an `integration.webhook.register` job (Integrations D-017): creates a `pending` Integrationwebhook on its
  * connection's remote through RegistersWebhooks and stores the remote id with status `active`, in the job's
- * transaction. A row that is gone or no longer pending (deleted meanwhile) is left alone. A connector error fails
+ * transaction. The remote is given the callback URL with the row's id as its `webhook` value (CallbackUrl::forWebhook,
+ * D-018), and the row is held only FOR KEY SHARE (RemoteWebhookRows::claim), so the handshake the remote sends during
+ * the call can store its secret on it. A row that is gone or no longer pending (deleted meanwhile) is left alone. A connector error fails
  * the attempt with its runtime class and its message masked, so the runtime retries it or makes the job dead
  * (Runtime D-003); once the job is dead, from any failure, the row is set `failed` with the masked message, after the
  * rollback (JobContext::afterFailure). A connection that no longer exists fails the row at once.
@@ -67,7 +69,7 @@ class RemoteWebhookRegistration
             }
         });
 
-        $webhook = $this->rows->lock($id);
+        $webhook = $this->rows->claim($id);
         if ($webhook === null || $webhook['status'] !== RemoteWebhookStatus::PENDING) {
             return;
         }
@@ -81,7 +83,7 @@ class RemoteWebhookRegistration
             $remote = $call->connector()->registerWebhook(
                 $call->connection(),
                 (string) $webhook['scope'],
-                (string) $webhook['callbackUrl']
+                CallbackUrl::forWebhook((string) $webhook['callbackUrl'], $id)
             );
         } catch (ConnectorError $error) {
             throw $error->withMessage((string) $text->mask($error->getMessage()))->toJobError();

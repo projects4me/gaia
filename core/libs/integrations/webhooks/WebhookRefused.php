@@ -22,6 +22,8 @@ final class WebhookRefused extends \RuntimeException
     public const UNKNOWN_CONNECTOR = 'unknown_connector';
     public const BAD_SIGNATURE = 'bad_signature';
     public const UNREADABLE_CREDENTIALS = 'unreadable_credentials';
+    public const BAD_HANDSHAKE = 'bad_handshake';
+    public const NO_PENDING_WEBHOOK = 'no_pending_webhook';
 
     private string $reason;
 

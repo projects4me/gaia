@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Integrations\Webhooks;
 
 use Gaia\MVC\Models\Integrationwebhook;
+use Phalcon\Di\Di;
 
 /**
  * Marks a connection's remote webhooks failed when its hook secret is reset (Integrations D-016): their callback URLs
@@ -29,6 +30,8 @@ class RemoteWebhookInvalidation
      */
     public function afterSecretReset(string $connectionId): int
     {
+        // Wait for a register job holding one of them (D-018), so the find sees the remote id it stored.
+        $this->lockLive($connectionId);
         $webhooks = Integrationwebhook::find([
             'conditions' => 'connectionId = :connectionId: AND deleted = false AND status IN ({statuses:array})',
             'bind' => [
@@ -50,5 +53,14 @@ class RemoteWebhookInvalidation
         }
 
         return $marked;
+    }
+
+    /**
+     * @param  string $connectionId
+     * @return void
+     */
+    protected function lockLive(string $connectionId): void
+    {
+        (new RemoteWebhookRows(Di::getDefault()->getShared('db')))->lockLiveForStatusChange($connectionId);
     }
 }

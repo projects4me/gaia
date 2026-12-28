@@ -9,6 +9,7 @@ namespace Gaia\Libraries\Integrations\Webhooks;
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\IntegrationLog;
+use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Di\Di;
@@ -50,15 +51,16 @@ class WebhookIntake
      * Verify, parse and store (or drop) a delivery for its target.
      * @param WebhookTarget $target
      * @param WebhookRequest $request
+     * @param WebhookContext|null $context What the connector verifies against; the target's connection alone when null
      * @return string STORED, DUPLICATE or IGNORED
      * @throws WebhookRefused When the connector does not verify the delivery
      * @throws WebhookUnreadable When a verified delivery cannot be parsed
      */
-    public function accept(WebhookTarget $target, WebhookRequest $request): string
+    public function accept(WebhookTarget $target, WebhookRequest $request, ?WebhookContext $context = null): string
     {
         $connector = $target->connector();
         try {
-            $verified = $connector->verifyWebhook($request, $target->connection());
+            $verified = $connector->verifyWebhook($request, $context ?? new WebhookContext($target->connection()));
         } catch (ConnectorError | \InvalidArgumentException $e) {
             $verified = false;
         } catch (\TypeError $e) {
