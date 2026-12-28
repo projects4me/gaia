@@ -15,6 +15,7 @@ use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\OperationDescriptor;
+use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
 use Gaia\Libraries\Integrations\RequestPreview;
 use Gaia\Libraries\Integrations\TriggerDescriptor;
@@ -55,6 +56,11 @@ class FakeConnector implements Connector
     public const SCOPES = ['items:read', 'items:write'];
 
     /**
+     * The remote type the fake's link operations create and target (Integrations D-014).
+     */
+    public const RECORD = 'fake.record';
+
+    /**
      * @var array[] Each call as [operation, input, idempotencyKey]
      */
     private array $calls = [];
@@ -78,6 +84,19 @@ class FakeConnector implements Connector
     public function operations(): array
     {
         $item = ['type' => 'object', 'properties' => ['id' => ['type' => 'string']], 'required' => ['id']];
+        $record = [
+            'type' => 'object',
+            'properties' => [
+                'remoteId' => ['type' => 'string'],
+                'remoteKey' => ['type' => 'string'],
+                'remoteUrl' => ['type' => 'string'],
+            ],
+            'required' => ['remoteId'],
+        ];
+        $target = [
+            'type' => 'object',
+            'properties' => ['remoteId' => ['type' => 'string'], 'title' => ['type' => 'string']],
+        ];
 
         return [
             new OperationDescriptor(
@@ -96,6 +115,38 @@ class FakeConnector implements Connector
                 [],
                 false,
                 ['id' => 'item-sample']
+            ),
+            // Link roles (Integrations D-014): create_record creates a fake.record; update_record and comment_record
+            // target one, and comment_record ends in not_linked when the Gaia record has no link.
+            new OperationDescriptor(
+                'create_record',
+                ['type' => 'object', 'properties' => ['title' => ['type' => 'string']], 'required' => ['title']],
+                $record,
+                SideEffectClass::EXTERNAL_WRITE,
+                [],
+                true,
+                null,
+                OperationLink::creates(self::RECORD)
+            ),
+            new OperationDescriptor(
+                'update_record',
+                $target,
+                $record,
+                SideEffectClass::EXTERNAL_WRITE,
+                [],
+                true,
+                null,
+                OperationLink::targets(self::RECORD)
+            ),
+            new OperationDescriptor(
+                'comment_record',
+                $target,
+                ['type' => 'object'],
+                SideEffectClass::EXTERNAL_WRITE,
+                [OperationLink::NOT_LINKED],
+                true,
+                null,
+                OperationLink::targets(self::RECORD)
             ),
         ];
     }
@@ -152,6 +203,19 @@ class FakeConnector implements Connector
                     : OperationResult::success(['id' => $id]);
             case 'get_item':
                 return OperationResult::success(['id' => (string) ($input['id'] ?? ''), 'name' => 'Item']);
+            case 'create_record':
+                // noRemoteId: a create that breaks its contract by returning no remote id.
+                $key = 'REC-' . ($input['title'] ?? '');
+
+                return OperationResult::success(!empty($input['noRemoteId']) ? [] : [
+                    'remoteId' => 'rec-' . ($input['title'] ?? ''),
+                    'remoteKey' => $key,
+                    'remoteUrl' => 'https://fake.example/records/' . rawurlencode($key),
+                ]);
+            case 'update_record':
+                return OperationResult::success(['remoteId' => (string) ($input['remoteId'] ?? '')]);
+            case 'comment_record':
+                return OperationResult::success([]);
             default:
                 throw ConnectorError::nonRetryable("Fake system has no operation {$operation}.");
         }
@@ -167,6 +231,11 @@ class FakeConnector implements Connector
         switch ($operation) {
             case 'create_item':
                 return new RequestPreview('POST', 'https://fake.example/items', $headers, ['name' => (string) ($input['name'] ?? '')], $connection->secretValues());
+            case 'create_record':
+                return new RequestPreview('POST', 'https://fake.example/records', $headers, ['title' => (string) ($input['title'] ?? '')], $connection->secretValues());
+            case 'update_record':
+            case 'comment_record':
+                return new RequestPreview('PUT', 'https://fake.example/records/' . rawurlencode((string) ($input['remoteId'] ?? '')), $headers, ['title' => (string) ($input['title'] ?? '')], $connection->secretValues());
             case 'get_item':
                 return new RequestPreview('GET', 'https://fake.example/items/' . rawurlencode((string) ($input['id'] ?? '')), $headers, null, $connection->secretValues());
             default:

@@ -224,6 +224,10 @@ class ConnectorRegistry
             if (!$operation instanceof OperationDescriptor || isset($operations[$operation->name()])) {
                 throw new \LogicException("Connector {$id} must declare each operation once, as an OperationDescriptor.");
             }
+            $problem = $operation->link() === null ? null : $operation->link()->problem($operation);
+            if ($problem !== null) {
+                throw new \LogicException("Connector {$id}: {$problem}");
+            }
             $operations[$operation->name()] = $operation;
         }
         $triggers = [];

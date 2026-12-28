@@ -28,6 +28,7 @@ namespace Gaia\Libraries\Workflows;
  * - `workflow`: the id of a live workflow (a sub-process's target);
  * - `nameList`: a list of unique names (a called trigger's inputs, SubProcessConfig);
  * - `inputMap`, `outputMap`: an object of name => value or expression (SubProcessConfig);
+ * - `boolean`: true or false;
  * - `loopItems`: an expression resolving to a list (a loop's items, LoopOverConfig);
  * - `loopMode`: how a loop runs its items, `sequential` or `parallel` (LoopOverConfig);
  * - `transformOutputs`: a non-empty object of name => `{"expr": <tree>}` (a transform step's outputs, TransformStep);
@@ -202,6 +203,7 @@ class NodeKindCatalog
                     'connection' => ['string', true],
                     'operation' => ['string', true],
                     'inputs' => ['inputMap', false],
+                    ConnectorAction::LINK_RECORD => ['boolean', false],
                 ],
                 'ports' => [ConnectorAction::DONE],
             ],

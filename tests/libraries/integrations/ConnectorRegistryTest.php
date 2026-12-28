@@ -8,6 +8,8 @@ namespace Gaia\Tests\Libraries\Integrations;
 
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\OperationDescriptor;
+use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Workflows\SideEffectClass;
 use PHPUnit\Framework\TestCase;
 
@@ -22,6 +24,10 @@ use PHPUnit\Framework\TestCase;
  */
 class ConnectorRegistryTest extends TestCase
 {
+    /**
+     * @var OperationDescriptor|null The operation LinkedConnector declares on top of the fake's
+     */
+    public static $linked;
     private const FIXTURE = __DIR__ . '/fixtures/integrations.php';
 
     /**
@@ -255,5 +261,97 @@ class ConnectorRegistryTest extends TestCase
             }
         }
         $this->assertIsArray($registry->keys());
+    }
+
+    /**
+     * A creates operation declares already_linked on top of its own outcomes; a targets one keeps its own (D-014).
+     *
+     * @return void
+     */
+    public function testResolvesLinkRoles()
+    {
+        $registry = new ConnectorRegistry(['fake' => ['1' => FakeConnector::class]]);
+
+        $create = $registry->operation('fake', '1', 'create_record');
+        $this->assertSame([OperationLink::CREATES, FakeConnector::RECORD], [$create->link()->role(), $create->link()->remoteType()]);
+        $this->assertSame([OperationLink::ALREADY_LINKED], $create->businessOutcomes());
+        $this->assertTrue($registry->operation('fake', '1', 'update_record')->link()->isTargets());
+        $this->assertSame([OperationLink::NOT_LINKED], $registry->operation('fake', '1', 'comment_record')->businessOutcomes());
+        $this->assertNull($registry->operation('fake', '1', 'create_item')->link());
+    }
+
+    /**
+     * A malformed link declaration is refused when the connector is resolved (D-014).
+     *
+     * @dataProvider malformedLinks
+     * @param OperationDescriptor $operation
+     * @param string $message
+     * @return void
+     */
+    public function testRefusesAMalformedLinkDeclaration(OperationDescriptor $operation, string $message)
+    {
+        self::$linked = $operation;
+        $connector = new class extends FakeConnector {
+            public function operations(): array
+            {
+                return array_merge(parent::operations(), [ConnectorRegistryTest::$linked]);
+            }
+        };
+        $registry = new ConnectorRegistry(['fake' => ['1' => get_class($connector)]]);
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage($message);
+        $registry->get('fake');
+    }
+
+    /**
+     * @return array[]
+     */
+    public static function malformedLinks(): array
+    {
+        $record = ['type' => 'object', 'properties' => ['remoteId' => ['type' => 'string']]];
+        $plain = ['type' => 'object', 'properties' => ['id' => ['type' => 'string']]];
+        $creates = OperationLink::creates('fake.record');
+        $targets = OperationLink::targets('fake.record');
+
+        return [
+            'a create that only reads' => [
+                new OperationDescriptor('make', $plain, $record, SideEffectClass::EXTERNAL_READ, [], false, null, $creates),
+                'must be external_write',
+            ],
+            'a create without a remoteId output' => [
+                new OperationDescriptor('make', $plain, $plain, SideEffectClass::EXTERNAL_WRITE, [], false, null, $creates),
+                'its output schema must have a remoteId property',
+            ],
+            'a create declaring not_linked' => [
+                new OperationDescriptor('make', $plain, $record, SideEffectClass::EXTERNAL_WRITE, ['not_linked'], false, null, $creates),
+                'cannot declare not_linked',
+            ],
+            'a target without a remoteId input' => [
+                new OperationDescriptor('edit', $plain, $plain, SideEffectClass::EXTERNAL_WRITE, [], false, null, $targets),
+                'its input schema must have a remoteId property',
+            ],
+            'a target requiring remoteId' => [
+                new OperationDescriptor('edit', $record + ['required' => ['remoteId']], $plain, SideEffectClass::EXTERNAL_WRITE, [], false, null, $targets),
+                'must not be required',
+            ],
+        ];
+    }
+
+    /**
+     * A link role or remote type that is not valid is refused when the declaration is built.
+     *
+     * @return void
+     */
+    public function testRefusesAnInvalidLinkRoleOrRemoteType()
+    {
+        foreach ([['updates', 'fake.record'], ['creates', 'Fake Record'], ['targets', '']] as list($role, $type)) {
+            try {
+                new OperationLink($role, $type);
+                $this->fail("{$role} {$type} was accepted.");
+            } catch (\InvalidArgumentException $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
     }
 }

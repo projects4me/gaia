@@ -31,6 +31,11 @@ class RecordingStepResumer implements ExecuteStepResumer
     public array $errors = [];
 
     /**
+     * @var bool Whether resuming with a succeeded result throws after recording it, so the job's attempt rolls back
+     */
+    public bool $failSucceeded = false;
+
+    /**
      * @var \Phalcon\Db\Adapter\AdapterInterface
      */
     private $db;
@@ -50,5 +55,8 @@ class RecordingStepResumer implements ExecuteStepResumer
     {
         $this->errors[] = $result->error();
         $this->calls[] = [$stepId, $result->kind(), $result->output(), $result->errorClass(), $this->db->isUnderTransaction()];
+        if ($this->failSucceeded && $result->kind() === ExecuteResult::SUCCEEDED) {
+            throw new \RuntimeException('The step could not be resumed.');
+        }
     }
 }

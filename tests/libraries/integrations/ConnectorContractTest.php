@@ -138,7 +138,13 @@ class ConnectorContractTest extends TestCase
             $operations[$operation->name()] = $operation->sampleOutput();
         }
 
-        $this->assertSame(['create_item' => null, 'get_item' => ['id' => 'item-sample']], $operations);
+        $this->assertSame([
+            'create_item' => null,
+            'get_item' => ['id' => 'item-sample'],
+            'create_record' => null,
+            'update_record' => null,
+            'comment_record' => null,
+        ], $operations);
     }
 
     /**

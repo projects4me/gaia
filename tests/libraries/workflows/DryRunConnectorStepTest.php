@@ -23,6 +23,8 @@ use Gaia\Libraries\Workflows\WorkflowDryRun;
 use Gaia\Libraries\Workflows\WorkflowKind;
 use Gaia\Libraries\Workflows\WorkflowTimer;
 use Gaia\Tests\Libraries\Integrations\FakeConnector;
+use Gaia\Libraries\Integrations\Links\LinkStore;
+use Gaia\Libraries\Integrations\Links\OperationLinks;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -37,6 +39,10 @@ use PHPUnit\Framework\TestCase;
 class DryRunConnectorStepTest extends TestCase
 {
     private const PAYLOAD = ['eventName' => 'issue.modified', 'projectId' => 'project-1'];
+    private const RESOURCE = ['resource' => ['type' => 'Issue', 'id' => 'issue-1']];
+    private const LINKS = [
+        'c-1:Issue:issue-1:fake.record' => ['remoteId' => 'rec-9', 'remoteKey' => 'REC-9', 'remoteUrl' => null],
+    ];
 
     /**
      * @var InMemoryWorkflowDrafts
@@ -187,19 +193,82 @@ class DryRunConnectorStepTest extends TestCase
     }
 
     /**
+     * Links (Integrations D-014): a targets call without a remoteId is previewed with the run's record's link, and the
+     * effect shows the link.
+     */
+    public function testATargetsPreviewUsesTheLinkedRemoteId()
+    {
+        $this->flow('update_record', ['title' => 'x'], [['call', 'done', 'end']]);
+
+        $run = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD + self::RESOURCE);
+
+        $effect = $run['steps'][1]['effect'];
+        $this->assertSame('https://fake.example/records/rec-9', $effect['request']['url']);
+        $this->assertSame(
+            ['role' => 'targets', 'remoteType' => FakeConnector::RECORD, 'remoteId' => 'rec-9', 'remoteKey' => 'REC-9', 'remoteUrl' => null],
+            $effect['link']
+        );
+    }
+
+    /**
+     * A creates call shows the link the record already has, which a real run would answer already_linked with.
+     */
+    public function testACreatesPreviewShowsAnExistingLink()
+    {
+        $this->flow('create_record', ['title' => 'x'], [['call', 'done', 'end'], ['call', 'already_linked', 'end']]);
+
+        $run = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD + self::RESOURCE);
+
+        $this->assertSame(['creates', 'rec-9'], [$run['steps'][1]['effect']['link']['role'], $run['steps'][1]['effect']['link']['remoteId']]);
+        $this->assertSame('already_linked', $run['steps'][1]['port']);
+    }
+
+    /**
+     * A node with linkRecord false reads no link, and a run without a record (or with a blank id) has none: a targets call that declares
+     * not_linked goes on by it, as the real call would.
+     */
+    public function testNoLinkWhenTheNodeSwitchesItOffOrTheRunHasNoRecord()
+    {
+        $edges = [['call', 'done', 'end'], ['call', 'not_linked', 'end']];
+        $this->flow('comment_record', ['body' => 'x'], $edges, 'Fake', ['linkRecord' => false]);
+        $off = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD + self::RESOURCE);
+        $this->flow('comment_record', ['body' => 'x'], $edges);
+        $none = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD);
+        $blank = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD + ['resource' => ['type' => 'Issue', 'id' => '  ']]);
+
+        foreach ([$off, $none, $blank] as $run) {
+            $this->assertArrayNotHasKey('link', $run['steps'][1]['effect']);
+            $this->assertSame('not_linked', $run['steps'][1]['port']);
+        }
+    }
+
+    /**
+     * A targets call with no remoteId and no link, whose operation does not declare not_linked, fails as the real call
+     * does.
+     */
+    public function testATargetsCallWithNoLinkFailsAsTheRealCallDoes()
+    {
+        $this->flow('update_record', ['title' => 'x'], [['call', 'done', 'end']]);
+
+        $run = $this->dryRun(self::LINKS)->run('wf-1', null, self::PAYLOAD);
+
+        $this->assertSame('failed', $run['steps'][1]['status']);
+    }
+
+    /**
      * @param  string   $operation
      * @param  array    $inputs
      * @param  array[]  $edges     [from, port, to]
      * @param  string   $connection
      * @return void
      */
-    private function flow($operation, array $inputs, array $edges, $connection = 'Fake')
+    private function flow($operation, array $inputs, array $edges, $connection = 'Fake', array $settings = [])
     {
         $this->drafts->put('wf-1', [
             InMemoryWorkflowDrafts::node('trigger', 'trigger', 'issue.modified', []),
             InMemoryWorkflowDrafts::node('call', 'action', 'connector_action', [
                 'connection' => $connection, 'operation' => $operation, 'inputs' => $inputs,
-            ]),
+            ] + $settings),
             InMemoryWorkflowDrafts::node('end', 'action', 'end', []),
         ], array_merge([['trigger', 'next', 'call']], $edges));
     }
@@ -207,8 +276,21 @@ class DryRunConnectorStepTest extends TestCase
     /**
      * @return WorkflowDryRun
      */
-    private function dryRun()
+    private function dryRun(array $links = [])
     {
+        $store = new class ($links) extends LinkStore {
+            private $links;
+
+            public function __construct(array $links)
+            {
+                $this->links = $links;
+            }
+
+            public function find(string $connectionId, string $entityType, string $localId, string $remoteType): ?array
+            {
+                return $this->links["{$connectionId}:{$entityType}:{$localId}:{$remoteType}"] ?? null;
+            }
+        };
         $status = &$this->status;
         $operations = new class (new ConnectorRegistry([FakeConnector::KEY => [FakeConnector::VERSION => FakeConnector::class]]), $status) extends ConnectorOperations {
             private $status;
@@ -244,7 +326,7 @@ class DryRunConnectorStepTest extends TestCase
             new WorkflowTimer($expressions, 30),
             new DryRunCalls(new SubProcessCall($this->drafts, new InMemoryWorkflowVersions(), $expressions), $expressions, 10, 5),
             null,
-            new DryRunConnectorStep($operations, $expressions)
+            new DryRunConnectorStep($operations, $expressions, new OperationLinks($store))
         );
 
         return new WorkflowDryRun($this->drafts, new InMemoryWorkflowVersions(), $step, new RuntimeConfig(), 100);

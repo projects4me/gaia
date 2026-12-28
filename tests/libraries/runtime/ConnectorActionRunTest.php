@@ -102,6 +102,7 @@ class ConnectorActionRunTest extends TestCase
         $this->db->execute('DELETE FROM run_tokens WHERE "runId" IN (' . $runs . ')', [$this->workflowId]);
         $this->db->execute('DELETE FROM workflow_runs WHERE "workflowId" = ?', [$this->workflowId]);
         $this->db->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$this->connectionId]);
+        $this->db->execute('DELETE FROM integration_links WHERE "connectionId" = ?', [$this->connectionId]);
         $this->db->execute('DELETE FROM integration_connections WHERE id = ?', [$this->connectionId]);
         $this->control->close();
     }
@@ -161,6 +162,57 @@ class ConnectorActionRunTest extends TestCase
         $this->assertEquals(0, $finished['dbWrites']);
         $this->assertNotNull($finished['dbWrites']);
         $this->assertNull($finished['externalMs']);
+    }
+
+    /**
+     * Acceptance (Integrations D-014): a step's call names its run's record, so a create links it, a later update of
+     * the same record reaches the same remote record without the flow passing its id, and another create goes on by
+     * already_linked without a call.
+     */
+    public function testACreateThenAnUpdateOfTheSameRecordReachTheSameRemoteRecord()
+    {
+        $issue = create_guid();
+        $created = $this->start(['title' => 'alpha'], 'create_record', [], ['Issue', $issue]);
+        $this->drain(['internal', 'external', 'internal']);
+        $updated = $this->start(['title' => 'renamed'], 'update_record', [], ['Issue', $issue]);
+        $this->drain(['internal', 'external', 'internal']);
+        $again = $this->start(['title' => 'beta'], 'create_record', [], ['Issue', $issue]);
+        $this->drain(['internal', 'external', 'internal']);
+
+        $job = $this->db->fetchOne(
+            'SELECT payload FROM jobs WHERE "stepId" = ? AND kind = ?',
+            Enum::FETCH_ASSOC,
+            [$this->stepAt($created, 'call')['id'], IntegrationExecuteJob::KIND]
+        );
+        $this->assertSame(['entityType' => 'Issue', 'localId' => $issue], json_decode($job['payload'], true)['link']);
+        $this->assertSame(['completed', 'done'], [$this->stepAt($updated, 'call')['status'], $this->stepAt($updated, 'call')['port']]);
+        $this->assertSame('rec-alpha', (new RunJournal())->lastAnswer($updated, 1000)['remoteId'] ?? null);
+        $this->assertSame('already_linked', $this->stepAt($again, 'call')['port']);
+        $this->assertNotNull($this->stepAt($again, 'existed'));
+        $this->assertSame(2, (int) $this->db->fetchColumn(
+            'SELECT count(*) FROM integration_deliveries WHERE "connectionId" = ?',
+            [$this->connectionId]
+        ), 'the second create made no call');
+    }
+
+    /**
+     * A node whose linkRecord setting is false names no record; nor does a run without one.
+     */
+    public function testACallNamesNoRecordWhenSwitchedOffOrTheRunHasNone()
+    {
+        $off = $this->start(['name' => 'gamma'], 'create_item', ['linkRecord' => false], ['Issue', create_guid()]);
+        $this->drain(['internal', 'external', 'internal']);
+        $none = $this->start(['name' => 'delta']);
+        $this->drain(['internal', 'external', 'internal']);
+
+        foreach ([$off, $none] as $runId) {
+            $job = $this->db->fetchOne(
+                'SELECT payload FROM jobs WHERE "stepId" = ? AND kind = ?',
+                Enum::FETCH_ASSOC,
+                [$this->stepAt($runId, 'call')['id'], IntegrationExecuteJob::KIND]
+            );
+            $this->assertArrayNotHasKey('link', json_decode($job['payload'], true));
+        }
     }
 
     /**
@@ -247,15 +299,15 @@ class ConnectorActionRunTest extends TestCase
      * @param array $inputs The connector step's inputs
      * @return string The run's id
      */
-    private function start(array $inputs): string
+    private function start(array $inputs, string $operation = 'create_item', array $settings = [], ?array $entity = null): string
     {
         $nodes = [
             $this->node('trigger', 'trigger', 'issue.status.changed', []),
             $this->node('call', 'action', ConnectorAction::KIND, [
                 'connection' => 'Fake',
-                'operation' => 'create_item',
+                'operation' => $operation,
                 'inputs' => $inputs,
-            ]),
+            ] + $settings),
             $this->node('finished', 'action', 'end', []),
             $this->node('existed', 'action', 'end', []),
             $this->node('attention', 'action', 'end', []),
@@ -265,6 +317,7 @@ class ConnectorActionRunTest extends TestCase
             ['id' => 'e2', 'fromNodeId' => 'call', 'fromPort' => 'done', 'toNodeId' => 'finished'],
             ['id' => 'e3', 'fromNodeId' => 'call', 'fromPort' => 'already_exists', 'toNodeId' => 'existed'],
             ['id' => 'e4', 'fromNodeId' => 'call', 'fromPort' => 'error:needs_attention', 'toNodeId' => 'attention'],
+            ['id' => 'e5', 'fromNodeId' => 'call', 'fromPort' => 'already_linked', 'toNodeId' => 'existed'],
         ];
         $this->workflow = ['nodes' => $nodes, 'edges' => $edges];
         $version = $this->versions->publish($this->workflowId, $nodes, $edges);
@@ -273,9 +326,12 @@ class ConnectorActionRunTest extends TestCase
         $now = gmdate('Y-m-d H:i:s');
         $this->db->execute(
             'INSERT INTO workflow_runs (id, "workflowId", "workflowVersion", "workflowVersionId", "triggerNodeId",'
-            . ' "projectId", depth, status, inputs, "startedAt", "dateCreated", "dateModified", deleted)'
-            . ' VALUES (?, ?, ?, ?, \'trigger\', ?, 0, \'running\', ?, ?, ?, ?, false)',
-            [$runId, $this->workflowId, $version['number'], $version['id'], create_guid(), '{}', $now, $now, $now]
+            . ' "projectId", depth, status, inputs, "startedAt", "dateCreated", "dateModified", deleted, "entityType",'
+            . ' "entityId") VALUES (?, ?, ?, ?, \'trigger\', ?, 0, \'running\', ?, ?, ?, ?, false, ?, ?)',
+            [
+                $runId, $this->workflowId, $version['number'], $version['id'], create_guid(), '{}', $now, $now, $now,
+                $entity[0] ?? null, $entity[1] ?? null,
+            ]
         );
         $this->db->begin();
         (new WorkflowStepQueue(new PostgresJobQueue($this->db, new RuntimeConfig())))

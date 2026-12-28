@@ -224,6 +224,21 @@ class NodeConfigRulesTest extends TestCase
         $this->assertSame(3, $set->loopMaxParallel());
     }
 
+    /**
+     * A connector_action takes linkRecord as true or false (Integrations D-014).
+     */
+    public function testAConnectorActionTakesLinkRecordAsABoolean()
+    {
+        $config = ['connection' => 'Fake', 'operation' => 'create_record'];
+
+        $this->assertSame([], $this->rules()->errors('action', 'connector_action', $config + ['linkRecord' => false]));
+        $this->assertSame([], $this->rules()->errors('action', 'connector_action', $config + ['linkRecord' => true]));
+        $this->assertSame(
+            ['config.linkRecord must be true or false.'],
+            $this->rules()->errors('action', 'connector_action', $config + ['linkRecord' => 'no'])
+        );
+    }
+
     public function testReferencesLeaveOutExpressions()
     {
         $catalog = new NodeKindCatalog();

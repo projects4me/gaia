@@ -16,6 +16,7 @@ use Gaia\Libraries\Integrations\Execution\ExecuteResult;
 use Gaia\Libraries\Integrations\Execution\ExecuteStepResumer;
 use Gaia\Libraries\Integrations\Execution\IntegrationExecuteJob;
 use Gaia\Libraries\Integrations\Execution\IntegrationExecution;
+use Gaia\Libraries\Integrations\Links\LinkSubject;
 use Gaia\Libraries\Runtime\Handlers\IntegrationExecuteHandler;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
 use Gaia\Libraries\Runtime\JobHandlers;
@@ -89,6 +90,7 @@ class IntegrationExecutionTest extends TestCase
             $this->app->execute('DELETE FROM runtime_keys WHERE "key" = ?', [IntegrationExecuteJob::concurrencyKey($id)]);
             $this->app->execute('DELETE FROM integration_rate_buckets WHERE "key" = ?', ['connection:' . $id]);
             $this->app->execute('DELETE FROM integration_deliveries WHERE "connectionId" = ?', [$id]);
+            $this->app->execute('DELETE FROM integration_links WHERE "connectionId" = ?', [$id]);
             $this->app->execute('DELETE FROM system_notification_recipients WHERE "systemNotificationId" IN (SELECT id FROM system_notifications WHERE "relatedId" = ?)', [$id]);
             $this->app->execute('DELETE FROM system_notifications WHERE "relatedId" = ?', [$id]);
             $this->app->execute('DELETE FROM integration_connections WHERE id = ?', [$id]);
@@ -739,6 +741,191 @@ class IntegrationExecutionTest extends TestCase
         $this->assertCount(6, $this->deliveries($connection), 'the probe called');
         $this->assertSame('dead', $this->job($probe)['status']);
         $this->assertNull($this->key($connection)['adaptiveCap']);
+    }
+
+    /**
+     * Links (D-014): a successful create links the step's record to the remote record its output names, in the job's
+     * transaction, and the step goes on by done with the output.
+     */
+    public function testASuccessfulCreateLinksTheRecord()
+    {
+        $connection = $this->connection();
+        $subject = new LinkSubject('Issue', create_guid());
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'a'], 'key-1', 'step-1', $subject));
+
+        $this->drain();
+
+        $link = $this->link($connection, $subject);
+        $this->assertSame(
+            ['remoteType' => FakeConnector::RECORD, 'remoteId' => 'rec-a', 'remoteKey' => 'REC-a', 'remoteUrl' => 'https://fake.example/records/REC-a'],
+            array_intersect_key($link, array_flip(['remoteType', 'remoteId', 'remoteKey', 'remoteUrl']))
+        );
+        $this->assertSame($this->row($connection)['workspaceId'], $link['workspaceId']);
+        $this->assertSame(ExecuteResult::SUCCEEDED, $this->resumer->calls[0][1]);
+    }
+
+    /**
+     * A create for a record already linked makes no call: the step goes on by already_linked with the link's remote id,
+     * key and URL, and no delivery is written.
+     */
+    public function testARetriedCreateFindsTheLinkAndMakesNoCall()
+    {
+        $connection = $this->connection();
+        $subject = new LinkSubject('Issue', create_guid());
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'a'], 'step-1', 'step-1', $subject));
+        $this->drain();
+        $second = $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'b'], 'step-2', 'step-2', $subject));
+
+        $this->drain();
+
+        $this->assertSame('succeeded', $this->job($second)['status']);
+        $this->assertCount(1, $this->deliveries($connection), 'the second create made no call');
+        $this->assertSame(
+            ['step-2', ExecuteResult::BUSINESS_OUTCOME, ['remoteId' => 'rec-a', 'remoteKey' => 'REC-a', 'remoteUrl' => 'https://fake.example/records/REC-a'], null, true],
+            $this->resumer->calls[1]
+        );
+        $this->assertSame('rec-a', $this->link($connection, $subject)['remoteId']);
+    }
+
+    /**
+     * Acceptance: create then update of the same Gaia record reach the same remote id without the flow passing it.
+     */
+    public function testAnUpdateAfterACreateReachesTheSameRemoteRecord()
+    {
+        $connection = $this->connection();
+        $subject = new LinkSubject('Issue', create_guid());
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'a'], null, 'step-1', $subject));
+        $this->drain();
+        $this->enqueue(new ExecuteRequest($connection, 'update_record', ['title' => 'renamed'], null, 'step-2', $subject));
+
+        $this->drain();
+
+        $this->assertSame(['step-2', ExecuteResult::SUCCEEDED, ['remoteId' => 'rec-a'], null, true], $this->resumer->calls[1]);
+        $this->assertCount(2, $this->deliveries($connection));
+    }
+
+    /**
+     * A remoteId in a targets call's input wins over the link, and needs no subject.
+     */
+    public function testATargetsCallKeepsTheRemoteIdItIsGiven()
+    {
+        $connection = $this->connection();
+        $this->enqueue(new ExecuteRequest($connection, 'update_record', ['remoteId' => 'rec-given'], null, 'step-1'));
+
+        $this->drain();
+
+        $this->assertSame(['step-1', ExecuteResult::SUCCEEDED, ['remoteId' => 'rec-given'], null, true], $this->resumer->calls[0]);
+    }
+
+    /**
+     * A blank remoteId is no remoteId: the link names the target. The subject is trimmed, so a stray space finds it.
+     */
+    public function testABlankRemoteIdTakesTheLinkOfATrimmedSubject()
+    {
+        $connection = $this->connection();
+        $id = create_guid();
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'a'], null, 'step-1', new LinkSubject('Issue', $id)));
+        $this->drain();
+        $this->enqueue(new ExecuteRequest($connection, 'update_record', ['remoteId' => '  '], null, 'step-2', new LinkSubject(' Issue', $id . ' ')));
+
+        $this->drain();
+
+        $this->assertSame(['step-2', ExecuteResult::SUCCEEDED, ['remoteId' => 'rec-a'], null, true], $this->resumer->calls[1]);
+    }
+
+    /**
+     * A targets call with no remoteId and no link fails non-retryable without a call, unless the operation declares
+     * not_linked, which the step goes on by.
+     */
+    public function testATargetsCallWithoutALinkFailsOrEndsNotLinked()
+    {
+        $connection = $this->connection();
+        $subject = new LinkSubject('Issue', create_guid());
+        $update = $this->enqueue(new ExecuteRequest($connection, 'update_record', ['title' => 'x'], null, 'step-1', $subject));
+        $this->enqueue(new ExecuteRequest($connection, 'comment_record', ['title' => 'x'], null, 'step-2', $subject));
+        $unnamed = $this->enqueue(new ExecuteRequest($connection, 'update_record', ['title' => 'x'], null, 'step-3'));
+
+        $this->drain();
+
+        $this->assertSame('dead', $this->job($update)['status']);
+        $this->assertStringContainsString("Issue {$subject->localId()} is not linked to a fake.record", $this->job($update)['lastError']);
+        $this->assertStringContainsString('the step names no Gaia record', $this->job($unnamed)['lastError']);
+        $byStep = [];
+        foreach ($this->resumer->calls as $call) {
+            $byStep[$call[0]] = $call;
+        }
+        $this->assertSame([ExecuteResult::FAILED, 'non_retryable'], [$byStep['step-1'][1], $byStep['step-1'][3]]);
+        $this->assertSame(['step-2', ExecuteResult::BUSINESS_OUTCOME, [], null, true], $byStep['step-2']);
+        $this->assertSame([], $this->deliveries($connection), 'no call was made');
+    }
+
+    /**
+     * No link is written when the create fails, when its attempt rolls back, when it returns no remote id (a
+     * non-retryable failure after the call) or when the call names no record.
+     */
+    public function testNoLinkWithoutASuccessfulCommittedCreateForARecord()
+    {
+        $connection = $this->connection();
+        $failed = new LinkSubject('Issue', create_guid());
+        $rolledBack = new LinkSubject('Issue', create_guid());
+        $noId = new LinkSubject('Issue', create_guid());
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'a', 'status' => 500], null, 'step-1', $failed), 1);
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'b', 'noRemoteId' => true], null, 'step-2', $noId));
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'c'], null, 'step-3'));
+        $this->drain();
+        $this->resumer->failSucceeded = true;
+        $this->enqueue(new ExecuteRequest($connection, 'create_record', ['title' => 'd'], null, 'step-4', $rolledBack), 1);
+
+        $this->drain();
+
+        $this->assertNull($this->link($connection, $failed));
+        $this->assertNull($this->link($connection, $rolledBack));
+        $this->assertNull($this->link($connection, $noId));
+        $this->assertSame(0, (int) $this->app->fetchColumn('SELECT count(*) FROM integration_links WHERE "connectionId" = ?', [$connection]));
+        $noIdDelivery = array_values(array_filter($this->deliveries($connection), function ($delivery) {
+            return $delivery['stepId'] === 'step-2';
+        }));
+        $this->assertSame(['failed', 'non_retryable'], [$noIdDelivery[0]['outcome'], $noIdDelivery[0]['errorClass']]);
+        $this->assertStringContainsString('returned no usable remoteId', (string) $noIdDelivery[0]['error']);
+    }
+
+    /**
+     * A payload whose link is not an entityType and localId is refused, without a call.
+     */
+    public function testAMalformedLinkSubjectIsRefused()
+    {
+        $connection = $this->connection();
+        $queue = new PostgresJobQueue($this->app, $this->config());
+        $this->app->begin();
+        $row = $queue->enqueue(new NewJob($this->lane, IntegrationExecuteJob::KIND, [
+            'connectionId' => $connection,
+            'operation' => 'create_record',
+            'input' => ['title' => 'a'],
+            'link' => ['entityType' => 'Issue'],
+        ], ['maxAttempts' => 3]));
+        $this->app->commit();
+
+        $this->drain();
+
+        $this->assertSame('dead', $this->job((string) $row['id'])['status']);
+        $this->assertStringContainsString('needs an entityType and a localId', $this->job((string) $row['id'])['lastError']);
+        $this->assertSame([], $this->deliveries($connection));
+    }
+
+    /**
+     * @param string $connection
+     * @param LinkSubject $subject
+     * @return array|null The subject's fake.record link through the connection
+     */
+    private function link(string $connection, LinkSubject $subject): ?array
+    {
+        $row = $this->app->fetchOne(
+            'SELECT * FROM integration_links WHERE "connectionId" = ? AND "entityType" = ? AND "localId" = ?',
+            Enum::FETCH_ASSOC,
+            [$connection, $subject->entityType(), $subject->localId()]
+        );
+
+        return $row ?: null;
     }
 
     /**
