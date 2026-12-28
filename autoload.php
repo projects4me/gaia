@@ -130,6 +130,7 @@ $loader->setNamespaces(
         "Gaia\\Libraries\\Integrations\\Connectors\\GitHub" => APP_PATH . '/core/libs/integrations/connectors/github/',
         "Gaia\\Libraries\\Integrations\\Connectors\\Jira" => APP_PATH . '/core/libs/integrations/connectors/jira/',
         "Gaia\\Libraries\\Integrations\\Connectors\\Asana" => APP_PATH . '/core/libs/integrations/connectors/asana/',
+        "Gaia\\Libraries\\Integrations\\Connectors\\Monday" => APP_PATH . '/core/libs/integrations/connectors/monday/',
         "Gaia\\Libraries\\Integrations\\Connectors\\Trello" => APP_PATH . '/core/libs/integrations/connectors/trello/',
         "Gaia\\Libraries\\Integrations\\Jobs" => APP_PATH . '/core/libs/integrations/jobs/',
         "Gaia\\Libraries\\Integrations\\Execution" => APP_PATH . '/core/libs/integrations/execution/',

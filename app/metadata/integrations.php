@@ -22,6 +22,9 @@ return [
     'jira' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\Jira\JiraConnector::class,
     ],
+    'monday' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\Monday\MondayConnector::class,
+    ],
     'trello' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\Trello\TrelloConnector::class,
     ],
