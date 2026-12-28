@@ -94,6 +94,45 @@
       }
     },
     {
+      "id": "integrationconnection-create-jira-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "jira",
+            "connectorVersion": "1",
+            "name": "Jira hook {runId}",
+            "config": {
+              "siteUrl": "https://api-tester.atlassian.net",
+              "projectKey": "PROJ"
+            },
+            "credentials": {
+              "email": "flows@example.com",
+              "apiToken": "not-a-real-token",
+              "webhookSecret": "api-tester-webhook-secret"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.jiraHookConnectionId": "data.id",
+        "runtime.jiraHookSecret": "data.attributes.hookSecret"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesPresent": [
+          "hookSecret",
+          "hookUrl"
+        ]
+      }
+    },
+    {
       "id": "integrationconnection-read-hides-hook-secret",
       "method": "GET",
       "path": "/api/v1/integrationconnection/{runtime.hookConnectionId}",

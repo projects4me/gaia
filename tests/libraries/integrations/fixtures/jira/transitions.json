@@ -1,0 +1,1 @@
+{"transitions":[{"id":"11","name":"Start progress","to":{"name":"In Progress"}},{"id":"31","name":"Finish","to":{"name":"Done"}}]}

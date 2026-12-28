@@ -15,8 +15,8 @@
 - aclNoSetting role ACL No Setting | allow 23, members 0, deny 33 | cases 88 | issuestatus/issuetype allowed, setting.* denied
 - aclProjectOnly role ACL Project Only | allow 5, members 0, deny 5 | cases 27 | project allowed, issue.get denied
 - aclScopedToken role ACL Agent | allow 35, members 0, deny 2 | cases 10 | ACL Agent
-- anonymous no login | allow 0, members 0, deny 0 | cases 69
-- default role Admin | allow 280, members 0, deny 0 | cases 1562 | Admin role of the seeded main user
+- anonymous no login | allow 0, members 0, deny 0 | cases 71
+- default role Admin | allow 280, members 0, deny 0 | cases 1564 | Admin role of the seeded main user
 - serviceAres no login | allow 0, members 0, deny 0 | cases 32
 - serviceHermes no login | allow 0, members 0, deny 0 | cases 25
 - serviceMnemosyne no login | allow 0, members 0, deny 0 | cases 15

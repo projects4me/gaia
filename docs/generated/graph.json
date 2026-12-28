@@ -29576,6 +29576,28 @@
       }
     },
     {
+      "id": "case:client/integrationconnection-create-jira-connection",
+      "type": "case",
+      "key": "client/integrationconnection-create-jira-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationconnection.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.jiraHookConnectionId",
+          "runtime.jiraHookSecret"
+        ]
+      }
+    },
+    {
       "id": "case:client/integrationconnection-create-needs-workspace",
       "type": "case",
       "key": "client/integrationconnection-create-needs-workspace",
@@ -29822,6 +29844,62 @@
         "source": null,
         "placeholders": [
           "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "case",
+      "key": "client/integrationhook-jira-signed-issue-created-stored",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.jiraHookConnectionId",
+          "runtime.jiraHookSecret"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "case",
+      "key": "client/integrationhook-jira-stored-issue-created-in-inbox",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "GET",
+        "path": "/api/v1/integrationinbox",
+        "resource": "integrationinbox",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.jiraHookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "case",
+      "key": "client/integrationhook-jira-unsigned-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationhook.json",
+        "method": "POST",
+        "path": "/api/v1/integrationhook",
+        "resource": "integrationhook",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.jiraHookConnectionId",
+          "runtime.jiraHookSecret"
         ],
         "stores": []
       }
@@ -132761,6 +132839,41 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "asserts",
+      "to": "assertion:attributesPresent"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationconnection-create-jira-connection",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
+    },
+    {
       "from": "case:client/integrationconnection-create-needs-workspace",
       "type": "asserts",
       "to": "assertion:shape"
@@ -133167,6 +133280,111 @@
     },
     {
       "from": "case:client/integrationhook-head-check-wrong-secret-refused",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-jira-connection"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-jira-signed-issue-created-stored",
+      "type": "runs_as",
+      "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "covers",
+      "to": "controller:integrationinbox"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-jira-connection"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationinbox"
+    },
+    {
+      "from": "case:client/integrationhook-jira-stored-issue-created-in-inbox",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "covers",
+      "to": "controller:integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "depends_on",
+      "to": "case:client/integrationconnection-create-jira-connection"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationhook"
+    },
+    {
+      "from": "case:client/integrationhook-jira-unsigned-refused",
       "type": "runs_as",
       "to": "profile:anonymous"
     },
