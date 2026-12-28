@@ -25,6 +25,9 @@ return [
     'monday' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\Monday\MondayConnector::class,
     ],
+    'redmine' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\Redmine\RedmineConnector::class,
+    ],
     'trello' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\Trello\TrelloConnector::class,
     ],

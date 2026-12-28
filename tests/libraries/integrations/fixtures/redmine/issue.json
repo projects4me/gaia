@@ -1,0 +1,1 @@
+{"issue":{"id":1234,"project":{"id":1,"name":"Website"},"subject":"Fix the login redirect","description":"The redirect drops the query string.","status":{"id":2,"name":"In Progress"},"assigned_to":{"id":5,"name":"Alex Doe"},"due_date":"2026-12-31"}}

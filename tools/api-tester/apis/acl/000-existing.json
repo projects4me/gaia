@@ -2368,7 +2368,7 @@
       "expects": {
         "status": 200,
         "shape": "jsonapi.collection",
-        "idsIncludes": ["github:1", "asana:1", "monday:1"]
+        "idsIncludes": ["github:1", "asana:1", "monday:1", "redmine:1"]
       }
     },
     {
