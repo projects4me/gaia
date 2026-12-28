@@ -76,6 +76,44 @@ class WebhookInbox
      */
     public function record(string $connectionId, string $workspaceId, WebhookEvent $event): bool
     {
+        return $this->recordEach($connectionId, $workspaceId, [$event])[0];
+    }
+
+    /**
+     * Store each event of a delivery on its own row (Integrations D-019), each once per connection and delivery id,
+     * and wake the dispatcher once when any was stored. The inserts are not one transaction: a failure part way
+     * leaves the rows before it, and the remote's redelivery stores the rest while the stored ones count as duplicates.
+     * @param string $connectionId
+     * @param string $workspaceId The connection's workspace
+     * @param WebhookEvent[] $events A list
+     * @return bool[] For each event, in order: true when stored; false when the connection already has its delivery id
+     */
+    public function recordEach(string $connectionId, string $workspaceId, array $events): array
+    {
+        $stored = [];
+        try {
+            foreach ($events as $event) {
+                $stored[] = $this->insert($connectionId, $workspaceId, $event);
+            }
+        } finally {
+            // Also when an insert fails part way: the rows before it are stored, and a redelivery that finds them
+            // all duplicate would not wake the dispatcher for them.
+            if (in_array(true, $stored, true)) {
+                $this->wakeDispatcher();
+            }
+        }
+
+        return $stored;
+    }
+
+    /**
+     * @param string $connectionId
+     * @param string $workspaceId
+     * @param WebhookEvent $event
+     * @return bool True when the row was inserted
+     */
+    private function insert(string $connectionId, string $workspaceId, WebhookEvent $event): bool
+    {
         $now = gmdate('Y-m-d H:i:s');
         $row = $this->db->fetchOne(
             'INSERT INTO integration_inbox (id, "connectionId", "workspaceId", "deliveryId", "eventType", payload,'
@@ -100,12 +138,7 @@ class WebhookInbox
             ]
         );
 
-        $stored = is_array($row) && !empty($row['id']);
-        if ($stored) {
-            $this->wakeDispatcher();
-        }
-
-        return $stored;
+        return is_array($row) && !empty($row['id']);
     }
 
     /**
