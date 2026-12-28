@@ -17,12 +17,15 @@ use Gaia\Libraries\Integrations\IntegrationLog;
 use Gaia\Libraries\Integrations\IssuedHookSecrets;
 use Gaia\Libraries\Integrations\Webhooks\WebhookInbox;
 use Gaia\Libraries\Integrations\Webhooks\WebhookIntake;
+use Gaia\Libraries\Integrations\Webhooks\WebhookIntakeResult;
 use Gaia\Libraries\Integrations\Webhooks\WebhookRefused;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTarget;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTargets;
 use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Integrations\Webhooks\WebhookUnreadable;
+use Gaia\Libraries\Integrations\WebhookEvent;
+use Gaia\Libraries\Runtime\DispatcherWake;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Phalcon\Db\Adapter\AdapterInterface;
 use PHPUnit\Framework\TestCase;
@@ -45,6 +48,16 @@ class WebhookIntakeTest extends TestCase
      * @var array[] The parameters of each inbox insert
      */
     private array $inserts = [];
+
+    /**
+     * @var bool[] The stored rows' connection and delivery ids, as keys
+     */
+    private array $storedKeys = [];
+
+    /**
+     * @var int How often the inbox woke the dispatcher
+     */
+    private int $wakes = 0;
 
     /**
      * @var \ArrayObject The messages the intake logged
@@ -91,13 +104,23 @@ class WebhookIntakeTest extends TestCase
     private function intake(bool $duplicate = false, ?IntegrationLog $telemetry = null): WebhookIntake
     {
         $db = $this->createMock(AdapterInterface::class);
+        // Like the unique index on (connectionId, deliveryId): a delivery id the connection has is not stored again.
         $db->method('fetchOne')->willReturnCallback(function ($sql, $mode, $params) use ($duplicate) {
             $this->inserts[] = $params;
-            return $duplicate ? [] : ['id' => $params[0]];
+            $key = $params[1] . '|' . $params[3];
+            if ($duplicate || isset($this->storedKeys[$key])) {
+                return [];
+            }
+            $this->storedKeys[$key] = true;
+            return ['id' => $params[0]];
+        });
+        $wake = $this->createMock(DispatcherWake::class);
+        $wake->method('notify')->willReturnCallback(function () {
+            $this->wakes++;
         });
         $registry = ConnectorRegistry::fromFile(__DIR__ . '/fixtures/integrations.php');
 
-        return new class ($registry, new WebhookInbox($db), $this->logged, $telemetry) extends WebhookIntake {
+        return new class ($registry, new WebhookInbox($db, $wake), $this->logged, $telemetry) extends WebhookIntake {
             private \ArrayObject $logged;
 
             public function __construct($registry, $inbox, \ArrayObject $logged, $telemetry)
@@ -136,6 +159,34 @@ class WebhookIntakeTest extends TestCase
         ], $body);
     }
 
+    /**
+     * The target with the batching fake connector (Integrations D-019) on the same connection.
+     */
+    private function batchTarget(): WebhookTarget
+    {
+        $target = $this->target();
+
+        return new WebhookTarget('w1', FakeConnector::KEY, FakeConnector::VERSION, new BatchingFakeConnector(), $target->connection());
+    }
+
+    /**
+     * A signed batch delivery of the given events.
+     */
+    /**
+     * A result's stored, duplicate and ignored counts.
+     */
+    private function counts(WebhookIntakeResult $result): array
+    {
+        return [$result->stored(), $result->duplicate(), $result->ignored()];
+    }
+
+    private function batch(array $events): WebhookRequest
+    {
+        $body = (string) json_encode(['events' => $events]);
+
+        return new WebhookRequest(['X-Fake-Signature' => FakeConnector::sign($body, self::WEBHOOK_SECRET)], $body);
+    }
+
     private function refusal(callable $call): string
     {
         try {
@@ -150,9 +201,11 @@ class WebhookIntakeTest extends TestCase
     {
         $intake = $this->intake();
 
-        $status = $intake->accept($this->target(), $this->delivery());
+        $result = $intake->accept($this->target(), $this->delivery());
 
-        $this->assertSame(WebhookIntake::STORED, $status);
+        $this->assertSame(WebhookIntake::STORED, $result->status());
+        $this->assertSame([1, 0, 0], $this->counts($result));
+        $this->assertSame(1, $this->wakes);
         $this->assertCount(1, $this->inserts);
         [, $connectionId, $workspaceId, $deliveryId, $eventType, $payload, $remoteType, $remoteId, $inboxStatus] = $this->inserts[0];
         $this->assertSame(['c1', 'w1', 'd-1', 'item.created', '{"id":"item-1"}', WebhookInbox::RECEIVED], [$connectionId, $workspaceId, $deliveryId, $eventType, $payload, $inboxStatus]);
@@ -164,15 +217,120 @@ class WebhookIntakeTest extends TestCase
     {
         $intake = $this->intake(true);
 
-        $this->assertSame(WebhookIntake::DUPLICATE, $intake->accept($this->target(), $this->delivery()));
+        $this->assertSame(WebhookIntake::DUPLICATE, $intake->accept($this->target(), $this->delivery())->status());
+        $this->assertSame(0, $this->wakes, 'nothing stored, nothing to wake the dispatcher for');
     }
 
     public function testAnUndeclaredEventTypeIsDroppedWithoutAWrite()
     {
         $intake = $this->intake();
 
-        $this->assertSame(WebhookIntake::IGNORED, $intake->accept($this->target(), $this->delivery('item.renamed')));
+        $this->assertSame(WebhookIntake::IGNORED, $intake->accept($this->target(), $this->delivery('item.renamed'))->status());
         $this->assertSame([], $this->inserts);
+    }
+
+    public function testEachEventOfABatchIsStoredOnItsOwnRowAndCounted()
+    {
+        $intake = $this->intake();
+        $target = $this->batchTarget();
+        $events = [
+            ['type' => 'item.created', 'id' => 'item-1'],
+            ['type' => 'item.created', 'id' => 'item-1'],
+            ['type' => 'item.renamed', 'id' => 'item-2'],
+        ];
+
+        $result = $intake->accept($target, $this->batch($events));
+
+        // The second event is the first one again (same JSON, same delivery id) and the third is not declared.
+        $this->assertSame([1, 1, 1], $this->counts($result), 'stored, duplicate, ignored');
+        $this->assertNull($result->status(), 'a batch has counts and no status');
+        $this->assertCount(2, $this->inserts, 'the undeclared event is never written');
+        [, $connectionId, $workspaceId, $deliveryId, $eventType, $payload, $remoteType, $remoteId] = $this->inserts[0];
+        $this->assertSame(['c1', 'w1', hash('sha256', '{"type":"item.created","id":"item-1"}'), 'item.created', '{"type":"item.created","id":"item-1"}'], [$connectionId, $workspaceId, $deliveryId, $eventType, $payload]);
+        $this->assertSame(['fake.record', 'item-1'], [$remoteType, $remoteId], 'each event names its own remote record');
+        $this->assertSame(1, $this->wakes, 'one wake for the whole batch');
+
+        $again = $intake->accept($target, $this->batch($events));
+
+        $this->assertSame([0, 2, 1], $this->counts($again), 'a redelivered batch stores nothing');
+        $this->assertSame(1, $this->wakes);
+    }
+
+    public function testEachEventOfABatchWritesItsOwnWebhookLineInOrder()
+    {
+        $lines = new \ArrayObject();
+        $logger = $this->createMock(\Phalcon\Logger\LoggerInterface::class);
+        $logger->method('info')->willReturnCallback(function ($message, $context) use ($lines) {
+            $lines[] = [$context['event_type'] ?? null, $context['result']];
+        });
+        $intake = $this->intake(false, new IntegrationLog($logger));
+
+        $intake->accept($this->batchTarget(), $this->batch([
+            ['type' => 'item.renamed'],
+            ['type' => 'item.created', 'id' => 'item-1'],
+            ['type' => 'item.deleted', 'id' => 'item-1'],
+        ]));
+
+        $this->assertSame([['item.renamed', 'dropped'], ['item.created', 'verified'], ['item.deleted', 'verified']], $lines->getArrayCopy());
+    }
+
+    public function testAnEmptyBatchIsAcceptedWithNothingStored()
+    {
+        $intake = $this->intake();
+
+        $result = $intake->accept($this->batchTarget(), $this->batch([]));
+
+        $this->assertSame([0, 0, 0], $this->counts($result));
+        $this->assertSame([], $this->inserts);
+        $this->assertSame(0, $this->wakes);
+    }
+
+    public function testABatchWithAnUnreadableEventStoresNothing()
+    {
+        $intake = $this->intake();
+        $target = $this->batchTarget();
+        $tooLong = new class extends BatchingFakeConnector {
+            public function parseWebhookBatch(WebhookRequest $request, ConnectorConnection $connection): array
+            {
+                return [new WebhookEvent('d-1', 'item.created', []), new WebhookEvent(str_repeat('d', 256), 'item.created', [])];
+            }
+        };
+        $notAnEvent = new class extends BatchingFakeConnector {
+            public function parseWebhookBatch(WebhookRequest $request, ConnectorConnection $connection): array
+            {
+                return [new WebhookEvent('d-1', 'item.created', []), ['deliveryId' => 'd-2']];
+            }
+        };
+        $tooMany = array_fill(0, WebhookIntake::MAX_BATCH_EVENTS + 1, ['type' => 'item.created']);
+        $cases = [
+            [$target, $this->batch([['type' => 'item.created'], ['id' => 'no-type']])],
+            [$target, $this->batch(array_map(fn($i) => ['type' => 'item.created', 'id' => 'item-' . $i], array_keys($tooMany)))],
+            [new WebhookTarget('w1', FakeConnector::KEY, FakeConnector::VERSION, $tooLong, $target->connection()), $this->batch([])],
+            [new WebhookTarget('w1', FakeConnector::KEY, FakeConnector::VERSION, $notAnEvent, $target->connection()), $this->batch([])],
+        ];
+
+        foreach ($cases as [$caseTarget, $request]) {
+            try {
+                $intake->accept($caseTarget, $request);
+                $this->fail('A batch with an unreadable event was accepted.');
+            } catch (WebhookUnreadable $e) {
+                $this->assertNotSame('', $e->getMessage());
+            }
+        }
+        $this->assertSame([], $this->inserts, 'no event of an unreadable batch is stored');
+        $this->assertContains('webhook batch holds something other than an event', $this->logged->getArrayCopy());
+    }
+
+    public function testAnInsertFailingPartWayStillWakesTheDispatcherForTheRowsBeforeIt()
+    {
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('fetchOne')->willReturnOnConsecutiveCalls(['id' => 'row-1'], $this->throwException(new \RuntimeException('db down')));
+        $wake = $this->createMock(DispatcherWake::class);
+        $wake->expects($this->once())->method('notify');
+        $inbox = new WebhookInbox($db, $wake);
+
+        $this->expectException(\RuntimeException::class);
+        $inbox->recordEach('c1', 'w1', [new WebhookEvent('d-1', 'item.created', []), new WebhookEvent('d-2', 'item.created', [])]);
     }
 
     public function testEachDeliveryWritesOneWebhookLineWithItsResult()

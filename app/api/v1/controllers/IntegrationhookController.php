@@ -12,6 +12,7 @@ use Gaia\Libraries\Integrations\HookUrl;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Integrations\Webhooks\WebhookHandshakes;
 use Gaia\Libraries\Integrations\Webhooks\WebhookIntake;
+use Gaia\Libraries\Integrations\Webhooks\WebhookIntakeResult;
 use Gaia\Libraries\Integrations\Webhooks\WebhookRefused;
 use Gaia\Libraries\Integrations\Webhooks\WebhookRegistrations;
 use Gaia\Libraries\Integrations\Webhooks\WebhookTargets;
@@ -21,8 +22,9 @@ use Gaia\Libraries\Integrations\Webhooks\WebhookUnreadable;
  * The webhook endpoint (Integrations D-007, PP-009): `POST /api/v1/integrationhook?connection=<id>&secret=<secret>`
  * with the external system's raw body. It takes no token, like Serviceenrollment: the hook secret in the URL and the
  * connector's signature check stand in for one. A refused delivery is 401, whatever the reason; a body over the
- * connector's limit is 413 and one its connector cannot read is 400. An accepted delivery is 202 with
- * `meta.status` stored, duplicate or ignored (an event type the connector does not declare). WebhookTargets finds the
+ * connector's limit is 413 and one its connector cannot read is 400. An accepted delivery is 202 with the counts of
+ * its events in `meta.stored`, `meta.duplicate` and `meta.ignored` (an event type the connector does not declare), and
+ * for a delivery of one event (not a batch, D-019) that event's `meta.status`. WebhookTargets finds the
  * connection and WebhookIntake verifies and stores the delivery; this controller only reads the request and shapes
  * the answer.
  *
@@ -93,7 +95,7 @@ class IntegrationhookController extends RestController
             if ($reply !== null) {
                 return $this->handshakeResponse($reply);
             }
-            $status = $this->intake()->accept($target, $request, $context);
+            $result = $this->intake()->accept($target, $request, $context);
         } catch (WebhookRefused $e) {
             $this->logRefusal($connectionId, $e->reason());
             throw new \Gaia\Exception\UnAuthorized(self::REFUSED);
@@ -102,7 +104,23 @@ class IntegrationhookController extends RestController
         }
 
         $this->response->setStatusCode(202, 'Accepted');
-        return $this->returnResponse(['meta' => ['status' => $status]]);
+        return $this->returnResponse(['meta' => $this->acceptedMeta($result)]);
+    }
+
+    /**
+     * An accepted delivery's `meta`: the counts of its events, and `status` for a delivery of one event (D-019).
+     * @param WebhookIntakeResult $result
+     * @return array
+     */
+    private function acceptedMeta(WebhookIntakeResult $result)
+    {
+        $meta = $result->status() === null ? [] : ['status' => $result->status()];
+
+        return $meta + [
+            WebhookIntake::STORED => $result->stored(),
+            WebhookIntake::DUPLICATE => $result->duplicate(),
+            WebhookIntake::IGNORED => $result->ignored(),
+        ];
     }
 
     /**
