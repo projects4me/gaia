@@ -110,6 +110,7 @@ $fixtureIds = [
     'job' => '{jobId}',
     'jobattempt' => '{jobattemptId}',
     'integrationdelivery' => '{integrationdeliveryId}',
+    'integrationlink' => '{integrationlinkId}',
     'agenttool' => '{agenttoolId}',
     'agentskill' => '{agentskillId}',
     'conversationroom' => '{conversationroomId}',

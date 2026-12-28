@@ -1677,6 +1677,13 @@ INSERT INTO integration_deliveries (id, "connectionId", "jobId", attempt, operat
    '{"message":"Bad credentials"}', 12, NOW())
 ON CONFLICT (id) DO NOTHING;
 
+-- Integrations D-013: a link of the connection above between issue 1 and a remote record, read by workspace admins only.
+INSERT INTO integration_links (id, "connectionId", "workspaceId", "entityType", "localId", "remoteType", "remoteId",
+  "remoteKey", "remoteUrl", "dateCreated", "dateModified") VALUES
+  ('api-test-intlink-000001', 'api-test-intconn-000001', 'api-test-workspace-000001', 'Issue', 'api-test-issue-000001',
+   'fake.item', 'remote-api-test-1', 'FAKE-1', 'https://fake.example.com/items/1', NOW(), NOW())
+ON CONFLICT (id) DO NOTHING;
+
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
 VALUES
   ('atp-acl-mem-workflowrun-get', 'api-test-role-acl-mem', 'workflowrun.get', 1, NOW(), NOW()),
@@ -2474,6 +2481,7 @@ data = {
     "jobId": "api-test-job-000001",
     "jobattemptId": "api-test-jobattempt-000001",
     "integrationdeliveryId": "api-test-intdelivery-000001",
+    "integrationlinkId": "api-test-intlink-000001",
     "queuedJobId": "api-test-job-000002",
     "succeededJobId": "api-test-job-000003",
     "runJobId": "api-test-job-000004",

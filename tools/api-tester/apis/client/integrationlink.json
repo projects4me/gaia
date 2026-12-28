@@ -1,0 +1,23 @@
+{
+  "apis": [
+    {
+      "id": "integrationlink-list-by-connection",
+      "method": "GET",
+      "path": "/api/v1/integrationlink",
+      "resource": "integrationlink",
+      "auth": true,
+      "query": {
+        "query": "((Integrationlink.connectionId : api-test-intconn-000001) AND (Integrationlink.remoteId : remote-api-test-1))",
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{integrationlinkId}"
+        ]
+      }
+    }
+  ]
+}

@@ -412,6 +412,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationlink' => array(
+                'path' => '/api/:version/integrationlink',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'integrationconnection' => array(
                 'path' => '/api/:version/integrationconnection',
                 'allowedMethods' => array(
