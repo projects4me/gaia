@@ -195,7 +195,10 @@
         "status": 202,
         "shape": "json",
         "jsonEqual": {
-          "meta.status": "stored"
+          "meta.status": "stored",
+          "meta.stored": 1,
+          "meta.duplicate": 0,
+          "meta.ignored": 0
         }
       }
     },
