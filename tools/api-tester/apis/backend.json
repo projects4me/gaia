@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 322,
-        "enabled": 278,
-        "disabled": 44,
-        "routeResources": 105,
-        "withMetadata": 77,
+        "total": 324,
+        "enabled": 279,
+        "disabled": 45,
+        "routeResources": 106,
+        "withMetadata": 78,
         "skippedResources": 26
     },
     "apis": [
@@ -2543,6 +2543,47 @@
                 "limit": 5,
                 "page": 1
             },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationwebhook-api-v1-integrationwebhook",
+            "method": "GET",
+            "path": "/api/v1/integrationwebhook",
+            "resource": "integrationwebhook",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-integrationwebhook-api-v1-integrationwebhook",
+            "method": "POST",
+            "path": "/api/v1/integrationwebhook",
+            "resource": "integrationwebhook",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "integrationwebhook",
+                    "attributes": {
+                        "connectionId": "api-integrationwebhook-connectionId",
+                        "workspaceId": "{workspaceId}",
+                        "scope": "api-integrationwebhook-scope",
+                        "callbackUrl": "API Tester integrationwebhook callbackUrl"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST needs an existing connection and its hook URL with the current secret, so a generated body is refused (Integrations D-016); PHPUnit and acl cases cover it",
             "source": "backend-metadata"
         },
         {

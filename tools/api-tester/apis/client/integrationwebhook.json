@@ -1,0 +1,259 @@
+{
+  "apis": [
+    {
+      "id": "integrationwebhook-setup-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "github",
+            "connectorVersion": "1",
+            "name": "Webhook host {runId}",
+            "config": {
+              "appId": "12345",
+              "installationId": "67890"
+            },
+            "credentials": {
+              "privateKey": "not-a-real-key",
+              "webhookSecret": "api-tester-webhook-secret"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.webhookConnectionId": "data.id",
+        "runtime.webhookHookSecret": "data.attributes.hookSecret"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "integrationwebhook-create-masks-callback-secret",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "{runtime.webhookConnectionId}",
+            "scope": "board-{runId}",
+            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret={runtime.webhookHookSecret}",
+            "status": "active",
+            "remoteWebhookId": "forged",
+            "handshakeSecret": "forged"
+          }
+        }
+      },
+      "store": {
+        "runtime.integrationwebhookId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "scope": "board-{runId}",
+          "status": "pending",
+          "remoteWebhookId": null,
+          "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret=***"
+        },
+        "attributesAbsent": [
+          "handshakeSecret"
+        ]
+      }
+    },
+    {
+      "id": "integrationwebhook-create-rejects-duplicate-scope",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "{runtime.webhookConnectionId}",
+            "scope": "board-{runId}",
+            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret={runtime.webhookHookSecret}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationwebhook-create-rejects-wrong-secret",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "{runtime.webhookConnectionId}",
+            "scope": "board-wrong-{runId}",
+            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret=not-the-secret"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationwebhook-create-rejects-hostless-url",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "{runtime.webhookConnectionId}",
+            "scope": "board-hostless-{runId}",
+            "callbackUrl": "/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret={runtime.webhookHookSecret}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationwebhook-create-rejects-unknown-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationwebhook",
+          "attributes": {
+            "connectionId": "no-such-connection",
+            "scope": "board-{runId}",
+            "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret={runtime.webhookHookSecret}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationwebhook-read-masks-callback-secret",
+      "method": "GET",
+      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "callbackUrl": "https://gaia.example.com/api/v1/integrationhook?connection={runtime.webhookConnectionId}&secret=***"
+        },
+        "attributesAbsent": [
+          "handshakeSecret"
+        ]
+      }
+    },
+    {
+      "id": "integrationwebhook-list-includes-created",
+      "method": "GET",
+      "path": "/api/v1/integrationwebhook",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "query": {
+        "query": "((Integrationwebhook.connectionId : {runtime.webhookConnectionId}))"
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": [
+          "{runtime.integrationwebhookId}"
+        ]
+      }
+    },
+    {
+      "id": "integrationwebhook-secret-reset-fails-webhooks",
+      "method": "PATCH",
+      "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "id": "{runtime.webhookConnectionId}",
+          "attributes": {
+            "hookSecret": null
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesPresent": [
+          "hookSecret",
+          "hookUrl"
+        ]
+      }
+    },
+    {
+      "id": "integrationwebhook-read-after-secret-reset-is-failed",
+      "method": "GET",
+      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "status": "failed",
+          "error": "The connection's webhook secret was reset, so this webhook's callback URL no longer works; register it again with the new hook URL."
+        }
+      }
+    },
+    {
+      "id": "integrationwebhook-delete",
+      "method": "DELETE",
+      "path": "/api/v1/integrationwebhook/{runtime.integrationwebhookId}",
+      "resource": "integrationwebhook",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ],
+        "shape": "json"
+      }
+    },
+    {
+      "id": "integrationwebhook-cleanup-connection",
+      "method": "DELETE",
+      "path": "/api/v1/integrationconnection/{runtime.webhookConnectionId}",
+      "resource": "integrationconnection",
+      "auth": true,
+      "expects": {
+        "status": [
+          200,
+          204
+        ],
+        "shape": "json"
+      }
+    }
+  ]
+}

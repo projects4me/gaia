@@ -22,6 +22,7 @@ use Gaia\MVC\Models\Integrationconnection;
  * its service user (IntegrationServiceUserComponent) and deleting one deactivates it, in the same transaction
  * (Integrations D-004). When a create, or a PATCH with `hookSecret: null`, makes a new webhook secret, that response
  * shows it once, as `hookSecret` and as the connection's `hookUrl`, a path on this API (Integrations D-007).
+ * A reset also marks the connection's remote webhooks failed, in the same transaction (Integrations D-016).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Foundation
@@ -75,11 +76,24 @@ class IntegrationconnectionController extends RestController
         // The record RestController::patchAction saves is the body's data.id (the PATCH route has no named id).
         $attributes = $this->extractRequestAttributes();
         $id = trim((string) ($attributes['id'] ?? ''));
-        if ($id !== '' && array_key_exists('hookSecret', $attributes) && $attributes['hookSecret'] === null) {
-            $this->issuedHookSecrets()->requestReset($id);
+        if ($id === '' || !array_key_exists('hookSecret', $attributes) || $attributes['hookSecret'] !== null) {
+            return parent::patchAction();
+        }
+        $this->issuedHookSecrets()->requestReset($id);
+        $connection = Integrationconnection::findFirst([
+            'conditions' => 'id = :id: AND deleted = false',
+            'bind' => ['id' => $id],
+        ]);
+        if (!$connection) {
+            return parent::patchAction();
         }
 
-        return parent::patchAction();
+        // A reset also marks the connection's remote webhooks failed (Integrations D-016): both or neither.
+        return (new TransactionScope($connection->getWriteConnection()))->run(function () {
+            return parent::patchAction();
+        }, function ($response) {
+            return (int) $response->getStatusCode() === 200;
+        });
     }
 
     /**

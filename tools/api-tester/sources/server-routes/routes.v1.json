@@ -418,6 +418,15 @@
             ],
             "identifier": "id"
         },
+        "integrationwebhook": {
+            "path": "/api/:version/integrationwebhook",
+            "allowedMethods": [
+                "GET",
+                "POST",
+                "DELETE"
+            ],
+            "identifier": "id"
+        },
         "integrationhook": {
             "path": "/api/:version/integrationhook",
             "allowedMethods": [
