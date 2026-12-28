@@ -577,6 +577,16 @@
 | GET | /api/v1/integrationinbox/{id}/{relation} | rest | integrationinbox.related |
 | OPTIONS | /api/v1/integrationinbox | rest | integrationinbox.options |
 
+<a id="integrationlink"></a>
+## integrationlink
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/integrationlink | rest | integrationlink.list |
+| GET | /api/v1/integrationlink/{id} | rest | integrationlink.get |
+| GET | /api/v1/integrationlink/{id}/{relation} | rest | integrationlink.related |
+| OPTIONS | /api/v1/integrationlink | rest | integrationlink.options |
+
 <a id="introspect"></a>
 ## introspect
 

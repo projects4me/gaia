@@ -385,6 +385,13 @@
             ],
             "identifier": "id"
         },
+        "integrationlink": {
+            "path": "/api/:version/integrationlink",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "integrationconnection": {
             "path": "/api/:version/integrationconnection",
             "allowedMethods": [

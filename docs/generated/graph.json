@@ -1905,6 +1905,30 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationlink.get",
+      "type": "action",
+      "key": "integrationlink.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationlink.list",
+      "type": "action",
+      "key": "integrationlink.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationlink.options",
+      "type": "action",
+      "key": "integrationlink.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationlink.related",
+      "type": "action",
+      "key": "integrationlink.related",
+      "attributes": {}
+    },
+    {
       "id": "action:introspect.options",
       "type": "action",
       "key": "introspect.options",
@@ -8911,6 +8935,110 @@
         "enabled": true,
         "source": null,
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-create-refused",
+      "type": "case",
+      "key": "acl/acl-integrationlink-create-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "POST",
+        "path": "/api/v1/integrationlink",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-delete-refused",
+      "type": "case",
+      "key": "acl/acl-integrationlink-delete-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "DELETE",
+        "path": "/api/v1/integrationlink/{integrationlinkId}",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationlinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "case",
+      "key": "acl/acl-integrationlink-detail-allowed-default",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink/{integrationlinkId}",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationlinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink/{integrationlinkId}",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationlinkId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationlink-list-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationlink-update-refused",
+      "type": "case",
+      "key": "acl/acl-integrationlink-update-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationlink.json",
+        "method": "PATCH",
+        "path": "/api/v1/integrationlink/{integrationlinkId}",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationlinkId"
+        ],
         "stores": []
       }
     },
@@ -18027,6 +18155,40 @@
         "enabled": true,
         "source": "backend-metadata",
         "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "case",
+      "key": "backend/get-integrationlink-api-v1-integrationlink",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "case",
+      "key": "backend/get-integrationlink-api-v1-integrationlink-id",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink/{integrationlinkId}",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [
+          "integrationlinkId"
+        ],
         "stores": []
       }
     },
@@ -29724,6 +29886,24 @@
         "source": null,
         "placeholders": [
           "runtime.hookConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationlink-list-by-connection",
+      "type": "case",
+      "key": "client/integrationlink-list-by-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationlink.json",
+        "method": "GET",
+        "path": "/api/v1/integrationlink",
+        "resource": "integrationlink",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationlinkId"
         ],
         "stores": []
       }
@@ -47789,6 +47969,17 @@
       }
     },
     {
+      "id": "controller:integrationlink",
+      "type": "controller",
+      "key": "integrationlink",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationlinkController",
+        "file": "app/api/v1/controllers/IntegrationlinkController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:introspect",
       "type": "controller",
       "key": "introspect",
@@ -54346,6 +54537,159 @@
       "key": "Integrationinbox.workspaceId",
       "attributes": {
         "label": "LBL_INTEGRATION_INBOX_WORKSPACE_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.connectionId",
+      "type": "field",
+      "key": "Integrationlink.connectionId",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.dateCreated",
+      "type": "field",
+      "key": "Integrationlink.dateCreated",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_DATE_CREATED",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.dateModified",
+      "type": "field",
+      "key": "Integrationlink.dateModified",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_DATE_MODIFIED",
+        "type": "datetime",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.entityType",
+      "type": "field",
+      "key": "Integrationlink.entityType",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_ENTITY_TYPE",
+        "type": "varchar",
+        "length": "50",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.id",
+      "type": "field",
+      "key": "Integrationlink.id",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.lastSyncedAt",
+      "type": "field",
+      "key": "Integrationlink.lastSyncedAt",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_LAST_SYNCED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.lastSyncedHash",
+      "type": "field",
+      "key": "Integrationlink.lastSyncedHash",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_LAST_SYNCED_HASH",
+        "type": "varchar",
+        "length": "64",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.localId",
+      "type": "field",
+      "key": "Integrationlink.localId",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_LOCAL_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.remoteId",
+      "type": "field",
+      "key": "Integrationlink.remoteId",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_REMOTE_ID",
+        "type": "varchar",
+        "length": "255",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.remoteKey",
+      "type": "field",
+      "key": "Integrationlink.remoteKey",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_REMOTE_KEY",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.remoteType",
+      "type": "field",
+      "key": "Integrationlink.remoteType",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_REMOTE_TYPE",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationlink.remoteUrl",
+      "type": "field",
+      "key": "Integrationlink.remoteUrl",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_REMOTE_URL",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.remoteVersion",
+      "type": "field",
+      "key": "Integrationlink.remoteVersion",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_REMOTE_VERSION",
+        "type": "varchar",
+        "length": "255",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationlink.workspaceId",
+      "type": "field",
+      "key": "Integrationlink.workspaceId",
+      "attributes": {
+        "label": "LBL_INTEGRATIONLINK_WORKSPACE_ID",
         "type": "varchar",
         "length": "36",
         "null": false,
@@ -64757,6 +65101,14 @@
       }
     },
     {
+      "id": "fixture:integrationlinkId",
+      "type": "fixture",
+      "key": "integrationlinkId",
+      "attributes": {
+        "file": "tools/api-tester/fixtures/default.json"
+      }
+    },
+    {
       "id": "fixture:issueCommentId",
       "type": "fixture",
       "key": "issueCommentId",
@@ -66842,6 +67194,19 @@
             "get": "workspace.update"
           }
         }
+      }
+    },
+    {
+      "id": "model:Integrationlink",
+      "type": "model",
+      "key": "Integrationlink",
+      "attributes": {
+        "file": "app/metadata/model/Integrationlink.php",
+        "tableName": "integration_links",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": []
       }
     },
     {
@@ -69449,6 +69814,15 @@
       "id": "permission:integrationinbox.get",
       "type": "permission",
       "key": "integrationinbox.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationlink.get",
+      "type": "permission",
+      "key": "integrationlink.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -73061,6 +73435,26 @@
       "id": "relationship:Integrationinbox.workspace",
       "type": "relationship",
       "key": "Integrationinbox.workspace",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "workspaceId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationlink.connection",
+      "type": "relationship",
+      "key": "Integrationlink.connection",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "connectionId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationlink.workspace",
+      "type": "relationship",
+      "key": "Integrationlink.workspace",
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "workspaceId",
@@ -77879,6 +78273,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/integrationlink",
+      "type": "route",
+      "key": "GET /api/v1/integrationlink",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationlink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationlink"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationlink/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationlink/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationlink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationlink/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationlink/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationlink/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationlink",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationlink/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/issue",
       "type": "route",
       "key": "GET /api/v1/issue",
@@ -80480,6 +80910,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationinbox"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationlink",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationlink",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationlink",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationlink"
       }
     },
     {
@@ -86083,6 +86525,21 @@
       "from": "action:integrationinbox.related",
       "type": "requires",
       "to": "permission:integrationinbox.get"
+    },
+    {
+      "from": "action:integrationlink.get",
+      "type": "requires",
+      "to": "permission:integrationlink.get"
+    },
+    {
+      "from": "action:integrationlink.list",
+      "type": "requires",
+      "to": "permission:integrationlink.get"
+    },
+    {
+      "from": "action:integrationlink.related",
+      "type": "requires",
+      "to": "permission:integrationlink.get"
     },
     {
       "from": "action:introspect.post",
@@ -93183,6 +93640,181 @@
       "from": "case:acl/acl-integrationinbox-list-denied-without-workspace-update",
       "type": "runs_as",
       "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-create-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-create-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-create-refused",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-create-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-delete-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-delete-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-delete-refused",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-delete-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-delete-refused",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink/{id}"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-allowed-default",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink/{id}"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-detail-denied-without-workspace-update",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-list-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-update-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-update-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-update-refused",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-update-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-integrationlink-update-refused",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
     },
     {
       "from": "case:acl/acl-issue-allowed-with-project-group",
@@ -110523,6 +111155,66 @@
       "from": "case:backend/get-integrationinbox-api-v1-integrationinbox",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink/{id}"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/get-integrationlink-api-v1-integrationlink-id",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
     },
     {
       "from": "case:backend/get-issue-api-v1-issue",
@@ -131908,6 +132600,41 @@
       "from": "case:client/integrationhook-wrong-secret-refused",
       "type": "runs_as",
       "to": "profile:anonymous"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "covers",
+      "to": "controller:integrationlink"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationlink"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationlink-list-by-connection",
+      "type": "uses_fixture",
+      "to": "fixture:integrationlinkId"
     },
     {
       "from": "case:client/introspect-mnemosyne-caller-user-token",
@@ -164615,6 +165342,31 @@
       "to": "model:Integrationinbox"
     },
     {
+      "from": "controller:integrationlink",
+      "type": "has_action",
+      "to": "action:integrationlink.get"
+    },
+    {
+      "from": "controller:integrationlink",
+      "type": "has_action",
+      "to": "action:integrationlink.list"
+    },
+    {
+      "from": "controller:integrationlink",
+      "type": "has_action",
+      "to": "action:integrationlink.options"
+    },
+    {
+      "from": "controller:integrationlink",
+      "type": "has_action",
+      "to": "action:integrationlink.related"
+    },
+    {
+      "from": "controller:integrationlink",
+      "type": "serves",
+      "to": "model:Integrationlink"
+    },
+    {
       "from": "controller:introspect",
       "type": "has_action",
       "to": "action:introspect.options"
@@ -172483,6 +173235,86 @@
       "from": "model:Integrationinbox",
       "type": "has_relationship",
       "to": "relationship:Integrationinbox.workspace"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.connectionId"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.dateCreated"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.dateModified"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.entityType"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.id"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.lastSyncedAt"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.lastSyncedHash"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.localId"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.remoteId"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.remoteKey"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.remoteType"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.remoteUrl"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.remoteVersion"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_field",
+      "to": "field:Integrationlink.workspaceId"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_relationship",
+      "to": "relationship:Integrationlink.connection"
+    },
+    {
+      "from": "model:Integrationlink",
+      "type": "has_relationship",
+      "to": "relationship:Integrationlink.workspace"
     },
     {
       "from": "model:Integrationratebucket",
@@ -182700,6 +183532,16 @@
       "to": "model:Workspace"
     },
     {
+      "from": "relationship:Integrationlink.connection",
+      "type": "targets",
+      "to": "model:Integrationconnection"
+    },
+    {
+      "from": "relationship:Integrationlink.workspace",
+      "type": "targets",
+      "to": "model:Workspace"
+    },
+    {
       "from": "relationship:Issue.activities",
       "type": "targets",
       "to": "model:Activity"
@@ -184900,6 +185742,21 @@
       "to": "action:integrationinbox.related"
     },
     {
+      "from": "route:GET /api/v1/integrationlink",
+      "type": "handled_by",
+      "to": "action:integrationlink.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationlink/{id}",
+      "type": "handled_by",
+      "to": "action:integrationlink.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationlink/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationlink.related"
+    },
+    {
       "from": "route:GET /api/v1/issue",
       "type": "handled_by",
       "to": "action:issue.list"
@@ -185983,6 +186840,11 @@
       "from": "route:OPTIONS /api/v1/integrationinbox",
       "type": "handled_by",
       "to": "action:integrationinbox.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationlink",
+      "type": "handled_by",
+      "to": "action:integrationlink.options"
     },
     {
       "from": "route:OPTIONS /api/v1/introspect",
