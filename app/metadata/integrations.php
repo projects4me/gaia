@@ -19,4 +19,7 @@ return [
     'jira' => [
         '1' => \Gaia\Libraries\Integrations\Connectors\Jira\JiraConnector::class,
     ],
+    'trello' => [
+        '1' => \Gaia\Libraries\Integrations\Connectors\Trello\TrelloConnector::class,
+    ],
 ];
