@@ -30,6 +30,7 @@ use Gaia\Libraries\Workflows\EventRunStarter;
 use Gaia\Libraries\Workflows\CascadeLimits;
 use Gaia\Libraries\Workflows\LoopGuard;
 use Gaia\Libraries\Workflows\QueuedStepResumer;
+use Gaia\Libraries\Workflows\RemoteRecordLinked;
 use Gaia\Libraries\Workflows\RunCancellation;
 use Gaia\Libraries\Workflows\RunJournal;
 use Gaia\Libraries\Workflows\RunContext;
@@ -126,6 +127,11 @@ class DurableRunPathsTest extends TestCase
     public static $notifyFails = true;
 
     /**
+     * @var WorkflowStepException|null What the failing stub notify action throws; its default failure when null
+     */
+    public static $notifyError = null;
+
+    /**
      * @var array[] The `compensated` values the stub assign action saw, one per step it took
      */
     public static $compensatedSeen = [];
@@ -149,6 +155,7 @@ class DurableRunPathsTest extends TestCase
         $this->versions = new InMemoryWorkflowVersions();
         self::$errorsSeen = [];
         self::$notifyFails = true;
+        self::$notifyError = null;
         self::$compensatedSeen = [];
         self::$runsSeen = [];
     }
@@ -875,6 +882,32 @@ class DurableRunPathsTest extends TestCase
         $failure = ['class' => 'non_retryable', 'message' => 'The branch failed.'];
         $this->assertSame($failure, json_decode($boom['outputs'], true));
         $this->assertNull($this->stepAt($runId, 'other'), 'the specific port wins over the catch-all');
+        $this->assertSame([$failure], self::$errorsSeen);
+    }
+
+    /**
+     * Acceptance (Integrations D-027): a create for a remote record already linked fails non_retryable and takes the
+     * error port; the failed step's outputs, which the next step reads as `error`, name the linked record.
+     *
+     * @return void
+     */
+    public function testARemoteRecordAlreadyLinkedTakesTheErrorPortWithTheLinkedRecord()
+    {
+        $linked = ['entityType' => 'Issue', 'localId' => 'issue-7', 'remoteType' => 'jira.issue', 'remoteId' => '10001'];
+        self::$notifyError = new RemoteRecordLinked($linked);
+        $runId = $this->failingRun('wf-err-linked', 'notify', ['error:non_retryable' => 'handle', 'error' => 'other']);
+
+        $this->worker()->drain(['internal']);
+
+        $this->assertSame('completed', $this->runRow($runId)['status']);
+        $boom = $this->stepAt($runId, 'boom');
+        $this->assertSame(['failed', 'error:non_retryable'], [$boom['status'], $boom['port']]);
+        $failure = [
+            'class' => 'non_retryable',
+            'message' => 'Remote record jira.issue 10001 is already linked to Issue issue-7.',
+            'linked' => $linked,
+        ];
+        $this->assertSame($failure, json_decode($boom['outputs'], true));
         $this->assertSame([$failure], self::$errorsSeen);
     }
 
@@ -2476,7 +2509,7 @@ class DurableRunPathsTest extends TestCase
                             switch ($this->kind) {
                                 case 'notify':
                                     if (DurableRunPathsTest::$notifyFails) {
-                                        throw new WorkflowStepException('The branch failed.');
+                                        throw DurableRunPathsTest::$notifyError ?: new WorkflowStepException('The branch failed.');
                                     }
 
                                     break;

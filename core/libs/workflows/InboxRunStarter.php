@@ -175,8 +175,36 @@ class InboxRunStarter
                 'connection' => $connection['name'],
                 'event' => is_array($payload) ? $payload : [],
                 'linked' => $linked,
+                // The remote record the delivery is about, which a create_issue step links the issue it creates to
+                // (Integrations D-027).
+                'remote' => self::remote($row),
             ],
         ], NodeKindCatalog::INBOUND_WEBHOOK);
+    }
+
+    /**
+     * The remote record the delivery names (Integrations D-015, D-027). The inbox keeps no key or URL of it, so
+     * both are null.
+     *
+     * @param  array $row
+     * @return array|null connectionId, workspaceId, type, id, key, url; null when the delivery names none
+     */
+    private static function remote(array $row): ?array
+    {
+        $remoteType = (string) ($row['remoteType'] ?? '');
+        $remoteId = (string) ($row['remoteId'] ?? '');
+        if ($remoteType === '' || $remoteId === '') {
+            return null;
+        }
+
+        return [
+            'connectionId' => (string) $row['connectionId'],
+            'workspaceId' => (string) $row['workspaceId'],
+            'type' => $remoteType,
+            'id' => $remoteId,
+            'key' => null,
+            'url' => null,
+        ];
     }
 
     /**
