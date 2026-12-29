@@ -20,6 +20,7 @@ use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
 use Gaia\Libraries\Integrations\ParsesWebhookBatches;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RegistersWebhooks;
@@ -41,13 +42,14 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * asana.task) and get_task (a read). test() reads /users/me and the default project, writing nothing.
  * Webhooks: the connector registers and removes them on a project (RegistersWebhooks), echoes and keeps Asana's
  * `X-Hook-Secret` (WebhookHandshake) and AsanaWebhooks verifies deliveries and splits their batches
- * (ParsesWebhookBatches).
+ * (ParsesWebhookBatches). It lists the choices of `projectGid`, `sectionGid` and `sectionName` (ProvidesFieldOptions,
+ * AsanaFieldOptions).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Asana
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, WebhookHandshake, ParsesWebhookBatches
+class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, WebhookHandshake, ParsesWebhookBatches, ProvidesFieldOptions
 {
     public const KEY = 'asana';
     public const VERSION = '1';
@@ -77,6 +79,7 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
     private ?AsanaApi $api = null;
     private ?AsanaOperations $operations = null;
     private ?AsanaWebhooks $webhooks = null;
+    private ?AsanaFieldOptions $fieldOptions = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler.
@@ -105,10 +108,10 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
      */
     public function operations(): array
     {
-        $remoteId = ['type' => 'string', 'description' => 'The Asana task gid; the link supplies it'];
-        $name = ['type' => 'string', 'minLength' => 1, 'maxLength' => 1024];
-        $description = ['type' => 'string', 'maxLength' => 65536];
-        $due = ['type' => 'string', 'description' => 'An ISO 8601 date (a due date) or date-time (a due time); empty clears it'];
+        $remoteId = ['type' => 'string', 'title' => 'Task', 'description' => 'The Asana task gid; the link supplies it'];
+        $name = ['type' => 'string', 'title' => 'Name', 'description' => 'The task name', 'minLength' => 1, 'maxLength' => 1024];
+        $description = ['type' => 'string', 'title' => 'Description', 'description' => 'The task description (its notes)', 'maxLength' => 65536];
+        $due = ['type' => 'string', 'title' => 'Due', 'description' => 'An ISO 8601 date (a due date) or date-time (a due time); empty clears it'];
         $taskLink = OperationLink::targets('asana.task');
 
         return [
@@ -117,7 +120,12 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                 [
                     'type' => 'object',
                     'properties' => [
-                        'projectGid' => ['type' => 'string', 'description' => "Defaults to the connection's project gid"],
+                        'projectGid' => [
+                            'type' => 'string',
+                            'title' => 'Project',
+                            'description' => "Defaults to the connection's project gid",
+                            'x-options' => ['dependsOn' => []],
+                        ],
                         'name' => $name,
                         'description' => $description,
                         'due' => $due,
@@ -154,9 +162,24 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                     'type' => 'object',
                     'properties' => [
                         'remoteId' => $remoteId,
-                        'sectionGid' => ['type' => 'string', 'description' => 'A section gid'],
-                        'sectionName' => ['type' => 'string', 'description' => 'The name of a section of the project; used when no sectionGid is given'],
-                        'projectGid' => ['type' => 'string', 'description' => "The project whose sections are searched by name; defaults to the connection's"],
+                        'sectionGid' => [
+                            'type' => 'string',
+                            'title' => 'Section',
+                            'description' => 'A section gid',
+                            'x-options' => ['dependsOn' => ['projectGid']],
+                        ],
+                        'sectionName' => [
+                            'type' => 'string',
+                            'title' => 'Section name',
+                            'description' => 'The name of a section of the project; used when no sectionGid is given',
+                            'x-options' => ['dependsOn' => ['projectGid']],
+                        ],
+                        'projectGid' => [
+                            'type' => 'string',
+                            'title' => 'Project',
+                            'description' => "The project whose sections are searched by name; defaults to the connection's",
+                            'x-options' => ['dependsOn' => []],
+                        ],
                     ],
                 ],
                 [
@@ -179,7 +202,10 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                 self::OP_ADD_COMMENT,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'text' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 65536]],
+                    'properties' => [
+                        'remoteId' => $remoteId,
+                        'text' => ['type' => 'string', 'title' => 'Comment', 'description' => 'The comment text', 'minLength' => 1, 'maxLength' => 65536],
+                    ],
                     'required' => ['text'],
                 ],
                 [
@@ -224,6 +250,20 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                 $taskLink
             ),
         ];
+    }
+
+    /**
+     * The projects of the connection's workspace and the sections of a project (AsanaFieldOptions).
+     *
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        if ($this->fieldOptions === null) {
+            $this->fieldOptions = new AsanaFieldOptions($this->api());
+        }
+
+        return $this->fieldOptions->of($connection, $field, $context);
     }
 
     /**
