@@ -137,6 +137,136 @@ class JiraConnectorTest extends TestCase
         $this->assertArrayNotHasKey('description', $body['fields']);
     }
 
+    public function testCreateAndUpdateSendThePriorityByName()
+    {
+        $connector = $this->connector([$this->recorded(201, 'issue_created'), new Response(204)]);
+
+        $connector->execute('create_issue', ['summary' => 'S', 'priority' => ' High '], $this->context());
+        $connector->execute('update_issue', ['remoteId' => '10002', 'priority' => 'Low'], $this->context());
+
+        [$create, $update] = $this->requests();
+        $this->assertSame(['name' => 'High'], json_decode((string) $create->getBody(), true)['fields']['priority']);
+        $this->assertSame(['fields' => ['priority' => ['name' => 'Low']]], json_decode((string) $update->getBody(), true));
+    }
+
+    public function testThePreviewShowsThePriority()
+    {
+        $connector = $this->connector([]);
+
+        $create = $connector->preview('create_issue', ['summary' => 'S', 'priority' => 'High'], $this->context());
+        $update = $connector->preview('update_issue', ['remoteId' => '10002', 'priority' => 'Low'], $this->context());
+
+        $this->assertSame(['name' => 'High'], $create->body()['fields']['priority']);
+        $this->assertSame(['name' => 'Low'], $update->body()['fields']['priority']);
+    }
+
+    public function testAMultiLinePriorityIsRefused()
+    {
+        $connector = $this->connector([]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->execute('update_issue', ['remoteId' => '10002', 'priority' => "High\nLow"], $this->context());
+        });
+
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testABlankPriorityOnUpdateAloneIsRefusedAndOnCreateIgnored()
+    {
+        $connector = $this->connector([]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->execute('update_issue', ['remoteId' => '10002', 'priority' => ' '], $this->context());
+        });
+
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testTheMarkedFieldsOfTheOperationsOfferTheSitesChoices()
+    {
+        $registry = ConnectorRegistry::fromFile();
+
+        $this->assertSame(['project' => [], 'issueType' => ['project'], 'priority' => []], $registry->operation('jira', '1', 'create_issue')->optionFields());
+        $this->assertSame(['priority' => []], $registry->operation('jira', '1', 'update_issue')->optionFields());
+        $this->assertSame(['status' => []], $registry->operation('jira', '1', 'transition_issue')->optionFields());
+    }
+
+    public function testListsTheProjectsTheAccountCanCreateIssuesIn()
+    {
+        $connector = $this->connector([$this->recorded(200, 'projects_create')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_issue', 'project', []);
+
+        $this->assertSame([['OPS', 'OPS — Operations'], ['PROJ', 'PROJ — Project']], $this->pairs($options));
+        $uri = $this->requests()[0]->getUri();
+        $this->assertSame('/rest/api/3/project/search', $uri->getPath());
+        $this->assertStringContainsString('action=create', $uri->getQuery());
+    }
+
+    public function testListsTheIssueTypesOfTheProjectInContext()
+    {
+        $connector = $this->connector([$this->recorded(200, 'issue_types')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_issue', 'issueType', ['project' => 'ops']);
+
+        $this->assertSame([['Task', 'Task'], ['Bug', 'Bug'], ['Sub-task', 'Sub-task']], $this->pairs($options));
+        $this->assertSame('/rest/api/3/issue/createmeta/OPS/issuetypes', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testIssueTypesFallBackToTheConnectionsProject()
+    {
+        $connector = $this->connector([$this->recorded(200, 'issue_types')]);
+
+        $connector->fieldOptions($this->connection(), 'create_issue', 'issueType', []);
+
+        $this->assertSame('/rest/api/3/issue/createmeta/PROJ/issuetypes', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testABlankPriorityOnCreateLeavesTheProjectDefault()
+    {
+        $connector = $this->connector([$this->recorded(201, 'issue_created')]);
+
+        $connector->execute('create_issue', ['summary' => 'S', 'priority' => ' '], $this->context());
+
+        $this->assertArrayNotHasKey('priority', json_decode((string) $this->requests()[0]->getBody(), true)['fields']);
+    }
+
+    public function testIssueTypesWithoutAProjectAreEmptyAndCallNothing()
+    {
+        $connector = $this->connector([]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(['projectKey' => '']), 'create_issue', 'issueType', []));
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_issue', 'issueType', ['project' => 'not a key!']));
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testListsThePrioritiesAndTheDistinctStatuses()
+    {
+        $connector = $this->connector([$this->recorded(200, 'priorities'), $this->recorded(200, 'statuses')]);
+
+        $priorities = $connector->fieldOptions($this->connection(), 'create_issue', 'priority', []);
+        $statuses = $connector->fieldOptions($this->connection(), 'transition_issue', 'status', []);
+
+        $this->assertSame([['Highest', 'Highest'], ['High', 'High'], ['Medium', 'Medium'], ['Low', 'Low']], $this->pairs($priorities));
+        $this->assertSame([['To Do', 'To Do'], ['In Progress', 'In Progress'], ['Done', 'Done']], $this->pairs($statuses));
+        $this->assertSame(['/rest/api/3/priority', '/rest/api/3/status'], array_map(function ($request) {
+            return $request->getUri()->getPath();
+        }, $this->requests()));
+    }
+
+    public function testAFailedChoicesCallIsClassedLikeAnyOther()
+    {
+        $connector = $this->connector([$this->recorded(401, 'unauthorized')]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_issue', 'priority', []);
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
     public function testUpdatesTheLinkedIssue()
     {
         $connector = $this->connector([new Response(204)]);
@@ -200,6 +330,7 @@ class JiraConnectorTest extends TestCase
             'description' => "Users land on a blank page.\nAfter signing in.",
             'status' => 'In Progress',
             'issueType' => 'Bug',
+            'priority' => 'High',
             'labels' => ['login'],
             'url' => self::SITE . '/browse/PROJ-42',
         ], $result->output());
@@ -497,6 +628,17 @@ class JiraConnectorTest extends TestCase
     private function requests(): array
     {
         return array_column($this->history, 'request');
+    }
+
+    /**
+     * @param \Gaia\Libraries\Integrations\FieldOption[] $options
+     * @return array<int, array{0: string, 1: string}>
+     */
+    private function pairs(array $options): array
+    {
+        return array_map(function ($option) {
+            return [$option->value(), $option->label()];
+        }, $options);
     }
 
     private function failure(callable $call): ConnectorError

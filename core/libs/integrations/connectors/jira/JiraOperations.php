@@ -37,6 +37,8 @@ class JiraOperations
     private const ISSUE_ID_PATTERN = '/^(\d+|[A-Za-z][A-Za-z0-9_]*-\d+)\z/D';
     private const PROJECT_KEY_PATTERN = '/^[A-Za-z][A-Za-z0-9_]{1,99}\z/D';
     private const MAX_SUMMARY = 255;
+
+    private const MAX_PRIORITY = 100;
     private const MAX_LABEL = 255;
     private const DEFAULT_ISSUE_TYPE = 'Task';
 
@@ -80,7 +82,7 @@ class JiraOperations
     /**
      * POST /rest/api/3/issue.
      *
-     * @param array $input summary, and optionally description, issueType, labels, project
+     * @param array $input summary, and optionally description, issueType, priority, labels, project
      * @param ConnectorConnection $connection
      * @param string|null $idempotencyKey
      * @return OperationResult {remoteId, remoteKey, remoteUrl}
@@ -109,7 +111,7 @@ class JiraOperations
     /**
      * PUT /rest/api/3/issue/{id}.
      *
-     * @param array $input remoteId, and at least one of summary, description, labels
+     * @param array $input remoteId, and at least one of summary, description, priority, labels
      * @param ConnectorConnection $connection
      * @return OperationResult {remoteId}
      * @throws ConnectorError
@@ -196,7 +198,7 @@ class JiraOperations
      *
      * @param array $input remoteId
      * @param ConnectorConnection $connection
-     * @return OperationResult {id, key, summary, description, status, issueType, labels, url}
+     * @return OperationResult {id, key, summary, description, status, issueType, priority, labels, url}
      * @throws ConnectorError
      */
     public function getIssue(array $input, ConnectorConnection $connection): OperationResult
@@ -217,6 +219,7 @@ class JiraOperations
             'description' => JiraAdf::toText($fields['description'] ?? null),
             'status' => (string) ($fields['status']['name'] ?? ''),
             'issueType' => (string) ($fields['issuetype']['name'] ?? ''),
+            'priority' => (string) ($fields['priority']['name'] ?? ''),
             'labels' => array_values(array_filter((array) ($fields['labels'] ?? []), 'is_string')),
             'url' => $key === '' ? '' : self::browseUrl($connection, $key),
         ]);
@@ -254,6 +257,10 @@ class JiraOperations
         if ($description !== null && trim($description) !== '') {
             $fields['description'] = JiraAdf::fromText($description);
         }
+        $priority = $this->priority($input);
+        if ($priority !== null) {
+            $fields['priority'] = ['name' => $priority];
+        }
         $labels = $this->labels($input);
         if ($labels !== null) {
             $fields['labels'] = $labels;
@@ -280,12 +287,16 @@ class JiraOperations
             $description = $this->optionalString($input, 'description');
             $fields['description'] = trim((string) $description) === '' ? null : JiraAdf::fromText($description);
         }
+        $priority = $this->priority($input);
+        if ($priority !== null) {
+            $fields['priority'] = ['name' => $priority];
+        }
         $labels = $this->labels($input);
         if ($labels !== null) {
             $fields['labels'] = $labels;
         }
         if ($fields === []) {
-            throw ConnectorError::nonRetryable('update_issue needs at least one of summary, description and labels.');
+            throw ConnectorError::nonRetryable('update_issue needs at least one of summary, description, priority and labels.');
         }
 
         return new JiraRequest('PUT', '/rest/api/3/issue/' . rawurlencode($id), ['fields' => $fields]);
@@ -326,7 +337,7 @@ class JiraOperations
     {
         $id = $this->issueId($input, 'get_issue');
 
-        return new JiraRequest('GET', '/rest/api/3/issue/' . rawurlencode($id) . '?fields=summary,description,status,issuetype,labels');
+        return new JiraRequest('GET', '/rest/api/3/issue/' . rawurlencode($id) . '?fields=summary,description,status,issuetype,priority,labels');
     }
 
     /**
@@ -371,6 +382,26 @@ class JiraOperations
         }
 
         return $input[$field];
+    }
+
+    /**
+     * @return string|null Null when the input has no priority or a blank one (the project's default applies)
+     * @throws ConnectorError When it is not a one-line string
+     */
+    private function priority(array $input): ?string
+    {
+        $priority = $this->optionalString($input, 'priority');
+        if ($priority === null) {
+            return null;
+        }
+        if (trim($priority) === '') {
+            return null;
+        }
+        if (strpbrk($priority, "\r\n") !== false || mb_strlen($priority) > self::MAX_PRIORITY) {
+            throw ConnectorError::nonRetryable('priority must be the name of a Jira priority.');
+        }
+
+        return trim($priority);
     }
 
     /**

@@ -1,0 +1,1 @@
+{"self":"https://example.atlassian.net/rest/api/3/project/search?action=create","maxResults":100,"startAt":0,"total":2,"isLast":true,"values":[{"id":"10000","key":"OPS","name":"Operations"},{"id":"10001","key":"PROJ","name":"Project"}]}
