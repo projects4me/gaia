@@ -16,7 +16,9 @@ use Gaia\Libraries\Runtime\Handlers\OptionListCleanupHandler;
 use Gaia\Libraries\Runtime\Handlers\OptionListHandler;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\Job;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Phalcon\Db\Adapter\AdapterInterface;
@@ -85,8 +87,12 @@ class OptionListTest extends TestCase
         $this->assertSame('external', $queued[0]->lane());
         $this->assertSame('integration.options', $queued[0]->kind());
         $this->assertSame('integration.options:l1', $queued[0]->idempotencyKey());
-        $this->assertSame('connection:c1', $queued[0]->concurrencyKey());
-        $this->assertSame(['listId' => 'l1'], json_decode($queued[0]->payload(), true));
+        $this->assertSame('options:c1', $queued[0]->concurrencyKey());
+        $this->assertSame(2, $queued[0]->maxAttempts());
+        $this->assertSame(
+            ['listId' => 'l1', 'retry' => ['baseSeconds' => 1, 'maxBackoffSeconds' => 1]],
+            json_decode($queued[0]->payload(), true)
+        );
     }
 
     public function testTheJobStoresTheOptionsAsDone()
@@ -154,7 +160,22 @@ class OptionListTest extends TestCase
         $this->assertStringStartsWith('non_retryable: Refused the token ***', $update[1][1]);
     }
 
-    public function testARetryableErrorPropagatesUntilTheLastAttempt()
+    public function testAConnectorExceptionFailsTheRowOnTheFirstAttempt()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                throw new \RuntimeException('Broke with secret-token-1');
+            }
+        };
+        $this->runList($connector);
+
+        $update = $this->update();
+        $this->assertSame('failed', $update[1][0]);
+        $this->assertStringContainsString('The connector failed unexpectedly: Broke with ***', $update[1][1]);
+    }
+
+    public function testARetryableErrorIsRetriedOnceThenStoredAsFailed()
     {
         $connector = new class extends OptionsFakeConnector {
             public function fieldOptions($connection, string $operation, string $field, array $context): array
@@ -164,34 +185,104 @@ class OptionListTest extends TestCase
         };
         try {
             $this->runList($connector);
-            $this->fail('The retryable error should propagate.');
+            $this->fail('The first retryable error should propagate.');
         } catch (RetryableJobError $retry) {
-            $this->assertNull($this->update());
-        }
-
-        $this->runList($connector, 'active', true);
-        $this->assertSame('failed', $this->update()[1][0]);
-    }
-
-    public function testAnUnexpectedFailureIsStoredAsFailedOnTheLastAttemptOnly()
-    {
-        $connector = new class extends OptionsFakeConnector {
-            public function fieldOptions($connection, string $operation, string $field, array $context): array
-            {
-                throw new \RuntimeException('Broke with secret-token-1');
-            }
-        };
-        try {
-            $this->runList($connector);
-            $this->fail('The unexpected failure should propagate.');
-        } catch (\RuntimeException $retry) {
             $this->assertNull($this->update());
         }
 
         $this->runList($connector, 'active', true);
         $update = $this->update();
         $this->assertSame('failed', $update[1][0]);
-        $this->assertStringContainsString('Broke with ***', $update[1][1]);
+        $this->assertSame('retryable: Remote busy', $update[1][1]);
+    }
+
+    public function testARetryableErrorWithAShortRetrySucceedsOnTheSecondAttempt()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public static $calls = 0;
+
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                if (++self::$calls === 1) {
+                    throw ConnectorError::rateLimited('Too many calls', '2');
+                }
+
+                return parent::fieldOptions($connection, $operation, $field, $context);
+            }
+        };
+        try {
+            $this->runList($connector);
+            $this->fail('A Retry-After of 2 s should be retried.');
+        } catch (RateLimitedJobError $retry) {
+            $this->assertSame('2', $retry->retryAfter());
+            $this->assertNull($this->update());
+        }
+
+        $this->assertTrue($this->runList($connector, 'active', true));
+        $this->assertSame('done', $this->update()[1][0]);
+        $this->assertSame(2, $connector::$calls);
+    }
+
+    public function testALongRetryAfterFailsTheRowAtOnce()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                throw ConnectorError::rateLimited('Too many calls', '60');
+            }
+        };
+        $this->runList($connector);
+
+        $update = $this->update();
+        $this->assertSame('failed', $update[1][0]);
+        $this->assertSame('rate_limited: Too many calls (Retry-After: 60)', $update[1][1]);
+    }
+
+    public function testARetryThatCannotStartSoonAfterTheRequestFailsTheRowAtOnce()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                throw ConnectorError::retryable('Jira could not be reached: timed out');
+            }
+        };
+        $this->runList($connector, 'active', false, gmdate('Y-m-d H:i:s', time() - 11));
+
+        $update = $this->update();
+        $this->assertSame('failed', $update[1][0]);
+        $this->assertSame('retryable: Jira could not be reached: timed out', $update[1][1]);
+    }
+
+    public function testAnUnreadableCreationDateCountsAsNow()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                throw ConnectorError::retryable('Remote busy');
+            }
+        };
+        $this->expectException(RetryableJobError::class);
+        $this->runList($connector, 'active', false, 'not a date');
+    }
+
+    public function testARetryAfterOfOneMoreThanTheWindowFailsTheRowAtOnce()
+    {
+        $connector = new class extends OptionsFakeConnector {
+            public function fieldOptions($connection, string $operation, string $field, array $context): array
+            {
+                throw ConnectorError::rateLimited('Too many calls', '3');
+            }
+        };
+        $this->runList($connector, 'active', false, gmdate('Y-m-d H:i:s', time() - 3));
+
+        $this->assertSame('failed', $this->update()[1][0]);
+    }
+
+    public function testTheHandlerTellsTheJobWhetherAnEarlierTryFailed()
+    {
+        $this->assertFalse((new Job(['attempts' => 1, 'maxAttempts' => 2]))->failedBefore());
+        $this->assertTrue((new Job(['attempts' => 2, 'maxAttempts' => 2]))->failedBefore());
+        $this->assertTrue((new Job(['attempts' => 1, 'maxAttempts' => 2, 'lastError' => 'Too many calls']))->failedBefore());
     }
 
     public function testARowNoLongerPendingIsLeftAlone()
@@ -229,7 +320,7 @@ class OptionListTest extends TestCase
         $this->assertSame('bulk', $schedules['integrationoptionlist.cleanup']['lane']);
     }
 
-    private function runList($connector, string $status = 'active', bool $lastAttempt = false): bool
+    private function runList($connector, string $status = 'active', bool $retried = false, ?string $created = null): bool
     {
         $this->executed = [];
         $cipher = new SettingsCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
@@ -242,13 +333,13 @@ class OptionListTest extends TestCase
             'status' => $status,
         ];
         $job = new OptionListJob(
-            $this->db(['id' => 'l1', 'connectionId' => 'c1', 'operation' => 'file_item', 'field' => 'type', 'context' => '{"project":"p-1"}', 'status' => 'pending'], $connection),
+            $this->db(['id' => 'l1', 'connectionId' => 'c1', 'operation' => 'file_item', 'field' => 'type', 'context' => '{"project":"p-1"}', 'status' => 'pending', 'dateCreated' => $created ?? gmdate('Y-m-d H:i:s')], $connection),
             $this->createMock(JobQueue::class),
             new ConnectorRegistry([OptionsFakeConnector::KEY => ['1' => get_class($connector)]]),
             $cipher
         );
 
-        return $job->run(['listId' => 'l1'], $lastAttempt);
+        return $job->run(['listId' => 'l1'], $retried);
     }
 
     /**

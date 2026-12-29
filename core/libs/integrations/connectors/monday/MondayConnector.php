@@ -509,7 +509,9 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
     private function fieldChoices(): MondayFieldOptions
     {
         if ($this->fieldOptions === null) {
-            $this->fieldOptions = new MondayFieldOptions($this->api());
+            // A short timeout: the editor waits for the choices (Integrations D-026).
+            $api = new MondayApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
+            $this->fieldOptions = new MondayFieldOptions($api);
         }
 
         return $this->fieldOptions;

@@ -6,6 +6,8 @@
 
 namespace Gaia\Tests\Libraries\Runtime;
 
+use Gaia\Libraries\Integrations\Execution\IntegrationExecuteJob;
+use Gaia\Libraries\Integrations\Jobs\OptionListJob;
 use Gaia\Libraries\Limits\LimitResolver;
 use Gaia\Libraries\Runtime\CoreLoadReader;
 use Gaia\Libraries\Runtime\JobFailurePolicy;
@@ -246,6 +248,34 @@ class PostgresJobQueueTest extends TestCase
         $free = $this->enqueue($queue, ['priority' => 4]);
 
         $this->assertSame([$first['id'], $free['id']], array_column($queue->claim($this->lane, 'w1', 2), 'id'));
+    }
+
+    /**
+     * With the caps of config/runtime.php, the field-choice jobs of a connection (options:<id>, cap 2) are claimed
+     * while an execute of that connection (connection:<id>, cap 1) is leased (Integrations D-026).
+     *
+     * @return void
+     */
+    public function testOptionJobsOfAConnectionAreClaimableWhileItsExecuteRuns()
+    {
+        $caps = (static function () {
+            $config = [];
+            require dirname(__DIR__, 3) . '/config/runtime.php';
+
+            return $config['runtime']['concurrencyCaps'];
+        })();
+        $queue = $this->queue(['concurrencyCaps' => $caps]);
+        $connectionId = 'c-' . $this->lane;
+        $execute = $this->enqueue($queue, ['concurrencyKey' => IntegrationExecuteJob::CONCURRENCY_PREFIX . $connectionId, 'priority' => 1]);
+        $this->assertSame([$execute['id']], array_column($queue->claim($this->lane, 'w1'), 'id'));
+
+        $options = [];
+        for ($i = 0; $i < 3; $i++) {
+            $options[] = $this->enqueue($queue, ['concurrencyKey' => OptionListJob::CONCURRENCY_PREFIX . $connectionId, 'priority' => 2 + $i])['id'];
+        }
+
+        $this->assertSame(array_slice($options, 0, 2), array_column($queue->claim($this->lane, 'w2'), 'id'), 'two option jobs run beside the execute');
+        $this->assertSame([], $queue->claim($this->lane, 'w3'), 'the options: key is at its cap of 2');
     }
 
     /**

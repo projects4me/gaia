@@ -49,7 +49,7 @@ class OptionListHandler implements JobHandler
      */
     public function handle(Job $job, JobContext $context): void
     {
-        $this->lists()->run($job->payload(), !$job->attemptsLeft());
+        $this->lists()->run($job->payload(), $job->failedBefore());
     }
 
     /**

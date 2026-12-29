@@ -81,6 +81,7 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
     private ?GuardedHttpClient $http;
     private ?TrelloApi $api = null;
     private ?TrelloOperations $operations = null;
+    private ?TrelloOperations $optionCalls = null;
     private ?TrelloWebhooks $webhooks = null;
 
     /**
@@ -345,7 +346,7 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
             throw ConnectorError::nonRetryable("Set the connection's default board id (24 hexadecimal characters) to choose a list.");
         }
         $options = [];
-        foreach ($this->runner()->openLists($board, $connection) as $list) {
+        foreach ($this->optionCalls()->openLists($board, $connection) as $list) {
             $name = trim($list['name']);
             if ($name === '') {
                 continue;
@@ -507,5 +508,17 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
         }
 
         return $this->operations;
+    }
+
+    /**
+     * The calls of the field choices, with a short timeout: the editor waits for them (Integrations D-026).
+     */
+    private function optionCalls(): TrelloOperations
+    {
+        if ($this->optionCalls === null) {
+            $this->optionCalls = new TrelloOperations(new TrelloApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions()));
+        }
+
+        return $this->optionCalls;
     }
 }

@@ -22,6 +22,12 @@ final class ConnectorLimits
      */
     public const DEFAULT_MAX_WEBHOOK_BYTES = 1048576;
 
+    /**
+     * The longest a field-choices call may take in total (Integrations D-026): the editor waits for the answer, so it
+     * gets less time than an operation's call.
+     */
+    public const FIELD_OPTIONS_TIMEOUT_SECONDS = 10;
+
     private int $maxWebhookBytes;
     private int $connectTimeoutSeconds;
     private int $totalTimeoutSeconds;
@@ -77,6 +83,21 @@ final class ConnectorLimits
     {
         $limits = clone $this;
         $limits->rateLimit = $rateLimit;
+
+        return $limits;
+    }
+
+    /**
+     * The limits of a field-choices call (Integrations D-026): the total timeout at most FIELD_OPTIONS_TIMEOUT_SECONDS
+     * and the connect timeout at most that total; the rest unchanged.
+     *
+     * @return self
+     */
+    public function forFieldOptions(): self
+    {
+        $limits = clone $this;
+        $limits->totalTimeoutSeconds = min($this->totalTimeoutSeconds, self::FIELD_OPTIONS_TIMEOUT_SECONDS);
+        $limits->connectTimeoutSeconds = min($this->connectTimeoutSeconds, $limits->totalTimeoutSeconds);
 
         return $limits;
     }

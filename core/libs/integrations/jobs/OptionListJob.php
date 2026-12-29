@@ -19,6 +19,7 @@ use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Utils\SettingsCipher;
 use Phalcon\Db\Adapter\AdapterInterface;
 use Phalcon\Db\Enum;
@@ -26,12 +27,15 @@ use Phalcon\Db\Enum;
 /**
  * The `integration.options` job (Integrations D-026): a field's choices are never fetched in the request. `queue` adds
  * the job of a stored Integrationoptionlist on the external lane, keyed by the row's id so it is queued once and by
- * `connection:<id>` for the connector's per-connection concurrency; the caller does it inside the transaction that saves
- * the row. `run` takes a `pending` row, refuses a connection that is not `active` without calling the remote, decrypts the
+ * `options:<connectionId>`, so option calls are capped on their own and never wait behind the connection's executes and
+ * tests (`connection:<id>`); the caller does it inside the transaction that saves the row. `run` takes a `pending` row, refuses a connection that is not `active` without calling the remote, decrypts the
  * credentials, calls the connector's `fieldOptions` and stores `done` with the options (at most MAX_OPTIONS, `truncated`
- * set when the remote listed more), or `failed` with `<error class>: <message>`. A retryable or rate-limited connector
- * error propagates so the job retries (on the last attempt it is stored as failed); a row no longer `pending` is left
- * alone. The stored error never holds a credential value.
+ * set when the remote listed more), or `failed` with `<error class>: <message>`. The editor waits for the row, so a
+ * failure is stored at once: an unexpected error is never retried, and a retryable or rate-limited connector error
+ * propagates for one retry only when this is the job's first try and the retry can start within RETRY_WITHIN_SECONDS of
+ * the row's creation (a rate limit's Retry-After counted); otherwise it is stored as failed, with the Retry-After in the
+ * message. The user retries from the editor. A row no longer `pending` is left alone. The stored error never holds a
+ * credential value.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Jobs
@@ -47,6 +51,28 @@ class OptionListJob
      * The most options stored for one list.
      */
     public const MAX_OPTIONS = 500;
+
+    /**
+     * The concurrency key prefix of option jobs; config/runtime.php caps it.
+     */
+    public const CONCURRENCY_PREFIX = 'options:';
+
+    /**
+     * The attempts of one job: the first and at most one retry.
+     */
+    public const MAX_ATTEMPTS = 2;
+
+    /**
+     * The latest a retry may start, in seconds after the row was created: with the short timeout of an option call
+     * (ConnectorLimits::FIELD_OPTIONS_TIMEOUT_SECONDS) a one-call list then finishes within about 15 s.
+     */
+    public const RETRY_WITHIN_SECONDS = 5;
+
+    /**
+     * The job's own backoff (its payload's `retry` entry): a retry waits at most this long, and a rate limit at least
+     * this long, so retryFits judges the start the failure policy will actually pick.
+     */
+    public const RETRY_BACKOFF_SECONDS = 1;
 
     private AdapterInterface $db;
     private JobQueue $jobs;
@@ -74,28 +100,30 @@ class OptionListJob
      */
     public function queue($listId, $connectionId)
     {
-        $this->jobs->enqueue(new NewJob(self::LANE, self::KIND, ['listId' => (string) $listId], [
+        $retry = ['baseSeconds' => self::RETRY_BACKOFF_SECONDS, 'maxBackoffSeconds' => self::RETRY_BACKOFF_SECONDS];
+        $this->jobs->enqueue(new NewJob(self::LANE, self::KIND, ['listId' => (string) $listId, 'retry' => $retry], [
             'priority' => self::PRIORITY,
             'idempotencyKey' => self::KIND . ':' . $listId,
-            'concurrencyKey' => 'connection:' . $connectionId,
+            'concurrencyKey' => self::CONCURRENCY_PREFIX . $connectionId,
+            'maxAttempts' => self::MAX_ATTEMPTS,
         ]));
     }
 
     /**
      * @param  array $payload listId.
-     * @param  bool  $lastAttempt
+     * @param  bool  $retried Whether an earlier try of this job failed already (Job::failedBefore).
      * @return bool Whether a list was run.
      * @throws NonRetryableJobError When the payload names no list.
-     * @throws JobError When the connector failed in a way the job should retry.
+     * @throws JobError When the connector failed in a way the job retries once.
      */
-    public function run(array $payload, $lastAttempt = false)
+    public function run(array $payload, $retried = false)
     {
         $id = isset($payload['listId']) && is_string($payload['listId']) ? $payload['listId'] : '';
         if ($id === '') {
             throw new NonRetryableJobError('An integration.options job needs a listId.');
         }
         $list = $this->db->fetchOne(
-            'SELECT id, "connectionId", operation, field, context, status FROM integration_option_lists'
+            'SELECT id, "connectionId", operation, field, context, status, "dateCreated" FROM integration_option_lists'
             . ' WHERE id = ? AND deleted = false FOR UPDATE',
             Enum::FETCH_ASSOC,
             [$id]
@@ -136,16 +164,20 @@ class OptionListJob
         } catch (ConnectorNotFound $missing) {
             return $this->fail($id, 'The connector of this connection is not registered.');
         } catch (ConnectorError $error) {
-            if (($error->errorClass() === JobError::RETRYABLE || $error->errorClass() === JobError::RATE_LIMITED) && !$lastAttempt) {
-                throw $error->toJobError();
+            $message = $error->errorClass() . ': ' . $this->redacted($error->getMessage(), $secrets);
+            if ($error->errorClass() !== JobError::RETRYABLE && $error->errorClass() !== JobError::RATE_LIMITED) {
+                return $this->fail($id, $message);
+            }
+            $retry = $error->toJobError();
+            if (!$retried && $this->retryFits($retry, $list['dateCreated'] ?? null)) {
+                throw $retry;
+            }
+            if ($retry instanceof RateLimitedJobError) {
+                $message .= ' (Retry-After: ' . $retry->retryAfter() . ')';
             }
 
-            return $this->fail($id, $error->errorClass() . ': ' . $this->redacted($error->getMessage(), $secrets));
+            return $this->fail($id, $message);
         } catch (\Throwable $unexpected) {
-            if (!$lastAttempt) {
-                throw $unexpected;
-            }
-
             return $this->fail($id, 'The connector failed unexpectedly: ' . $this->redacted($unexpected->getMessage(), $secrets));
         }
 
@@ -162,6 +194,39 @@ class OptionListJob
         );
 
         return true;
+    }
+
+    /**
+     * Whether the retry the error asks for starts within RETRY_WITHIN_SECONDS of the row's creation: a retryable error
+     * is retried within the job's RETRY_BACKOFF_SECONDS, a rate limit when its Retry-After says but not sooner than
+     * that backoff (one that cannot be read never fits). A dateCreated that cannot be read counts as now.
+     *
+     * @param  JobError    $retry
+     * @param  string|null $created The row's dateCreated (UTC); unknown counts as now
+     * @return bool
+     */
+    private function retryFits(JobError $retry, $created): bool
+    {
+        $utc = new \DateTimeZone('UTC');
+        $now = new \DateTimeImmutable('now', $utc);
+        $start = $now->modify('+' . self::RETRY_BACKOFF_SECONDS . ' seconds');
+        if ($retry instanceof RateLimitedJobError) {
+            $retryAt = $retry->retryAt($now);
+            if ($retryAt === null) {
+                return false;
+            }
+            $start = max($retryAt, $start);
+        }
+        $since = $now;
+        if (is_string($created) && $created !== '') {
+            try {
+                $since = new \DateTimeImmutable($created, $utc);
+            } catch (\Exception $unreadable) {
+                $since = $now;
+            }
+        }
+
+        return $start->getTimestamp() - min($since->getTimestamp(), $now->getTimestamp()) <= self::RETRY_WITHIN_SECONDS;
     }
 
     /**

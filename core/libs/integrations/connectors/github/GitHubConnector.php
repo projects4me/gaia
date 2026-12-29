@@ -400,7 +400,10 @@ class GitHubConnector implements Connector, RateLimitScoped, ProvidesFieldOption
     private function fieldChoices(): GitHubFieldOptions
     {
         if ($this->fieldOptions === null) {
-            $this->fieldOptions = new GitHubFieldOptions($this->api(), $this->auth());
+            // A short timeout: the editor waits for the choices (Integrations D-026).
+            $api = new GitHubApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions(), $this->now);
+            // The token exchange gets the short timeout too; its kept token lives in this auth only.
+            $this->fieldOptions = new GitHubFieldOptions($api, new GitHubAppAuth($api, new GitHubAppJwt($this->now), $this->now));
         }
 
         return $this->fieldOptions;
