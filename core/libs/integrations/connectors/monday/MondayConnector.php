@@ -19,6 +19,7 @@ use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RegistersWebhooks;
@@ -47,7 +48,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * @package Gaia\Libraries\Integrations\Connectors\Monday
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, WebhookHandshake
+class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, WebhookHandshake, ProvidesFieldOptions
 {
     public const KEY = 'monday';
     public const VERSION = '1';
@@ -56,6 +57,9 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
     public const FIELD_BOARD_ID = 'boardId';
     public const FIELD_STATUS_COLUMN_ID = 'statusColumnId';
     public const FIELD_TOKEN = 'token';
+    public const FIELD_GROUP_ID = 'groupId';
+    public const FIELD_COLUMN_ID = 'columnId';
+    public const FIELD_STATUS = 'status';
 
     public const OP_CREATE_ITEM = 'create_item';
     public const OP_UPDATE_ITEM = 'update_item';
@@ -78,6 +82,7 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
     private ?MondayApi $api = null;
     private ?MondayOperations $operations = null;
     private ?MondayWebhooks $webhooks = null;
+    private ?MondayFieldOptions $fieldOptions = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler.
@@ -106,10 +111,10 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
      */
     public function operations(): array
     {
-        $remoteId = ['type' => 'string', 'description' => 'The monday.com item id; the link supplies it'];
-        $boardId = ['type' => 'string', 'description' => "Defaults to the connection's board id"];
-        $name = ['type' => 'string', 'minLength' => 1, 'maxLength' => 255];
-        $columnValues = ['type' => 'object', 'description' => 'Column values by column id, in monday.com\'s column value format'];
+        $remoteId = ['type' => 'string', 'title' => 'Item', 'description' => 'The monday.com item id; the link supplies it'];
+        $boardId = ['type' => 'string', 'title' => 'Board', 'description' => "The board's id (digits). Defaults to the connection's board id"];
+        $name = ['type' => 'string', 'title' => 'Name', 'description' => "The item's name", 'minLength' => 1, 'maxLength' => 255];
+        $columnValues = ['type' => 'object', 'title' => 'Column values', 'description' => 'Column values by column id, in monday.com\'s column value format'];
         $itemLink = OperationLink::targets('monday.item');
 
         return [
@@ -119,7 +124,12 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                     'type' => 'object',
                     'properties' => [
                         'boardId' => $boardId,
-                        'groupId' => ['type' => 'string', 'description' => 'The group of the board to create the item in'],
+                        'groupId' => [
+                            'type' => 'string',
+                            'title' => 'Group',
+                            'description' => 'The group of the board to create the item in',
+                            'x-options' => ['dependsOn' => []],
+                        ],
                         'name' => $name,
                         'columnValues' => $columnValues,
                     ],
@@ -156,8 +166,20 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                     'properties' => [
                         'remoteId' => $remoteId,
                         'boardId' => $boardId,
-                        'columnId' => ['type' => 'string', 'description' => "The status column; defaults to the connection's status column id"],
-                        'status' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255, 'description' => 'The label to set, e.g. Done'],
+                        'columnId' => [
+                            'type' => 'string',
+                            'title' => 'Status column',
+                            'description' => "The status column; defaults to the connection's status column id",
+                            'x-options' => ['dependsOn' => []],
+                        ],
+                        'status' => [
+                            'type' => 'string',
+                            'title' => 'Status',
+                            'minLength' => 1,
+                            'maxLength' => 255,
+                            'description' => "The label to set, e.g. Done. The choices are the labels of the status column, or of the connection's status column when none is chosen",
+                            'x-options' => ['dependsOn' => ['columnId']],
+                        ],
                     ],
                     'required' => ['status'],
                 ],
@@ -176,7 +198,7 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                 self::OP_ADD_UPDATE,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'text' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 65536]],
+                    'properties' => ['remoteId' => $remoteId, 'text' => ['type' => 'string', 'title' => 'Text', 'description' => 'The update (comment) to add to the item', 'minLength' => 1, 'maxLength' => 65536]],
                     'required' => ['text'],
                 ],
                 [
@@ -326,6 +348,20 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
     }
 
     /**
+     * The board's groups, status columns and status labels (MondayFieldOptions).
+     *
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        if ($operation !== self::OP_CREATE_ITEM && $operation !== self::OP_SET_STATUS) {
+            throw ConnectorError::nonRetryable('The monday.com operation ' . var_export($operation, true) . ' has no choices.');
+        }
+
+        return $this->fieldChoices()->options($connection, $field, $context);
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview
@@ -468,6 +504,15 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
             return new ConnectionTestResult(false, [], $error->getMessage());
         }
         throw $error;
+    }
+
+    private function fieldChoices(): MondayFieldOptions
+    {
+        if ($this->fieldOptions === null) {
+            $this->fieldOptions = new MondayFieldOptions($this->api());
+        }
+
+        return $this->fieldOptions;
     }
 
     private function webhooks(): MondayWebhooks

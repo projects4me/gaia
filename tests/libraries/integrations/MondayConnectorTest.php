@@ -553,6 +553,119 @@ class MondayConnectorTest extends TestCase
         return new Response(200, ['Content-Type' => 'application/json'], '{"data":{"create_webhook":{"id":"' . $id . '"}}}');
     }
 
+    public function testListsTheGroupsOfTheBoard()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_choices')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_item', 'groupId', []);
+
+        $this->assertSame([['topics', 'To do'], ['group_two', 'Done']], $this->pairs($options));
+        $body = json_decode((string) $this->requests()[0]->getBody(), true);
+        $this->assertSame([self::BOARD], $body['variables']['ids']);
+    }
+
+    public function testListsTheStatusColumnsOfTheBoard()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_choices')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'set_status', 'columnId', []);
+
+        $this->assertSame([['status', 'Status'], ['priority', 'Priority']], $this->pairs($options));
+    }
+
+    public function testListsTheLabelsOfTheColumnInContext()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_choices')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'set_status', 'status', ['columnId' => 'priority']);
+
+        $this->assertSame([['High', 'High'], ['Low', 'Low']], $this->pairs($options));
+    }
+
+    public function testTheLabelsFallBackToTheConnectionsStatusColumn()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_choices'), $this->recorded(200, 'board_choices')]);
+
+        $empty = $connector->fieldOptions($this->connection(), 'set_status', 'status', ['columnId' => '']);
+        $none = $connector->fieldOptions($this->connection(), 'set_status', 'status', []);
+
+        $expected = [['Working on it', 'Working on it'], ['Done', 'Done'], ['Stuck', 'Stuck']];
+        $this->assertSame($expected, $this->pairs($empty));
+        $this->assertSame($expected, $this->pairs($none));
+    }
+
+    public function testNoStatusColumnOrANonStatusColumnHasNoLabels()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_choices'), $this->recorded(200, 'board_choices')]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(['statusColumnId' => '']), 'set_status', 'status', []));
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'set_status', 'status', ['columnId' => 'date4']));
+    }
+
+    public function testChoicesNeedABoard()
+    {
+        $connector = $this->connector([]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(['boardId' => '']), 'create_item', 'groupId', []);
+        });
+
+        $this->assertSame([], $this->requests());
+        $this->assertStringContainsString('No monday.com board', $error->getMessage());
+    }
+
+    public function testAMissingBoardAndAnUnknownFieldAreRefused()
+    {
+        $connector = $this->connector([$this->recorded(200, 'board_empty')]);
+
+        $missing = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_item', 'groupId', []);
+        });
+        $unknown = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_item', 'name', []);
+        });
+
+        $this->assertStringContainsString('not found', $missing->getMessage());
+        $this->assertStringContainsString('no choices', $unknown->getMessage());
+    }
+
+    public function testReadingTheBoardFailsWithTheRemotesErrorClass()
+    {
+        $connector = $this->connector([$this->recorded(200, 'error_unauthorized')]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_item', 'groupId', []);
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
+    public function testTheOperationsMarkTheirChoicesAndDescribeTheirInputs()
+    {
+        $registry = ConnectorRegistry::fromFile();
+
+        $create = $registry->operation('monday', '1', 'create_item');
+        $status = $registry->operation('monday', '1', 'set_status');
+        $this->assertSame(['groupId' => []], $create->optionFields());
+        $this->assertSame(['columnId' => [], 'status' => ['columnId']], $status->optionFields());
+        foreach ((new MondayConnector())->operations() as $descriptor) {
+            foreach ($descriptor->inputSchema()['properties'] as $name => $property) {
+                $this->assertArrayHasKey('title', $property, "{$descriptor->name()}.{$name}");
+                $this->assertArrayHasKey('description', $property, "{$descriptor->name()}.{$name}");
+            }
+        }
+    }
+
+    /**
+     * @param \Gaia\Libraries\Integrations\FieldOption[] $options
+     */
+    private function pairs(array $options): array
+    {
+        return array_map(function ($option) {
+            return [$option->value(), $option->label()];
+        }, $options);
+    }
+
     /**
      * A connector on a mock handler, with api.monday.com resolving to a public address.
      *
