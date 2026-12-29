@@ -11,7 +11,8 @@ namespace Gaia\Libraries\Integrations;
  * `key => [version => Connector class]`. A connection pins its connector version, so several versions of one
  * connector may be registered side by side. A connector is built once (no constructor arguments) and checked when it
  * is first resolved: it must implement Connector, describe itself with the key and version it is registered under and
- * declare each operation and trigger once. An unknown key, version or operation is a ConnectorNotFound.
+ * declare each operation and trigger once, and implement ProvidesFieldOptions when an operation marks an input field
+ * with x-options (D-025). An unknown key, version or operation is a ConnectorNotFound.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -227,6 +228,9 @@ class ConnectorRegistry
             $problem = $operation->link() === null ? null : $operation->link()->problem($operation);
             if ($problem !== null) {
                 throw new \LogicException("Connector {$id}: {$problem}");
+            }
+            if ($operation->optionFields() !== [] && !$connector instanceof ProvidesFieldOptions) {
+                throw new \LogicException("Connector {$id}: operation {$operation->name()} marks input fields with " . InputFieldOptions::MARKER . ', so the connector must implement ProvidesFieldOptions.');
             }
             $operations[$operation->name()] = $operation;
         }

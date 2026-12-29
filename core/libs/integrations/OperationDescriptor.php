@@ -14,7 +14,8 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * may return instead of an output (such as already_exists), whether it honours an idempotency key and, for a read, a
  * sample output a dry run uses in place of calling the external system (Integrations D-010) and how it uses the link
  * between a Gaia record and a remote record (Integrations D-014): a creates operation also declares the business
- * outcome already_linked.
+ * outcome already_linked. An input field whose choices come from the remote carries the `x-options` marker
+ * (InputFieldOptions, Integrations D-025), checked here.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -46,6 +47,11 @@ final class OperationDescriptor
     private ?OperationLink $link;
 
     /**
+     * @var array<string, string[]> The dependsOn list of each input field marked with x-options
+     */
+    private array $optionFields;
+
+    /**
      * @param string $name
      * @param array $inputSchema JSON schema of the input, decoded
      * @param array $outputSchema JSON schema of the output, decoded
@@ -74,6 +80,7 @@ final class OperationDescriptor
         if ($link !== null && $link->isCreates() && !in_array(OperationLink::ALREADY_LINKED, $outcomes, true)) {
             $outcomes[] = OperationLink::ALREADY_LINKED;
         }
+        $optionFields = InputFieldOptions::of($name, $inputSchema);
         $this->name = $name;
         $this->inputSchema = $inputSchema;
         $this->outputSchema = $outputSchema;
@@ -82,6 +89,7 @@ final class OperationDescriptor
         $this->idempotent = $idempotent;
         $this->sampleOutput = $sampleOutput;
         $this->link = $link;
+        $this->optionFields = $optionFields;
     }
 
     public function name(): string
@@ -139,5 +147,15 @@ final class OperationDescriptor
     public function link(): ?OperationLink
     {
         return $this->link;
+    }
+
+    /**
+     * The input fields whose choices the connector lists (ProvidesFieldOptions), with the fields each depends on.
+     *
+     * @return array<string, string[]> dependsOn by field, in input schema order; empty when no field is marked
+     */
+    public function optionFields(): array
+    {
+        return $this->optionFields;
     }
 }
