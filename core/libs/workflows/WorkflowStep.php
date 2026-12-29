@@ -268,17 +268,20 @@ class WorkflowStep
      * What a failed step records as its outputs, and the next steps read as `error` (Workflows D-008): the error's
      * class (ErrorPorts) and its message. Only a WorkflowStepException's or a JobError's message is written for the
      * workflow's users; any other error's message may carry internals (SQL, hosts, paths), so it is kept to the log
-     * and the step reads UNEXPECTED_MESSAGE.
+     * and the step reads UNEXPECTED_MESSAGE. A WorkflowStepException may add outputs of its own (such as `linked`,
+     * Integrations D-027), which never replace the class and message.
      *
      * @param  \Throwable $error
-     * @return array class, message
+     * @return array class, message, and the exception's own outputs
      */
     private static function errorOutputs(\Throwable $error)
     {
         $written = $error instanceof WorkflowStepException || $error instanceof JobError;
         $message = $written ? $error->getMessage() : self::UNEXPECTED_MESSAGE;
 
-        return ['class' => ErrorPorts::classOf($error), 'message' => $message];
+        $outputs = ['class' => ErrorPorts::classOf($error), 'message' => $message];
+
+        return $error instanceof WorkflowStepException ? $outputs + $error->outputs() : $outputs;
     }
 
     /**

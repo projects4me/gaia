@@ -15,6 +15,11 @@ namespace Gaia\Libraries\Workflows;
  * the issue the event is about, else the project's default type; it must be
  * a type of the project.
  *
+ * In an integration flow's run about a remote record (its `remote` input),
+ * the issue is linked to that record in the step's transaction; a remote
+ * record already linked creates nothing and fails the step (Integrations
+ * D-027, RunRemoteRecordLinks).
+ *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
@@ -22,6 +27,42 @@ namespace Gaia\Libraries\Workflows;
 class CreateIssueAction extends InternalWriteAction
 {
     public const DEFAULT_PRIORITY = 'medium';
+
+    /**
+     * @var RunRemoteRecordLinks|null
+     */
+    private $remoteLinks;
+
+    /**
+     * {@inheritdoc}
+     *
+     * @throws RemoteRecordLinked When the run's remote record is already linked.
+     */
+    public function run(array $config, RunContext $context)
+    {
+        $links = $this->remoteLinks();
+        $remote = $links->remote($context);
+        if ($remote === null) {
+            return parent::run($config, $context);
+        }
+        $links->refuseLinked($remote);
+        $outputs = parent::run($config, $context);
+        $links->link($remote, $outputs['entityType'], $outputs['entityId']);
+
+        return $outputs + ['remote' => ['type' => $remote['type'], 'id' => $remote['id']]];
+    }
+
+    /**
+     * @return RunRemoteRecordLinks
+     */
+    private function remoteLinks()
+    {
+        if ($this->remoteLinks === null) {
+            $this->remoteLinks = new RunRemoteRecordLinks();
+        }
+
+        return $this->remoteLinks;
+    }
 
     /**
      * {@inheritdoc}

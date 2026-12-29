@@ -8,7 +8,9 @@ namespace Gaia\Libraries\Workflows;
 
 /**
  * A workflow step could not be carried out. The message is stored as the
- * step's error, so it says what to fix in the workflow or the data.
+ * step's error, so it says what to fix in the workflow or the data. A
+ * subclass may add outputs the failed step reports next to its class and
+ * message (Workflows D-008).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows
@@ -16,4 +18,13 @@ namespace Gaia\Libraries\Workflows;
  */
 class WorkflowStepException extends \RuntimeException
 {
+    /**
+     * What the failed step reports besides its class and message, which they never replace.
+     *
+     * @return array
+     */
+    public function outputs()
+    {
+        return [];
+    }
 }

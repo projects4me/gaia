@@ -15,10 +15,12 @@ use Gaia\Libraries\Runtime\RuntimeConfig;
 use Gaia\Libraries\Workflows\ActiveTriggerNodes;
 use Gaia\Libraries\Workflows\InboxRunStarter;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
+use Gaia\Libraries\Workflows\RemoteRecordLinked;
 use Gaia\Libraries\Workflows\RunContext;
 use Gaia\Libraries\Workflows\WorkflowGraphReader;
 use Gaia\Libraries\Workflows\WorkflowKind;
 use Gaia\Libraries\Workflows\WorkflowStatus;
+use Gaia\Tests\Libraries\Workflows\IssueCreatingActions;
 use Phalcon\Db\Enum;
 use Phalcon\Logger\Adapter\Noop;
 use Phalcon\Logger\Logger;
@@ -168,6 +170,8 @@ class InboxDispatcherTest extends TestCase
             // A row stored before deliveries named remote records (no remoteType/remoteId) has no linked record.
             $this->assertArrayHasKey('linked', $inputs);
             $this->assertNull($inputs['linked']);
+            $this->assertArrayHasKey('remote', $inputs);
+            $this->assertNull($inputs['remote'], 'the delivery names no remote record');
             $this->assertNull($run['entityType']);
             $this->assertNull($run['entityId']);
             $this->assertSame(1, $this->firstSteps($run['id']), 'the first step is queued');
@@ -195,6 +199,10 @@ class InboxDispatcherTest extends TestCase
             $this->assertSame('issue-local-1', $run['entityId']);
             $inputs = json_decode($run['inputs'], true);
             $this->assertSame(['entityType' => 'Issue', 'localId' => 'issue-local-1', 'remoteKey' => 'PROJ-12'], $inputs['linked']);
+            $this->assertSame([
+                'connectionId' => $this->connection, 'workspaceId' => $this->workspace, 'type' => 'jira.issue',
+                'id' => '10001', 'key' => null, 'url' => null,
+            ], $inputs['remote'], 'the delivery\'s remote record (Integrations D-027)');
             $context = RunContext::forRun($run, ['name' => 'Flow', 'ownerId' => 'owner-1'], []);
             $this->assertSame(['type' => 'Issue', 'id' => 'issue-local-1'], $context->record(), 'connector_action steps target it');
         }
@@ -223,6 +231,43 @@ class InboxDispatcherTest extends TestCase
             $this->assertNull($run['entityId']);
             $this->assertNull(json_decode($run['inputs'], true)['linked']);
         }
+    }
+
+    /**
+     * Acceptance (Integrations D-027): the create_issue step of a run started by a delivery about an unlinked remote
+     * record links the issue it creates to that record, so the next delivery about it starts its runs with `linked`
+     * = the issue; a create_issue step of that later run (a repeated create) creates no second issue.
+     *
+     * @return void
+     */
+    public function testAnIssueCreatedForADeliveryIsLinkedSoTheNextDeliveryGetsIt()
+    {
+        $this->deliver('release', 'delivery-created', 'jira.issue', '20001');
+        $this->dispatcher()->dispatchBatch(100);
+        $created = $this->runs()[0];
+        $fixture = new IssueCreatingActions($this->workspace, $this->serviceUser);
+
+        $outputs = $fixture->actions->action('create_issue')->run(['subject' => 'Mirror', 'projectId' => 'project-jira'], $this->contextOf($created));
+
+        $this->assertSame('Issue', $outputs['entityType']);
+        $updatedId = $this->deliver('release', 'delivery-updated', 'jira.issue', '20001');
+        $this->dispatcher()->dispatchBatch(100);
+        $updated = array_values(array_filter($this->runs(), function (array $run) use ($updatedId) {
+            return $run['eventId'] === $updatedId;
+        }));
+        $this->assertCount(2, $updated);
+        foreach ($updated as $run) {
+            $this->assertSame(['Issue', $outputs['entityId']], [$run['entityType'], $run['entityId']]);
+            $this->assertSame(['entityType' => 'Issue', 'localId' => $outputs['entityId'], 'remoteKey' => null], json_decode($run['inputs'], true)['linked']);
+        }
+
+        try {
+            $fixture->actions->action('create_issue')->run(['subject' => 'Mirror', 'projectId' => 'project-jira'], $this->contextOf($updated[0]));
+            $this->fail('A second create for the linked remote record should be refused.');
+        } catch (RemoteRecordLinked $linked) {
+            $this->assertSame($outputs['entityId'], $linked->outputs()['linked']['localId']);
+        }
+        $this->assertCount(1, $fixture->records->writes, 'one issue for the remote record');
     }
 
     /**
@@ -336,6 +381,22 @@ class InboxDispatcherTest extends TestCase
         $this->assertSame($this->serviceUser, RunContext::forRun($run + ['actingUserId' => $this->serviceUser], $workflow, [])->actingUserId);
         $this->assertSame('owner-1', RunContext::forRun($run + ['actingUserId' => null], $workflow, [])->actingUserId);
         $this->assertSame('owner-1', RunContext::forRun($run, $workflow, [])->actingUserId);
+    }
+
+    /**
+     * The context the steps of a stored run see: an integration flow of this test's workspace.
+     *
+     * @param  array $run A workflow_runs row.
+     * @return RunContext
+     */
+    private function contextOf(array $run): RunContext
+    {
+        $workflow = [
+            'name' => 'Flow', 'ownerId' => 'owner-1', 'createdUser' => '1',
+            'kind' => WorkflowKind::INTEGRATION_FLOW, 'workspaceId' => $this->workspace,
+        ];
+
+        return RunContext::forRun($run, $workflow, json_decode($run['inputs'], true));
     }
 
     /**
