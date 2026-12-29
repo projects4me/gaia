@@ -178,6 +178,8 @@ class NodeKindCatalog
                     'subject' => ['string', true],
                     'description' => ['string', false],
                     'typeId' => ['ref:Issuetype', false],
+                    // Required in an integration flow, whose runs have no project (CreateIssueTargets, Workflows D-022).
+                    'projectId' => ['ref:Project', false],
                     'priority' => ['string', false],
                     'ownerId' => ['ref:User', false],
                     'assigneeId' => ['ref:User', false],

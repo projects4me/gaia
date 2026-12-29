@@ -1,0 +1,88 @@
+{
+  "apis": [
+    {
+      "id": "workflownode-create-issue-in-integration-flow-needs-project",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{integrationFlowId}",
+            "category": "action",
+            "kind": "create_issue",
+            "config": {
+              "subject": "From Jira"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "A create_issue step in an integration flow needs config.projectId."
+        }
+      }
+    },
+    {
+      "id": "workflownode-create-issue-project-of-other-workspace-refused",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{integrationFlowId}",
+            "category": "action",
+            "kind": "create_issue",
+            "config": {
+              "subject": "From Jira",
+              "projectId": "{otherProjectId}"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "config.projectId names project api-test-project-002, which is not in the workflow's workspace."
+        }
+      }
+    },
+    {
+      "id": "workflownode-create-issue-type-of-other-project-refused",
+      "method": "POST",
+      "path": "/api/v1/workflownode",
+      "resource": "workflownode",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "workflownode",
+          "attributes": {
+            "workflowId": "{integrationFlowId}",
+            "category": "action",
+            "kind": "create_issue",
+            "config": {
+              "subject": "From Jira",
+              "projectId": "{projectId}",
+              "typeId": "api-test-issuetype-p2"
+            }
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error",
+        "jsonEqual": {
+          "messages.0": "config.typeId names issue type api-test-issuetype-p2, which is not a type of project api-test-project-001."
+        }
+      }
+    }
+  ]
+}

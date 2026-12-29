@@ -146,7 +146,13 @@ class WorkflowRunner implements WorkflowEngine
         }
         $context = new RunContext(
             $runId,
-            ['id' => $workflow['id'], 'name' => $workflow['name'], 'version' => $version['number']],
+            [
+                'id' => $workflow['id'],
+                'name' => $workflow['name'],
+                'version' => $version['number'],
+                'kind' => $workflow['kind'] ?? null,
+                'workspaceId' => $workflow['workspaceId'] ?? null,
+            ],
             $workflow['ownerId'] ?: $workflow['createdUser'],
             $payload
         );

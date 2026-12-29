@@ -20,7 +20,7 @@ class LiveRecords
     /**
      * Models whose `deleted` column is a smallint; the others are boolean.
      */
-    private const SMALLINT_DELETED = ['Project', 'User'];
+    private const SMALLINT_DELETED = ['Issuetype', 'Project', 'User'];
 
     /**
      * Whether a live row of the model (`Project`, `User`, `Agent`) has this id.

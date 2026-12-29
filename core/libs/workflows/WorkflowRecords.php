@@ -7,6 +7,7 @@
 namespace Gaia\Libraries\Workflows;
 
 use Gaia\MVC\Models\Issuestatus;
+use Gaia\MVC\Models\Issuetype;
 use Gaia\MVC\Models\Project;
 use Gaia\MVC\Models\User;
 
@@ -22,6 +23,9 @@ use Gaia\MVC\Models\User;
  */
 class WorkflowRecords
 {
+    /** The name of the issue type a create_issue step uses when none is given (Workflows D-022). */
+    private const DEFAULT_ISSUE_TYPE = 'Task';
+
     /**
      * A live record of a model, by id.
      *
@@ -140,20 +144,60 @@ class WorkflowRecords
     }
 
     /**
-     * The short code of a live project.
+     * A live project's short code and workspace.
      *
      * @param  string $projectId
-     * @return string|null
+     * @return array|null {shortCode: string, workspaceId: ?string}
      */
-    public function projectShortCode($projectId)
+    public function project($projectId)
     {
         // projects.deleted is a smallint column (see LiveRecords).
         $project = Project::findFirst([
             'conditions' => 'id = :id: AND deleted = 0',
             'bind' => ['id' => (string) $projectId],
         ]);
+        if (!$project) {
+            return null;
+        }
+        $workspaceId = (string) $project->workspaceId;
 
-        return $project ? (string) $project->shortCode : null;
+        return ['shortCode' => (string) $project->shortCode, 'workspaceId' => $workspaceId === '' ? null : $workspaceId];
+    }
+
+    /**
+     * Whether a live issue type can be used in the project: one of the project's own or a shared one (no project).
+     *
+     * @param  string $typeId
+     * @param  string $projectId
+     * @return bool
+     */
+    public function issueTypeInProject($typeId, $projectId)
+    {
+        // issue_types.deleted is a smallint column.
+        return (bool) Issuetype::findFirst([
+            'conditions' => "id = :id: AND deleted = 0 AND (projectId = :projectId: OR projectId IS NULL OR projectId = '')",
+            'bind' => ['id' => (string) $typeId, 'projectId' => (string) $projectId],
+        ]);
+    }
+
+    /**
+     * The project's default issue type: its own Task type, else a shared one (Workflows D-022).
+     *
+     * @param  string $projectId
+     * @return string|null
+     */
+    public function defaultIssueTypeId($projectId)
+    {
+        $type = Issuetype::findFirst([
+            'conditions' => 'name = :name: AND projectId = :projectId: AND deleted = 0',
+            'bind' => ['name' => self::DEFAULT_ISSUE_TYPE, 'projectId' => (string) $projectId],
+        ]) ?: Issuetype::findFirst([
+            'conditions' => "name = :name: AND (projectId IS NULL OR projectId = '') AND deleted = 0",
+            'bind' => ['name' => self::DEFAULT_ISSUE_TYPE],
+            'order' => 'system DESC, id ASC',
+        ]);
+
+        return $type ? (string) $type->id : null;
     }
 
     /**

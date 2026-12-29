@@ -44,7 +44,8 @@ class WorkflowActionsTest extends TestCase
         $users = new UserSelector(new class extends ProjectMembers {
             public function isMember($projectId, $userId)
             {
-                return $projectId === 'project-1' && in_array($userId, ['user-owner', 'user-ada', 'user-dev'], true);
+                return ($projectId === 'project-1' && in_array($userId, ['user-owner', 'user-ada', 'user-dev'], true))
+                    || ($projectId === 'project-2' && in_array($userId, ['user-service', 'user-ada'], true));
             }
 
             public function firstWithRole($projectId, $role)
@@ -178,6 +179,102 @@ class WorkflowActionsTest extends TestCase
         $this->expectExceptionMessage('config.typeId is required');
 
         $this->actions->action('create_issue')->run(['subject' => 'Weekly review'], $this->context(null, null));
+    }
+
+    public function testAWebhookRunCreatesTheIssueInTheProjectTheStepNames()
+    {
+        $context = $this->webhookContext();
+
+        $outputs = $this->actions->action('create_issue')->run(
+            ['subject' => 'Jira {event.key}', 'projectId' => 'project-2', 'assigneeId' => 'user-ada'],
+            $context
+        );
+
+        $this->assertSame(['create', 'Issue', [
+            'subject' => 'Jira JRA-7',
+            'description' => '',
+            'typeId' => 'type-task-2',
+            'priority' => 'medium',
+            'projectId' => 'project-2',
+            'projectShortcode' => 'jira',
+            'owner' => 'user-service',
+            'reportedUser' => 'user-service',
+            'assignee' => 'user-ada',
+        ], 'user-service'], $this->records->writes[0], 'the service user owns it; the project default type is used');
+        $this->assertSame('user-service', $outputs['createdUser']);
+    }
+
+    public function testAWebhookRunWithoutAProjectStillFailsClearly()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('The run has no project to create the issue in.');
+
+        $this->actions->action('create_issue')->run(['subject' => 'Jira'], $this->webhookContext());
+    }
+
+    public function testANamedProjectThatResolvesToNothingDoesNotFallBackToTheRunsProject()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('config.projectId names no project.');
+
+        $this->actions->action('create_issue')->run(['subject' => 'Jira', 'projectId' => '{event.missing}'], $this->webhookContext());
+    }
+
+    public function testTheDefaultIssueTypeNameIsDefinedOnTheRecords()
+    {
+        $constant = new \ReflectionClassConstant(WorkflowRecords::class, 'DEFAULT_ISSUE_TYPE');
+
+        $this->assertSame('Task', $constant->getValue());
+    }
+
+    public function testTheNamedProjectMustBeInTheWorkflowsWorkspace()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage("config.projectId names project project-far, which is not in the workflow's workspace.");
+
+        $this->actions->action('create_issue')->run(['subject' => 'Jira', 'projectId' => '{event.project}'], $this->webhookContext(['project' => 'project-far']));
+    }
+
+    public function testTheOwnerMustBeAMemberOfTheNamedProject()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('config.ownerId names user user-owner, who is not a member of the project.');
+
+        // user-owner is a member of the run's project-1, not of project-2.
+        $this->actions->action('create_issue')->run(['subject' => 'Follow up', 'projectId' => 'project-2'], $this->context('issue', 'issue-1'));
+    }
+
+    public function testATypeOfAnotherProjectIsRefusedWhenTheStepRuns()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('config.typeId names issue type type-bug, which is not a type of project project-2.');
+
+        $this->actions->action('create_issue')->run(
+            ['subject' => 'Jira', 'projectId' => 'project-2', 'typeId' => 'type-bug'],
+            $this->webhookContext()
+        );
+    }
+
+    public function testASharedTypeCanBeUsedInAnyProject()
+    {
+        $this->actions->action('create_issue')->run(
+            ['subject' => 'Jira', 'projectId' => 'project-2', 'typeId' => 'type-shared'],
+            $this->webhookContext()
+        );
+
+        $this->assertSame('type-shared', $this->records->writes[0][2]['typeId']);
+    }
+
+    public function testTheEventIssuesTypeGivesWayToTheDefaultInAnotherProject()
+    {
+        $context = new RunContext('run-1', ['id' => 'wf-1', 'name' => 'Triage', 'version' => 1], 'user-ada', [
+            'projectId' => 'project-1',
+            'resource' => ['type' => 'issue', 'id' => 'issue-1'],
+        ]);
+
+        $this->actions->action('create_issue')->run(['subject' => 'Mirror', 'projectId' => 'project-2'], $context);
+
+        $this->assertSame(['project-2', 'type-task-2'], [$this->records->writes[0][2]['projectId'], $this->records->writes[0][2]['typeId']]);
     }
 
     public function testACreatedWikiPageBelongsToTheChosenMember()
@@ -326,6 +423,23 @@ class WorkflowActionsTest extends TestCase
     }
 
     /**
+     * The context of a run an inbound webhook started: no project, acting as the connection's service user, in a
+     * flow of workspace ws-1.
+     *
+     * @param  array $event
+     * @return RunContext
+     */
+    private function webhookContext(array $event = [])
+    {
+        return new RunContext(
+            'run-1',
+            ['id' => 'wf-1', 'name' => 'Jira in', 'version' => 1, 'kind' => 'integration_flow', 'workspaceId' => 'ws-1'],
+            'user-service',
+            ['eventName' => 'inbound_webhook', 'event' => $event + ['key' => 'JRA-7'], 'linked' => null]
+        );
+    }
+
+    /**
      * A record store with issue-1 (a task in project-1) and comment-1 (on issue-9).
      *
      * @return WorkflowRecords
@@ -374,9 +488,27 @@ class WorkflowActionsTest extends TestCase
                 return $projectId === 'project-1' && $status === 'In Review' ? ['id' => 'status-review', 'name' => 'In Review'] : null;
             }
 
-            public function projectShortCode($projectId)
+            public function project($projectId)
             {
-                return $projectId === 'project-1' ? 'agaia' : null;
+                $projects = [
+                    'project-1' => ['shortCode' => 'agaia', 'workspaceId' => 'ws-1'],
+                    'project-2' => ['shortCode' => 'jira', 'workspaceId' => 'ws-1'],
+                    'project-far' => ['shortCode' => 'far', 'workspaceId' => 'ws-2'],
+                ];
+
+                return $projects[$projectId] ?? null;
+            }
+
+            public function issueTypeInProject($typeId, $projectId)
+            {
+                $types = ['type-task' => 'project-1', 'type-bug' => 'project-1', 'type-task-2' => 'project-2', 'type-shared' => null];
+
+                return array_key_exists($typeId, $types) && ($types[$typeId] === null || $types[$typeId] === $projectId);
+            }
+
+            public function defaultIssueTypeId($projectId)
+            {
+                return $projectId === 'project-2' ? 'type-task-2' : null;
             }
 
             private function record($model, array $values)

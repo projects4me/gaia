@@ -71,7 +71,8 @@ class WorkflowPublisher
                 $this->graph->errors($nodes, $edges),
                 $this->targetErrors($workflowId, $nodes),
                 $this->connectorErrors($workflowId, $nodes, $edges),
-                $this->webhookErrors($workflowId, $nodes)
+                $this->webhookErrors($workflowId, $nodes),
+                $this->createIssueErrors($workflowId, $nodes)
             ),
             $this->latest($workflowId),
             $this->currentVersion($workflowId)
@@ -213,6 +214,19 @@ class WorkflowPublisher
     protected function webhookErrors(string $workflowId, array $nodes): array
     {
         return (new InboundWebhookTargets())->errors($workflowId, $nodes);
+    }
+
+    /**
+     * The problems with the draft's create_issue steps: the project and type they name (CreateIssueTargets,
+     * Workflows D-022).
+     *
+     * @param  string  $workflowId
+     * @param  array[] $nodes
+     * @return string[]
+     */
+    protected function createIssueErrors(string $workflowId, array $nodes): array
+    {
+        return (new CreateIssueTargets())->errors($workflowId, $nodes);
     }
 
     /**
