@@ -47,21 +47,61 @@ final class JiraWebhooks
     public function triggers(): array
     {
         $string = ['type' => 'string'];
+        $nullableString = ['type' => ['string', 'null']];
+        // Jira sends a text field as wiki markup (a string) or as Atlassian Document Format (an object), or null.
+        $richText = ['type' => ['string', 'object', 'null']];
+        $named = function (string $title) use ($string): array {
+            return [
+                'type' => ['object', 'null'],
+                'title' => $title,
+                'properties' => ['id' => $string, 'name' => $string],
+            ];
+        };
+        $person = function (string $title) use ($string, $nullableString): array {
+            return [
+                'type' => ['object', 'null'],
+                'title' => $title,
+                'properties' => [
+                    'accountId' => $string,
+                    'displayName' => $string,
+                    'emailAddress' => $nullableString,
+                ],
+            ];
+        };
         $issue = [
             'type' => 'object',
+            'title' => 'Issue',
             'properties' => [
                 'id' => $string,
                 'key' => $string,
                 'fields' => [
                     'type' => 'object',
-                    'properties' => ['summary' => $string, 'status' => ['type' => 'object'], 'labels' => ['type' => 'array']],
+                    'properties' => [
+                        'summary' => ['type' => 'string', 'title' => 'Summary'],
+                        'description' => ['title' => 'Description'] + $richText,
+                        'issuetype' => $named('Issue type'),
+                        'priority' => $named('Priority'),
+                        'status' => $named('Status'),
+                        'labels' => ['type' => 'array', 'title' => 'Labels', 'items' => $string],
+                        'project' => [
+                            'type' => 'object',
+                            'title' => 'Project',
+                            'properties' => ['id' => $string, 'key' => $string, 'name' => $string],
+                        ],
+                        'assignee' => $person('Assignee'),
+                        'reporter' => $person('Reporter'),
+                        'created' => ['type' => 'string', 'title' => 'Created'],
+                        'updated' => ['type' => 'string', 'title' => 'Updated'],
+                        'duedate' => ['type' => ['string', 'null'], 'title' => 'Due date'],
+                    ],
                 ],
             ],
             'required' => ['id', 'key'],
         ];
+        $user = $person('Changed by');
         $issueEvent = [
             'type' => 'object',
-            'properties' => ['webhookEvent' => $string, 'timestamp' => ['type' => 'integer'], 'issue' => $issue],
+            'properties' => ['webhookEvent' => $string, 'timestamp' => ['type' => 'integer'], 'user' => $user, 'issue' => $issue],
             'required' => ['webhookEvent', 'issue'],
         ];
 
@@ -72,8 +112,19 @@ final class JiraWebhooks
                 'type' => 'object',
                 'properties' => [
                     'webhookEvent' => $string,
+                    'timestamp' => ['type' => 'integer'],
+                    'user' => $user,
                     'issue' => $issue,
-                    'comment' => ['type' => 'object', 'properties' => ['id' => $string, 'body' => []]],
+                    'comment' => [
+                        'type' => 'object',
+                        'title' => 'Comment',
+                        'properties' => [
+                            'id' => $string,
+                            'body' => ['title' => 'Body'] + $richText,
+                            'author' => $person('Comment author'),
+                            'created' => ['type' => 'string', 'title' => 'Created'],
+                        ],
+                    ],
                 ],
                 'required' => ['webhookEvent', 'issue', 'comment'],
             ]),
