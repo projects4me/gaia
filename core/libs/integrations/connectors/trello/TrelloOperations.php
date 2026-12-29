@@ -200,6 +200,36 @@ class TrelloOperations
     }
 
     /**
+     * The open lists of a board, in Trello's order; closed lists and entries without an id and name are left out.
+     *
+     * @return array<int, array{id: string, name: string}>
+     * @throws ConnectorError
+     */
+    public function openLists(string $boardId, ConnectorConnection $connection): array
+    {
+        if (!self::isObjectId($boardId)) {
+            throw ConnectorError::nonRetryable('A Trello board id is 24 hexadecimal characters.');
+        }
+        $listing = $this->api->send('GET', '/boards/' . $boardId . '/lists', $connection, ['filter' => 'open', 'fields' => 'name,closed']);
+        if (!$listing->isSuccess()) {
+            throw $this->api->failure($listing, "Reading the lists of the Trello board {$boardId}");
+        }
+        $body = $listing->body();
+        if (!is_array($body)) {
+            throw ConnectorError::nonRetryable("Trello answered the lists of the board {$boardId} in an unexpected form.");
+        }
+        $lists = [];
+        foreach ($body as $list) {
+            if (!is_array($list) || !is_string($list['name'] ?? null) || !is_string($list['id'] ?? null) || ($list['closed'] ?? false) === true) {
+                continue;
+            }
+            $lists[] = ['id' => $list['id'], 'name' => $list['name']];
+        }
+
+        return $lists;
+    }
+
+    /**
      * @return string|string[] The id of the list named, or the names of the open lists when none has it
      * @throws ConnectorError
      */
@@ -213,16 +243,9 @@ class TrelloOperations
         if (!self::isObjectId($boardId)) {
             throw ConnectorError::nonRetryable("Trello answered without the board of the card {$cardId}.");
         }
-        $listing = $this->api->send('GET', '/boards/' . $boardId . '/lists', $connection, ['filter' => 'open', 'fields' => 'name']);
-        if (!$listing->isSuccess()) {
-            throw $this->api->failure($listing, "Reading the lists of the Trello board {$boardId}");
-        }
         $available = [];
         $found = null;
-        foreach ($listing->body() as $list) {
-            if (!is_array($list) || !is_string($list['name'] ?? null) || !is_string($list['id'] ?? null)) {
-                continue;
-            }
+        foreach ($this->openLists($boardId, $connection) as $list) {
             $available[] = $list['name'];
             if ($found === null && mb_strtolower(trim($list['name'])) === mb_strtolower($name)) {
                 $found = $list['id'];

@@ -187,6 +187,76 @@ class TrelloConnectorTest extends TestCase
         $this->assertCount(2, $this->requests(), 'nothing is moved');
     }
 
+    public function testOffersTheOpenListsOfTheDefaultBoardAsChoicesForTheListFields()
+    {
+        $connection = $this->connection(['boardId' => self::BOARD]);
+        foreach ([['create_card', 'listId'], ['move_card', 'listId'], ['move_card', 'listName']] as [$operation, $field]) {
+            $connector = $this->connector([$this->recorded(200, 'lists_with_closed')]);
+
+            $options = $connector->fieldOptions($connection, $operation, $field, []);
+
+            $values = $field === 'listName' ? ['To do', 'Doing'] : ['5f3a1c2b4d6e7f8091a2b3c5', self::DOING];
+            $this->assertSame($values, array_map(function ($option) {
+                return $option->value();
+            }, $options), "{$operation} {$field}");
+            $this->assertSame(['To do', 'Doing'], array_map(function ($option) {
+                return $option->label();
+            }, $options), 'closed lists are left out');
+            $this->assertSame('/1/boards/' . self::BOARD . '/lists', $this->requests()[0]->getUri()->getPath());
+        }
+    }
+
+    public function testListNamesAreTrimmedAndBlankOnesLeftOut()
+    {
+        $connector = $this->connector([$this->recorded(200, 'lists_padded_names')]);
+
+        $options = $connector->fieldOptions($this->connection(['boardId' => self::BOARD]), 'move_card', 'listName', []);
+
+        $this->assertCount(1, $options);
+        $this->assertSame('Done', $options[0]->value());
+        $this->assertSame('Done', $options[0]->label());
+    }
+
+    public function testTheListFieldsAreMarkedAndTheOperationsDescribeTheirInputs()
+    {
+        $operations = [];
+        foreach ((new TrelloConnector())->operations() as $operation) {
+            $operations[$operation->name()] = $operation;
+        }
+
+        $this->assertSame(['listId' => []], $operations['create_card']->optionFields());
+        $this->assertSame(['listId' => [], 'listName' => []], $operations['move_card']->optionFields());
+        foreach ($operations as $operation) {
+            foreach ($operation->inputSchema()['properties'] as $field => $property) {
+                $this->assertNotEmpty($property['title'] ?? '', "{$operation->name()} {$field} title");
+                $this->assertNotEmpty($property['description'] ?? '', "{$operation->name()} {$field} description");
+            }
+        }
+    }
+
+    public function testListChoicesNeedTheDefaultBoardAndAKnownField()
+    {
+        $connector = $this->connector([]);
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'move_card', 'listId', []);
+        });
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(['boardId' => self::BOARD]), 'update_card', 'name', []);
+        });
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+        $this->assertCount(0, $this->requests());
+    }
+
+    public function testRefusedListChoicesAreAConnectorError()
+    {
+        $connector = $this->connector([new Response(401, [], 'unauthorized')]);
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(['boardId' => self::BOARD]), 'move_card', 'listId', []);
+        });
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
     public function testMoveNeedsAListIdOrName()
     {
         $error = $this->failure(function () {

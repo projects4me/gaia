@@ -14,11 +14,13 @@ use Gaia\Libraries\Integrations\ConnectorDescription;
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ExecutionContext;
+use Gaia\Libraries\Integrations\FieldOption;
 use Gaia\Libraries\Integrations\HandshakeReply;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RegistersWebhooks;
@@ -37,6 +39,9 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * client, so an installation that sets an allowlist (INTEGRATIONS_HTTP_ALLOWED_HOSTS) must list api.trello.com. Trello
  * takes the key and token as query parameters: TrelloApi masks them in previews and in transport errors.
  *
+ * Field choices (ProvidesFieldOptions, D-025): the open lists of the connection's default board for listId on
+ * create_card and move_card and for listName on move_card.
+ *
  * Operations: create_card (creates a trello.card), update_card, move_card, add_comment (each targets a trello.card)
  * and get_card (a read). test() reads the token's member (/members/me) and the default board and list, writing nothing.
  * Webhooks: the connector registers and removes them on a board (RegistersWebhooks), Trello's HEAD check is the
@@ -46,7 +51,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * @package Gaia\Libraries\Integrations\Connectors\Trello
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, WebhookHandshake
+class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScoped, RegistersWebhooks, WebhookHandshake
 {
     public const KEY = 'trello';
     public const VERSION = '1';
@@ -107,11 +112,11 @@ class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
      */
     public function operations(): array
     {
-        $remoteId = ['type' => 'string', 'description' => 'The Trello card id or short link; the link supplies it'];
-        $name = ['type' => 'string', 'minLength' => 1, 'maxLength' => 16384];
-        $description = ['type' => 'string', 'maxLength' => 16384];
-        $due = ['type' => 'string', 'description' => 'An ISO 8601 date-time; empty clears it'];
-        $listId = ['type' => 'string', 'description' => 'A list id'];
+        $remoteId = ['type' => 'string', 'title' => 'Card', 'description' => 'The Trello card id or short link; the link supplies it'];
+        $name = ['type' => 'string', 'title' => 'Name', 'description' => 'The card name', 'minLength' => 1, 'maxLength' => 16384];
+        $description = ['type' => 'string', 'title' => 'Description', 'description' => 'The card description', 'maxLength' => 16384];
+        $due = ['type' => 'string', 'title' => 'Due date', 'description' => 'An ISO 8601 date-time; empty clears it'];
+        $listId = ['type' => 'string', 'title' => 'List', 'description' => 'An open list; the choices are the lists of the connection\'s default board', 'x-options' => ['dependsOn' => []]];
         $cardLink = OperationLink::targets('trello.card');
 
         return [
@@ -120,7 +125,7 @@ class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                 [
                     'type' => 'object',
                     'properties' => [
-                        'listId' => ['type' => 'string', 'description' => "Defaults to the connection's list id"],
+                        'listId' => ['type' => 'string', 'title' => 'List', 'description' => "Defaults to the connection's list id", 'x-options' => ['dependsOn' => []]],
                         'name' => $name,
                         'description' => $description,
                         'due' => $due,
@@ -158,7 +163,7 @@ class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                     'properties' => [
                         'remoteId' => $remoteId,
                         'listId' => $listId,
-                        'listName' => ['type' => 'string', 'description' => "The name of an open list on the card's board; used when no listId is given"],
+                        'listName' => ['type' => 'string', 'title' => 'List name', 'description' => "The name of an open list on the card's board; used when no listId is given. The choices are the lists of the connection's default board", 'x-options' => ['dependsOn' => []]],
                     ],
                 ],
                 [
@@ -181,7 +186,7 @@ class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                 self::OP_ADD_COMMENT,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'text' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 16384]],
+                    'properties' => ['remoteId' => $remoteId, 'text' => ['type' => 'string', 'title' => 'Comment', 'description' => 'The comment text', 'minLength' => 1, 'maxLength' => 16384]],
                     'required' => ['text'],
                 ],
                 [
@@ -320,6 +325,35 @@ class TrelloConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
             default:
                 throw ConnectorError::nonRetryable('The Trello connector has no operation ' . var_export($operation, true) . '.');
         }
+    }
+
+    /**
+     * The open lists of the connection's default board (config boardId): the id and name for listId, the name for
+     * listName. Without a default board there is nothing to list, which is refused with the way to fix it.
+     *
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        $isListField = ($field === self::FIELD_LIST_ID && in_array($operation, [self::OP_CREATE_CARD, self::OP_MOVE_CARD], true))
+            || ($field === 'listName' && $operation === self::OP_MOVE_CARD);
+        if (!$isListField) {
+            throw ConnectorError::nonRetryable('The Trello connector has no choices for ' . $operation . ' ' . $field . '.');
+        }
+        $board = $this->defaultId($connection, self::FIELD_BOARD_ID);
+        if (!is_string($board)) {
+            throw ConnectorError::nonRetryable("Set the connection's default board id (24 hexadecimal characters) to choose a list.");
+        }
+        $options = [];
+        foreach ($this->runner()->openLists($board, $connection) as $list) {
+            $name = trim($list['name']);
+            if ($name === '') {
+                continue;
+            }
+            $options[] = new FieldOption($field === 'listName' ? $name : $list['id'], $name);
+        }
+
+        return $options;
     }
 
     /**
