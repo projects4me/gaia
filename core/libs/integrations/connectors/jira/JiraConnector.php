@@ -14,10 +14,12 @@ use Gaia\Libraries\Integrations\ConnectorDescription;
 use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ExecutionContext;
+use Gaia\Libraries\Integrations\InputFieldOptions;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RequestPreview;
@@ -36,13 +38,14 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * Operations: create_issue (creates a jira.issue), update_issue, transition_issue, add_comment (each targets a
  * jira.issue) and get_issue (a read). test() reads the account (/rest/api/3/myself) and, when a default project is
  * set, that the account may browse it, writing nothing. Webhooks are JiraWebhooks'; the admin registers them in Jira.
- * Two-way sync is not done: flows push and receive changes through operations and triggers.
+ * The fields whose values the site decides (project, issue type, priority, status) offer them as choices
+ * (ProvidesFieldOptions, JiraFieldOptions). Two-way sync is not done: flows push and receive changes through operations and triggers.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Jira
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class JiraConnector implements Connector, RateLimitScoped
+class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
 {
     public const KEY = 'jira';
     public const VERSION = '1';
@@ -79,6 +82,7 @@ class JiraConnector implements Connector, RateLimitScoped
     private ?JiraApi $api = null;
     private ?JiraOperations $operations = null;
     private ?JiraWebhooks $webhooks = null;
+    private ?JiraFieldOptions $fieldOptions = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler.
@@ -109,10 +113,14 @@ class JiraConnector implements Connector, RateLimitScoped
      */
     public function operations(): array
     {
-        $project = ['type' => 'string', 'description' => "Defaults to the connection's project key"];
-        $remoteId = ['type' => 'string', 'description' => 'The Jira issue id or key; the link supplies it'];
-        $summary = ['type' => 'string', 'maxLength' => 255];
-        $text = ['type' => 'string', 'description' => 'Plain text, sent as Atlassian Document Format'];
+        $options = InputFieldOptions::MARKER;
+        $project = ['type' => 'string', 'title' => 'Project', 'description' => "Defaults to the connection's project key", $options => []];
+        $priority = ['type' => 'string', 'title' => 'Priority', 'description' => "The name of the priority, such as High; the project's default when left out", $options => []];
+        $remoteId = ['type' => 'string', 'title' => 'Issue', 'description' => 'The Jira issue id or key; the link supplies it'];
+        $summary = ['type' => 'string', 'title' => 'Summary', 'maxLength' => 255];
+        $text = ['type' => 'string', 'title' => 'Text', 'description' => 'Plain text, sent as Atlassian Document Format'];
+        $description = ['type' => 'string', 'title' => 'Description', 'description' => 'Plain text, sent as Atlassian Document Format'];
+        $comment = ['type' => 'string', 'title' => 'Comment', 'description' => 'Plain text, sent as Atlassian Document Format'];
         $labels = ['type' => 'array', 'items' => ['type' => 'string']];
         $issueLink = OperationLink::targets('jira.issue');
 
@@ -124,8 +132,9 @@ class JiraConnector implements Connector, RateLimitScoped
                     'properties' => [
                         'project' => $project,
                         'summary' => $summary,
-                        'description' => $text,
-                        'issueType' => ['type' => 'string', 'description' => 'Defaults to Task'],
+                        'description' => $description,
+                        'issueType' => ['type' => 'string', 'title' => 'Issue type', 'description' => 'Defaults to Task', $options => [InputFieldOptions::DEPENDS_ON => ['project']]],
+                        'priority' => $priority,
                         'labels' => $labels,
                     ],
                     'required' => ['summary'],
@@ -145,7 +154,7 @@ class JiraConnector implements Connector, RateLimitScoped
                 self::OP_UPDATE_ISSUE,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'summary' => $summary, 'description' => $text, 'labels' => $labels],
+                    'properties' => ['remoteId' => $remoteId, 'summary' => $summary, 'description' => $description, 'priority' => $priority, 'labels' => $labels],
                 ],
                 ['type' => 'object', 'properties' => ['remoteId' => ['type' => 'string']], 'required' => ['remoteId']],
                 SideEffectClass::EXTERNAL_WRITE,
@@ -158,7 +167,7 @@ class JiraConnector implements Connector, RateLimitScoped
                 self::OP_TRANSITION_ISSUE,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'status' => ['type' => 'string', 'description' => 'The name of the status to move the issue to']],
+                    'properties' => ['remoteId' => $remoteId, 'status' => ['type' => 'string', 'title' => 'Status', 'description' => 'The name of the status to move the issue to', $options => []]],
                     'required' => ['status'],
                 ],
                 [
@@ -176,7 +185,7 @@ class JiraConnector implements Connector, RateLimitScoped
                 self::OP_ADD_COMMENT,
                 [
                     'type' => 'object',
-                    'properties' => ['remoteId' => $remoteId, 'body' => $text],
+                    'properties' => ['remoteId' => $remoteId, 'body' => $comment],
                     'required' => ['body'],
                 ],
                 [
@@ -202,6 +211,7 @@ class JiraConnector implements Connector, RateLimitScoped
                         'description' => ['type' => 'string'],
                         'status' => ['type' => 'string'],
                         'issueType' => ['type' => 'string'],
+                        'priority' => ['type' => 'string'],
                         'labels' => ['type' => 'array', 'items' => ['type' => 'string']],
                         'url' => ['type' => 'string'],
                     ],
@@ -217,12 +227,21 @@ class JiraConnector implements Connector, RateLimitScoped
                     'description' => 'Users land on a blank page after signing in.',
                     'status' => 'In Progress',
                     'issueType' => 'Bug',
+                    'priority' => 'High',
                     'labels' => ['login'],
                     'url' => 'https://example.atlassian.net/browse/PROJ-42',
                 ],
                 $issueLink
             ),
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        return $this->fieldChoices()->options($connection, $field, $context);
     }
 
     /**
@@ -374,6 +393,15 @@ class JiraConnector implements Connector, RateLimitScoped
         }
 
         return $this->api;
+    }
+
+    private function fieldChoices(): JiraFieldOptions
+    {
+        if ($this->fieldOptions === null) {
+            $this->fieldOptions = new JiraFieldOptions($this->api());
+        }
+
+        return $this->fieldOptions;
     }
 
     private function runner(): JiraOperations
