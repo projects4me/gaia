@@ -487,6 +487,113 @@ class GitHubConnectorTest extends TestCase
         ], $overrides['body'] ?? $body);
     }
 
+    public function testListsTheOwnersTheInstallationCanReach()
+    {
+        $connector = $this->connector([$this->recorded(201, 'access_token'), $this->recorded(200, 'installation_repositories')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_release', 'owner', []);
+
+        $this->assertSame([['octocat', 'octocat'], ['projects4me', 'projects4me']], $this->pairs($options));
+        $list = $this->requests()[1];
+        $this->assertSame('/installation/repositories', $list->getUri()->getPath());
+        $this->assertSame('per_page=100&page=1', $list->getUri()->getQuery());
+        $this->assertSame('Bearer ' . self::TOKEN, $list->getHeaderLine('Authorization'));
+    }
+
+    public function testListsTheRepositoriesOfTheOwnerInContext()
+    {
+        $connector = $this->connector([$this->recorded(201, 'access_token'), $this->recorded(200, 'installation_repositories')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_tag', 'repository', ['owner' => 'octocat']);
+
+        $this->assertSame([['dotfiles', 'dotfiles'], ['Hello-World', 'Hello-World']], $this->pairs($options));
+    }
+
+    public function testRefusesAFieldItHasNoChoicesFor()
+    {
+        $connector = $this->connector([]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_tag', 'tag', []);
+        });
+
+        $this->assertSame([], $this->requests());
+        $this->assertStringContainsString('no choices', $error->getMessage());
+    }
+
+    public function testReadsPastTheFirstPageOfRepositories()
+    {
+        $template = json_decode(self::body('installation_repositories'), true)['repositories'][0];
+        $page = [];
+        for ($i = 1; $i <= 100; $i++) {
+            $page[] = ['name' => sprintf('repo-%03d', $i)] + $template;
+        }
+        $last = [['name' => 'repo-101', 'owner' => ['login' => 'projects4me']]];
+        $json = function (array $repositories) {
+            return new Response(200, ['Content-Type' => 'application/json'], json_encode(['total_count' => 101, 'repositories' => $repositories]));
+        };
+        $connector = $this->connector([$this->recorded(201, 'access_token'), $json($page), $json($last)]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_release', 'repository', ['owner' => 'projects4me']);
+
+        $this->assertCount(101, $options);
+        $this->assertSame('repo-101', $options[100]->value());
+        $requests = $this->requests();
+        $this->assertCount(3, $requests);
+        $this->assertSame('per_page=100&page=2', $requests[2]->getUri()->getQuery());
+    }
+
+    public function testAnEmptyOwnerHasNoRepositoryChoices()
+    {
+        $connector = $this->connector([$this->recorded(201, 'access_token'), $this->recorded(200, 'installation_repositories')]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_release', 'repository', []));
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_release', 'repository', ['owner' => '']));
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_release', 'repository', ['owner' => 'nobody']));
+    }
+
+    public function testAnInstallationWithoutRepositoriesHasNoChoices()
+    {
+        $connector = $this->connector([$this->recorded(201, 'access_token'), new Response(200, [], '{"total_count":0,"repositories":[]}')]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_release', 'owner', []));
+    }
+
+    public function testListingRepositoriesFailsWithTheRemotesErrorClass()
+    {
+        $connector = $this->connector([$this->recorded(201, 'access_token'), $this->recorded(401, 'bad_credentials')]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->fieldOptions($this->connection(), 'create_release', 'owner', []);
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
+    public function testTheOperationsMarkOwnerAndRepositoryAsChoices()
+    {
+        $registry = ConnectorRegistry::fromFile();
+
+        foreach (['create_release', 'create_tag', 'create_issue_comment'] as $name) {
+            $descriptor = $registry->operation('github', '1', $name);
+            $this->assertSame(['owner' => [], 'repository' => ['owner']], $descriptor->optionFields());
+            $properties = $descriptor->inputSchema()['properties'];
+            $this->assertSame('Owner', $properties['owner']['title']);
+            $this->assertSame('Repository', $properties['repository']['title']);
+        }
+    }
+
+    /**
+     * @param \Gaia\Libraries\Integrations\FieldOption[] $options
+     * @return array
+     */
+    private function pairs(array $options): array
+    {
+        return array_map(function ($option) {
+            return [$option->value(), $option->label()];
+        }, $options);
+    }
+
     /**
      * A connector on a mock handler, with api.github.com resolving to a public address and the test clock.
      *

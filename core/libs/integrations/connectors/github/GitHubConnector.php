@@ -17,6 +17,7 @@ use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RequestPreview;
@@ -44,7 +45,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * @package Gaia\Libraries\Integrations\Connectors\GitHub
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class GitHubConnector implements Connector, RateLimitScoped
+class GitHubConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
 {
     public const KEY = 'github';
     public const VERSION = '1';
@@ -88,6 +89,7 @@ class GitHubConnector implements Connector, RateLimitScoped
     private ?GitHubApi $api = null;
     private ?GitHubAppAuth $auth = null;
     private ?GitHubOperations $operations = null;
+    private ?GitHubFieldOptions $fieldOptions = null;
     private ?GitHubWebhooks $webhooks = null;
 
     /**
@@ -123,8 +125,18 @@ class GitHubConnector implements Connector, RateLimitScoped
     public function operations(): array
     {
         $repository = [
-            'owner' => ['type' => 'string', 'description' => "Defaults to the connection's owner"],
-            'repository' => ['type' => 'string', 'description' => "Defaults to the connection's repository"],
+            'owner' => [
+                'type' => 'string',
+                'title' => 'Owner',
+                'description' => "The account that owns the repository. Defaults to the connection's owner",
+                'x-options' => ['dependsOn' => []],
+            ],
+            'repository' => [
+                'type' => 'string',
+                'title' => 'Repository',
+                'description' => "The repository's name. Defaults to the connection's repository",
+                'x-options' => ['dependsOn' => ['owner']],
+            ],
         ];
         $release = [
             'type' => 'object',
@@ -303,6 +315,16 @@ class GitHubConnector implements Connector, RateLimitScoped
     }
 
     /**
+     * The owners and repositories the connection's installation can reach, for every operation (GitHubFieldOptions).
+     *
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        return $this->fieldChoices()->options($connection, $field, $context);
+    }
+
+    /**
      * {@inheritdoc}
      */
     public function preview(string $operation, array $input, ExecutionContext $context): RequestPreview
@@ -373,6 +395,15 @@ class GitHubConnector implements Connector, RateLimitScoped
         }
 
         return $this->auth;
+    }
+
+    private function fieldChoices(): GitHubFieldOptions
+    {
+        if ($this->fieldOptions === null) {
+            $this->fieldOptions = new GitHubFieldOptions($this->api(), $this->auth());
+        }
+
+        return $this->fieldOptions;
     }
 
     private function runner(): GitHubOperations
