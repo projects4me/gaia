@@ -46,6 +46,25 @@ final class GitHubWebhooks
     {
         $string = ['type' => 'string'];
         $id = ['type' => 'integer'];
+        $bool = ['type' => 'boolean'];
+        $user = [
+            'type' => 'object',
+            'properties' => ['id' => $id, 'login' => $string, 'html_url' => $string, 'type' => $string],
+        ];
+        $repository = [
+            'type' => 'object',
+            'properties' => ['id' => $id, 'name' => $string, 'full_name' => $string, 'html_url' => $string, 'private' => $bool],
+        ];
+        $commit = [
+            'type' => 'object',
+            'properties' => [
+                'id' => $string,
+                'message' => $string,
+                'timestamp' => $string,
+                'url' => $string,
+                'author' => ['type' => 'object', 'properties' => ['name' => $string, 'email' => $string, 'username' => $string]],
+            ],
+        ];
 
         return [
             new TriggerDescriptor(self::EVENT_DEPLOYMENT_STATUS, [
@@ -54,14 +73,34 @@ final class GitHubWebhooks
                     'action' => $string,
                     'deployment_status' => [
                         'type' => 'object',
-                        'properties' => ['state' => $string, 'environment' => $string],
+                        'properties' => [
+                            'id' => $id,
+                            'state' => $string,
+                            'environment' => $string,
+                            'description' => ['type' => ['string', 'null']],
+                            'target_url' => ['type' => ['string', 'null']],
+                            'log_url' => ['type' => ['string', 'null']],
+                            'created_at' => $string,
+                            'creator' => $user,
+                        ],
                         'required' => ['state'],
                     ],
                     'deployment' => [
                         'type' => 'object',
-                        'properties' => ['id' => $id, 'ref' => $string, 'sha' => $string, 'environment' => $string],
+                        'properties' => [
+                            'id' => $id,
+                            'ref' => $string,
+                            'sha' => $string,
+                            'task' => $string,
+                            'environment' => $string,
+                            'description' => ['type' => ['string', 'null']],
+                            'created_at' => $string,
+                            'creator' => $user,
+                        ],
                         'required' => ['id'],
                     ],
+                    'repository' => $repository,
+                    'sender' => $user,
                 ],
                 'required' => ['deployment_status', 'deployment'],
             ]),
@@ -71,15 +110,42 @@ final class GitHubWebhooks
                     'action' => $string,
                     'release' => [
                         'type' => 'object',
-                        'properties' => ['id' => $id, 'tag_name' => $string, 'name' => $string, 'html_url' => $string],
+                        'properties' => [
+                            'id' => $id,
+                            'tag_name' => $string,
+                            'name' => ['type' => ['string', 'null']],
+                            'body' => ['type' => ['string', 'null']],
+                            'html_url' => $string,
+                            'target_commitish' => $string,
+                            'draft' => $bool,
+                            'prerelease' => $bool,
+                            'created_at' => $string,
+                            'published_at' => ['type' => ['string', 'null']],
+                            'author' => $user,
+                        ],
                         'required' => ['id', 'tag_name'],
                     ],
+                    'repository' => $repository,
+                    'sender' => $user,
                 ],
                 'required' => ['action', 'release'],
             ]),
             new TriggerDescriptor(self::EVENT_PUSH, [
                 'type' => 'object',
-                'properties' => ['ref' => $string, 'before' => $string, 'after' => $string],
+                'properties' => [
+                    'ref' => $string,
+                    'before' => $string,
+                    'after' => $string,
+                    'created' => $bool,
+                    'deleted' => $bool,
+                    'forced' => $bool,
+                    'compare' => $string,
+                    'commits' => ['type' => 'array', 'items' => $commit],
+                    'head_commit' => ['type' => ['object', 'null'], 'properties' => $commit['properties']],
+                    'pusher' => ['type' => 'object', 'properties' => ['name' => $string, 'email' => $string]],
+                    'repository' => $repository,
+                    'sender' => $user,
+                ],
                 'required' => ['ref', 'after'],
             ]),
         ];

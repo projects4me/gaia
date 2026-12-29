@@ -55,16 +55,31 @@ final class TrelloWebhooks
     public function triggers(): array
     {
         $string = ['type' => 'string'];
-        $card = ['type' => 'object', 'properties' => ['id' => $string, 'name' => $string, 'idShort' => ['type' => 'integer'], 'shortLink' => $string], 'required' => ['id']];
+        $named = ['type' => 'object', 'properties' => ['id' => $string, 'name' => $string]];
+        $card = [
+            'type' => 'object',
+            'properties' => [
+                'id' => $string,
+                'name' => $string,
+                'desc' => $string,
+                'idShort' => ['type' => 'integer'],
+                'shortLink' => $string,
+                'due' => ['type' => ['string', 'null']],
+                'dueComplete' => ['type' => 'boolean'],
+                'closed' => ['type' => 'boolean'],
+                'idList' => $string,
+            ],
+            'required' => ['id'],
+        ];
         $data = [
             'type' => 'object',
             'properties' => [
                 'card' => $card,
-                'list' => ['type' => 'object'],
-                'listBefore' => ['type' => 'object'],
-                'listAfter' => ['type' => 'object'],
-                'board' => ['type' => 'object'],
-                'old' => ['type' => 'object'],
+                'list' => $named,
+                'listBefore' => $named,
+                'listAfter' => $named,
+                'board' => ['type' => 'object', 'properties' => ['id' => $string, 'name' => $string, 'shortLink' => $string]],
+                'old' => ['type' => 'object', 'properties' => $card['properties']],
                 'text' => $string,
             ],
             'required' => ['card'],
@@ -74,10 +89,20 @@ final class TrelloWebhooks
             'properties' => [
                 'action' => [
                     'type' => 'object',
-                    'properties' => ['id' => $string, 'type' => $string, 'date' => $string, 'idMemberCreator' => $string, 'data' => $data],
+                    'properties' => [
+                        'id' => $string,
+                        'type' => $string,
+                        'date' => $string,
+                        'idMemberCreator' => $string,
+                        'memberCreator' => [
+                            'type' => 'object',
+                            'properties' => ['id' => $string, 'username' => $string, 'fullName' => $string],
+                        ],
+                        'data' => $data,
+                    ],
                     'required' => ['id', 'type', 'data'],
                 ],
-                'model' => ['type' => 'object'],
+                'model' => ['type' => 'object', 'properties' => ['id' => $string, 'name' => $string, 'url' => $string]],
             ],
             'required' => ['action'],
         ];
