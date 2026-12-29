@@ -1,0 +1,1 @@
+{"data":[{"gid":"1209876543210000","name":"Roadmap","resource_type":"project"},{"gid":"1209876543210010","name":"Backlog","resource_type":"project"}],"next_page":{"offset":"eyJ0eXAiOiJKV1Qi","path":"/projects?workspace=1209876543219999&limit=100&offset=eyJ0eXAiOiJKV1Qi","uri":"https://app.asana.com/api/1.0/projects?workspace=1209876543219999&limit=100&offset=eyJ0eXAiOiJKV1Qi"}}

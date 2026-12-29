@@ -63,6 +63,154 @@ class AsanaConnectorTest extends TestCase
      */
     private $history = [];
 
+    public function testProjectChoicesAreTheWorkspacesProjectsAcrossPages()
+    {
+        $connector = $this->connector([$this->recorded(200, 'projects'), $this->recorded(200, 'projects_page2')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_task', 'projectGid', []);
+
+        $this->assertSame(['1209876543210000', '1209876543210010', '1209876543210011'], array_map(function ($o) {
+            return $o->value();
+        }, $options));
+        $this->assertSame(['Roadmap', 'Backlog', 'Support'], array_map(function ($o) {
+            return $o->label();
+        }, $options));
+        [$first, $second] = $this->requests();
+        $this->assertSame('/api/1.0/projects', $first->getUri()->getPath());
+        parse_str($first->getUri()->getQuery(), $query);
+        $this->assertSame(self::WORKSPACE, $query['workspace']);
+        $this->assertSame('false', $query['archived']);
+        parse_str($second->getUri()->getQuery(), $query);
+        $this->assertSame('eyJ0eXAiOiJKV1Qi', $query['offset']);
+    }
+
+    public function testProjectChoicesNeedAWorkspace()
+    {
+        $connector = $this->connector([]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(['workspaceGid' => '']), 'create_task', 'projectGid', []));
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testSectionChoicesOfTheContextProject()
+    {
+        $connector = $this->connector([$this->recorded(200, 'sections')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'move_to_section', 'sectionGid', ['projectGid' => '1209876543210010']);
+
+        $this->assertSame([self::TODO, self::DOING, '1209876543210004'], array_map(function ($o) {
+            return $o->value();
+        }, $options));
+        $this->assertSame(['To do', 'Doing', 'Done'], array_map(function ($o) {
+            return $o->label();
+        }, $options));
+        $this->assertSame('/api/1.0/projects/1209876543210010/sections', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testSectionNameChoicesFallBackToTheConnectionsProject()
+    {
+        $connector = $this->connector([$this->recorded(200, 'sections')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'move_to_section', 'sectionName', ['projectGid' => '']);
+
+        $this->assertSame(['To do', 'Doing', 'Done'], array_map(function ($o) {
+            return $o->value();
+        }, $options));
+        $this->assertSame('/api/1.0/projects/' . self::PROJECT . '/sections', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testSectionChoicesWithoutAnyProjectAreEmpty()
+    {
+        $connector = $this->connector([]);
+
+        $this->assertSame([], $connector->fieldOptions($this->connection(['projectGid' => '']), 'move_to_section', 'sectionGid', []));
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testSectionChoicesRefuseAProjectThatIsNotAGid()
+    {
+        $error = $this->failure(function () {
+            $this->connector([])->fieldOptions($this->connection(), 'move_to_section', 'sectionGid', ['projectGid' => '../x']);
+        });
+
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+    }
+
+    public function testChoicesSkipMalformedEmptyAndRepeatedItems()
+    {
+        $body = json_encode(['data' => [
+            ['gid' => '1', 'name' => 'Done'], ['gid' => '2', 'name' => 'done'], ['gid' => '1', 'name' => 'Again'],
+            ['gid' => '3', 'name' => '  '], ['gid' => 4, 'name' => 'Numeric'], 'junk',
+        ]]);
+        $connector = $this->connector([new Response(200, ['Content-Type' => 'application/json'], $body), new Response(200, ['Content-Type' => 'application/json'], $body)]);
+        $context = ['projectGid' => '1209876543210010'];
+
+        $byGid = $connector->fieldOptions($this->connection(), 'move_to_section', 'sectionGid', $context);
+        $byName = $connector->fieldOptions($this->connection(), 'move_to_section', 'sectionName', $context);
+
+        $this->assertSame(['1', '2'], array_map(function ($o) {
+            return $o->value();
+        }, $byGid));
+        $this->assertSame(['Done', 'Again'], array_map(function ($o) {
+            return $o->value();
+        }, $byName));
+    }
+
+    public function testChoicesStopAtThePageCap()
+    {
+        $page = new Response(200, ['Content-Type' => 'application/json'], json_encode(['data' => [], 'next_page' => ['offset' => 'more']]));
+        $connector = $this->connector(array_fill(0, 25, $page));
+
+        $connector->fieldOptions($this->connection(), 'create_task', 'projectGid', []);
+
+        $this->assertCount(20, $this->requests());
+    }
+
+    public function testChoicesFailWhenALaterPageFails()
+    {
+        $error = $this->failure(function () {
+            $this->connector([$this->recorded(200, 'projects'), $this->recorded(403, 'error')])->fieldOptions($this->connection(), 'create_task', 'projectGid', []);
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
+    public function testAFieldWithoutChoicesIsRefused()
+    {
+        $error = $this->failure(function () {
+            $this->connector([])->fieldOptions($this->connection(), 'create_task', 'name', []);
+        });
+
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+    }
+
+    public function testChoicesFailLikeACall()
+    {
+        $error = $this->failure(function () {
+            $this->connector([$this->recorded(403, 'error')])->fieldOptions($this->connection(), 'create_task', 'projectGid', []);
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+        $this->assertStringNotContainsString(self::TOKEN, $error->getMessage());
+    }
+
+    public function testOnlyTheMarkedFieldsHaveChoicesAndEveryInputIsLabelled()
+    {
+        $registry = ConnectorRegistry::fromFile();
+
+        $this->assertSame(['projectGid' => []], $registry->operation('asana', '1', 'create_task')->optionFields());
+        $this->assertSame(
+            ['sectionGid' => ['projectGid'], 'sectionName' => ['projectGid'], 'projectGid' => []],
+            $registry->operation('asana', '1', 'move_to_section')->optionFields()
+        );
+        foreach (['create_task', 'update_task', 'move_to_section', 'add_comment', 'get_task'] as $name) {
+            foreach ($registry->operation('asana', '1', $name)->inputSchema()['properties'] as $field => $property) {
+                $this->assertNotEmpty($property['title'] ?? '', "{$name}.{$field} title");
+                $this->assertNotEmpty($property['description'] ?? '', "{$name}.{$field} description");
+            }
+        }
+    }
+
     public function testTheRegistryResolvesAsanaVersionOne()
     {
         $registry = ConnectorRegistry::fromFile();
