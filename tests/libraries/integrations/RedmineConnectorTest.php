@@ -373,6 +373,95 @@ class RedmineConnectorTest extends TestCase
         $this->assertSame([], $this->requests());
     }
 
+    public function testTheMarkedFieldsOfTheOperationsOfferTheInstancesChoices()
+    {
+        $registry = ConnectorRegistry::fromFile();
+
+        $this->assertSame(['project' => [], 'trackerId' => ['project']], $registry->operation('redmine', '1', 'create_issue')->optionFields());
+        $this->assertSame(['statusId' => []], $registry->operation('redmine', '1', 'set_status')->optionFields());
+        foreach (['create_issue', 'update_issue', 'set_status', 'add_note', 'get_issue'] as $name) {
+            foreach ($registry->operation('redmine', '1', $name)->inputSchema()['properties'] as $field => $property) {
+                $this->assertNotEmpty($property['title'] ?? '', "{$name}.{$field} needs a title");
+            }
+        }
+    }
+
+    public function testListsTheProjectsByIdentifierAndFollowsThePaging()
+    {
+        $connector = $this->connector([$this->recorded(200, 'projects'), $this->recorded(200, 'projects_page2')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_issue', 'project', []);
+
+        $this->assertSame([['website', 'website — Website'], ['ops', 'ops'], ['mobile', 'mobile — Mobile app']], $this->pairs($options));
+        $this->assertCount(2, $this->requests());
+        $this->assertSame('/projects.json', $this->requests()[0]->getUri()->getPath());
+        $this->assertStringContainsString('offset=2', $this->requests()[1]->getUri()->getQuery());
+    }
+
+    public function testListsTheTrackersOfTheProjectInContext()
+    {
+        $connector = $this->connector([$this->recorded(200, 'project_trackers')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'create_issue', 'trackerId', ['project' => 'ops']);
+
+        $this->assertSame([['1', 'Bug'], ['2', 'Feature']], $this->pairs($options));
+        $this->assertSame('/projects/ops.json', $this->requests()[0]->getUri()->getPath());
+        $this->assertStringContainsString('include=trackers', $this->requests()[0]->getUri()->getQuery());
+    }
+
+    public function testTrackersFallBackToTheConnectionsProjectThenToTheInstancesTrackers()
+    {
+        $connector = $this->connector([$this->recorded(200, 'project_trackers')]);
+        $connector->fieldOptions($this->connection(), 'create_issue', 'trackerId', []);
+        $this->assertSame('/projects/website.json', $this->requests()[0]->getUri()->getPath());
+
+        $connector = $this->connector([$this->recorded(200, 'trackers')]);
+        $options = $connector->fieldOptions($this->connection(['projectIdentifier' => '']), 'create_issue', 'trackerId', []);
+        $this->assertSame([['1', 'Bug'], ['2', 'Feature'], ['3', 'Support']], $this->pairs($options));
+        $this->assertSame('/trackers.json', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testABlankProjectInTheContextCountsAsNone()
+    {
+        $connector = $this->connector([$this->recorded(200, 'project_trackers')]);
+        $connector->fieldOptions($this->connection(), 'create_issue', 'trackerId', ['project' => '  ']);
+        $this->assertSame('/projects/website.json', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testListsTheIssueStatusesById()
+    {
+        $connector = $this->connector([$this->recorded(200, 'statuses')]);
+
+        $options = $connector->fieldOptions($this->connection(), 'set_status', 'statusId', []);
+
+        $this->assertSame([['1', 'New'], ['2', 'In Progress'], ['5', 'Closed']], $this->pairs($options));
+        $this->assertSame('/issue_statuses.json', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testAFailedChoicesCallIsClassedLikeAnyOtherAndAnUnknownFieldIsRefused()
+    {
+        $error = $this->failure(function () {
+            $this->connector([$this->recorded(401, 'error_auth')])->fieldOptions($this->connection(), 'set_status', 'statusId', []);
+        });
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+
+        $error = $this->failure(function () {
+            $this->connector([])->fieldOptions($this->connection(), 'create_issue', 'subject', []);
+        });
+        $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass());
+    }
+
+    /**
+     * @param \Gaia\Libraries\Integrations\FieldOption[] $options
+     * @return array<int, array{0: string, 1: string}>
+     */
+    private function pairs(array $options): array
+    {
+        return array_map(function ($option) {
+            return [$option->value(), $option->label()];
+        }, $options);
+    }
+
     public function testTheConnectionTestThrowsWhenRedmineCannotBeAsked()
     {
         $error = $this->failure(function () {

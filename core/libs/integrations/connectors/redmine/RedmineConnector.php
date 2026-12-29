@@ -15,9 +15,11 @@ use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorLimits;
 use Gaia\Libraries\Integrations\ExecutionContext;
 use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
+use Gaia\Libraries\Integrations\InputFieldOptions;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
 use Gaia\Libraries\Integrations\RequestPreview;
@@ -35,13 +37,14 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  *
  * Operations: create_issue (creates a redmine.issue), update_issue, set_status, add_note (each targets a
  * redmine.issue) and get_issue (a read). test() reads /users/current.json and the default project, writing nothing.
- * Redmine has no webhooks: the connector declares no triggers and verifies no delivery.
+ * Redmine has no webhooks: the connector declares no triggers and verifies no delivery. The fields whose values the
+ * instance decides (project, tracker, status) offer them as choices (ProvidesFieldOptions, RedmineFieldOptions).
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Redmine
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class RedmineConnector implements Connector, RateLimitScoped
+class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
 {
     public const KEY = 'redmine';
     public const VERSION = '1';
@@ -70,6 +73,7 @@ class RedmineConnector implements Connector, RateLimitScoped
     private ?GuardedHttpClient $http;
     private ?RedmineApi $api = null;
     private ?RedmineOperations $operations = null;
+    private ?RedmineFieldOptions $fieldOptions = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler.
@@ -98,12 +102,13 @@ class RedmineConnector implements Connector, RateLimitScoped
      */
     public function operations(): array
     {
-        $remoteId = ['type' => 'string', 'description' => 'The Redmine issue id; the link supplies it'];
-        $subject = ['type' => 'string', 'minLength' => 1, 'maxLength' => 255];
-        $description = ['type' => 'string', 'maxLength' => 65536];
-        $assignee = ['type' => 'string', 'description' => 'The Redmine user id to assign to'];
-        $dueDate = ['type' => 'string', 'description' => 'YYYY-MM-DD'];
-        $priority = ['type' => 'string', 'description' => 'The Redmine priority id'];
+        $options = InputFieldOptions::MARKER;
+        $remoteId = ['type' => 'string', 'title' => 'Issue', 'description' => 'The Redmine issue id; the link supplies it'];
+        $subject = ['type' => 'string', 'title' => 'Subject', 'minLength' => 1, 'maxLength' => 255];
+        $description = ['type' => 'string', 'title' => 'Description', 'maxLength' => 65536];
+        $assignee = ['type' => 'string', 'title' => 'Assignee', 'description' => 'The Redmine user id to assign to'];
+        $dueDate = ['type' => 'string', 'title' => 'Due date', 'description' => 'YYYY-MM-DD'];
+        $priority = ['type' => 'string', 'title' => 'Priority', 'description' => 'The Redmine priority id'];
         $issueLink = OperationLink::targets('redmine.issue');
 
         return [
@@ -112,10 +117,10 @@ class RedmineConnector implements Connector, RateLimitScoped
                 [
                     'type' => 'object',
                     'properties' => [
-                        'project' => ['type' => 'string', 'description' => "The project id or identifier; defaults to the connection's project"],
+                        'project' => ['type' => 'string', 'title' => 'Project', 'description' => "The project id or identifier; defaults to the connection's project", $options => []],
                         'subject' => $subject,
                         'description' => $description,
-                        'trackerId' => ['type' => 'string', 'description' => 'The Redmine tracker id'],
+                        'trackerId' => ['type' => 'string', 'title' => 'Tracker', 'description' => "The Redmine tracker id; the project's trackers are offered", $options => [InputFieldOptions::DEPENDS_ON => ['project']]],
                         'priorityId' => $priority,
                         'assigneeId' => $assignee,
                         'dueDate' => $dueDate,
@@ -159,8 +164,8 @@ class RedmineConnector implements Connector, RateLimitScoped
                     'type' => 'object',
                     'properties' => [
                         'remoteId' => $remoteId,
-                        'status' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 255, 'description' => 'The status name, e.g. Closed'],
-                        'statusId' => ['type' => 'string', 'description' => 'The status id, instead of its name'],
+                        'status' => ['type' => 'string', 'title' => 'Status name', 'minLength' => 1, 'maxLength' => 255, 'description' => 'The status name, e.g. Closed'],
+                        'statusId' => ['type' => 'string', 'title' => 'Status', 'description' => 'The status id, instead of its name', $options => []],
                     ],
                 ],
                 [
@@ -180,8 +185,8 @@ class RedmineConnector implements Connector, RateLimitScoped
                     'type' => 'object',
                     'properties' => [
                         'remoteId' => $remoteId,
-                        'text' => ['type' => 'string', 'minLength' => 1, 'maxLength' => 65536],
-                        'private' => ['type' => 'boolean', 'description' => 'Whether the note is private'],
+                        'text' => ['type' => 'string', 'title' => 'Note', 'minLength' => 1, 'maxLength' => 65536],
+                        'private' => ['type' => 'boolean', 'title' => 'Private', 'description' => 'Whether the note is private'],
                     ],
                     'required' => ['text'],
                 ],
@@ -227,6 +232,14 @@ class RedmineConnector implements Connector, RateLimitScoped
                 $issueLink
             ),
         ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
+    {
+        return $this->fieldChoices()->options($connection, $field, $context);
     }
 
     /**
@@ -361,6 +374,15 @@ class RedmineConnector implements Connector, RateLimitScoped
             return new ConnectionTestResult(false, [], $error->getMessage());
         }
         throw $error;
+    }
+
+    private function fieldChoices(): RedmineFieldOptions
+    {
+        if ($this->fieldOptions === null) {
+            $this->fieldOptions = new RedmineFieldOptions($this->api());
+        }
+
+        return $this->fieldOptions;
     }
 
     private function api(): RedmineApi
