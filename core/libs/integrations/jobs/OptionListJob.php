@@ -1,0 +1,225 @@
+<?php
+
+/**
+ * Projects4Me Copyright (c) 2026. Licensing : http://legal.projects4.me/LICENSE.txt. Do not remove this line
+ */
+
+namespace Gaia\Libraries\Integrations\Jobs;
+
+use Gaia\Libraries\Integrations\ConnectionCredentials;
+use Gaia\Libraries\Integrations\ConnectionStatus;
+use Gaia\Libraries\Integrations\ConnectorConnection;
+use Gaia\Libraries\Integrations\ConnectorError;
+use Gaia\Libraries\Integrations\ConnectorNotFound;
+use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\FieldOption;
+use Gaia\Libraries\Integrations\OptionListStatus;
+use Gaia\Libraries\Integrations\ProvidesFieldOptions;
+use Gaia\Libraries\Runtime\JobError;
+use Gaia\Libraries\Runtime\JobQueue;
+use Gaia\Libraries\Runtime\NewJob;
+use Gaia\Libraries\Runtime\NonRetryableJobError;
+use Gaia\Libraries\Utils\SettingsCipher;
+use Phalcon\Db\Adapter\AdapterInterface;
+use Phalcon\Db\Enum;
+
+/**
+ * The `integration.options` job (Integrations D-026): a field's choices are never fetched in the request. `queue` adds
+ * the job of a stored Integrationoptionlist on the external lane, keyed by the row's id so it is queued once and by
+ * `connection:<id>` for the connector's per-connection concurrency; the caller does it inside the transaction that saves
+ * the row. `run` takes a `pending` row, refuses a connection that is not `active` without calling the remote, decrypts the
+ * credentials, calls the connector's `fieldOptions` and stores `done` with the options (at most MAX_OPTIONS, `truncated`
+ * set when the remote listed more), or `failed` with `<error class>: <message>`. A retryable or rate-limited connector
+ * error propagates so the job retries (on the last attempt it is stored as failed); a row no longer `pending` is left
+ * alone. The stored error never holds a credential value.
+ *
+ * @author  Agent Odysseus <agent.odysseus@projects4.me>
+ * @package Gaia\Libraries\Integrations\Jobs
+ * @license http://www.gnu.org/licenses/agpl.html AGPLv3
+ */
+class OptionListJob
+{
+    public const KIND = 'integration.options';
+    public const LANE = 'external';
+    public const PRIORITY = 10;
+
+    /**
+     * The most options stored for one list.
+     */
+    public const MAX_OPTIONS = 500;
+
+    private AdapterInterface $db;
+    private JobQueue $jobs;
+    private ?ConnectorRegistry $registry;
+    private ?SettingsCipher $cipher;
+
+    /**
+     * @param AdapterInterface       $db
+     * @param JobQueue               $jobs
+     * @param ConnectorRegistry|null $registry The registry file when null.
+     * @param SettingsCipher|null    $cipher   The configured key when null.
+     */
+    public function __construct(AdapterInterface $db, JobQueue $jobs, ?ConnectorRegistry $registry = null, ?SettingsCipher $cipher = null)
+    {
+        $this->db = $db;
+        $this->jobs = $jobs;
+        $this->registry = $registry;
+        $this->cipher = $cipher;
+    }
+
+    /**
+     * @param  string $listId
+     * @param  string $connectionId
+     * @return void
+     */
+    public function queue($listId, $connectionId)
+    {
+        $this->jobs->enqueue(new NewJob(self::LANE, self::KIND, ['listId' => (string) $listId], [
+            'priority' => self::PRIORITY,
+            'idempotencyKey' => self::KIND . ':' . $listId,
+            'concurrencyKey' => 'connection:' . $connectionId,
+        ]));
+    }
+
+    /**
+     * @param  array $payload listId.
+     * @param  bool  $lastAttempt
+     * @return bool Whether a list was run.
+     * @throws NonRetryableJobError When the payload names no list.
+     * @throws JobError When the connector failed in a way the job should retry.
+     */
+    public function run(array $payload, $lastAttempt = false)
+    {
+        $id = isset($payload['listId']) && is_string($payload['listId']) ? $payload['listId'] : '';
+        if ($id === '') {
+            throw new NonRetryableJobError('An integration.options job needs a listId.');
+        }
+        $list = $this->db->fetchOne(
+            'SELECT id, "connectionId", operation, field, context, status FROM integration_option_lists'
+            . ' WHERE id = ? AND deleted = false FOR UPDATE',
+            Enum::FETCH_ASSOC,
+            [$id]
+        );
+        if (!$list || $list['status'] !== OptionListStatus::PENDING) {
+            return false;
+        }
+        $connection = $this->db->fetchOne(
+            'SELECT id, "connectorKey", "connectorVersion", config, credentials, status FROM integration_connections'
+            . ' WHERE id = ? AND deleted = false',
+            Enum::FETCH_ASSOC,
+            [$list['connectionId']]
+        );
+        if (!$connection) {
+            return $this->fail($id, 'The connection no longer exists.');
+        }
+        if ($connection['status'] !== ConnectionStatus::ACTIVE) {
+            return $this->fail($id, 'The connection is ' . $connection['status'] . ', not active; the remote was not called.');
+        }
+        try {
+            $secrets = $this->secrets($connection['credentials']);
+        } catch (\RuntimeException $unreadable) {
+            return $this->fail($id, 'The stored credentials could not be read.');
+        }
+
+        try {
+            $connector = $this->registry()->get($connection['connectorKey'], $connection['connectorVersion']);
+            if (!$connector instanceof ProvidesFieldOptions) {
+                return $this->fail($id, 'The connector of this connection does not list field choices.');
+            }
+            $context = json_decode((string) $list['context'], true);
+            $options = $connector->fieldOptions(
+                new ConnectorConnection((string) $connection['id'], ConnectionCredentials::decode($connection['config']) ?? [], $secrets),
+                $list['operation'],
+                $list['field'],
+                is_array($context) ? $context : []
+            );
+        } catch (ConnectorNotFound $missing) {
+            return $this->fail($id, 'The connector of this connection is not registered.');
+        } catch (ConnectorError $error) {
+            if (($error->errorClass() === JobError::RETRYABLE || $error->errorClass() === JobError::RATE_LIMITED) && !$lastAttempt) {
+                throw $error->toJobError();
+            }
+
+            return $this->fail($id, $error->errorClass() . ': ' . $this->redacted($error->getMessage(), $secrets));
+        } catch (\Throwable $unexpected) {
+            if (!$lastAttempt) {
+                throw $unexpected;
+            }
+
+            return $this->fail($id, 'The connector failed unexpectedly: ' . $this->redacted($unexpected->getMessage(), $secrets));
+        }
+
+        $truncated = count($options) > self::MAX_OPTIONS;
+        $stored = array_map(
+            static fn (FieldOption $option) => ['value' => $option->value(), 'label' => $option->label()],
+            array_slice(array_values($options), 0, self::MAX_OPTIONS)
+        );
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'UPDATE integration_option_lists SET status = ?, options = ?, truncated = ?, error = NULL, "finishedAt" = ?,'
+            . ' "dateModified" = ? WHERE id = ?',
+            [OptionListStatus::DONE, json_encode($stored, JSON_INVALID_UTF8_SUBSTITUTE), $truncated ? 'true' : 'false', $now, $now, $id]
+        );
+
+        return true;
+    }
+
+    /**
+     * @param  string $id
+     * @param  string $error
+     * @return bool Always true: the row was run.
+     */
+    private function fail($id, $error)
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'UPDATE integration_option_lists SET status = ?, error = ?, "finishedAt" = ?, "dateModified" = ? WHERE id = ?',
+            [OptionListStatus::FAILED, $error, $now, $now, $id]
+        );
+
+        return true;
+    }
+
+    /**
+     * @param  string|null $stored
+     * @return array Secret name => plain value
+     * @throws \RuntimeException When a value cannot be decrypted.
+     */
+    private function secrets($stored): array
+    {
+        $secrets = [];
+        foreach ((ConnectionCredentials::decode($stored) ?? []) as $name => $value) {
+            if (is_string($value) && $value !== '') {
+                $secrets[(string) $name] = $this->cipher()->decrypt($value);
+            }
+        }
+
+        return $secrets;
+    }
+
+    /**
+     * @param  string $message
+     * @param  array  $secrets
+     * @return string
+     */
+    private function redacted($message, array $secrets): string
+    {
+        foreach ($secrets as $value) {
+            if (strlen($value) >= 4) {
+                $message = str_replace($value, '***', $message);
+            }
+        }
+
+        return $message;
+    }
+
+    private function registry(): ConnectorRegistry
+    {
+        return $this->registry ??= ConnectorRegistry::fromFile();
+    }
+
+    private function cipher(): SettingsCipher
+    {
+        return $this->cipher ??= SettingsCipher::fromConfig();
+    }
+}

@@ -1935,6 +1935,36 @@
       "attributes": {}
     },
     {
+      "id": "action:integrationoptionlist.get",
+      "type": "action",
+      "key": "integrationoptionlist.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationoptionlist.list",
+      "type": "action",
+      "key": "integrationoptionlist.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationoptionlist.options",
+      "type": "action",
+      "key": "integrationoptionlist.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationoptionlist.post",
+      "type": "action",
+      "key": "integrationoptionlist.post",
+      "attributes": {}
+    },
+    {
+      "id": "action:integrationoptionlist.related",
+      "type": "action",
+      "key": "integrationoptionlist.related",
+      "attributes": {}
+    },
+    {
       "id": "action:integrationwebhook.delete",
       "type": "action",
       "key": "integrationwebhook.delete",
@@ -5747,6 +5777,18 @@
       }
     },
     {
+      "id": "behaviour:integrationoptionlistBehavior",
+      "type": "behaviour",
+      "key": "integrationoptionlistBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\integrationoptionlistBehavior",
+        "file": "core/mvc/models/behaviors/integrationoptionlistBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:integrationwebhookBehavior",
       "type": "behaviour",
       "key": "integrationwebhookBehavior",
@@ -9099,6 +9141,22 @@
         "placeholders": [
           "integrationlinkId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "case",
+      "key": "acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -18285,6 +18343,22 @@
       }
     },
     {
+      "id": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "case",
+      "key": "backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
       "id": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
       "type": "case",
       "key": "backend/get-integrationwebhook-api-v1-integrationwebhook",
@@ -21378,6 +21452,22 @@
         "method": "POST",
         "path": "/api/v1/integrationconnectiontest",
         "resource": "integrationconnectiontest",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "case",
+      "key": "backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
         "enabled": false,
         "source": "backend-metadata",
         "placeholders": [],
@@ -30146,6 +30236,86 @@
         "placeholders": [
           "integrationlinkId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-needs-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-needs-operation-and-field",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-rejects-field-without-options",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-rejects-undeclared-operation",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-rejects-unknown-connection",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
         "stores": []
       }
     },
@@ -47810,6 +47980,21 @@
       }
     },
     {
+      "id": "component:OptionListQueue",
+      "type": "component",
+      "key": "OptionListQueue",
+      "attributes": {
+        "kind": "component",
+        "class": "Gaia\\MVC\\REST\\Controllers\\Components\\OptionListQueueComponent",
+        "file": "app/api/v1/controllers/components/OptionListQueueComponent.php",
+        "extends": null,
+        "implements": [],
+        "hooks": [
+          "afterCreateInTransaction"
+        ]
+      }
+    },
+    {
       "id": "component:Permission",
       "type": "component",
       "key": "Permission",
@@ -48448,6 +48633,17 @@
         "rest": true,
         "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationlinkController",
         "file": "app/api/v1/controllers/IntegrationlinkController.php",
+        "extends": "RestController"
+      }
+    },
+    {
+      "id": "controller:integrationoptionlist",
+      "type": "controller",
+      "key": "integrationoptionlist",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IntegrationoptionlistController",
+        "file": "app/api/v1/controllers/IntegrationoptionlistController.php",
         "extends": "RestController"
       }
     },
@@ -55199,6 +55395,173 @@
         "length": "36",
         "null": false,
         "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.connectionId",
+      "type": "field",
+      "key": "Integrationoptionlist.connectionId",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_CONNECTION_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.context",
+      "type": "field",
+      "key": "Integrationoptionlist.context",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_CONTEXT",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.createdUser",
+      "type": "field",
+      "key": "Integrationoptionlist.createdUser",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_CREATED_USER",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "relatedIdentifier": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.createdUserName",
+      "type": "field",
+      "key": "Integrationoptionlist.createdUserName",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_CREATED_USER_NAME",
+        "type": "varchar",
+        "length": "50",
+        "null": false,
+        "linkedTo": "createdUser"
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.dateCreated",
+      "type": "field",
+      "key": "Integrationoptionlist.dateCreated",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_DATE_CREATED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.dateModified",
+      "type": "field",
+      "key": "Integrationoptionlist.dateModified",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_DATE_MODIFIED",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.deleted",
+      "type": "field",
+      "key": "Integrationoptionlist.deleted",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_DELETED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0,
+        "acl": false
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.error",
+      "type": "field",
+      "key": "Integrationoptionlist.error",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_ERROR",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.field",
+      "type": "field",
+      "key": "Integrationoptionlist.field",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_FIELD",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.finishedAt",
+      "type": "field",
+      "key": "Integrationoptionlist.finishedAt",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_FINISHED_AT",
+        "type": "datetime",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.id",
+      "type": "field",
+      "key": "Integrationoptionlist.id",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_ID",
+        "type": "varchar",
+        "length": "36",
+        "null": false,
+        "identifier": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.operation",
+      "type": "field",
+      "key": "Integrationoptionlist.operation",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_OPERATION",
+        "type": "varchar",
+        "length": "100",
+        "null": false
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.options",
+      "type": "field",
+      "key": "Integrationoptionlist.options",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_OPTIONS",
+        "type": "text",
+        "null": true
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.status",
+      "type": "field",
+      "key": "Integrationoptionlist.status",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_STATUS",
+        "type": "varchar",
+        "length": "10",
+        "null": false,
+        "default": "pending"
+      }
+    },
+    {
+      "id": "field:Integrationoptionlist.truncated",
+      "type": "field",
+      "key": "Integrationoptionlist.truncated",
+      "attributes": {
+        "label": "LBL_INTEGRATION_OPTION_LISTS_TRUNCATED",
+        "type": "bool",
+        "length": "1",
+        "null": false,
+        "default": 0
       }
     },
     {
@@ -67897,6 +68260,19 @@
       }
     },
     {
+      "id": "model:Integrationoptionlist",
+      "type": "model",
+      "key": "Integrationoptionlist",
+      "attributes": {
+        "file": "app/metadata/model/Integrationoptionlist.php",
+        "tableName": "integration_option_lists",
+        "isView": false,
+        "registered": true,
+        "hasMetadata": true,
+        "acl": null
+      }
+    },
+    {
       "id": "model:Integrationratebucket",
       "type": "model",
       "key": "Integrationratebucket",
@@ -70532,6 +70908,24 @@
       "id": "permission:integrationlink.get",
       "type": "permission",
       "key": "integrationlink.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationoptionlist.create",
+      "type": "permission",
+      "key": "integrationoptionlist.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:integrationoptionlist.get",
+      "type": "permission",
+      "key": "integrationoptionlist.get",
       "attributes": {
         "kind": "action",
         "scoped": false
@@ -74194,6 +74588,26 @@
       "attributes": {
         "kind": "hasOne",
         "primaryKey": "workspaceId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationoptionlist.connection",
+      "type": "relationship",
+      "key": "Integrationoptionlist.connection",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "connectionId",
+        "relatedKey": "id"
+      }
+    },
+    {
+      "id": "relationship:Integrationoptionlist.createdBy",
+      "type": "relationship",
+      "key": "Integrationoptionlist.createdBy",
+      "attributes": {
+        "kind": "hasOne",
+        "primaryKey": "createdUser",
         "relatedKey": "id"
       }
     },
@@ -79109,6 +79523,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/integrationoptionlist",
+      "type": "route",
+      "key": "GET /api/v1/integrationoptionlist",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationoptionlist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationoptionlist"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationoptionlist/{id}",
+      "type": "route",
+      "key": "GET /api/v1/integrationoptionlist/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationoptionlist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationoptionlist/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/integrationoptionlist/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/integrationoptionlist/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationoptionlist",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/integrationoptionlist/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/integrationwebhook",
       "type": "route",
       "key": "GET /api/v1/integrationwebhook",
@@ -81770,6 +82220,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/integrationlink"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/integrationoptionlist",
+      "type": "route",
+      "key": "OPTIONS /api/v1/integrationoptionlist",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationoptionlist",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/integrationoptionlist"
       }
     },
     {
@@ -84470,6 +84932,18 @@
         "version": "v1",
         "method": "POST",
         "path": "/api/v1/integrationhook"
+      }
+    },
+    {
+      "id": "route:POST /api/v1/integrationoptionlist",
+      "type": "route",
+      "key": "POST /api/v1/integrationoptionlist",
+      "attributes": {
+        "type": "rest",
+        "name": "integrationoptionlist",
+        "version": "v1",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist"
       }
     },
     {
@@ -87417,6 +87891,26 @@
       "from": "action:integrationlink.related",
       "type": "requires",
       "to": "permission:integrationlink.get"
+    },
+    {
+      "from": "action:integrationoptionlist.get",
+      "type": "requires",
+      "to": "permission:integrationoptionlist.get"
+    },
+    {
+      "from": "action:integrationoptionlist.list",
+      "type": "requires",
+      "to": "permission:integrationoptionlist.get"
+    },
+    {
+      "from": "action:integrationoptionlist.post",
+      "type": "requires",
+      "to": "permission:integrationoptionlist.create"
+    },
+    {
+      "from": "action:integrationoptionlist.related",
+      "type": "requires",
+      "to": "permission:integrationoptionlist.get"
     },
     {
       "from": "action:integrationwebhook.delete",
@@ -94712,6 +95206,36 @@
       "from": "case:acl/acl-integrationlink-update-refused",
       "type": "uses_fixture",
       "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:acl/acl-integrationoptionlist-create-denied-without-workspace-update",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
     },
     {
       "from": "case:acl/acl-integrationwebhook-create-denied-without-workspace-update",
@@ -112174,6 +112698,31 @@
       "to": "fixture:integrationlinkId"
     },
     {
+      "from": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "exercises",
+      "to": "route:GET /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:backend/get-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
       "from": "case:backend/get-integrationwebhook-api-v1-integrationwebhook",
       "type": "asserts",
       "to": "assertion:shape"
@@ -117650,6 +118199,31 @@
     },
     {
       "from": "case:backend/post-integrationconnectiontest-api-v1-integrationconnectiontest",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:backend/post-integrationoptionlist-api-v1-integrationoptionlist",
       "type": "runs_as",
       "to": "profile:default"
     },
@@ -133837,6 +134411,131 @@
       "from": "case:client/integrationlink-list-by-connection",
       "type": "uses_fixture",
       "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-connection",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-needs-operation-and-field",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-field-without-options",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-undeclared-operation",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-rejects-unknown-connection",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:client/integrationwebhook-cleanup-connection",
@@ -166934,6 +167633,41 @@
       "to": "model:Integrationlink"
     },
     {
+      "from": "controller:integrationoptionlist",
+      "type": "has_action",
+      "to": "action:integrationoptionlist.get"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "has_action",
+      "to": "action:integrationoptionlist.list"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "has_action",
+      "to": "action:integrationoptionlist.options"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "has_action",
+      "to": "action:integrationoptionlist.post"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "has_action",
+      "to": "action:integrationoptionlist.related"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "serves",
+      "to": "model:Integrationoptionlist"
+    },
+    {
+      "from": "controller:integrationoptionlist",
+      "type": "uses_component",
+      "to": "component:OptionListQueue"
+    },
+    {
       "from": "controller:integrationwebhook",
       "type": "has_action",
       "to": "action:integrationwebhook.delete"
@@ -170147,6 +170881,11 @@
       "from": "field:Integrationconnectiontest.createdUserName",
       "type": "linked_to",
       "to": "field:Integrationconnectiontest.createdUser"
+    },
+    {
+      "from": "field:Integrationoptionlist.createdUserName",
+      "type": "linked_to",
+      "to": "field:Integrationoptionlist.createdUser"
     },
     {
       "from": "field:Integrationwebhook.createdUserName",
@@ -174947,6 +175686,116 @@
       "from": "model:Integrationlink",
       "type": "has_relationship",
       "to": "relationship:Integrationlink.workspace"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.connectionId"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.context"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.createdUser"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.createdUserName"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.dateCreated"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.dateModified"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.deleted"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.error"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.field"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.finishedAt"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.id"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.operation"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.options"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.status"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_field",
+      "to": "field:Integrationoptionlist.truncated"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_relationship",
+      "to": "relationship:Integrationoptionlist.connection"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "has_relationship",
+      "to": "relationship:Integrationoptionlist.createdBy"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "uses_behaviour",
+      "to": "behaviour:createdUserBehavior"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateCreatedBehavior"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "uses_behaviour",
+      "to": "behaviour:dateModifiedBehavior"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "uses_behaviour",
+      "to": "behaviour:integrationoptionlistBehavior"
+    },
+    {
+      "from": "model:Integrationoptionlist",
+      "type": "uses_behaviour",
+      "to": "behaviour:softDeleteBehavior"
     },
     {
       "from": "model:Integrationratebucket",
@@ -185309,6 +186158,16 @@
       "to": "model:Workspace"
     },
     {
+      "from": "relationship:Integrationoptionlist.connection",
+      "type": "targets",
+      "to": "model:Integrationconnection"
+    },
+    {
+      "from": "relationship:Integrationoptionlist.createdBy",
+      "type": "targets",
+      "to": "model:User"
+    },
+    {
       "from": "relationship:Integrationwebhook.connection",
       "type": "targets",
       "to": "model:Integrationconnection"
@@ -187554,6 +188413,21 @@
       "to": "action:integrationlink.related"
     },
     {
+      "from": "route:GET /api/v1/integrationoptionlist",
+      "type": "handled_by",
+      "to": "action:integrationoptionlist.list"
+    },
+    {
+      "from": "route:GET /api/v1/integrationoptionlist/{id}",
+      "type": "handled_by",
+      "to": "action:integrationoptionlist.get"
+    },
+    {
+      "from": "route:GET /api/v1/integrationoptionlist/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:integrationoptionlist.related"
+    },
+    {
       "from": "route:GET /api/v1/integrationwebhook",
       "type": "handled_by",
       "to": "action:integrationwebhook.list"
@@ -188662,6 +189536,11 @@
       "from": "route:OPTIONS /api/v1/integrationlink",
       "type": "handled_by",
       "to": "action:integrationlink.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/integrationoptionlist",
+      "type": "handled_by",
+      "to": "action:integrationoptionlist.options"
     },
     {
       "from": "route:OPTIONS /api/v1/integrationwebhook",
@@ -189787,6 +190666,11 @@
       "from": "route:POST /api/v1/integrationhook",
       "type": "handled_by",
       "to": "action:integrationhook.post"
+    },
+    {
+      "from": "route:POST /api/v1/integrationoptionlist",
+      "type": "handled_by",
+      "to": "action:integrationoptionlist.post"
     },
     {
       "from": "route:POST /api/v1/integrationwebhook",

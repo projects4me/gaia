@@ -1,0 +1,26 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationoptionlist-create-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "no-such-connection",
+            "operation": "create_item",
+            "field": "type"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may list the choices of integration connection fields."
+      }
+    }
+  ]
+}
