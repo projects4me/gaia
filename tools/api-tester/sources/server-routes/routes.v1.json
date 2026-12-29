@@ -411,6 +411,14 @@
             ],
             "identifier": "id"
         },
+        "integrationoptionlist": {
+            "path": "/api/:version/integrationoptionlist",
+            "allowedMethods": [
+                "GET",
+                "POST"
+            ],
+            "identifier": "id"
+        },
         "integrationinbox": {
             "path": "/api/:version/integrationinbox",
             "allowedMethods": [

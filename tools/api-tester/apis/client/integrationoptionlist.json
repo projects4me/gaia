@@ -1,0 +1,107 @@
+{
+  "apis": [
+    {
+      "id": "integrationoptionlist-create-rejects-unknown-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "no-such-connection",
+            "operation": "create_item",
+            "field": "type"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationoptionlist-create-needs-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "",
+            "operation": "create_item",
+            "field": "type"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationoptionlist-create-needs-operation-and-field",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationoptionlist-create-rejects-undeclared-operation",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001",
+            "operation": "no_such_operation",
+            "field": "type"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationoptionlist-create-rejects-field-without-options",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001",
+            "operation": "create_item",
+            "field": "name"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    }
+  ]
+}

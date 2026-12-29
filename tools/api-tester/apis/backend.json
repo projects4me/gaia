@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 324,
-        "enabled": 279,
-        "disabled": 45,
-        "routeResources": 106,
-        "withMetadata": 78,
+        "total": 326,
+        "enabled": 280,
+        "disabled": 46,
+        "routeResources": 107,
+        "withMetadata": 79,
         "skippedResources": 26
     },
     "apis": [
@@ -2527,6 +2527,46 @@
             },
             "enabled": false,
             "skipReason": "A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationoptionlist-api-v1-integrationoptionlist",
+            "method": "GET",
+            "path": "/api/v1/integrationoptionlist",
+            "resource": "integrationoptionlist",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-integrationoptionlist-api-v1-integrationoptionlist",
+            "method": "POST",
+            "path": "/api/v1/integrationoptionlist",
+            "resource": "integrationoptionlist",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "integrationoptionlist",
+                    "attributes": {
+                        "connectionId": "api-integrationoptionlist-connection",
+                        "operation": "api-integrationoptionlist-operation",
+                        "field": "api-integrationoptionlist-field"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST needs an existing connection, an operation and a field that lists choices, and queues a job whose result is stored (Integrations D-026); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

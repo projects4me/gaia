@@ -21,6 +21,14 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
+    // Integrations D-026: deletes the option lists older than a day.
+    'integrationoptionlist.cleanup' => [
+        'intervalSeconds' => 86400,
+        'jobKind' => 'integrationoptionlist.cleanup',
+        'lane' => 'bulk',
+        'payload' => [],
+        'misfirePolicy' => 'fire_once',
+    ],
     'workflowdryrun.cleanup' => [
         'intervalSeconds' => 86400,
         'jobKind' => 'workflowdryrun.cleanup',
