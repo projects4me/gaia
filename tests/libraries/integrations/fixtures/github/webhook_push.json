@@ -1,0 +1,28 @@
+{
+  "ref": "refs/heads/main",
+  "before": "0000000000000000000000000000000000000001",
+  "after": "0000000000000000000000000000000000000002",
+  "created": false,
+  "deleted": false,
+  "forced": false,
+  "compare": "https://github.com/projects4me/sandbox/compare/000000000001...000000000002",
+  "commits": [
+    {
+      "id": "0000000000000000000000000000000000000002",
+      "message": "Fix the login redirect",
+      "timestamp": "2026-12-28T10:00:00Z",
+      "url": "https://github.com/projects4me/sandbox/commit/0000000000000000000000000000000000000002",
+      "author": {"name": "Ada Lovelace", "email": "ada@example.com", "username": "ada"}
+    }
+  ],
+  "head_commit": {
+    "id": "0000000000000000000000000000000000000002",
+    "message": "Fix the login redirect",
+    "timestamp": "2026-12-28T10:00:00Z",
+    "url": "https://github.com/projects4me/sandbox/commit/0000000000000000000000000000000000000002",
+    "author": {"name": "Ada Lovelace", "email": "ada@example.com", "username": "ada"}
+  },
+  "pusher": {"name": "ada", "email": "ada@example.com"},
+  "repository": {"id": 186853002, "name": "sandbox", "full_name": "projects4me/sandbox", "html_url": "https://github.com/projects4me/sandbox", "private": false},
+  "sender": {"id": 1001, "login": "ada", "html_url": "https://github.com/ada", "type": "User"}
+}

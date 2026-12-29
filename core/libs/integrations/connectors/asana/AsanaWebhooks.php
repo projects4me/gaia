@@ -48,16 +48,19 @@ final class AsanaWebhooks
     public function triggers(): array
     {
         $string = ['type' => 'string'];
-        $resource = ['type' => 'object', 'properties' => ['gid' => $string, 'resource_type' => $string, 'resource_subtype' => $string], 'required' => ['gid', 'resource_type']];
+        $resource = ['type' => 'object', 'properties' => ['gid' => $string, 'resource_type' => $string, 'resource_subtype' => $string, 'name' => $string], 'required' => ['gid', 'resource_type']];
         $payload = [
             'type' => 'object',
             'properties' => [
                 'action' => $string,
                 'created_at' => $string,
-                'user' => ['type' => 'object'],
+                'user' => ['type' => 'object', 'properties' => ['gid' => $string, 'resource_type' => $string, 'name' => $string]],
                 'resource' => $resource,
-                'parent' => ['type' => ['object', 'null']],
-                'change' => ['type' => 'object'],
+                'parent' => ['type' => ['object', 'null'], 'properties' => ['gid' => $string, 'resource_type' => $string, 'name' => $string]],
+                'change' => [
+                    'type' => 'object',
+                    'properties' => ['field' => $string, 'action' => $string, 'new_value' => ['type' => ['string', 'number', 'boolean', 'object', 'array', 'null']], 'added_value' => ['type' => ['string', 'number', 'boolean', 'object', 'array', 'null']], 'removed_value' => ['type' => ['string', 'number', 'boolean', 'object', 'array', 'null']]],
+                ],
             ],
             'required' => ['action', 'resource'],
         ];

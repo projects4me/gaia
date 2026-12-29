@@ -59,6 +59,10 @@ final class MondayWebhooks
             'pulseId' => ['type' => ['integer', 'string']],
             'pulseName' => $string,
             'groupId' => $string,
+            'groupName' => $string,
+            'groupColor' => $string,
+            'isTopGroup' => ['type' => 'boolean'],
+            'app' => $string,
             'type' => $string,
             'triggerTime' => $string,
             'triggerUuid' => $string,
@@ -71,13 +75,13 @@ final class MondayWebhooks
                 'required' => ['event'],
             ];
         };
-        $column = ['columnId' => $string, 'columnType' => $string, 'columnTitle' => $string, 'value' => ['type' => ['object', 'array', 'null']], 'previousValue' => ['type' => ['object', 'array', 'null']]];
+        $column = ['columnId' => $string, 'columnType' => $string, 'columnTitle' => $string, 'value' => ['type' => ['object', 'array', 'null']], 'previousValue' => ['type' => ['object', 'array', 'null']], 'changedAt' => ['type' => 'number']];
 
         return [
             new TriggerDescriptor(self::EVENT_CREATE_PULSE, $wrap(['columnValues' => ['type' => 'object']])),
             new TriggerDescriptor(self::EVENT_UPDATE_COLUMN_VALUE, $wrap($column)),
             new TriggerDescriptor(self::EVENT_CHANGE_STATUS, $wrap($column)),
-            new TriggerDescriptor(self::EVENT_CREATE_UPDATE, $wrap(['updateId' => ['type' => ['integer', 'string']], 'body' => $string, 'textBody' => $string])),
+            new TriggerDescriptor(self::EVENT_CREATE_UPDATE, $wrap(['updateId' => ['type' => ['integer', 'string']], 'body' => $string, 'textBody' => $string, 'replyId' => ['type' => ['integer', 'string', 'null']]])),
         ];
     }
 
