@@ -137,7 +137,13 @@ class WorkflowTestRun
         }
         $context = new RunContext(
             create_guid(),
-            ['id' => $workflow['id'], 'name' => $workflow['name'], 'version' => $workflow['version']],
+            [
+                'id' => $workflow['id'],
+                'name' => $workflow['name'],
+                'version' => $workflow['version'],
+                'kind' => $workflow['kind'] ?? null,
+                'workspaceId' => $workflow['workspaceId'] ?? null,
+            ],
             $workflow['ownerId'] ?: $workflow['createdUser'],
             $payload
         );

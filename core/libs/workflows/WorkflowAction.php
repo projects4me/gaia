@@ -88,16 +88,17 @@ abstract class WorkflowAction
     /**
      * The project member a user setting names; the workflow's acting user
      * when the setting is unset and a default is allowed. Either way the
-     * user must be a member of the run's project.
+     * user must be a member of the project: the run's, or the one given.
      *
-     * @param  array      $config
-     * @param  string     $name
-     * @param  RunContext $context
-     * @param  bool       $defaultsToActingUser
+     * @param  array       $config
+     * @param  string      $name
+     * @param  RunContext  $context
+     * @param  bool        $defaultsToActingUser
+     * @param  string|null $projectId The project the user must belong to; null for the run's
      * @return string
      * @throws WorkflowStepException
      */
-    protected function user(array $config, $name, RunContext $context, $defaultsToActingUser = false)
+    protected function user(array $config, $name, RunContext $context, $defaultsToActingUser = false, $projectId = null)
     {
         $setting = isset($config[$name]) ? $config[$name] : null;
         if (($setting === null || $setting === '') && $defaultsToActingUser) {
@@ -105,7 +106,12 @@ abstract class WorkflowAction
             $setting = $context->actingUserId;
         }
 
-        return $this->users->select($name, $setting, $context->values(), $this->expressions, TransformContext::forRun($context));
+        $values = $context->values();
+        if ($projectId !== null) {
+            $values['projectId'] = (string) $projectId;
+        }
+
+        return $this->users->select($name, $setting, $values, $this->expressions, TransformContext::forRun($context));
     }
 
     /**

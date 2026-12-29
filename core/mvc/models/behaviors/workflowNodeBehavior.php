@@ -7,6 +7,7 @@
 namespace Gaia\MVC\Models\Behaviors;
 
 use Gaia\Libraries\Workflows\ConnectorAction;
+use Gaia\Libraries\Workflows\CreateIssueTargets;
 use Gaia\Libraries\Workflows\InboundWebhookTargets;
 use Gaia\Libraries\Workflows\NodeConfigRules;
 use Gaia\Libraries\Workflows\NodeKindCatalog;
@@ -138,6 +139,9 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
         if (!$this->checkWorkflowKind($model, $category, $kind)) {
             return false;
         }
+        if (!$this->checkCreateIssueTargets($model, $category, $kind, $config)) {
+            return false;
+        }
 
         return $category !== NodeKindCatalog::TRIGGER || $this->checkSingleTrigger($model);
     }
@@ -185,6 +189,27 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
 
         return ($workflow !== null && WorkflowKind::isIntegrationFlow($workflow['kind']))
             || $this->reject($model, 'kind', $refusal);
+    }
+
+    /**
+     * A create_issue step names a project of the workflow's workspace and a type of that project, and in an
+     * integration flow it must name a project (Workflows D-022); publish checks it again.
+     *
+     * @param  ModelInterface $model
+     * @param  string         $category
+     * @param  string         $kind
+     * @param  array          $config
+     * @return bool
+     */
+    protected function checkCreateIssueTargets($model, $category, $kind, array $config)
+    {
+        if (!CreateIssueTargets::applies($category, $kind)) {
+            return true;
+        }
+        $workflow = (new WorkflowGraphReader())->workflow((string) $model->workflowId);
+        $error = $this->createIssueTargets()->configError($config, $workflow);
+
+        return $error === null || $this->reject($model, 'config', $error);
     }
 
     /**
@@ -266,6 +291,14 @@ class workflowNodeBehavior extends Behavior implements BehaviorInterface
     protected function workspaceRule()
     {
         return new WorkflowWorkspace();
+    }
+
+    /**
+     * @return CreateIssueTargets
+     */
+    protected function createIssueTargets()
+    {
+        return new CreateIssueTargets();
     }
 
     /**

@@ -41767,6 +41767,62 @@
       }
     },
     {
+      "id": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "case",
+      "key": "client/workflownode-create-issue-in-integration-flow-needs-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-create-issue.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "case",
+      "key": "client/workflownode-create-issue-project-of-other-workspace-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-create-issue.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId",
+          "otherProjectId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "case",
+      "key": "client/workflownode-create-issue-type-of-other-project-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/workflow-create-issue.json",
+        "method": "POST",
+        "path": "/api/v1/workflownode",
+        "resource": "workflownode",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "integrationFlowId",
+          "projectId"
+        ],
+        "stores": []
+      }
+    },
+    {
       "id": "case:client/workflownode-create-rejects-agent-of-other-workspace",
       "type": "case",
       "key": "client/workflownode-create-rejects-agent-of-other-workspace",
@@ -156146,6 +156202,121 @@
       "from": "case:client/workflownode-create-inbound-webhook-rejected-in-business-workflow",
       "type": "runs_as",
       "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-in-integration-flow-needs-project",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-project-of-other-workspace-refused",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "covers",
+      "to": "controller:workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/workflownode"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "uses_fixture",
+      "to": "fixture:integrationFlowId"
+    },
+    {
+      "from": "case:client/workflownode-create-issue-type-of-other-project-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
     },
     {
       "from": "case:client/workflownode-create-rejects-agent-of-other-workspace",
