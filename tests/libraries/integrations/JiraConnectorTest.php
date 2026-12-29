@@ -22,6 +22,7 @@ use Gaia\Libraries\Integrations\WebhookContext;
 use Gaia\Libraries\Integrations\WebhookRequest;
 use Gaia\Libraries\Runtime\JobError;
 use Gaia\Libraries\Workflows\SideEffectClass;
+use Gaia\Tests\Libraries\Security\JsonSchemaSubset;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\Middleware;
@@ -51,6 +52,51 @@ class JiraConnectorTest extends TestCase
      * @var array
      */
     private $history = [];
+
+    public function testTheTriggerSchemasDescribeTheMappableFieldsAndRecordedDeliveriesValidate()
+    {
+        $triggers = [];
+        foreach ($this->connector([])->triggers() as $trigger) {
+            $triggers[$trigger->eventType()] = $trigger->payloadSchema();
+        }
+        $paths = ['description', 'issuetype', 'priority', 'status', 'labels', 'project', 'assignee', 'reporter', 'created', 'updated', 'duedate'];
+        foreach (['jira.issue_created', 'jira.issue_updated', 'jira.comment_created'] as $type) {
+            foreach ($paths as $path) {
+                $this->assertArrayHasKey($path, $triggers[$type]['properties']['issue']['properties']['fields']['properties'], $type);
+            }
+            $this->assertEqualsCanonicalizing(['accountId', 'displayName', 'emailAddress'], array_keys($triggers[$type]['properties']['user']['properties']), $type);
+        }
+        $this->assertEqualsCanonicalizing(['id', 'body', 'author', 'created'], array_keys($triggers['jira.comment_created']['properties']['comment']['properties']));
+        $this->assertSame(['webhookEvent', 'issue'], $triggers['jira.issue_created']['required']);
+        $this->assertSame(['id', 'key'], $triggers['jira.issue_created']['properties']['issue']['required']);
+
+        foreach (['webhook_issue_created' => 'jira.issue_created', 'webhook_issue_updated' => 'jira.issue_updated', 'webhook_comment_created' => 'jira.comment_created'] as $fixture => $type) {
+            $violations = JsonSchemaSubset::violations(json_decode(self::body($fixture)), json_decode(json_encode($triggers[$type])));
+            $this->assertSame([], $violations, $fixture);
+        }
+    }
+
+    public function testTheTriggerSchemasAcceptAtlassianDocumentFormatAndNullValues()
+    {
+        $schemas = [];
+        foreach ($this->connector([])->triggers() as $trigger) {
+            $schemas[$trigger->eventType()] = json_decode(json_encode($trigger->payloadSchema()));
+        }
+        $adf = ['type' => 'doc', 'version' => 1, 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]];
+
+        $issue = json_decode(self::body('webhook_issue_created'), true);
+        $issue['issue']['fields']['description'] = $adf;
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($issue)), $schemas['jira.issue_created']), 'ADF description');
+        $issue['issue']['fields']['description'] = null;
+        $issue['issue']['fields']['reporter']['emailAddress'] = null;
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($issue)), $schemas['jira.issue_created']), 'null description and emailAddress');
+
+        $comment = json_decode(self::body('webhook_comment_created'), true);
+        $comment['comment']['body'] = $adf;
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($comment)), $schemas['jira.comment_created']), 'ADF body');
+        $comment['comment']['body'] = null;
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($comment)), $schemas['jira.comment_created']), 'null body');
+    }
 
     public function testTheRegistryResolvesJiraVersionOne()
     {
