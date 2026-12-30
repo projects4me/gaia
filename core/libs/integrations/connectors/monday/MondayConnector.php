@@ -67,6 +67,12 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
     public const OP_ADD_UPDATE = 'add_update';
     public const OP_GET_ITEM = 'get_item';
 
+    /**
+     * The inputs create_item and update_item pre-fill from an issue, read from the integration payload (Integrations
+     * D-002, D-028). Board, group and column values are site-specific and get no default.
+     */
+    public const ISSUE_INPUT_DEFAULTS = ['name' => '{resource.subject}'];
+
     private const CONCURRENCY_PER_CONNECTION = 2;
 
     /**
@@ -116,6 +122,7 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
         $name = ['type' => 'string', 'title' => 'Name', 'description' => "The item's name", 'minLength' => 1, 'maxLength' => 255];
         $columnValues = ['type' => 'object', 'title' => 'Column values', 'description' => 'Column values by column id, in monday.com\'s column value format'];
         $itemLink = OperationLink::targets('monday.item');
+        $nameDefaults = ['issue' => self::ISSUE_INPUT_DEFAULTS];
 
         return [
             new OperationDescriptor(
@@ -144,7 +151,8 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                 [],
                 false,
                 null,
-                OperationLink::creates('monday.item')
+                OperationLink::creates('monday.item'),
+                $nameDefaults
             ),
             new OperationDescriptor(
                 self::OP_UPDATE_ITEM,
@@ -157,7 +165,8 @@ class MondayConnector implements Connector, RateLimitScoped, RegistersWebhooks, 
                 [],
                 true,
                 null,
-                $itemLink
+                $itemLink,
+                $nameDefaults
             ),
             new OperationDescriptor(
                 self::OP_SET_STATUS,

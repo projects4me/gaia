@@ -10,6 +10,9 @@ use Gaia\Libraries\Integrations\ConnectorCatalog;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\Connectors\Jira\JiraConnector;
 use Gaia\Libraries\Integrations\Connectors\Jira\JiraWebhooks;
+use Gaia\Libraries\Integrations\Connectors\Monday\MondayConnector;
+use Gaia\Libraries\Integrations\Connectors\Monday\MondayWebhooks;
+use Gaia\Libraries\Integrations\Connectors\Redmine\RedmineConnector;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -104,6 +107,60 @@ class ConnectorCatalogTest extends TestCase
         );
         $this->assertSame(['issue' => JiraConnector::ISSUE_INPUT_DEFAULTS], $operations[JiraConnector::OP_UPDATE_ISSUE]);
         $this->assertSame('{}', json_encode($operations['get_issue']));
+    }
+
+    /**
+     * Acceptance (D-028): monday.com's item triggers send a create_issue subject from the item name, its
+     * create_item and update_item operations the name from an issue; its create_update trigger and other operations send none.
+     *
+     * @return void
+     */
+    public function testSendsMondaysDefaultMappingsAndInputs()
+    {
+        $monday = $this->latest('monday');
+        $triggers = array_column($monday['triggers'], 'defaultMappings', 'eventType');
+        $operations = array_column($monday['operations'], 'defaultInputs', 'name');
+
+        $mappings = ['create_issue' => ['subject' => '{event.pulseName}']];
+        $this->assertSame($mappings, $triggers[MondayWebhooks::EVENT_CREATE_PULSE]);
+        $this->assertSame($mappings, $triggers[MondayWebhooks::EVENT_UPDATE_COLUMN_VALUE]);
+        $this->assertSame($mappings, $triggers[MondayWebhooks::EVENT_CHANGE_STATUS]);
+        $this->assertSame('{}', json_encode($triggers[MondayWebhooks::EVENT_CREATE_UPDATE]));
+        $this->assertSame(['issue' => ['name' => '{resource.subject}']], $operations[MondayConnector::OP_CREATE_ITEM]);
+        $this->assertSame(['issue' => ['name' => '{resource.subject}']], $operations[MondayConnector::OP_UPDATE_ITEM]);
+        $this->assertSame('{}', json_encode($operations[MondayConnector::OP_SET_STATUS]));
+        $this->assertSame('{}', json_encode($operations[MondayConnector::OP_GET_ITEM]));
+    }
+
+    /**
+     * Acceptance (D-028): Redmine has no triggers; create_issue and update_issue send subject and description, and no
+     * priority, tracker or project (the instance's own ids).
+     *
+     * @return void
+     */
+    public function testSendsRedminesDefaultInputsOnly()
+    {
+        $redmine = $this->latest('redmine');
+        $operations = array_column($redmine['operations'], 'defaultInputs', 'name');
+
+        $this->assertSame([], $redmine['triggers']);
+        $expected = ['issue' => ['subject' => '{resource.subject}', 'description' => '{resource.description}']];
+        $this->assertSame($expected, $operations[RedmineConnector::OP_CREATE_ISSUE]);
+        $this->assertSame($expected, $operations[RedmineConnector::OP_UPDATE_ISSUE]);
+        $this->assertSame('{}', json_encode($operations[RedmineConnector::OP_SET_STATUS]));
+        $this->assertSame('{}', json_encode($operations[RedmineConnector::OP_ADD_NOTE]));
+        $this->assertSame('{}', json_encode($operations[RedmineConnector::OP_GET_ISSUE]));
+    }
+
+    /**
+     * @param string $key
+     * @return array The latest catalog entry of the connector
+     */
+    private function latest(string $key): array
+    {
+        $entries = (new ConnectorCatalog(ConnectorRegistry::fromFile()))->all();
+
+        return array_values(array_filter($entries, static fn(array $entry): bool => $entry['key'] === $key && $entry['latest']))[0];
     }
 
     /**
