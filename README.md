@@ -41,14 +41,22 @@ Platform doc section 5).
   the queue cleanly.
 - **Helm**: `helm/templates/worker.yaml` renders one Deployment per entry of `workers` in the values file
   (`name`, `lanes`, `replicas`, optional `connections` and `resources`), with the web Deployment's `env` and a
-  `terminationGracePeriodSeconds` of 35.
+  `terminationGracePeriodSeconds` of 35. Like the web pods, the worker pods carry a `date` label that changes on
+  every render, so each `helm upgrade` rolls them onto the newly pushed image: CD always deploys the same moving tag
+  (`<env>-latest`), and without the label workers keep the image they started on and miss new job kinds ("No handler
+  runs the job kind"). CD deploys from the server's copy of the chart (`OVH_GAIA_HELM_PATH`), so copy chart changes
+  there.
+- **Stopping**: the worker stops gracefully on SIGTERM (it needs the `pcntl` extension, which both Dockerfiles add).
+  The image's stop signal is SIGWINCH, Apache's graceful stop for the web tier, which the worker ignores, so the
+  worker gets SIGTERM from a `preStop` hook in Helm and from `stop_signal` in compose.
 
 **Database connection budget.** Each worker process opens `RUNTIME_WORKER_CONNECTIONS` connections (default 2, the
 minimum: a control connection for claims, leases and NOTIFY, and the handler's). The web tier is separate: each PHP
 request holds one connection, so web connections peak at the number of concurrent Apache workers across web replicas.
 Keep `web replicas x Apache MaxRequestWorkers + sum(worker replicas x RUNTIME_WORKER_CONNECTIONS)` below Postgres
 `max_connections`, minus headroom for migrations and admin sessions. With the dev values (3 workers) that is 6
-connections for the runtime.
+connections for the runtime. Every deploy rolls the workers, and an old and a new pod of a Deployment overlap until
+the old one stops (up to its 35 s grace), so allow for the worker connections twice over during a rollout.
 
 ## Cache
 

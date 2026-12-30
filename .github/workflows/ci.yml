@@ -46,6 +46,9 @@ jobs:
       run: |
         docker exec gaia-ci docker-php-ext-install bcmath
         docker exec gaia-ci php -m | grep -x bcmath
+        # pcntl, as both Dockerfiles add it: the worker's signal tests (WorkerSignalsTest) skip without it
+        docker exec gaia-ci docker-php-ext-install pcntl
+        docker exec gaia-ci php -m | grep -x pcntl
 
     - name: Cache Composer packages
       id: composer-packages
@@ -86,6 +89,10 @@ jobs:
 
     - name: Check display_errors is off in the deployed image
       run: tools/ci/check-php-display-errors.sh gaia-deployed:ci
+
+    # Without pcntl a worker ignores SIGTERM and is killed mid-job on every rollout (agaia-5957)
+    - name: Check the deployed image loads pcntl
+      run: docker run --rm --entrypoint php gaia-deployed:ci -m | grep -x pcntl
 
   api-testing:
     name: API + PHPUnit
@@ -153,6 +160,9 @@ jobs:
       run: |
         docker exec gaia-ci docker-php-ext-install bcmath
         docker exec gaia-ci php -m | grep -x bcmath
+        # pcntl, as both Dockerfiles add it: the worker's signal tests (WorkerSignalsTest) skip without it
+        docker exec gaia-ci docker-php-ext-install pcntl
+        docker exec gaia-ci php -m | grep -x pcntl
 
     - name: Cache Composer packages
       id: composer-packages

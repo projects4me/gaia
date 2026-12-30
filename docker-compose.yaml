@@ -50,6 +50,8 @@ services:
     command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "php", "cli.php", "worker", "run", "--lanes=dispatcher,internal,external,agent,bulk"]
     working_dir: /var/www/html
     restart: always
+    # The image's STOPSIGNAL is SIGWINCH (Apache's graceful stop), which the worker ignores
+    stop_signal: SIGTERM
     stop_grace_period: 35s
     volumes:
       - ./:/var/www/html
