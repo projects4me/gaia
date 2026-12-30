@@ -31,3 +31,20 @@ spec:
           {{- end }}
         ports:
         - containerPort: {{ .Values.service.targetPort }}
+        # Host folders that outlive the pod (uploads, images): `hostVolumes` entries of name, hostPath and mountPath.
+        {{- with .Values.hostVolumes }}
+        volumeMounts:
+          {{- range . }}
+          - name: {{ .name }}
+            mountPath: {{ .mountPath }}
+          {{- end }}
+        {{- end }}
+      {{- with .Values.hostVolumes }}
+      volumes:
+        {{- range . }}
+        - name: {{ .name }}
+          hostPath:
+            path: {{ .hostPath }}
+            type: DirectoryOrCreate
+        {{- end }}
+      {{- end }}

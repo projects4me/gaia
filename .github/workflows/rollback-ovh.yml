@@ -3,6 +3,8 @@ name: Rollback Gaia | OVH
 # Redeploys an earlier image: the same helm upgrade as cd-ovh.yml, pinned to image_tag and its registry.
 # values-<env>.yaml uses the moving <env>-latest tag, so `helm rollback` does not work.
 # Keep merges frozen after a rollback: any merge to the branch redeploys the new image.
+# Only the image is rolled back: the chart's templates are those at the tip of the environment's branch, so a bad
+# chart change is undone by reverting it there (a merge, which deploys it).
 
 on:
   workflow_dispatch:
@@ -47,6 +49,20 @@ jobs:
             exit 1
           fi
 
+      # The chart's templates come from the target environment's branch (dev or qa), whichever branch this run was
+      # started on, as cd-ovh.yml deploys them (agaia-5960); the values files stay on the server.
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.environment }}
+
+      - name: Pack the Helm chart
+        # bash -eo pipefail: a failed tar fails the step, rather than sending a partial chart that helm would apply
+        shell: bash
+        run: |
+          chart=$(tar -czf - -C helm Chart.yaml .helmignore templates | base64 -w0)
+          echo "CHART_TGZ=$chart" >> "$GITHUB_ENV"
+
       - name: Roll back
         uses: appleboy/ssh-action@v1.0.3
         env:
@@ -58,7 +74,14 @@ jobs:
           username: ${{ secrets.OVH_USERNAME }}
           key: ${{ secrets.OVH_KEY }}
           port: ${{ secrets.OVH_PORT }}
-          envs: IMAGE_TAG,TARGET_ENV,IMAGE_REPOSITORY
+          envs: IMAGE_TAG,TARGET_ENV,IMAGE_REPOSITORY,CHART_TGZ
           script: |
+            set -e
+            : "${CHART_TGZ:?the packed Helm chart is not available to this workflow}"
+            CHART_DIR=$(mktemp -d)
+            trap 'rm -rf "$CHART_DIR"' EXIT
+            printf '%s' "$CHART_TGZ" | base64 -d | tar -xzf - -C "$CHART_DIR"
+            test -f "$CHART_DIR/Chart.yaml"
+            test -f "$CHART_DIR/templates/deployment.yaml"
             cd ${{ secrets.OVH_GAIA_HELM_PATH }}
-            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade "gaia-${TARGET_ENV}" . -f "values-${TARGET_ENV}.yaml" --set "image.repository=${IMAGE_REPOSITORY}" --set "image.tag=${IMAGE_TAG}"
+            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade "gaia-${TARGET_ENV}" "$CHART_DIR" -f "values-${TARGET_ENV}.yaml" --set "image.repository=${IMAGE_REPOSITORY}" --set "image.tag=${IMAGE_TAG}"
