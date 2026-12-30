@@ -14,7 +14,9 @@ use Gaia\Libraries\Integrations\ConnectorError;
 use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\OptionListStatus;
+use Gaia\Libraries\Runtime\JobContext;
 use Gaia\Libraries\Runtime\JobError;
+use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
@@ -35,7 +37,9 @@ use Phalcon\Db\Enum;
  * propagates for one retry only when this is the job's first try and the retry can start within RETRY_WITHIN_SECONDS of
  * the row's creation (a rate limit's Retry-After counted); otherwise it is stored as failed, with the Retry-After in the
  * message. The user retries from the editor. A row no longer `pending` is left alone. The stored error never holds a
- * credential value.
+ * credential value. Whatever else ends the job dead (storing the result throws, the database goes away), the worker's
+ * after-failure call stores the row, if still `pending`, as `failed` with `The list job failed: <error class>: <message>`,
+ * so the editor never waits on a row whose job is gone (Integrations D-026, D-029).
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Jobs
@@ -62,6 +66,11 @@ abstract class ConnectorListJob
      * this long, so retryFits judges the start the failure policy will actually pick.
      */
     public const RETRY_BACKOFF_SECONDS = 1;
+
+    /**
+     * The start of the error a row gets when its job ended dead without storing it.
+     */
+    public const JOB_FAILED = 'The list job failed: ';
 
     private AdapterInterface $db;
     private JobQueue $jobs;
@@ -141,15 +150,20 @@ abstract class ConnectorListJob
     /**
      * @param  array $payload listId.
      * @param  bool  $retried Whether an earlier try of this job failed already (Job::failedBefore).
+     * @param  JobContext|null $context The worker's context: when given, a dead job fails a row still `pending`.
      * @return bool Whether a list was run.
      * @throws NonRetryableJobError When the payload names no list.
      * @throws JobError When the connector failed in a way the job retries once.
      */
-    public function run(array $payload, $retried = false)
+    public function run(array $payload, $retried = false, ?JobContext $context = null)
     {
         $id = isset($payload['listId']) && is_string($payload['listId']) ? $payload['listId'] : '';
         if ($id === '') {
             throw new NonRetryableJobError('An ' . $this->kind() . ' job needs a listId.');
+        }
+        $secrets = [];
+        if ($context !== null) {
+            $this->failWhenDead($context, $id, $secrets);
         }
         $columns = array_merge(['id', 'connectionId'], $this->requestColumns(), ['status', 'dateCreated']);
         $list = $this->db->fetchOne(
@@ -266,6 +280,43 @@ abstract class ConnectorListJob
         );
 
         return true;
+    }
+
+    /**
+     * Has the worker fail the row, if still `pending`, once the job ends dead. The secrets are read by reference, so
+     * those decrypted before the failure are redacted; a failure before decryption has none to redact.
+     *
+     * @param  JobContext $context
+     * @param  string     $id
+     * @param  array      $secrets Secret name => plain value, filled by run() once decrypted.
+     * @return void
+     */
+    private function failWhenDead(JobContext $context, $id, array &$secrets)
+    {
+        $context->afterFailure(function (JobFailure $failure) use ($id, &$secrets) {
+            if ($failure->isDead()) {
+                $message = $failure->errorClass() . ': ' . $this->redacted($failure->error(), $secrets);
+                $this->failIfPending($id, self::JOB_FAILED . $message);
+            }
+        });
+    }
+
+    /**
+     * Fails the row only while it is still `pending`: the after-failure call runs after the rollback, outside the
+     * job's row lock, so it must not overwrite a row another attempt stored.
+     *
+     * @param  string $id
+     * @param  string $error
+     * @return void
+     */
+    private function failIfPending($id, $error)
+    {
+        $now = gmdate('Y-m-d H:i:s');
+        $this->db->execute(
+            'UPDATE ' . $this->table() . ' SET status = ?, error = ?, "finishedAt" = ?, "dateModified" = ?'
+            . ' WHERE id = ? AND status = ?',
+            [OptionListStatus::FAILED, $error, $now, $now, $id, OptionListStatus::PENDING]
+        );
     }
 
     /**

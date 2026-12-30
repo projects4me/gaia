@@ -49,7 +49,7 @@ class FieldListHandler implements JobHandler
      */
     public function handle(Job $job, JobContext $context): void
     {
-        $this->fieldLists()->run($job->payload(), $job->failedBefore());
+        $this->fieldLists()->run($job->payload(), $job->failedBefore(), $context);
     }
 
     /**

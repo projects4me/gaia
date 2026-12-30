@@ -17,6 +17,8 @@ use Gaia\Libraries\Runtime\Handlers\OptionListHandler;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\Job;
+use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
 use Gaia\Libraries\Runtime\RateLimitedJobError;
 use Gaia\Libraries\Runtime\RetryableJobError;
@@ -37,6 +39,11 @@ class OptionListTest extends TestCase
      * @var array[] The statements the fake connection ran: [sql, bind]
      */
     private $executed = [];
+
+    /**
+     * @var bool Whether the fake connection throws when the job stores `done`
+     */
+    private $storeFails = false;
 
     private function registry(): ConnectorRegistry
     {
@@ -299,6 +306,79 @@ class OptionListTest extends TestCase
         (new OptionListJob($this->db(null, null), $this->createMock(JobQueue::class)))->run([]);
     }
 
+    public function testAFailureStoringTheResultFailsTheRowOnceTheJobIsDead()
+    {
+        $this->storeFails = true;
+        $context = $this->context();
+        try {
+            $this->runList(new OptionsFakeConnector(), 'active', true, null, $context);
+            $this->fail('The store failure should end the attempt.');
+        } catch (\RuntimeException $stored) {
+            $this->assertStringContainsString('secret-token-1', $stored->getMessage());
+        }
+        $this->executed = [];
+
+        $this->failAttempt($context, JobFailure::DEAD, $stored->getMessage());
+
+        $update = $this->update();
+        $this->assertNotNull($update, 'A dead job fails its row.');
+        $this->assertStringContainsString('status = ?', $update[0]);
+        $this->assertStringContainsString('WHERE id = ? AND status = ?', $update[0]);
+        $this->assertSame('failed', $update[1][0]);
+        $this->assertSame('The list job failed: retryable: could not store for ***', $update[1][1]);
+        $this->assertSame(['l1', 'pending'], array_slice($update[1], -2));
+    }
+
+    public function testAnAttemptThatWillBeRetriedLeavesTheRowPending()
+    {
+        $this->storeFails = true;
+        $context = $this->context();
+        try {
+            $this->runList(new OptionsFakeConnector(), 'active', false, null, $context);
+        } catch (\RuntimeException $stored) {
+        }
+        $this->executed = [];
+
+        $this->failAttempt($context, JobFailure::QUEUED, 'could not store');
+
+        $this->assertNull($this->update());
+    }
+
+    public function testAJobThatDiesBeforeReadingTheRowStillFailsIt()
+    {
+        $context = $this->context();
+        $this->executed = [];
+        $db = $this->createMock(AdapterInterface::class);
+        $db->method('fetchOne')->willThrowException(new \RuntimeException('server closed the connection'));
+        $db->method('execute')->willReturnCallback(function ($sql, $bind = []) {
+            $this->executed[] = [$sql, $bind];
+
+            return true;
+        });
+        $job = new OptionListJob($db, $this->createMock(JobQueue::class), $this->registry());
+        try {
+            $job->run(['listId' => 'l1'], true, $context);
+        } catch (\RuntimeException $lost) {
+        }
+
+        $this->failAttempt($context, JobFailure::DEAD, 'server closed the connection');
+
+        $this->assertSame('The list job failed: retryable: server closed the connection', $this->update()[1][1]);
+    }
+
+    public function testTheHandlerHandsTheJobItsContext()
+    {
+        $this->storeFails = true;
+        $context = $this->context();
+        $handler = new OptionListHandler($this->optionListJob(new OptionsFakeConnector()));
+        try {
+            $handler->handle(new Job(['payload' => json_encode(['listId' => 'l1']), 'attempts' => 2, 'maxAttempts' => 2]), $context);
+        } catch (\RuntimeException $stored) {
+        }
+
+        $this->assertCount(1, $context->failureCallbacks());
+    }
+
     public function testTheCleanupDeletesRowsOlderThanADay()
     {
         $db = $this->db(null, null);
@@ -320,7 +400,12 @@ class OptionListTest extends TestCase
         $this->assertSame('bulk', $schedules['integrationoptionlist.cleanup']['lane']);
     }
 
-    private function runList($connector, string $status = 'active', bool $retried = false, ?string $created = null): bool
+    private function runList($connector, string $status = 'active', bool $retried = false, ?string $created = null, ?JobContext $context = null): bool
+    {
+        return $this->optionListJob($connector, $status, $created)->run(['listId' => 'l1'], $retried, $context);
+    }
+
+    private function optionListJob($connector, string $status = 'active', ?string $created = null): OptionListJob
     {
         $this->executed = [];
         $cipher = new SettingsCipher(base64_encode(random_bytes(SODIUM_CRYPTO_SECRETBOX_KEYBYTES)));
@@ -332,14 +417,25 @@ class OptionListTest extends TestCase
             'credentials' => json_encode(['token' => $cipher->encrypt('secret-token-1')]),
             'status' => $status,
         ];
-        $job = new OptionListJob(
+        return new OptionListJob(
             $this->db(['id' => 'l1', 'connectionId' => 'c1', 'operation' => 'file_item', 'field' => 'type', 'context' => '{"project":"p-1"}', 'status' => 'pending', 'dateCreated' => $created ?? gmdate('Y-m-d H:i:s')], $connection),
             $this->createMock(JobQueue::class),
             new ConnectorRegistry([OptionsFakeConnector::KEY => ['1' => get_class($connector)]]),
             $cipher
         );
+    }
 
-        return $job->run(['listId' => 'l1'], $retried);
+    private function context(): JobContext
+    {
+        return new JobContext($this->createMock(JobQueue::class), 'j1', 'worker-1');
+    }
+
+    private function failAttempt(JobContext $context, string $status, string $error): void
+    {
+        $failure = new JobFailure($status, null, true, 'retryable', $error);
+        foreach ($context->failureCallbacks() as $callback) {
+            $callback($failure);
+        }
     }
 
     /**
@@ -363,6 +459,9 @@ class OptionListTest extends TestCase
             return (strpos($sql, 'integration_option_lists') !== false ? $list : $connection) ?? [];
         });
         $db->method('execute')->willReturnCallback(function ($sql, $bind = []) {
+            if ($this->storeFails && ($bind[0] ?? null) === 'done') {
+                throw new \RuntimeException('could not store for secret-token-1');
+            }
             $this->executed[] = [$sql, $bind];
 
             return true;
