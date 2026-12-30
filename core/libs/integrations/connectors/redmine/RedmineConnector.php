@@ -60,6 +60,15 @@ class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptio
     public const OP_ADD_NOTE = 'add_note';
     public const OP_GET_ISSUE = 'get_issue';
 
+    /**
+     * The inputs create_issue and update_issue pre-fill from an issue, read from the integration payload
+     * (Integrations D-002, D-028). Project, tracker and priority ids are the instance's own and get no default.
+     */
+    public const ISSUE_INPUT_DEFAULTS = [
+        'subject' => '{resource.subject}',
+        'description' => '{resource.description}',
+    ];
+
     private const CONCURRENCY_PER_CONNECTION = 2;
 
     /**
@@ -110,6 +119,7 @@ class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptio
         $dueDate = ['type' => 'string', 'title' => 'Due date', 'description' => 'YYYY-MM-DD'];
         $priority = ['type' => 'string', 'title' => 'Priority', 'description' => 'The Redmine priority id'];
         $issueLink = OperationLink::targets('redmine.issue');
+        $issueDefaults = ['issue' => self::ISSUE_INPUT_DEFAULTS];
 
         return [
             new OperationDescriptor(
@@ -136,7 +146,8 @@ class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptio
                 [],
                 false,
                 null,
-                OperationLink::creates('redmine.issue')
+                OperationLink::creates('redmine.issue'),
+                $issueDefaults
             ),
             new OperationDescriptor(
                 self::OP_UPDATE_ISSUE,
@@ -156,7 +167,8 @@ class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptio
                 [],
                 true,
                 null,
-                $issueLink
+                $issueLink,
+                $issueDefaults
             ),
             new OperationDescriptor(
                 self::OP_SET_STATUS,

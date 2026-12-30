@@ -23,6 +23,8 @@ use Gaia\Libraries\Integrations\WebhookRequest;
  *   the endpoint has already checked (D-007) before the connector is asked, so verify() accepts what reaches it. This
  *   is the one exception to PP-014 (verify every delivery with the remote's own signature); a leaked hook URL lets
  *   anyone post events for that connection until the admin resets the secret.
+ * - Default mappings (D-028): an item event (create_pulse, update_column_value, change_status_column_value) pre-fills a
+ *   create_issue step's subject with the item's name; board, group and column values get no default.
  * - Reading: a delivery is `{"event": {...}}`; the delivery id is `event.triggerUuid`, the event type is
  *   `monday.<event.type>` (declared: create_pulse, update_column_value, change_status_column_value, create_update)
  *   and the remote record is the item, `monday.item`, by `event.pulseId`.
@@ -44,6 +46,11 @@ final class MondayWebhooks
      * The monday.com event names a webhook is created for, which are the declared triggers without their prefix.
      */
     public const SUBSCRIBED = ['create_pulse', 'update_column_value', 'change_status_column_value', 'create_update'];
+
+    /**
+     * The create_issue config an item event pre-fills (Integrations D-028).
+     */
+    public const CREATE_ISSUE_DEFAULTS = ['subject' => '{event.pulseName}'];
 
     private const MAX_CHALLENGE = 2000;
 
@@ -77,10 +84,12 @@ final class MondayWebhooks
         };
         $column = ['columnId' => $string, 'columnType' => $string, 'columnTitle' => $string, 'value' => ['type' => ['object', 'array', 'null']], 'previousValue' => ['type' => ['object', 'array', 'null']], 'changedAt' => ['type' => 'number']];
 
+        $itemDefaults = ['create_issue' => self::CREATE_ISSUE_DEFAULTS];
+
         return [
-            new TriggerDescriptor(self::EVENT_CREATE_PULSE, $wrap(['columnValues' => ['type' => 'object']])),
-            new TriggerDescriptor(self::EVENT_UPDATE_COLUMN_VALUE, $wrap($column)),
-            new TriggerDescriptor(self::EVENT_CHANGE_STATUS, $wrap($column)),
+            new TriggerDescriptor(self::EVENT_CREATE_PULSE, $wrap(['columnValues' => ['type' => 'object']]), $itemDefaults),
+            new TriggerDescriptor(self::EVENT_UPDATE_COLUMN_VALUE, $wrap($column), $itemDefaults),
+            new TriggerDescriptor(self::EVENT_CHANGE_STATUS, $wrap($column), $itemDefaults),
             new TriggerDescriptor(self::EVENT_CREATE_UPDATE, $wrap(['updateId' => ['type' => ['integer', 'string']], 'body' => $string, 'textBody' => $string, 'replyId' => ['type' => ['integer', 'string', 'null']]])),
         ];
     }
