@@ -19,6 +19,7 @@ use Gaia\Libraries\Integrations\Http\GuardedHttpClient;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
 use Gaia\Libraries\Integrations\OperationResult;
+use Gaia\Libraries\Integrations\ProvidesCustomFields;
 use Gaia\Libraries\Integrations\ProvidesFieldOptions;
 use Gaia\Libraries\Integrations\RateLimit;
 use Gaia\Libraries\Integrations\RateLimitScoped;
@@ -39,7 +40,8 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * jira.issue) and get_issue (a read). test() reads the account (/rest/api/3/myself) and, when a default project is
  * set, that the account may browse it, writing nothing. Webhooks are JiraWebhooks'; the admin registers them in Jira.
  * The fields whose values the site decides (project, issue type, priority, status) offer them as choices
- * (ProvidesFieldOptions, JiraFieldOptions). create_issue and update_issue pre-fill summary, description and priority
+ * (ProvidesFieldOptions, JiraFieldOptions); the issue triggers list the site's custom fields (ProvidesCustomFields,
+ * JiraCustomFields, D-029). create_issue and update_issue pre-fill summary, description and priority
  * from an issue (default inputs, D-028); project and issue type get no default. Two-way sync is not done: flows push
  * and receive changes through operations and triggers.
  *
@@ -47,7 +49,7 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * @package Gaia\Libraries\Integrations\Connectors\Jira
  * @license http://www.gnu.org/licenses/agpl.html AGPLv3
  */
-class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
+class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions, ProvidesCustomFields
 {
     public const KEY = 'jira';
     public const VERSION = '1';
@@ -101,6 +103,7 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
     private ?JiraOperations $operations = null;
     private ?JiraWebhooks $webhooks = null;
     private ?JiraFieldOptions $fieldOptions = null;
+    private ?JiraCustomFields $customFields = null;
 
     /**
      * The registry builds it with no arguments; tests pass a guarded client on a mock handler.
@@ -268,6 +271,19 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
     /**
      * {@inheritdoc}
      */
+    public function customFields(ConnectorConnection $connection, string $eventType): array
+    {
+        if ($this->customFields === null) {
+            // The editor waits for the list, like for choices (Integrations D-026, D-029).
+            $this->customFields = new JiraCustomFields($this->editorApi());
+        }
+
+        return $this->customFields->fields($connection, $eventType);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function triggers(): array
     {
         return $this->webhooks()->triggers();
@@ -420,11 +436,18 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
     {
         if ($this->fieldOptions === null) {
             // A short timeout: the editor waits for the choices (Integrations D-026).
-            $api = new JiraApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
-            $this->fieldOptions = new JiraFieldOptions($api);
+            $this->fieldOptions = new JiraFieldOptions($this->editorApi());
         }
 
         return $this->fieldOptions;
+    }
+
+    /**
+     * The API the editor's reads use, with the short field-options timeout (Integrations D-026, D-029).
+     */
+    private function editorApi(): JiraApi
+    {
+        return new JiraApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
     }
 
     private function runner(): JiraOperations

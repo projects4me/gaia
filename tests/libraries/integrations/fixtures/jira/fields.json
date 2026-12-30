@@ -1,0 +1,14 @@
+[
+  {"id": "summary", "name": "Summary", "custom": false, "schema": {"type": "string", "system": "summary"}},
+  {"id": "customfield_10042", "name": "Application", "custom": true, "schema": {"type": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:select", "customId": 10042}},
+  {"id": "customfield_10043", "name": "Components touched", "custom": true, "schema": {"type": "array", "items": "option", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:multiselect", "customId": 10043}},
+  {"id": "customfield_10044", "name": "Story points", "custom": true, "schema": {"type": "number", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:float", "customId": 10044}},
+  {"id": "customfield_10045", "name": "Due on", "custom": true, "schema": {"type": "date", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:datepicker", "customId": 10045}},
+  {"id": "customfield_10046", "name": "Reviewer", "custom": true, "schema": {"type": "user", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:userpicker", "customId": 10046}},
+  {"id": "customfield_10047", "name": "Sprint", "custom": true, "schema": {"type": "any", "custom": "com.pyxis.greenhopper.jira:gh-sprint", "customId": 10047}},
+  {"id": "customfield_10048", "name": "Unschemed", "custom": true},
+  {"id": "customfield_10049", "name": "Notes", "custom": true, "schema": {"type": "string", "custom": "com.atlassian.jira.plugin.system.customfieldtypes:textarea", "customId": 10049}},
+  {"id": "custom field.x", "name": "Odd id", "custom": true, "schema": {"type": "string"}},
+  {"id": "customfield_10050", "name": "  ", "custom": true, "schema": {"type": "string"}},
+  {"id": "customfield_10042", "name": "Application again", "custom": true, "schema": {"type": "string"}}
+]
