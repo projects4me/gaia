@@ -8,11 +8,11 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 326,
-        "enabled": 280,
-        "disabled": 46,
-        "routeResources": 107,
-        "withMetadata": 79,
+        "total": 328,
+        "enabled": 281,
+        "disabled": 47,
+        "routeResources": 108,
+        "withMetadata": 80,
         "skippedResources": 26
     },
     "apis": [
@@ -2567,6 +2567,45 @@
             },
             "enabled": false,
             "skipReason": "A POST needs an existing connection, an operation and a field that lists choices, and queues a job whose result is stored (Integrations D-026); PHPUnit, client and acl cases cover it",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-integrationfieldlist-api-v1-integrationfieldlist",
+            "method": "GET",
+            "path": "/api/v1/integrationfieldlist",
+            "resource": "integrationfieldlist",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "jsonapi.collection"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "source": "backend-metadata"
+        },
+        {
+            "id": "post-integrationfieldlist-api-v1-integrationfieldlist",
+            "method": "POST",
+            "path": "/api/v1/integrationfieldlist",
+            "resource": "integrationfieldlist",
+            "auth": true,
+            "body": {
+                "data": {
+                    "type": "integrationfieldlist",
+                    "attributes": {
+                        "connectionId": "api-integrationfieldlist-connectionI",
+                        "eventType": "api-integrationfieldlist-eventType"
+                    }
+                }
+            },
+            "expects": {
+                "status": 201,
+                "shape": "jsonapi.resource"
+            },
+            "enabled": false,
+            "skipReason": "A POST needs an existing connection whose connector lists custom fields and declares the event type, and queues a job whose result is stored (Integrations D-029); PHPUnit, client and acl cases cover it",
             "source": "backend-metadata"
         },
         {

@@ -29,6 +29,14 @@ return [
         'payload' => [],
         'misfirePolicy' => 'fire_once',
     ],
+    // Integrations D-029: deletes the custom field lists older than a day.
+    'integrationfieldlist.cleanup' => [
+        'intervalSeconds' => 86400,
+        'jobKind' => 'integrationfieldlist.cleanup',
+        'lane' => 'bulk',
+        'payload' => [],
+        'misfirePolicy' => 'fire_once',
+    ],
     'workflowdryrun.cleanup' => [
         'intervalSeconds' => 86400,
         'jobKind' => 'workflowdryrun.cleanup',

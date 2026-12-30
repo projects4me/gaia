@@ -7,8 +7,8 @@
 namespace Gaia\Libraries\Integrations;
 
 /**
- * The states of a stored option list (Integrationoptionlist.status): pending from the request, then done or failed
- * once the `integration.options` job has run.
+ * The states of a stored option list (Integrationoptionlist.status, D-026) and of a stored custom field list
+ * (Integrationfieldlist.status, D-029): pending from the request, then done or failed once its job has run.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations

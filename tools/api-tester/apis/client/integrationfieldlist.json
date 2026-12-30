@@ -1,0 +1,98 @@
+{
+  "apis": [
+    {
+      "id": "integrationfieldlist-create-rejects-unknown-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationfieldlist",
+          "attributes": {
+            "connectionId": "no-such-connection",
+            "eventType": "item.created"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationfieldlist-create-needs-connection",
+      "method": "POST",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationfieldlist",
+          "attributes": {
+            "connectionId": "",
+            "eventType": "item.created"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationfieldlist-create-needs-event-type",
+      "method": "POST",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationfieldlist",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationfieldlist-create-rejects-connector-without-custom-fields",
+      "method": "POST",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationfieldlist",
+          "attributes": {
+            "connectionId": "api-test-intconn-000001",
+            "eventType": "item.created"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "error"
+      }
+    },
+    {
+      "id": "integrationfieldlist-list-reads",
+      "method": "GET",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": true,
+      "query": {
+        "limit": 5,
+        "page": 1
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection"
+      }
+    }
+  ]
+}

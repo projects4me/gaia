@@ -92,6 +92,7 @@ $skipMutations = [
     'integrationconnection' => 'A POST needs a registered connector and its described fields, and a connection never changes workspace, connector key or version (Integrations D-002); PHPUnit, client and acl cases cover it',
     'integrationconnectiontest' => 'A POST needs an existing connection and queues a job whose result is stored (Integrations D-005); PHPUnit, client and acl cases cover it',
     'integrationoptionlist' => 'A POST needs an existing connection, an operation and a field that lists choices, and queues a job whose result is stored (Integrations D-026); PHPUnit, client and acl cases cover it',
+    'integrationfieldlist' => 'A POST needs an existing connection whose connector lists custom fields and declares the event type, and queues a job whose result is stored (Integrations D-029); PHPUnit, client and acl cases cover it',
     'integrationwebhook' => 'A POST needs an existing connection and its hook URL with the current secret, so a generated body is refused (Integrations D-016); PHPUnit and acl cases cover it',
     'workflowversion' => 'A POST publishes a workflow whose draft runs and differs from its latest version, and a version is never changed (Workflows D-001); client and acl cases cover it',
 ];

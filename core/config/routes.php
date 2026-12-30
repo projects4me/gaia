@@ -446,6 +446,14 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'integrationfieldlist' => array(
+                'path' => '/api/:version/integrationfieldlist',
+                'allowedMethods' => array(
+                    'GET',
+                    'POST',
+                ),
+                'identifier' => 'id',
+            ),
             'integrationinbox' => array(
                 'path' => '/api/:version/integrationinbox',
                 'allowedMethods' => array(

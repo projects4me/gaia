@@ -1,0 +1,25 @@
+{
+  "apis": [
+    {
+      "id": "acl-integrationfieldlist-create-denied-without-workspace-update",
+      "method": "POST",
+      "path": "/api/v1/integrationfieldlist",
+      "resource": "integrationfieldlist",
+      "auth": "aclNoSetting",
+      "body": {
+        "data": {
+          "type": "integrationfieldlist",
+          "attributes": {
+            "connectionId": "no-such-connection",
+            "eventType": "item.created"
+          }
+        }
+      },
+      "expects": {
+        "status": 403,
+        "shape": "error",
+        "errorEqual": "Only a workspace admin may list the custom fields of integration connections."
+      }
+    }
+  ]
+}
