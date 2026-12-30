@@ -16,6 +16,9 @@ use Gaia\Libraries\Integrations\Jobs\FieldListCleanup;
 use Gaia\Libraries\Integrations\Jobs\FieldListJob;
 use Gaia\Libraries\Runtime\Handlers\FieldListCleanupHandler;
 use Gaia\Libraries\Runtime\Handlers\FieldListHandler;
+use Gaia\Libraries\Runtime\Job;
+use Gaia\Libraries\Runtime\JobContext;
+use Gaia\Libraries\Runtime\JobFailure;
 use Gaia\Libraries\Runtime\JobQueue;
 use Gaia\Libraries\Runtime\NewJob;
 use Gaia\Libraries\Runtime\NonRetryableJobError;
@@ -260,6 +263,31 @@ class FieldListTest extends TestCase
         (new FieldListJob($this->db(null, null), $this->createMock(JobQueue::class)))->run([]);
     }
 
+    public function testWhenStoringTheFieldsThrowsTheDeadJobFailsTheRow()
+    {
+        $this->executed = [];
+        $db = $this->db(['id' => 'l1', 'connectionId' => 'c1', 'eventType' => 'item.created', 'status' => 'pending', 'dateCreated' => gmdate('Y-m-d H:i:s')], [
+            'id' => 'c1', 'connectorKey' => CustomFieldsFakeConnector::KEY, 'connectorVersion' => '1', 'config' => '{}', 'credentials' => null, 'status' => 'active',
+        ], true);
+        $handler = new FieldListHandler(new FieldListJob($db, $this->createMock(JobQueue::class), $this->registry()));
+        $context = new JobContext($this->createMock(JobQueue::class), 'j1', 'worker-1');
+        try {
+            $handler->handle(new Job(['payload' => json_encode(['listId' => 'l1']), 'attempts' => 2, 'maxAttempts' => 2]), $context);
+            $this->fail('The store failure should end the attempt.');
+        } catch (\RuntimeException $stored) {
+        }
+        $this->assertNull($this->update(), 'The failed store is rolled back with the attempt.');
+
+        foreach ($context->failureCallbacks() as $callback) {
+            $callback(new JobFailure(JobFailure::DEAD, null, true, 'retryable', $stored->getMessage()));
+        }
+
+        $update = $this->update();
+        $this->assertSame('failed', $update[1][0]);
+        $this->assertSame('The list job failed: retryable: could not store the fields', $update[1][1]);
+        $this->assertStringEndsWith('WHERE id = ? AND status = ?', $update[0]);
+    }
+
     public function testTheCleanupDeletesRowsOlderThanADay()
     {
         $db = $this->db(null, null);
@@ -317,13 +345,16 @@ class FieldListTest extends TestCase
         return null;
     }
 
-    private function db($list, $connection)
+    private function db($list, $connection, bool $storeFails = false)
     {
         $db = $this->createMock(AdapterInterface::class);
         $db->method('fetchOne')->willReturnCallback(function ($sql) use ($list, $connection) {
             return (strpos($sql, 'integration_field_lists') !== false ? $list : $connection) ?? [];
         });
-        $db->method('execute')->willReturnCallback(function ($sql, $bind = []) {
+        $db->method('execute')->willReturnCallback(function ($sql, $bind = []) use ($storeFails) {
+            if ($storeFails && ($bind[0] ?? null) === 'done') {
+                throw new \RuntimeException('could not store the fields');
+            }
             $this->executed[] = [$sql, $bind];
 
             return true;
