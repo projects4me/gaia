@@ -313,6 +313,47 @@ class JiraConnectorTest extends TestCase
         $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
     }
 
+    public function testListsTheCustomFieldsOfTheIssueTriggersByTheirSchemaType()
+    {
+        $connector = $this->connector([$this->recorded(200, 'fields')]);
+
+        $fields = $connector->customFields($this->connection(), 'jira.issue_created');
+
+        $this->assertSame([
+            ['issue.fields.customfield_10042.value', 'Application', 'string'],
+            ['issue.fields.customfield_10043', 'Components touched', 'array'],
+            ['issue.fields.customfield_10044', 'Story points', 'number'],
+            ['issue.fields.customfield_10045', 'Due on', 'string'],
+            ['issue.fields.customfield_10046.displayName', 'Reviewer', 'string'],
+            ['issue.fields.customfield_10047', 'Sprint', 'any'],
+            ['issue.fields.customfield_10048', 'Unschemed', 'any'],
+            ['issue.fields.customfield_10049', 'Notes', 'any'],
+        ], array_map(function ($field) {
+            return [$field->path(), $field->title(), $field->type()];
+        }, $fields));
+        $this->assertSame('/rest/api/3/field', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testCommentEventsHaveNoCustomFieldsAndCallNothing()
+    {
+        $connector = $this->connector([]);
+
+        $this->assertSame([], $connector->customFields($this->connection(), 'jira.comment_created'));
+        $this->assertSame([], $connector->customFields($this->connection(), 'jira.bogus'));
+        $this->assertSame([], $this->requests());
+    }
+
+    public function testAFailedFieldReadIsClassedLikeAnyOther()
+    {
+        $connector = $this->connector([$this->recorded(401, 'unauthorized')]);
+
+        $error = $this->failure(function () use ($connector) {
+            $connector->customFields($this->connection(), 'jira.issue_updated');
+        });
+
+        $this->assertSame(JobError::NEEDS_ATTENTION, $error->errorClass());
+    }
+
     public function testUpdatesTheLinkedIssue()
     {
         $connector = $this->connector([new Response(204)]);
