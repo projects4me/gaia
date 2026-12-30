@@ -65,6 +65,15 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
     public const OP_ADD_COMMENT = 'add_comment';
     public const OP_GET_TASK = 'get_task';
 
+    /**
+     * The inputs create_task and update_task pre-fill from an issue, read from the integration payload (Integrations
+     * D-002, D-028). The project and section are site-specific and get no default.
+     */
+    public const ISSUE_INPUT_DEFAULTS = [
+        'name' => '{resource.subject}',
+        'description' => '{resource.description}',
+    ];
+
     private const CONCURRENCY_PER_CONNECTION = 2;
 
     /**
@@ -141,7 +150,8 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                 [],
                 false,
                 null,
-                OperationLink::creates('asana.task')
+                OperationLink::creates('asana.task'),
+                ['issue' => self::ISSUE_INPUT_DEFAULTS]
             ),
             new OperationDescriptor(
                 self::OP_UPDATE_TASK,
@@ -154,7 +164,8 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
                 [],
                 true,
                 null,
-                $taskLink
+                $taskLink,
+                ['issue' => self::ISSUE_INPUT_DEFAULTS]
             ),
             new OperationDescriptor(
                 self::OP_MOVE_TO_SECTION,

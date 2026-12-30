@@ -8,8 +8,14 @@ namespace Gaia\Tests\Libraries\Integrations;
 
 use Gaia\Libraries\Integrations\ConnectorCatalog;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
+use Gaia\Libraries\Integrations\Connectors\Asana\AsanaConnector;
+use Gaia\Libraries\Integrations\Connectors\Asana\AsanaWebhooks;
+use Gaia\Libraries\Integrations\Connectors\GitHub\GitHubConnector;
+use Gaia\Libraries\Integrations\Connectors\GitHub\GitHubWebhooks;
 use Gaia\Libraries\Integrations\Connectors\Jira\JiraConnector;
 use Gaia\Libraries\Integrations\Connectors\Jira\JiraWebhooks;
+use Gaia\Libraries\Integrations\Connectors\Trello\TrelloConnector;
+use Gaia\Libraries\Integrations\Connectors\Trello\TrelloWebhooks;
 use Gaia\Libraries\Integrations\Connectors\Monday\MondayConnector;
 use Gaia\Libraries\Integrations\Connectors\Monday\MondayWebhooks;
 use Gaia\Libraries\Integrations\Connectors\Redmine\RedmineConnector;
@@ -110,6 +116,47 @@ class ConnectorCatalogTest extends TestCase
     }
 
     /**
+     * Acceptance (D-028): GitHub, Trello and Asana send their defaults, none for the site-specific fields.
+     *
+     * @return void
+     */
+    public function testGitHubTrelloAndAsanaSendTheirDefaults()
+    {
+        $entries = [];
+        foreach ((new ConnectorCatalog(ConnectorRegistry::fromFile()))->all() as $entry) {
+            if ($entry['latest']) {
+                $entries[$entry['key']] = [
+                    array_column($entry['triggers'], 'defaultMappings', 'eventType'),
+                    array_column($entry['operations'], 'defaultInputs', 'name'),
+                ];
+            }
+        }
+
+        [$triggers, $operations] = $entries['github'];
+        $this->assertSame(['create_issue' => GitHubWebhooks::CREATE_ISSUE_RELEASE_DEFAULTS], $triggers[GitHubWebhooks::EVENT_RELEASE]);
+        $this->assertSame('{}', json_encode($triggers[GitHubWebhooks::EVENT_PUSH]));
+        $this->assertSame(['issue' => GitHubConnector::RELEASE_INPUT_DEFAULTS], $operations[GitHubConnector::OP_CREATE_RELEASE]);
+        $this->assertSame(['issue' => GitHubConnector::COMMENT_INPUT_DEFAULTS], $operations[GitHubConnector::OP_CREATE_ISSUE_COMMENT]);
+        $this->assertSame('{}', json_encode($operations[GitHubConnector::OP_CREATE_TAG]));
+
+        [$triggers, $operations] = $entries['trello'];
+        $this->assertSame(['create_issue' => TrelloWebhooks::CREATE_ISSUE_CARD_DEFAULTS], $triggers[TrelloWebhooks::EVENT_CARD_CREATED]);
+        $this->assertSame(['create_issue' => TrelloWebhooks::CREATE_ISSUE_CARD_DEFAULTS], $triggers[TrelloWebhooks::EVENT_CARD_UPDATED]);
+        $this->assertSame(['create_issue' => TrelloWebhooks::CREATE_ISSUE_COMMENT_DEFAULTS], $triggers[TrelloWebhooks::EVENT_CARD_COMMENTED]);
+        $this->assertSame(['issue' => TrelloConnector::ISSUE_INPUT_DEFAULTS], $operations[TrelloConnector::OP_CREATE_CARD]);
+        $this->assertSame(['issue' => TrelloConnector::ISSUE_INPUT_DEFAULTS], $operations[TrelloConnector::OP_UPDATE_CARD]);
+        $this->assertSame('{}', json_encode($operations[TrelloConnector::OP_MOVE_CARD]));
+
+        [$triggers, $operations] = $entries['asana'];
+        $this->assertSame(['create_issue' => AsanaWebhooks::CREATE_ISSUE_TASK_DEFAULTS], $triggers[AsanaWebhooks::EVENT_TASK_ADDED]);
+        $this->assertSame(['create_issue' => AsanaWebhooks::CREATE_ISSUE_TASK_DEFAULTS], $triggers[AsanaWebhooks::EVENT_TASK_CHANGED]);
+        $this->assertSame(['create_issue' => AsanaWebhooks::CREATE_ISSUE_STORY_DEFAULTS], $triggers[AsanaWebhooks::EVENT_STORY_ADDED]);
+        $this->assertSame(['issue' => AsanaConnector::ISSUE_INPUT_DEFAULTS], $operations[AsanaConnector::OP_CREATE_TASK]);
+        $this->assertSame(['issue' => AsanaConnector::ISSUE_INPUT_DEFAULTS], $operations[AsanaConnector::OP_UPDATE_TASK]);
+        $this->assertSame('{}', json_encode($operations[AsanaConnector::OP_MOVE_TO_SECTION]));
+    }
+
+    /**
      * Acceptance (D-028): monday.com's item triggers send a create_issue subject from the item name, its
      * create_item and update_item operations the name from an issue; its create_update trigger and other operations send none.
      *
@@ -171,6 +218,9 @@ class ConnectorCatalogTest extends TestCase
     public function testAConnectorWithoutDefaultsSendsEmptyObjects()
     {
         foreach ($this->entries() as $entry) {
+            if (in_array($entry['key'], ['jira', 'github', 'trello', 'asana'], true)) {
+                continue;
+            }
             foreach ($entry['operations'] as $operation) {
                 $this->assertSame('{}', json_encode($operation['defaultInputs']));
             }

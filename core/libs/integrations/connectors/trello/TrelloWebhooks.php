@@ -41,6 +41,23 @@ final class TrelloWebhooks
     public const EVENT_CARD_UPDATED = 'trello.card_updated';
     public const EVENT_CARD_COMMENTED = 'trello.card_commented';
 
+    /**
+     * The create_issue config a card event pre-fills (Integrations D-028): the card's name and description. Trello has
+     * no priority, and the board and list are site-specific.
+     */
+    public const CREATE_ISSUE_CARD_DEFAULTS = [
+        'subject' => '{event.action.data.card.name}',
+        'description' => '{event.action.data.card.desc}',
+    ];
+
+    /**
+     * The create_issue config a comment event pre-fills: the card's name and the comment's text.
+     */
+    public const CREATE_ISSUE_COMMENT_DEFAULTS = [
+        'subject' => '{event.action.data.card.name}',
+        'description' => '{event.action.data.text}',
+    ];
+
     public const REMOTE_TYPE_CARD = 'trello.card';
 
     private const ACTION_EVENTS = [
@@ -107,10 +124,12 @@ final class TrelloWebhooks
             'required' => ['action'],
         ];
 
+        $cardDefaults = ['create_issue' => self::CREATE_ISSUE_CARD_DEFAULTS];
+
         return [
-            new TriggerDescriptor(self::EVENT_CARD_CREATED, $payload),
-            new TriggerDescriptor(self::EVENT_CARD_UPDATED, $payload),
-            new TriggerDescriptor(self::EVENT_CARD_COMMENTED, $payload),
+            new TriggerDescriptor(self::EVENT_CARD_CREATED, $payload, $cardDefaults),
+            new TriggerDescriptor(self::EVENT_CARD_UPDATED, $payload, $cardDefaults),
+            new TriggerDescriptor(self::EVENT_CARD_COMMENTED, $payload, ['create_issue' => self::CREATE_ISSUE_COMMENT_DEFAULTS]),
         ];
     }
 
