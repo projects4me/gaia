@@ -39,7 +39,9 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * jira.issue) and get_issue (a read). test() reads the account (/rest/api/3/myself) and, when a default project is
  * set, that the account may browse it, writing nothing. Webhooks are JiraWebhooks'; the admin registers them in Jira.
  * The fields whose values the site decides (project, issue type, priority, status) offer them as choices
- * (ProvidesFieldOptions, JiraFieldOptions). Two-way sync is not done: flows push and receive changes through operations and triggers.
+ * (ProvidesFieldOptions, JiraFieldOptions). create_issue and update_issue pre-fill summary, description and priority
+ * from an issue (default inputs, D-028); project and issue type get no default. Two-way sync is not done: flows push
+ * and receive changes through operations and triggers.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Jira
@@ -62,6 +64,22 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
     public const OP_TRANSITION_ISSUE = 'transition_issue';
     public const OP_ADD_COMMENT = 'add_comment';
     public const OP_GET_ISSUE = 'get_issue';
+
+    /**
+     * Gaia's priorities (blocker, critical, high, medium, low), by the Jira priority name each becomes (the default
+     * scheme's names).
+     */
+    public const PRIORITY_FROM_GAIA = ['blocker' => 'Highest', 'critical' => 'Highest', 'high' => 'High', 'medium' => 'Medium', 'low' => 'Low'];
+
+    /**
+     * The inputs create_issue and update_issue pre-fill from an issue, read from the integration payload
+     * (Integrations D-002, D-028).
+     */
+    public const ISSUE_INPUT_DEFAULTS = [
+        'summary' => '{resource.subject}',
+        'description' => '{resource.description}',
+        'priority' => ['expr' => ['valueMap' => [['field' => 'resource.priority'], self::PRIORITY_FROM_GAIA, 'Medium']]],
+    ];
 
     /**
      * What the account needs on the default project.
@@ -123,6 +141,7 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
         $comment = ['type' => 'string', 'title' => 'Comment', 'description' => 'Plain text, sent as Atlassian Document Format'];
         $labels = ['type' => 'array', 'items' => ['type' => 'string']];
         $issueLink = OperationLink::targets('jira.issue');
+        $issueDefaults = ['issue' => self::ISSUE_INPUT_DEFAULTS];
 
         return [
             new OperationDescriptor(
@@ -148,7 +167,8 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
                 [],
                 false,
                 null,
-                OperationLink::creates('jira.issue')
+                OperationLink::creates('jira.issue'),
+                $issueDefaults
             ),
             new OperationDescriptor(
                 self::OP_UPDATE_ISSUE,
@@ -161,7 +181,8 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
                 [],
                 true,
                 null,
-                $issueLink
+                $issueLink,
+                $issueDefaults
             ),
             new OperationDescriptor(
                 self::OP_TRANSITION_ISSUE,

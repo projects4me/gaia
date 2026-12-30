@@ -10,6 +10,7 @@ use Gaia\Libraries\Integrations\ConnectorNotFound;
 use Gaia\Libraries\Integrations\ConnectorRegistry;
 use Gaia\Libraries\Integrations\OperationDescriptor;
 use Gaia\Libraries\Integrations\OperationLink;
+use Gaia\Libraries\Integrations\TriggerDescriptor;
 use Gaia\Libraries\Workflows\SideEffectClass;
 use PHPUnit\Framework\TestCase;
 
@@ -28,6 +29,16 @@ class ConnectorRegistryTest extends TestCase
      * @var OperationDescriptor|null The operation LinkedConnector declares on top of the fake's
      */
     public static $linked;
+
+    /**
+     * @var OperationDescriptor|null The operation the defaults test's connector adds
+     */
+    public static $defaultsOperation;
+
+    /**
+     * @var TriggerDescriptor|null The trigger the defaults test's connector adds
+     */
+    public static $defaultsTrigger;
     private const FIXTURE = __DIR__ . '/fixtures/integrations.php';
 
     /**
@@ -353,5 +364,105 @@ class ConnectorRegistryTest extends TestCase
                 $this->assertNotSame('', $e->getMessage());
             }
         }
+    }
+
+    /**
+     * Default mappings and inputs that fit the kind, record type and input schema are accepted (D-028).
+     *
+     * @return void
+     */
+    public function testAcceptsDefaultsThatFit()
+    {
+        $registry = $this->registryWithDefaults(
+            self::defaultsOperation(['issue' => ['title' => '{resource.subject}', 'note' => ['expr' => ['upper' => [['field' => 'resource.description']]]]]]),
+            new TriggerDescriptor('thing.made', ['type' => 'object'], ['create_issue' => ['subject' => '{event.title}', 'priority' => ['expr' => ['valueMap' => [['field' => 'event.level'], ['Top' => 'critical', 'Low' => 'low'], 'medium']]]]])
+        );
+
+        $this->assertSame(['issue' => ['title' => '{resource.subject}', 'note' => ['expr' => ['upper' => [['field' => 'resource.description']]]]]], $registry->operation('fake', '1', 'make_thing')->defaultInputs());
+        $this->assertSame(['create_issue'], array_keys($registry->trigger('fake', '1', 'thing.made')->defaultMappings()));
+    }
+
+    /**
+     * Acceptance (D-028): a default that names a field the kind or input schema does not have, a kind that is not a
+     * native action, a record type without an integration payload or a value in no accepted format is refused when
+     * the connector is resolved.
+     *
+     * @dataProvider badDefaults
+     * @param array $inputs The operation's defaultInputs
+     * @param array $mappings The trigger's defaultMappings
+     * @param string $message
+     * @return void
+     */
+    public function testRefusesADefaultThatDoesNotFit(array $inputs, array $mappings, string $message)
+    {
+        $registry = $this->registryWithDefaults(self::defaultsOperation($inputs), new TriggerDescriptor('thing.made', ['type' => 'object'], $mappings));
+
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage($message);
+        $registry->get('fake');
+    }
+
+    /**
+     * @return array[]
+     */
+    public static function badDefaults(): array
+    {
+        return [
+            'an unknown config field' => [[], ['create_issue' => ['headline' => '{event.title}']], 'trigger thing.made defaultMappings.create_issue.headline: headline is not a config field of create_issue.'],
+            'an unknown kind' => [[], ['make_coffee' => ['cup' => 'x']], 'make_coffee is not a native action kind.'],
+            'a connector action' => [[], ['connector_action' => ['operation' => 'x']], 'connector_action is not a native action kind.'],
+            'an unknown input' => [['issue' => ['headline' => '{resource.subject}']], [], 'operation make_thing defaultInputs.issue.headline: headline is not an input of make_thing.'],
+            'an unknown record type' => [['wiki' => ['title' => '{resource.title}']], [], 'wiki is not a record type with an integration payload'],
+            'a number value' => [['issue' => ['title' => 5]], [], 'defaultInputs.issue.title must be text or an {"expr": tree}.'],
+            'a blank value' => [[], ['create_issue' => ['subject' => ' ']], 'defaultMappings.create_issue.subject must be text'],
+            'an invalid tree' => [[], ['create_issue' => ['subject' => ['expr' => ['nope' => []]]]], 'defaultMappings.create_issue.subject.expr'],
+        ];
+    }
+
+    /**
+     * A malformed defaults map is refused when the descriptor is built.
+     *
+     * @return void
+     */
+    public function testRefusesAMalformedDefaultsMap()
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Trigger thing.made defaultMappings.create_issue must map field names to values.');
+        new TriggerDescriptor('thing.made', ['type' => 'object'], ['create_issue' => []]);
+    }
+
+    /**
+     * @param array $defaultInputs
+     * @return OperationDescriptor An operation with inputs title and note
+     */
+    private static function defaultsOperation(array $defaultInputs): OperationDescriptor
+    {
+        $text = ['type' => 'string'];
+
+        return new OperationDescriptor('make_thing', ['type' => 'object', 'properties' => ['title' => $text, 'note' => $text]], ['type' => 'object'], SideEffectClass::EXTERNAL_WRITE, [], false, null, null, $defaultInputs);
+    }
+
+    /**
+     * @param OperationDescriptor $operation
+     * @param TriggerDescriptor $trigger
+     * @return ConnectorRegistry A registry whose fake connector also declares them
+     */
+    private function registryWithDefaults(OperationDescriptor $operation, TriggerDescriptor $trigger): ConnectorRegistry
+    {
+        self::$defaultsOperation = $operation;
+        self::$defaultsTrigger = $trigger;
+        $connector = new class extends FakeConnector {
+            public function operations(): array
+            {
+                return array_merge(parent::operations(), [ConnectorRegistryTest::$defaultsOperation]);
+            }
+
+            public function triggers(): array
+            {
+                return array_merge(parent::triggers(), [ConnectorRegistryTest::$defaultsTrigger]);
+            }
+        };
+
+        return new ConnectorRegistry(['fake' => ['1' => get_class($connector)]]);
     }
 }

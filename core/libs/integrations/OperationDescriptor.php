@@ -15,7 +15,8 @@ use Gaia\Libraries\Workflows\SideEffectClass;
  * sample output a dry run uses in place of calling the external system (Integrations D-010) and how it uses the link
  * between a Gaia record and a remote record (Integrations D-014): a creates operation also declares the business
  * outcome already_linked. An input field whose choices come from the remote carries the `x-options` marker
- * (InputFieldOptions, Integrations D-025), checked here.
+ * (InputFieldOptions, Integrations D-025), checked here. The default inputs the workflow editor pre-fills a step of
+ * this operation with, by the record type the run is about (Integrations D-028), are checked by ConnectorDefaults.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -52,6 +53,11 @@ final class OperationDescriptor
     private array $optionFields;
 
     /**
+     * @var array<string, array<string, mixed>> Inputs by record type
+     */
+    private array $defaultInputs;
+
+    /**
      * @param string $name
      * @param array $inputSchema JSON schema of the input, decoded
      * @param array $outputSchema JSON schema of the output, decoded
@@ -61,9 +67,11 @@ final class OperationDescriptor
      * @param array|null $sampleOutput An output matching the output schema that a dry run of a read uses instead of
      *                                 calling the external system; null when the operation has none
      * @param OperationLink|null $link Whether it creates or targets a linked remote record; null when it does neither
+     * @param array $defaultInputs Record type => inputs (input => brace text or {"expr": tree}), e.g.
+     *                             `['issue' => ['summary' => '{resource.subject}']]`
      * @throws \InvalidArgumentException When a value is not valid
      */
-    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false, ?array $sampleOutput = null, ?OperationLink $link = null)
+    public function __construct(string $name, array $inputSchema, array $outputSchema, string $sideEffect, array $businessOutcomes = [], bool $idempotent = false, ?array $sampleOutput = null, ?OperationLink $link = null, array $defaultInputs = [])
     {
         if (!preg_match(self::NAME_PATTERN, $name)) {
             throw new \InvalidArgumentException('Invalid operation name ' . var_export($name, true) . '.');
@@ -90,6 +98,7 @@ final class OperationDescriptor
         $this->sampleOutput = $sampleOutput;
         $this->link = $link;
         $this->optionFields = $optionFields;
+        $this->defaultInputs = DefaultMap::of($defaultInputs, "Operation {$name} defaultInputs");
     }
 
     public function name(): string
@@ -157,5 +166,15 @@ final class OperationDescriptor
     public function optionFields(): array
     {
         return $this->optionFields;
+    }
+
+    /**
+     * The inputs the workflow editor pre-fills a step of this operation with, by the record type the run is about.
+     *
+     * @return array<string, array<string, mixed>> Inputs by record type; empty when the operation declares none
+     */
+    public function defaultInputs(): array
+    {
+        return $this->defaultInputs;
     }
 }
