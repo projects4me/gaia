@@ -6,6 +6,10 @@ COPY ./ /var/www/html
 
 # bcmath for the transform language's exact decimals (built into the env image from its next release)
 RUN php -m | grep -qi '^bcmath$' || docker-php-ext-install bcmath
+# pcntl so a worker handles SIGTERM (WorkerSignals): without it PHP runs as PID 1 with no handler, ignores the signal and
+# is killed when the termination grace runs out, mid-job. STOPSIGNAL stays SIGWINCH (Apache's graceful stop) for the web
+# pods; the worker gets SIGTERM from its preStop hook (helm/templates/worker.yaml) or stop_signal (docker-compose.yaml).
+RUN php -m | grep -qi '^pcntl$' || docker-php-ext-install pcntl
 
 # Deployed image only: OPcache on (built into PHP 8.5, so only enabled when not already loaded), Xdebug and xhprof not loaded (the env-dev base loads them)
 RUN (php -m | grep -qi 'zend opcache' || docker-php-ext-enable opcache) \

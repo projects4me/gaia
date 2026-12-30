@@ -18,6 +18,9 @@ spec:
     metadata:
       labels:
         app: {{ $.Release.Name }}-worker-{{ $name }}
+        # Changes on every render, as on the web Deployment: CD redeploys the moving <env>-latest tag, so without it the
+        # pod spec never changes, `helm upgrade` never rolls the workers, and they keep running the image they started on.
+        date: "{{ now | unixEpoch }}"
     spec:
       # Above the worker's shutdown grace period (RUNTIME_SHUTDOWN_GRACE_SECONDS, 25 s), so a stopping worker
       # gives its job back to the queue before the kubelet kills it.
@@ -27,6 +30,12 @@ spec:
         image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
         imagePullPolicy: {{ $.Values.image.pullPolicy }}
         command: ["setpriv", "--reuid=www-data", "--regid=www-data", "--init-groups", "php", "cli.php", "worker", "run", "--lanes={{ $lanes }}"]
+        # The image's stop signal is SIGWINCH (Apache's graceful stop, for the web pods), which the worker ignores:
+        # send it SIGTERM first, so it stops claiming and finishes or gives back its job within its grace period.
+        lifecycle:
+          preStop:
+            exec:
+              command: ["sh", "-c", "kill -TERM 1"]
         workingDir: /var/www/html
         # Deploy secrets written by cd-ovh.yml from GitHub (COLLAB_SECRET); optional so a missing Secret never stops a pod.
         envFrom:
