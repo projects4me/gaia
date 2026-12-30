@@ -63,6 +63,23 @@ class GitHubConnector implements Connector, RateLimitScoped, ProvidesFieldOption
     public const OP_CREATE_ISSUE_COMMENT = 'create_issue_comment';
 
     /**
+     * The inputs create_release pre-fills from an issue, read from the integration payload (Integrations D-002,
+     * D-028). The repository, tag and target are site-specific and get no default.
+     */
+    public const RELEASE_INPUT_DEFAULTS = [
+        'name' => '{resource.subject}',
+        'body' => '{resource.description}',
+    ];
+
+    /**
+     * The inputs create_issue_comment pre-fills from an issue: the comment text is the issue's description. The
+     * repository and the GitHub issue number are site-specific.
+     */
+    public const COMMENT_INPUT_DEFAULTS = [
+        'body' => '{resource.description}',
+    ];
+
+    /**
      * The App permissions the operations need, as permission:level (write covers read).
      */
     public const REQUIRED_PERMISSIONS = ['contents:write', 'issues:write', 'metadata:read'];
@@ -163,7 +180,10 @@ class GitHubConnector implements Connector, RateLimitScoped, ProvidesFieldOption
                 $release,
                 SideEffectClass::EXTERNAL_WRITE,
                 [GitHubOperations::ALREADY_EXISTS],
-                true
+                true,
+                null,
+                null,
+                ['issue' => self::RELEASE_INPUT_DEFAULTS]
             ),
             new OperationDescriptor(
                 self::OP_CREATE_TAG,
@@ -199,7 +219,12 @@ class GitHubConnector implements Connector, RateLimitScoped, ProvidesFieldOption
                     'properties' => ['id' => ['type' => 'integer'], 'html_url' => ['type' => 'string']],
                     'required' => ['id', 'html_url'],
                 ],
-                SideEffectClass::EXTERNAL_WRITE
+                SideEffectClass::EXTERNAL_WRITE,
+                [],
+                false,
+                null,
+                null,
+                ['issue' => self::COMMENT_INPUT_DEFAULTS]
             ),
         ];
     }

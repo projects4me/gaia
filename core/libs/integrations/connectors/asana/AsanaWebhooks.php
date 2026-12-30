@@ -40,6 +40,21 @@ final class AsanaWebhooks
     public const EVENT_TASK_CHANGED = 'asana.task_changed';
     public const EVENT_STORY_ADDED = 'asana.story_added';
 
+    /**
+     * The create_issue config a task event pre-fills (Integrations D-028): the task's name. The delivery does not carry
+     * the task's notes, Asana has no priority, and the project and section are site-specific.
+     */
+    public const CREATE_ISSUE_TASK_DEFAULTS = [
+        'subject' => '{event.resource.name}',
+    ];
+
+    /**
+     * The create_issue config a story event pre-fills: the name of the task the story is on (the delivery's parent).
+     */
+    public const CREATE_ISSUE_STORY_DEFAULTS = [
+        'subject' => '{event.parent.name}',
+    ];
+
     public const REMOTE_TYPE_TASK = 'asana.task';
 
     /**
@@ -65,10 +80,12 @@ final class AsanaWebhooks
             'required' => ['action', 'resource'],
         ];
 
+        $taskDefaults = ['create_issue' => self::CREATE_ISSUE_TASK_DEFAULTS];
+
         return [
-            new TriggerDescriptor(self::EVENT_TASK_ADDED, $payload),
-            new TriggerDescriptor(self::EVENT_TASK_CHANGED, $payload),
-            new TriggerDescriptor(self::EVENT_STORY_ADDED, $payload),
+            new TriggerDescriptor(self::EVENT_TASK_ADDED, $payload, $taskDefaults),
+            new TriggerDescriptor(self::EVENT_TASK_CHANGED, $payload, $taskDefaults),
+            new TriggerDescriptor(self::EVENT_STORY_ADDED, $payload, ['create_issue' => self::CREATE_ISSUE_STORY_DEFAULTS]),
         ];
     }
 

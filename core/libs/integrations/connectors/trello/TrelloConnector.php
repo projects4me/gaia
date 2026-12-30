@@ -69,6 +69,15 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
     public const OP_ADD_COMMENT = 'add_comment';
     public const OP_GET_CARD = 'get_card';
 
+    /**
+     * The inputs create_card and update_card pre-fill from an issue, read from the integration payload (Integrations
+     * D-002, D-028). The list is site-specific and gets no default.
+     */
+    public const ISSUE_INPUT_DEFAULTS = [
+        'name' => '{resource.subject}',
+        'description' => '{resource.description}',
+    ];
+
     private const CONCURRENCY_PER_CONNECTION = 2;
 
     /**
@@ -142,7 +151,8 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
                 [],
                 false,
                 null,
-                OperationLink::creates('trello.card')
+                OperationLink::creates('trello.card'),
+                ['issue' => self::ISSUE_INPUT_DEFAULTS]
             ),
             new OperationDescriptor(
                 self::OP_UPDATE_CARD,
@@ -155,7 +165,8 @@ class TrelloConnector implements Connector, ProvidesFieldOptions, RateLimitScope
                 [],
                 true,
                 null,
-                $cardLink
+                $cardLink,
+                ['issue' => self::ISSUE_INPUT_DEFAULTS]
             ),
             new OperationDescriptor(
                 self::OP_MOVE_CARD,

@@ -38,6 +38,16 @@ final class GitHubWebhooks
     public const EVENT_PUSH = 'push';
 
     /**
+     * The create_issue config a release event pre-fills (Integrations D-028): the tag as the subject (a release's name
+     * may be empty) and the release notes. GitHub has no priority; deployment_status and push carry no title or body,
+     * and the repository is site-specific.
+     */
+    public const CREATE_ISSUE_RELEASE_DEFAULTS = [
+        'subject' => '{event.release.tag_name}',
+        'description' => '{event.release.body}',
+    ];
+
+    /**
      * The event types GitHub deliveries are stored for, with the part of each payload a flow relies on.
      *
      * @return TriggerDescriptor[]
@@ -129,7 +139,7 @@ final class GitHubWebhooks
                     'sender' => $user,
                 ],
                 'required' => ['action', 'release'],
-            ]),
+            ], ['create_issue' => self::CREATE_ISSUE_RELEASE_DEFAULTS]),
             new TriggerDescriptor(self::EVENT_PUSH, [
                 'type' => 'object',
                 'properties' => [
