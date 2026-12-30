@@ -398,7 +398,9 @@ class JiraConnector implements Connector, RateLimitScoped, ProvidesFieldOptions
     private function fieldChoices(): JiraFieldOptions
     {
         if ($this->fieldOptions === null) {
-            $this->fieldOptions = new JiraFieldOptions($this->api());
+            // A short timeout: the editor waits for the choices (Integrations D-026).
+            $api = new JiraApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
+            $this->fieldOptions = new JiraFieldOptions($api);
         }
 
         return $this->fieldOptions;

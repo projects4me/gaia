@@ -76,6 +76,17 @@ class Job
     }
 
     /**
+     * Whether an earlier try of this job failed: a counted attempt before this one, or a failure that was not counted
+     * (a rate limit leaves the attempt number as it was but keeps its error).
+     *
+     * @return bool
+     */
+    public function failedBefore(): bool
+    {
+        return $this->attempt() > 1 || (string) ($this->row['lastError'] ?? '') !== '';
+    }
+
+    /**
      * The payload, decoded from JSON; an empty array when the job has none.
      *
      * @return array

@@ -260,7 +260,9 @@ class AsanaConnector implements Connector, RateLimitScoped, RegistersWebhooks, W
     public function fieldOptions(ConnectorConnection $connection, string $operation, string $field, array $context): array
     {
         if ($this->fieldOptions === null) {
-            $this->fieldOptions = new AsanaFieldOptions($this->api());
+            // A short timeout: the editor waits for the choices (Integrations D-026).
+            $api = new AsanaApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
+            $this->fieldOptions = new AsanaFieldOptions($api);
         }
 
         return $this->fieldOptions->of($connection, $field, $context);

@@ -379,7 +379,9 @@ class RedmineConnector implements Connector, RateLimitScoped, ProvidesFieldOptio
     private function fieldChoices(): RedmineFieldOptions
     {
         if ($this->fieldOptions === null) {
-            $this->fieldOptions = new RedmineFieldOptions($this->api());
+            // A short timeout: the editor waits for the choices (Integrations D-026).
+            $api = new RedmineApi($this->http ?? GuardedHttpClient::fromConfig(), $this->limits()->forFieldOptions());
+            $this->fieldOptions = new RedmineFieldOptions($api);
         }
 
         return $this->fieldOptions;
