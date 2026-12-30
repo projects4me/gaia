@@ -16,7 +16,9 @@
  *   by RUNTIME_CONNECTION_CONCURRENCY_CAP (1 by default, the ConnectorLimits default; the per-key caps of RuntimeKeyCaps use connection.concurrency).
  *   The field-choice jobs of one connection share options:<connectionId> (OptionListJob, Integrations D-026), capped by
  *   RUNTIME_OPTIONS_CONCURRENCY_CAP (2 by default), so they never wait behind the connection's executes and tests.
- *   The environment may set other prefixes, and overrides run:, connection: or options: only by naming it. A key's own cap in runtime_keys
+ *   The custom-field jobs of one connection share fields:<connectionId> (FieldListJob, Integrations D-029), capped by
+ *   RUNTIME_FIELDS_CONCURRENCY_CAP (2 by default), for the same reason.
+ *   The environment may set other prefixes, and overrides run:, connection:, options: or fields: only by naming it. A key's own cap in runtime_keys
  *   (JobQueue::setKeyCap, Runtime D-013) beats its prefix's; a job's groupKey is capped the same way.
  * - defaultConcurrencyCap: the cap of a key no prefix matches.
  * - timeBudgets: how long a job of a kind may run, in seconds, by kind, as JSON, e.g. {"integration.poll": 120}.
@@ -66,6 +68,7 @@ $config['runtime'] = array(
             'run:' => 1,
             'connection:' => $runtimePositiveInt('RUNTIME_CONNECTION_CONCURRENCY_CAP', 1),
             'options:' => $runtimePositiveInt('RUNTIME_OPTIONS_CONCURRENCY_CAP', 2),
+            'fields:' => $runtimePositiveInt('RUNTIME_FIELDS_CONCURRENCY_CAP', 2),
         ),
         $runtimeJsonMap('RUNTIME_CONCURRENCY_CAPS')
     ),

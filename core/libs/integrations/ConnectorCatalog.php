@@ -9,7 +9,7 @@ namespace Gaia\Libraries\Integrations;
 /**
  * Describes the registered connectors for the admin UI and the workflow editor: one entry per connector key and
  * version, with its configuration fields, auth types, scopes, operations (with their default inputs) and webhook
- * triggers (with their default mappings, Integrations D-028). It reads the
+ * triggers (with their default mappings, Integrations D-028), and whether it lists custom fields (D-029). It reads the
  * ConnectorRegistry only; no connection data and no secret ever reaches it.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -34,7 +34,8 @@ final class ConnectorCatalog
     /**
      * Every registered connector version, by key and then by version.
      *
-     * @return array[] Each: key, version, name, latest, authTypes, configFields, requiredScopes, operations, triggers.
+     * @return array[] Each: key, version, name, latest, authTypes, configFields, requiredScopes, operations, triggers and
+     *                 customFields (whether the connector lists its triggers' custom fields, Integrations D-029).
      */
     public function all(): array
     {
@@ -71,6 +72,7 @@ final class ConnectorCatalog
             'requiredScopes' => $description->requiredScopes(),
             'operations' => $this->operations($connector),
             'triggers' => $this->triggers($connector),
+            'customFields' => $connector instanceof ProvidesCustomFields,
         ];
     }
 
