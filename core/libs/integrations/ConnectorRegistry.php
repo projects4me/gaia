@@ -12,7 +12,8 @@ namespace Gaia\Libraries\Integrations;
  * connector may be registered side by side. A connector is built once (no constructor arguments) and checked when it
  * is first resolved: it must implement Connector, describe itself with the key and version it is registered under and
  * declare each operation and trigger once, and implement ProvidesFieldOptions when an operation marks an input field
- * with x-options (D-025). An unknown key, version or operation is a ConnectorNotFound.
+ * with x-options (D-025), and declare default mappings and inputs that ConnectorDefaults accepts (D-028). An unknown
+ * key, version or operation is a ConnectorNotFound.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations
@@ -51,11 +52,18 @@ class ConnectorRegistry
     private array $triggers = [];
 
     /**
+     * @var ConnectorDefaults Checks each resolved connector's default mappings and inputs (D-028)
+     */
+    private ConnectorDefaults $defaults;
+
+    /**
      * @param array $entries `key => [version => Connector class]`
+     * @param ConnectorDefaults|null $defaults The defaults check; a new ConnectorDefaults when null
      * @throws \InvalidArgumentException When an entry is not of that shape
      */
-    public function __construct(array $entries)
+    public function __construct(array $entries, ?ConnectorDefaults $defaults = null)
     {
+        $this->defaults = $defaults ?? new ConnectorDefaults();
         foreach ($entries as $key => $versions) {
             if (!is_string($key) || !preg_match(ConnectorDescription::KEY_PATTERN, $key)) {
                 throw new \InvalidArgumentException('Invalid connector key ' . var_export($key, true) . ' in the integrations registry.');
@@ -232,12 +240,20 @@ class ConnectorRegistry
             if ($operation->optionFields() !== [] && !$connector instanceof ProvidesFieldOptions) {
                 throw new \LogicException("Connector {$id}: operation {$operation->name()} marks input fields with " . InputFieldOptions::MARKER . ', so the connector must implement ProvidesFieldOptions.');
             }
+            $problem = $this->defaults->operationProblem($operation);
+            if ($problem !== null) {
+                throw new \LogicException("Connector {$id}: {$problem}");
+            }
             $operations[$operation->name()] = $operation;
         }
         $triggers = [];
         foreach ($connector->triggers() as $trigger) {
             if (!$trigger instanceof TriggerDescriptor || isset($triggers[$trigger->eventType()])) {
                 throw new \LogicException("Connector {$id} must declare each trigger once, as a TriggerDescriptor.");
+            }
+            $problem = $this->defaults->triggerProblem($trigger);
+            if ($problem !== null) {
+                throw new \LogicException("Connector {$id}: {$problem}");
             }
             $triggers[$trigger->eventType()] = $trigger;
         }

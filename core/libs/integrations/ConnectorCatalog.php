@@ -8,7 +8,8 @@ namespace Gaia\Libraries\Integrations;
 
 /**
  * Describes the registered connectors for the admin UI and the workflow editor: one entry per connector key and
- * version, with its configuration fields, auth types, scopes, operations and webhook triggers. It reads the
+ * version, with its configuration fields, auth types, scopes, operations (with their default inputs) and webhook
+ * triggers (with their default mappings, Integrations D-028). It reads the
  * ConnectorRegistry only; no connection data and no secret ever reaches it.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
@@ -108,6 +109,7 @@ final class ConnectorCatalog
                 'outputSchema' => $operation->outputSchema(),
                 'businessOutcomes' => $operation->businessOutcomes(),
                 'idempotent' => $operation->isIdempotent(),
+                'defaultInputs' => self::object($operation->defaultInputs()),
             ];
         }
 
@@ -125,9 +127,21 @@ final class ConnectorCatalog
             $triggers[] = [
                 'eventType' => $trigger->eventType(),
                 'payloadSchema' => $trigger->payloadSchema(),
+                'defaultMappings' => self::object($trigger->defaultMappings()),
             ];
         }
 
         return $triggers;
+    }
+
+    /**
+     * Default mappings as a JSON object: an empty map is `{}`, not `[]`.
+     *
+     * @param array $map
+     * @return array|\stdClass
+     */
+    private static function object(array $map)
+    {
+        return $map === [] ? new \stdClass() : $map;
     }
 }

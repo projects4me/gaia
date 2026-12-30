@@ -25,6 +25,9 @@ use Gaia\Libraries\Integrations\WebhookRequest;
  * - The remote record: the delivery's `issue.id`, as the remote type `jira.issue`, so the run gets the linked Gaia
  *   record (D-015).
  * - Declared types: `jira.issue_created`, `jira.issue_updated` and `jira.comment_created`; any other is dropped.
+ * - Default mappings (D-028): an issue event pre-fills a create_issue step with the issue's summary, description and
+ *   priority (Jira's priority names mapped to Gaia's with valueMap, medium otherwise). The project, issue type and
+ *   people are site-specific and get no default.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Jira
@@ -40,6 +43,20 @@ final class JiraWebhooks
     public const EVENT_COMMENT_CREATED = 'jira.comment_created';
 
     public const REMOTE_TYPE_ISSUE = 'jira.issue';
+
+    /**
+     * Jira's priority names, by the Gaia priority each becomes.
+     */
+    public const PRIORITY_TO_GAIA = ['Highest' => 'critical', 'High' => 'high', 'Medium' => 'medium', 'Low' => 'low', 'Lowest' => 'low'];
+
+    /**
+     * The create_issue config an issue event pre-fills (Integrations D-028).
+     */
+    public const CREATE_ISSUE_DEFAULTS = [
+        'subject' => '{event.issue.fields.summary}',
+        'description' => '{event.issue.fields.description}',
+        'priority' => ['expr' => ['valueMap' => [['field' => 'event.issue.fields.priority.name'], self::PRIORITY_TO_GAIA, 'medium']]],
+    ];
 
     /**
      * @return TriggerDescriptor[]
@@ -105,9 +122,11 @@ final class JiraWebhooks
             'required' => ['webhookEvent', 'issue'],
         ];
 
+        $issueDefaults = ['create_issue' => self::CREATE_ISSUE_DEFAULTS];
+
         return [
-            new TriggerDescriptor(self::EVENT_ISSUE_CREATED, $issueEvent),
-            new TriggerDescriptor(self::EVENT_ISSUE_UPDATED, $issueEvent),
+            new TriggerDescriptor(self::EVENT_ISSUE_CREATED, $issueEvent, $issueDefaults),
+            new TriggerDescriptor(self::EVENT_ISSUE_UPDATED, $issueEvent, $issueDefaults),
             new TriggerDescriptor(self::EVENT_COMMENT_CREATED, [
                 'type' => 'object',
                 'properties' => [
