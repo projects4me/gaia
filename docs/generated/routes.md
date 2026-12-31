@@ -673,6 +673,16 @@
 | OPTIONS | /api/v1/issueplanning | rest | issueplanning.options |
 | POST | /api/v1/issueplanning | rest | issueplanning.post |
 
+<a id="issuepriority"></a>
+## issuepriority
+
+| Method | Path | Type | Action |
+|---|---|---|---|
+| GET | /api/v1/issuepriority | rest | issuepriority.list |
+| GET | /api/v1/issuepriority/{id} | rest | issuepriority.get |
+| GET | /api/v1/issuepriority/{id}/{relation} | rest | issuepriority.related |
+| OPTIONS | /api/v1/issuepriority | rest | issuepriority.options |
+
 <a id="issuestatus"></a>
 ## issuestatus
 

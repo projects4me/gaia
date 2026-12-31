@@ -2193,6 +2193,30 @@
       "attributes": {}
     },
     {
+      "id": "action:issuepriority.get",
+      "type": "action",
+      "key": "issuepriority.get",
+      "attributes": {}
+    },
+    {
+      "id": "action:issuepriority.list",
+      "type": "action",
+      "key": "issuepriority.list",
+      "attributes": {}
+    },
+    {
+      "id": "action:issuepriority.options",
+      "type": "action",
+      "key": "issuepriority.options",
+      "attributes": {}
+    },
+    {
+      "id": "action:issuepriority.related",
+      "type": "action",
+      "key": "issuepriority.related",
+      "attributes": {}
+    },
+    {
       "id": "action:issuestatus.delete",
       "type": "action",
       "key": "issuestatus.delete",
@@ -9478,6 +9502,102 @@
         "resource": "issuelink",
         "enabled": true,
         "source": "acl-group",
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-create-refused",
+      "type": "case",
+      "key": "acl/acl-issuepriority-create-refused",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "POST",
+        "path": "/api/v1/issuepriority",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "case",
+      "key": "acl/acl-issuepriority-detail-allowed-default",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority/medium",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "case",
+      "key": "acl/acl-issuepriority-detail-unknown-id",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority/urgent",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "case",
+      "key": "acl/acl-issuepriority-list-allowed-default",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "case",
+      "key": "acl/acl-issuepriority-list-denied-without-grant",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "case",
+      "key": "acl/acl-issuepriority-list-unauthenticated",
+      "attributes": {
+        "catalog": "acl",
+        "file": "tools/api-tester/apis/acl/000-existing.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority",
+        "resource": "issuepriority",
+        "enabled": true,
+        "source": null,
         "placeholders": [],
         "stores": []
       }
@@ -18531,6 +18651,22 @@
         "placeholders": [
           "issuelinkId"
         ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "case",
+      "key": "backend/get-issuepriority-api-v1-issuepriority",
+      "attributes": {
+        "catalog": "backend",
+        "file": "tools/api-tester/apis/backend.json",
+        "method": "GET",
+        "path": "/api/v1/issuepriority",
+        "resource": "issuepriority",
+        "enabled": false,
+        "source": "backend-metadata",
+        "placeholders": [],
         "stores": []
       }
     },
@@ -48955,6 +49091,17 @@
       }
     },
     {
+      "id": "controller:issuepriority",
+      "type": "controller",
+      "key": "issuepriority",
+      "attributes": {
+        "rest": true,
+        "class": "Gaia\\MVC\\REST\\Controllers\\IssuepriorityController",
+        "file": "app/api/v1/controllers/IssuepriorityController.php",
+        "extends": "RestController"
+      }
+    },
+    {
       "id": "controller:issuestatus",
       "type": "controller",
       "key": "issuestatus",
@@ -71559,6 +71706,42 @@
       }
     },
     {
+      "id": "permission:issuepriority.create",
+      "type": "permission",
+      "key": "issuepriority.create",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:issuepriority.delete",
+      "type": "permission",
+      "key": "issuepriority.delete",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:issuepriority.get",
+      "type": "permission",
+      "key": "issuepriority.get",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
+      "id": "permission:issuepriority.update",
+      "type": "permission",
+      "key": "issuepriority.update",
+      "attributes": {
+        "kind": "action",
+        "scoped": false
+      }
+    },
+    {
       "id": "permission:issuestatus.create",
       "type": "permission",
       "key": "issuestatus.create",
@@ -80152,6 +80335,42 @@
       }
     },
     {
+      "id": "route:GET /api/v1/issuepriority",
+      "type": "route",
+      "key": "GET /api/v1/issuepriority",
+      "attributes": {
+        "type": "rest",
+        "name": "issuepriority",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/issuepriority"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/issuepriority/{id}",
+      "type": "route",
+      "key": "GET /api/v1/issuepriority/{id}",
+      "attributes": {
+        "type": "rest",
+        "name": "issuepriority",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/issuepriority/{id}"
+      }
+    },
+    {
+      "id": "route:GET /api/v1/issuepriority/{id}/{relation}",
+      "type": "route",
+      "key": "GET /api/v1/issuepriority/{id}/{relation}",
+      "attributes": {
+        "type": "rest",
+        "name": "issuepriority",
+        "version": "v1",
+        "method": "GET",
+        "path": "/api/v1/issuepriority/{id}/{relation}"
+      }
+    },
+    {
       "id": "route:GET /api/v1/issuestatus",
       "type": "route",
       "key": "GET /api/v1/issuestatus",
@@ -82789,6 +83008,18 @@
         "version": "v1",
         "method": "OPTIONS",
         "path": "/api/v1/issueplanning"
+      }
+    },
+    {
+      "id": "route:OPTIONS /api/v1/issuepriority",
+      "type": "route",
+      "key": "OPTIONS /api/v1/issuepriority",
+      "attributes": {
+        "type": "rest",
+        "name": "issuepriority",
+        "version": "v1",
+        "method": "OPTIONS",
+        "path": "/api/v1/issuepriority"
       }
     },
     {
@@ -88555,6 +88786,21 @@
       "from": "action:issueplanning.post",
       "type": "requires",
       "to": "permission:issueplanning.create"
+    },
+    {
+      "from": "action:issuepriority.get",
+      "type": "requires",
+      "to": "permission:issuepriority.get"
+    },
+    {
+      "from": "action:issuepriority.list",
+      "type": "requires",
+      "to": "permission:issuepriority.get"
+    },
+    {
+      "from": "action:issuepriority.related",
+      "type": "requires",
+      "to": "permission:issuepriority.get"
     },
     {
       "from": "action:issuestatus.delete",
@@ -96290,6 +96536,176 @@
       "from": "case:acl/acl-issuelink-member-allowed-acl-members",
       "type": "runs_as",
       "to": "profile:aclMembers"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-create-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-create-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-create-refused",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-create-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority/{id}"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-allowed-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority/{id}"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-detail-unknown-id",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:idsIncludes"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-allowed-default",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:errorEqual"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-denied-without-grant",
+      "type": "runs_as",
+      "to": "profile:aclNoSetting"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority"
+    },
+    {
+      "from": "case:acl/acl-issuepriority-list-unauthenticated",
+      "type": "runs_as",
+      "to": "profile:anonymous"
     },
     {
       "from": "case:acl/acl-issuestatus-issue-count-denied-without-setting",
@@ -113485,6 +113901,31 @@
       "from": "case:backend/get-issuelink-api-v1-issuelink-id",
       "type": "uses_fixture",
       "to": "fixture:issuelinkId"
+    },
+    {
+      "from": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "covers",
+      "to": "controller:issuepriority"
+    },
+    {
+      "from": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "exercises",
+      "to": "route:GET /api/v1/issuepriority"
+    },
+    {
+      "from": "case:backend/get-issuepriority-api-v1-issuepriority",
+      "type": "runs_as",
+      "to": "profile:default"
     },
     {
       "from": "case:backend/get-issuestatus-api-v1-issuestatus",
@@ -168767,6 +169208,26 @@
       "to": "action:issueplanning.post"
     },
     {
+      "from": "controller:issuepriority",
+      "type": "has_action",
+      "to": "action:issuepriority.get"
+    },
+    {
+      "from": "controller:issuepriority",
+      "type": "has_action",
+      "to": "action:issuepriority.list"
+    },
+    {
+      "from": "controller:issuepriority",
+      "type": "has_action",
+      "to": "action:issuepriority.options"
+    },
+    {
+      "from": "controller:issuepriority",
+      "type": "has_action",
+      "to": "action:issuepriority.related"
+    },
+    {
       "from": "controller:issuestatus",
       "type": "has_action",
       "to": "action:issuestatus.delete"
@@ -184559,6 +185020,11 @@
     {
       "from": "profile:aclNoSetting",
       "type": "denies",
+      "to": "permission:issuepriority.get"
+    },
+    {
+      "from": "profile:aclNoSetting",
+      "type": "denies",
       "to": "permission:job.get"
     },
     {
@@ -185560,6 +186026,26 @@
       "from": "profile:default",
       "type": "grants",
       "to": "permission:issuelink.update"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:issuepriority.create"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:issuepriority.delete"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:issuepriority.get"
+    },
+    {
+      "from": "profile:default",
+      "type": "grants",
+      "to": "permission:issuepriority.update"
     },
     {
       "from": "profile:default",
@@ -189487,6 +189973,21 @@
       "to": "action:issuelink.related"
     },
     {
+      "from": "route:GET /api/v1/issuepriority",
+      "type": "handled_by",
+      "to": "action:issuepriority.list"
+    },
+    {
+      "from": "route:GET /api/v1/issuepriority/{id}",
+      "type": "handled_by",
+      "to": "action:issuepriority.get"
+    },
+    {
+      "from": "route:GET /api/v1/issuepriority/{id}/{relation}",
+      "type": "handled_by",
+      "to": "action:issuepriority.related"
+    },
+    {
       "from": "route:GET /api/v1/issuestatus",
       "type": "handled_by",
       "to": "action:issuestatus.list"
@@ -190585,6 +191086,11 @@
       "from": "route:OPTIONS /api/v1/issueplanning",
       "type": "handled_by",
       "to": "action:issueplanning.options"
+    },
+    {
+      "from": "route:OPTIONS /api/v1/issuepriority",
+      "type": "handled_by",
+      "to": "action:issuepriority.options"
     },
     {
       "from": "route:OPTIONS /api/v1/issuestatus",

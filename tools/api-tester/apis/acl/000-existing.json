@@ -2389,6 +2389,71 @@
       "note": "ids hold a colon, which the id route doesn't take"
     },
     {
+      "id": "acl-issuepriority-list-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/issuepriority",
+      "resource": "issuepriority",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.collection",
+        "idsIncludes": ["blocker", "critical", "high", "medium", "low"],
+        "jsonEqual": {
+          "meta.count": 5,
+          "data.0.id": "blocker",
+          "data.0.attributes.label": "Blocker",
+          "data.0.attributes.sortOrder": 1,
+          "data.4.id": "low",
+          "data.4.attributes.label": "Low"
+        }
+      }
+    },
+    {
+      "id": "acl-issuepriority-detail-allowed-default",
+      "method": "GET",
+      "path": "/api/v1/issuepriority/medium",
+      "resource": "issuepriority",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "jsonEqual": { "data.id": "medium", "data.attributes.label": "Medium", "data.attributes.sortOrder": 4 }
+      }
+    },
+    {
+      "id": "acl-issuepriority-detail-unknown-id",
+      "method": "GET",
+      "path": "/api/v1/issuepriority/urgent",
+      "resource": "issuepriority",
+      "auth": true,
+      "expects": { "status": 404, "shape": "error", "errorEqual": "Issue priority not found." }
+    },
+    {
+      "id": "acl-issuepriority-list-denied-without-grant",
+      "method": "GET",
+      "path": "/api/v1/issuepriority",
+      "resource": "issuepriority",
+      "auth": "aclNoSetting",
+      "expects": { "status": 403, "shape": "error", "errorEqual": "Access Denied" }
+    },
+    {
+      "id": "acl-issuepriority-list-unauthenticated",
+      "method": "GET",
+      "path": "/api/v1/issuepriority",
+      "resource": "issuepriority",
+      "auth": false,
+      "expects": { "status": 401, "shape": "error" }
+    },
+    {
+      "id": "acl-issuepriority-create-refused",
+      "method": "POST",
+      "path": "/api/v1/issuepriority",
+      "resource": "issuepriority",
+      "auth": true,
+      "body": { "data": { "type": "issuepriority", "attributes": { "label": "Urgent" } } },
+      "expects": { "status": 404, "shape": "error" }
+    },
+    {
       "id": "acl-workflowactorstep-denied-acl-members",
       "method": "GET",
       "path": "/api/v1/workflowactorstep",
