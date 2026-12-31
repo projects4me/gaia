@@ -112,7 +112,7 @@ class ConditionEvaluator
      */
     private function holds(array $condition, array $values)
     {
-        $actual = ExpressionResolver::path($values, isset($condition['field']) ? $condition['field'] : '');
+        $actual = self::plain(ExpressionResolver::path($values, isset($condition['field']) ? $condition['field'] : ''));
         $expected = $this->expressions->resolve(isset($condition['value']) ? $condition['value'] : null, $values);
         $operator = isset($condition['operator']) ? $condition['operator'] : null;
 
@@ -151,6 +151,8 @@ class ConditionEvaluator
      */
     private static function same($a, $b)
     {
+        $a = self::plain($a);
+        $b = self::plain($b);
         if (self::isEmpty($a) || self::isEmpty($b)) {
             return self::isEmpty($a) && self::isEmpty($b);
         }
@@ -202,6 +204,23 @@ class ConditionEvaluator
     }
 
     /**
+     * An option object (a Jira select field: `{self, value, id}`) stands for its scalar `value`; anything else,
+     * including an object without a scalar `value`, is returned as it is (Workflows D-023).
+     *
+     * @param  mixed $value
+     * @return mixed
+     */
+    private static function plain($value)
+    {
+        if (is_array($value) && array_key_exists('value', $value) && is_scalar($value['value'])
+            && array_keys($value) !== range(0, count($value) - 1)) {
+            return $value['value'];
+        }
+
+        return $value;
+    }
+
+    /**
      * Numbers compare as numbers, anything else as text.
      *
      * @param  mixed $a
@@ -210,6 +229,8 @@ class ConditionEvaluator
      */
     private static function compare($a, $b)
     {
+        $a = self::plain($a);
+        $b = self::plain($b);
         if (is_numeric($a) && is_numeric($b)) {
             return $a + 0 <=> $b + 0;
         }
