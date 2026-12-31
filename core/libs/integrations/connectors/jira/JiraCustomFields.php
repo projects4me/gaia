@@ -62,6 +62,24 @@ class JiraCustomFields
     }
 
     /**
+     * A select-type field arrives as an object ({self, value, id}): its schema.type starts with `option` (option,
+     * option-with-child) or its schema.custom ends with :select, :radiobuttons or :cascadingselect, whatever the type.
+     */
+    private static function isOption(string $schemaType, string $customType): bool
+    {
+        if (strpos($schemaType, 'option') === 0) {
+            return true;
+        }
+        foreach ([':select', ':radiobuttons', ':cascadingselect'] as $suffix) {
+            if (substr($customType, -strlen($suffix)) === $suffix) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * @param string $schemaType Jira's schema.type of the field
      * @param string $customType Jira's schema.custom of the field
      * @return array{0: string, 1: string} The path suffix and the CustomField type
@@ -72,9 +90,10 @@ class JiraCustomFields
         if ($schemaType === 'string' && substr($customType, -9) === ':textarea') {
             return ['', 'any'];
         }
+        if (self::isOption($schemaType, $customType)) {
+            return ['.value', 'string'];
+        }
         switch ($schemaType) {
-            case 'option':
-                return ['.value', 'string'];
             case 'user':
                 return ['.displayName', 'string'];
             case 'array':

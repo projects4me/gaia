@@ -334,6 +334,37 @@ class JiraConnectorTest extends TestCase
         $this->assertSame('/rest/api/3/field', $this->requests()[0]->getUri()->getPath());
     }
 
+    public function testEverySelectTypeCustomFieldIsOfferedAsItsValuePath()
+    {
+        $rows = [
+            ['id' => 'customfield_20001', 'name' => 'Cascade', 'custom' => true, 'schema' => ['type' => 'option-with-child']],
+            ['id' => 'customfield_20002', 'name' => 'Odd select', 'custom' => true,
+                'schema' => ['type' => 'unfamiliar', 'custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:select']],
+            ['id' => 'customfield_20003', 'name' => 'Radio', 'custom' => true,
+                'schema' => ['type' => 'unfamiliar', 'custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:radiobuttons']],
+            ['id' => 'customfield_20004', 'name' => 'Cascading', 'custom' => true,
+                'schema' => ['type' => 'any', 'custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:cascadingselect']],
+            ['id' => 'customfield_20005', 'name' => 'Multi', 'custom' => true,
+                'schema' => ['type' => 'array', 'items' => 'option', 'custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:multiselect']],
+            ['id' => 'customfield_20006', 'name' => 'Checks', 'custom' => true,
+                'schema' => ['type' => 'array', 'items' => 'option', 'custom' => 'com.atlassian.jira.plugin.system.customfieldtypes:multicheckboxes']],
+        ];
+        $connector = $this->connector([new Response(200, ['Content-Type' => 'application/json'], json_encode($rows))]);
+
+        $fields = $connector->customFields($this->connection(), 'jira.issue_created');
+
+        $this->assertSame([
+            ['issue.fields.customfield_20001.value', 'Cascade', 'string'],
+            ['issue.fields.customfield_20002.value', 'Odd select', 'string'],
+            ['issue.fields.customfield_20003.value', 'Radio', 'string'],
+            ['issue.fields.customfield_20004.value', 'Cascading', 'string'],
+            ['issue.fields.customfield_20005', 'Multi', 'array'],
+            ['issue.fields.customfield_20006', 'Checks', 'array'],
+        ], array_map(function ($field) {
+            return [$field->path(), $field->title(), $field->type()];
+        }, $fields));
+    }
+
     public function testCommentEventsHaveNoCustomFieldsAndCallNothing()
     {
         $connector = $this->connector([]);
