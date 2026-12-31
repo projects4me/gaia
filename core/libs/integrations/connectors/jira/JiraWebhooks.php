@@ -65,8 +65,9 @@ final class JiraWebhooks
     {
         $string = ['type' => 'string'];
         $nullableString = ['type' => ['string', 'null']];
-        // Jira sends a text field as wiki markup (a string) or as Atlassian Document Format (an object), or null.
-        $richText = ['type' => ['string', 'object', 'null']];
+        // Jira sends a text field as wiki markup (a string) or as Atlassian Document Format (an object), or null;
+        // parse() flattens the object to text, so the trigger offers it as text.
+        $richText = ['type' => ['string', 'null']];
         $named = function (string $title) use ($string): array {
             return [
                 'type' => ['object', 'null'],
@@ -96,6 +97,7 @@ final class JiraWebhooks
                     'properties' => [
                         'summary' => ['type' => 'string', 'title' => 'Summary'],
                         'description' => ['title' => 'Description'] + $richText,
+                        'environment' => ['title' => 'Environment'] + $richText,
                         'issuetype' => $named('Issue type'),
                         'priority' => $named('Priority'),
                         'status' => $named('Status'),
@@ -193,10 +195,37 @@ final class JiraWebhooks
         return new WebhookEvent(
             $delivery,
             self::eventType($name),
-            $payload,
+            self::flattenRichText($payload),
             $hasIssue ? self::REMOTE_TYPE_ISSUE : null,
             $hasIssue ? $issueId : null
         );
+    }
+
+    /**
+     * The payload with each ADF object in a known rich-text field (issue description and environment, comment body)
+     * replaced by its plain text; a string or null stays as it is.
+     *
+     * @param array $payload
+     * @return array
+     */
+    private static function flattenRichText(array $payload): array
+    {
+        foreach ([['issue', 'fields', 'description'], ['issue', 'fields', 'environment'], ['comment', 'body']] as $path) {
+            $parent = &$payload;
+            foreach (array_slice($path, 0, -1) as $key) {
+                if (!isset($parent[$key]) || !is_array($parent[$key])) {
+                    continue 2;
+                }
+                $parent = &$parent[$key];
+            }
+            $leaf = end($path);
+            if (isset($parent[$leaf]) && is_array($parent[$leaf])) {
+                $parent[$leaf] = JiraAdf::toText($parent[$leaf]);
+            }
+            unset($parent);
+        }
+
+        return $payload;
     }
 
     /**
