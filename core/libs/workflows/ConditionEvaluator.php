@@ -21,6 +21,11 @@ namespace Gaia\Libraries\Workflows;
 class ConditionEvaluator
 {
     /**
+     * Longest text a trace keeps.
+     */
+    const TRACE_TEXT_LIMIT = 1000;
+
+    /**
      * @var ExpressionResolver
      */
     private $expressions;
@@ -45,10 +50,7 @@ class ConditionEvaluator
      */
     public function filter(array $config, array $values, ?TransformContext $transform = null)
     {
-        $conditions = isset($config['conditions']) && is_array($config['conditions']) ? $config['conditions'] : [];
-        $transform = $transform ?: new TransformContext($values);
-
-        return $this->all($conditions, $values, $transform, 'conditions') ? 'pass' : 'fail';
+        return $this->traceFilter($config, $values, $transform)[0];
     }
 
     /**
@@ -64,16 +66,62 @@ class ConditionEvaluator
      */
     public function switchPort(array $config, array $values, ?TransformContext $transform = null)
     {
+        return $this->traceSwitch($config, $values, $transform)[0];
+    }
+
+    /**
+     * A Filter's port and what it compared: `{conditions, passed, port}`.
+     *
+     * @param  array                 $config
+     * @param  array                 $values
+     * @param  TransformContext|null $transform
+     * @return array [port, outputs]
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
+     */
+    public function traceFilter(array $config, array $values, ?TransformContext $transform = null)
+    {
+        $conditions = isset($config['conditions']) && is_array($config['conditions']) ? $config['conditions'] : [];
+        $transform = $transform ?: new TransformContext($values);
+        $trace = [];
+        $passed = $this->run($conditions, $values, $transform, 'conditions', $trace);
+        $port = $passed ? 'pass' : 'fail';
+
+        return [$port, ['conditions' => $trace, 'passed' => $passed, 'port' => $port]];
+    }
+
+    /**
+     * A Switch's port and what it compared: `{cases: [{port, label, matched, conditions}], port}`. Cases after the
+     * first match are not evaluated, so they are not listed.
+     *
+     * @param  array                 $config
+     * @param  array                 $values
+     * @param  TransformContext|null $transform
+     * @return array [port, outputs]
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
+     */
+    public function traceSwitch(array $config, array $values, ?TransformContext $transform = null)
+    {
         $cases = isset($config['cases']) && is_array($config['cases']) ? $config['cases'] : [];
         $transform = $transform ?: new TransformContext($values);
+        $traced = [];
+        $port = NodeKindCatalog::DEFAULT_PORT;
         foreach ($cases as $i => $case) {
             $conditions = isset($case['conditions']) && is_array($case['conditions']) ? $case['conditions'] : [];
-            if ($conditions !== [] && $this->all($conditions, $values, $transform, "cases[{$i}].conditions")) {
-                return (string) $case['key'];
+            $trace = [];
+            $matched = $conditions !== [] && $this->run($conditions, $values, $transform, "cases[{$i}].conditions", $trace);
+            $traced[] = [
+                'port' => isset($case['key']) ? (string) $case['key'] : null,
+                'label' => isset($case['label']) ? $case['label'] : null,
+                'matched' => $matched,
+                'conditions' => $trace,
+            ];
+            if ($matched) {
+                $port = (string) $case['key'];
+                break;
             }
         }
 
-        return NodeKindCatalog::DEFAULT_PORT;
+        return [$port, ['cases' => $traced, 'port' => $port]];
     }
 
     /**
@@ -88,16 +136,47 @@ class ConditionEvaluator
      */
     public function all(array $conditions, array $values, ?TransformContext $transform = null, $path = 'conditions')
     {
+        $trace = [];
+
+        return $this->run($conditions, $values, $transform, $path, $trace);
+    }
+
+    /**
+     * Evaluates the conditions in order, stopping at the first that does not hold, and records each one evaluated.
+     *
+     * @param  array                 $conditions
+     * @param  array                 $values
+     * @param  TransformContext|null $transform
+     * @param  string                $path
+     * @param  array                 $trace      Receives {field, operator, expected, actual, held} per condition
+     *                                           (`{expr, held}` for an expression)
+     * @return bool
+     * @throws WorkflowStepException When an `expr` condition fails or does not give a boolean.
+     */
+    private function run(array $conditions, array $values, ?TransformContext $transform, $path, array &$trace)
+    {
         foreach ($conditions as $i => $condition) {
             if (!is_array($condition)) {
+                $trace[] = ['invalid' => true, 'held' => false];
                 return false;
             }
             if (array_key_exists('expr', $condition)) {
                 $transform = $transform ?: new TransformContext($values);
-                if (!$transform->condition($condition['expr'], "{$path}[{$i}].expr")) {
-                    return false;
-                }
-            } elseif (!$this->holds($condition, $values)) {
+                $held = $transform->condition($condition['expr'], "{$path}[{$i}].expr");
+                $trace[] = ['expr' => $condition['expr'], 'held' => $held];
+            } else {
+                $actual = self::plain(ExpressionResolver::path($values, isset($condition['field']) ? $condition['field'] : ''));
+                $expected = $this->expressions->resolve(isset($condition['value']) ? $condition['value'] : null, $values);
+                $held = $this->holds($condition, $actual, $expected);
+                $trace[] = [
+                    'field' => isset($condition['field']) ? $condition['field'] : '',
+                    'operator' => isset($condition['operator']) ? $condition['operator'] : null,
+                    'expected' => self::shorten($expected),
+                    'actual' => self::shorten($actual),
+                    'held' => $held,
+                ];
+            }
+            if (!$held) {
                 return false;
             }
         }
@@ -106,14 +185,33 @@ class ConditionEvaluator
     }
 
     /**
+     * Text over 1,000 characters is cut with an ellipsis, in lists and objects too.
+     *
+     * @param  mixed $value
+     * @return mixed
+     */
+    private static function shorten($value)
+    {
+        if (is_string($value)) {
+            $value = mb_scrub($value, 'UTF-8');
+
+            return mb_strlen($value) > self::TRACE_TEXT_LIMIT ? mb_substr($value, 0, self::TRACE_TEXT_LIMIT) . '…' : $value;
+        }
+        if (is_array($value)) {
+            return array_map([self::class, 'shorten'], $value);
+        }
+
+        return $value;
+    }
+
+    /**
      * @param  array $condition
-     * @param  array $values
+     * @param  mixed $actual    The field's value
+     * @param  mixed $expected  The resolved comparison value
      * @return bool
      */
-    private function holds(array $condition, array $values)
+    private function holds(array $condition, $actual, $expected)
     {
-        $actual = self::plain(ExpressionResolver::path($values, isset($condition['field']) ? $condition['field'] : ''));
-        $expected = $this->expressions->resolve(isset($condition['value']) ? $condition['value'] : null, $values);
         $operator = isset($condition['operator']) ? $condition['operator'] : null;
 
         switch ($operator) {
