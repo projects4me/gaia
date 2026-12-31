@@ -82,18 +82,17 @@ class JiraConnectorTest extends TestCase
         foreach ($this->connector([])->triggers() as $trigger) {
             $schemas[$trigger->eventType()] = json_decode(json_encode($trigger->payloadSchema()));
         }
-        $adf = ['type' => 'doc', 'version' => 1, 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Hi']]]]];
 
         $issue = json_decode(self::body('webhook_issue_created'), true);
-        $issue['issue']['fields']['description'] = $adf;
-        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($issue)), $schemas['jira.issue_created']), 'ADF description');
+        $issue['issue']['fields']['description'] = 'Hi';
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($issue)), $schemas['jira.issue_created']), 'text description');
         $issue['issue']['fields']['description'] = null;
         $issue['issue']['fields']['reporter']['emailAddress'] = null;
         $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($issue)), $schemas['jira.issue_created']), 'null description and emailAddress');
 
         $comment = json_decode(self::body('webhook_comment_created'), true);
-        $comment['comment']['body'] = $adf;
-        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($comment)), $schemas['jira.comment_created']), 'ADF body');
+        $comment['comment']['body'] = 'Hi';
+        $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($comment)), $schemas['jira.comment_created']), 'text body');
         $comment['comment']['body'] = null;
         $this->assertSame([], JsonSchemaSubset::violations(json_decode(json_encode($comment)), $schemas['jira.comment_created']), 'null body');
     }
@@ -670,6 +669,46 @@ class JiraConnectorTest extends TestCase
                 $connector->parseWebhook($request, $this->connection());
             });
             $this->assertSame(JobError::NON_RETRYABLE, $error->errorClass(), $name);
+        }
+    }
+
+    public function testParsingFlattensAdfRichTextFieldsToPlainText()
+    {
+        $adf = function (string ...$paragraphs): array {
+            return ['type' => 'doc', 'version' => 1, 'content' => array_map(function ($text) {
+                return ['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => $text]]];
+            }, $paragraphs)];
+        };
+        $connector = $this->connector([]);
+
+        $issue = json_decode(self::body('webhook_issue_created'), true);
+        $issue['issue']['fields']['description'] = $adf('First', 'Second');
+        $issue['issue']['fields']['environment'] = $adf('Linux');
+        $payload = $connector->parseWebhook($this->delivery(json_encode($issue)), $this->connection())->payload();
+        $this->assertSame("First\n\nSecond", $payload['issue']['fields']['description']);
+        $this->assertSame('Linux', $payload['issue']['fields']['environment']);
+
+        $issue['issue']['fields']['description'] = 'wiki *text*';
+        $issue['issue']['fields']['environment'] = null;
+        $payload = $connector->parseWebhook($this->delivery(json_encode($issue)), $this->connection())->payload();
+        $this->assertSame('wiki *text*', $payload['issue']['fields']['description']);
+        $this->assertNull($payload['issue']['fields']['environment']);
+
+        $comment = json_decode(self::body('webhook_comment_created'), true);
+        $comment['comment']['body'] = $adf('Hello');
+        $payload = $connector->parseWebhook($this->delivery(json_encode($comment)), $this->connection())->payload();
+        $this->assertSame('Hello', $payload['comment']['body']);
+    }
+
+    public function testRichTextFieldsAreTextInTheTriggerSchemas()
+    {
+        foreach ($this->connector([])->triggers() as $trigger) {
+            $schema = $trigger->payloadSchema();
+            $this->assertSame(['string', 'null'], $schema['properties']['issue']['properties']['fields']['properties']['description']['type']);
+            $this->assertSame(['string', 'null'], $schema['properties']['issue']['properties']['fields']['properties']['environment']['type']);
+            if ($trigger->eventType() === 'jira.comment_created') {
+                $this->assertSame(['string', 'null'], $schema['properties']['comment']['properties']['body']['type']);
+            }
         }
     }
 
