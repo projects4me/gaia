@@ -221,6 +221,15 @@ records what the code does.
 | Why | Integration flows turn a remote record (a Jira issue) into a Projects4Me issue, and their runs have no project to take one from. Checking the project's workspace keeps a flow's writes inside the workspace that owns its connections, as agents are (Workspaces D-008); checking the type keeps issues off another project's types. Gaia has no "default issue type" flag; `Task` is the type every seeded project and the shared set have, found the way `AgentBlockers::bugType` finds `Bug`. |
 | Consequences | No migration and no contract change: `config` is JSON. A webhook flow whose service user is not a member of the target project fails at the step (`config.ownerId names user …, who is not a member of the project.`): add the service user to the project, or name a member in `ownerId`. A record-event workflow without `projectId` behaves as before, except that a step outside an issue event without `typeId` now uses the project's default type instead of failing. Existing integration-flow create_issue steps without a project are refused on their next save and at publish. Linking the created issue to the remote record (agaia-5945) and mapping remote users are out of scope; the editor field is aprom-5948. |
 
+### D-023 — A condition compares an option object by its `value`
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5961) |
+| Decision | In `ConditionEvaluator`, an associative array with a scalar `value` key (an option object such as a Jira select field, `{self, value, id}`) stands for that `value` wherever a condition compares: `equals`, `notEquals`, `in`, `notIn` (through `same`), the text branch of `contains`, and `gt` and `lt`. `contains` on a list of such objects (a multi-select) holds when one item's `value` equals the expected value. `empty` and `notEmpty` read the unwrapped value too, so an option with an empty `value` is empty. An object without a `value` key, or whose `value` is not scalar, is not unwrapped and never equals a text. Scalar comparisons are unchanged. |
+| Why | Jira sends select fields as objects, so a Switch or Filter on `issue.fields.customfield_10044 equals Prometheus` never matched and the flow silently took no branch. |
+| Consequences | No migration and no contract change. Any object with a scalar `value` key is unwrapped, also a webhook key/value pair such as `{name, value}`. A list of objects stays a list: `in` and `equals` on the whole list are unchanged. |
+
 ### D-023 — A create_issue step takes a status, and a mapped setting that matches nothing uses the default
 
 | | |
