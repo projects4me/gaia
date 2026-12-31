@@ -11,6 +11,8 @@ use Gaia\MVC\Models\Issuetype;
 use Gaia\MVC\Models\Project;
 use Gaia\MVC\Models\User;
 
+use function Gaia\Libraries\Utils\create_guid;
+
 /**
  * Reads and writes the records workflow actions work on. A write is made
  * as a given user, so the record's createdUser / modifiedUser (set by the
@@ -47,7 +49,7 @@ class WorkflowRecords
     }
 
     /**
-     * Creates a record as the user.
+     * Creates a record as the user. It always gets a new GUID id; an id in the values is ignored.
      *
      * @param  string $model
      * @param  array  $values
@@ -59,6 +61,8 @@ class WorkflowRecords
     {
         $class = self::modelClass($model);
         $record = new $class();
+        unset($values['id']);
+        $record->writeAttribute('id', create_guid());
         foreach ($values as $field => $value) {
             $record->writeAttribute($field, $value);
         }
