@@ -181,6 +181,7 @@ class NodeKindCatalog
                     // Required in an integration flow, whose runs have no project (CreateIssueTargets, Workflows D-022).
                     'projectId' => ['ref:Project', false],
                     'priority' => ['string', false],
+                    'status' => ['string', false],
                     'ownerId' => ['ref:User', false],
                     'assigneeId' => ['ref:User', false],
                 ],

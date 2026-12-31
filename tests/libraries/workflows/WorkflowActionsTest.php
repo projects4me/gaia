@@ -162,6 +162,27 @@ class WorkflowActionsTest extends TestCase
         );
     }
 
+    public function testACreatedIssueTakesAStatusAndEmptyMappedSettingsUseTheDefaults()
+    {
+        $context = $this->context('issue', 'issue-1');
+        $action = $this->actions->action('create_issue');
+
+        $action->run(['subject' => 'A', 'status' => 'In Review'], $context);
+        $this->assertSame(['status-review', 'In Review'], [$this->records->writes[0][2]['statusId'], $this->records->writes[0][2]['status']]);
+
+        $action->run(['subject' => 'B', 'status' => '{event.missing}', 'priority' => '{event.missing}', 'typeId' => '{event.missing}', 'assigneeId' => '{event.missing}'], $context);
+        $values = $this->records->writes[1][2];
+        $this->assertArrayNotHasKey('statusId', $values);
+        $this->assertSame(['medium', 'type-task', $values['owner']], [$values['priority'], $values['typeId'], $values['assignee']]);
+    }
+
+    public function testACreatedIssueWithAnUnknownStatusFailsTheStep()
+    {
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('The project has no issue status Nope.');
+        $this->actions->action('create_issue')->run(['subject' => 'A', 'status' => 'Nope'], $this->context('issue', 'issue-1'));
+    }
+
     public function testTheActingUserMustBeAProjectMemberToOwnACreatedRecord()
     {
         $this->expectException(WorkflowStepException::class);

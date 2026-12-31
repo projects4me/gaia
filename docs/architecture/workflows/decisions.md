@@ -230,6 +230,15 @@ records what the code does.
 | Why | Jira sends select fields as objects, so a Switch or Filter on `issue.fields.customfield_10044 equals Prometheus` never matched and the flow silently took no branch. |
 | Consequences | No migration and no contract change. Any object with a scalar `value` key is unwrapped, also a webhook key/value pair such as `{name, value}`. A list of objects stays a list: `in` and `equals` on the whole list are unchanged. |
 
+### D-023 — A create_issue step takes a status, and a mapped setting that matches nothing uses the default
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5963) |
+| Decision | `create_issue` takes an optional `status` (`string`: an id or name, or an expression). It is looked up in the project with `WorkflowRecords::issueStatus` (as `set_status` does) and sets `statusId` and `status` on the new issue; an unknown status fails the step ("The project has no issue status X."). A `typeId`, `priority`, `status` or `assigneeId` that is unset, or resolves to null or empty (a value map that matched nothing), uses the same default as when unset: the type of the event's issue or the project's default type, `medium`, the project's initial status, the owner. |
+| Why | Integration flows map Jira's priority, type, status and assignee with value maps; an unmapped value must not fail the run. `set_status` only acts on the run's subject, not on an issue an earlier step created. |
+| Consequences | No migration; `config` is JSON. A resolved value that is set but invalid (not a project member, not a project type, an unknown status) still fails the step. Editor fields: aprom-5965. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -240,6 +249,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2026-12-31 | D-023: `create_issue` takes `status` (id or name, `WorkflowRecords::issueStatus`; unknown fails the step); a mapped `typeId`, `priority`, `status` or `assigneeId` resolving to null or empty uses the unset default |
 | 2026-12-29 | D-022: `create_issue` takes `projectId` (`ref:Project`); required in integration flows, in the workflow's workspace, a fixed `typeId` of that project (`CreateIssueTargets`, on node save, publish and run); the type falls back to the project's `Task` type (`WorkflowRecords::defaultIssueTypeId`); `LiveRecords` reads `Issuetype.deleted` as a smallint |
 | 2026-12-28 | D-015: `linkRecord` (a new `boolean` config type): a connector action's call names its run's record (`RunContext::record`) so operations that create or target a linked remote record read and write its link (Integrations D-014) |
 | 2026-12-25 | D-001: publishing checks the draft's projected load (`PublishCapacityCheck`, `CapacityRefused`, `LoadConfirmationComponent`, `rest:beforeUpdate` on PATCH): `near` needs `confirmLoad: true` (409 without), `exceeds` is refused (422) with the advice, an estimator error publishes with verdict `unknown`; the verdict and who confirmed stored on the version (`Workflowversion.capacityVerdict`) |
