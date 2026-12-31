@@ -211,10 +211,9 @@ class WorkflowStep
                 return ['next', []];
             case NodeKindCatalog::CONDITION:
                 $transform = TransformContext::forRun($context);
-                $port = $node['kind'] === 'switch'
-                    ? $this->conditions->switchPort($node['config'], $context->values(), $transform)
-                    : $this->conditions->filter($node['config'], $context->values(), $transform);
-                return [$port, []];
+                return $node['kind'] === 'switch'
+                    ? $this->conditions->traceSwitch($node['config'], $context->values(), $transform)
+                    : $this->conditions->traceFilter($node['config'], $context->values(), $transform);
             case NodeKindCatalog::ACTOR:
                 return [null, $this->actors->actor($node['kind'])->run($node['config'], $context)];
             case NodeKindCatalog::TIMER:
