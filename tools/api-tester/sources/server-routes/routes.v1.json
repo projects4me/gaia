@@ -307,6 +307,13 @@
             ],
             "identifier": "id"
         },
+        "issuepriority": {
+            "path": "/api/:version/issuepriority",
+            "allowedMethods": [
+                "GET"
+            ],
+            "identifier": "id"
+        },
         "workflowrun": {
             "path": "/api/:version/workflowrun",
             "allowedMethods": [

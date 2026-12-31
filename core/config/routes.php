@@ -334,6 +334,13 @@ $config['routes'] = array(
                 ),
                 'identifier' => 'id',
             ),
+            'issuepriority' => array(
+                'path' => '/api/:version/issuepriority',
+                'allowedMethods' => array(
+                    'GET',
+                ),
+                'identifier' => 'id',
+            ),
             'workflowrun' => array(
                 'path' => '/api/:version/workflowrun',
                 'allowedMethods' => array(

@@ -8,12 +8,12 @@
         "metadata": "app/metadata/model"
     },
     "summary": {
-        "total": 328,
+        "total": 329,
         "enabled": 281,
-        "disabled": 47,
-        "routeResources": 108,
+        "disabled": 48,
+        "routeResources": 109,
         "withMetadata": 80,
-        "skippedResources": 26
+        "skippedResources": 27
     },
     "apis": [
         {
@@ -1907,6 +1907,24 @@
             "method": "GET",
             "path": "/api/v1/integrationconnector",
             "resource": "integrationconnector",
+            "auth": true,
+            "expects": {
+                "status": 200,
+                "shape": "json"
+            },
+            "query": {
+                "limit": 5,
+                "page": 1
+            },
+            "enabled": false,
+            "skipReason": "No app/metadata/model for resource",
+            "source": "backend-metadata"
+        },
+        {
+            "id": "get-issuepriority-api-v1-issuepriority",
+            "method": "GET",
+            "path": "/api/v1/issuepriority",
+            "resource": "issuepriority",
             "auth": true,
             "expects": {
                 "status": 200,
