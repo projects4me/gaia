@@ -61,6 +61,15 @@ jobs:
           context: .
           file: docker/dev/Dockerfile
 
+      # The chart's templates come from this checkout, so a merged chart change deploys with it (agaia-5960); only the
+      # values files (values-<env>.yaml, with their secrets) stay on the server, in OVH_GAIA_HELM_PATH.
+      - name: Pack the Helm chart
+        # bash -eo pipefail: a failed tar fails the step, rather than sending a partial chart that helm would apply
+        shell: bash
+        run: |
+          chart=$(tar -czf - -C helm Chart.yaml .helmignore templates | base64 -w0)
+          echo "CHART_TGZ=$chart" >> "$GITHUB_ENV"
+
       - name: Deploy
         uses: appleboy/ssh-action@v1.0.3
         env:
@@ -70,9 +79,16 @@ jobs:
           username: ${{ secrets.OVH_USERNAME }}
           key: ${{ secrets.OVH_KEY }}
           port: ${{ secrets.OVH_PORT }}
-          envs: COLLAB_SECRET
+          envs: COLLAB_SECRET,CHART_TGZ
           script: |
             set -e
+            # The checkout's chart, unpacked into a folder of its own that is removed however the script ends
+            : "${CHART_TGZ:?the packed Helm chart is not available to this workflow}"
+            CHART_DIR=$(mktemp -d)
+            trap 'rm -rf "$CHART_DIR"' EXIT
+            printf '%s' "$CHART_TGZ" | base64 -d | tar -xzf - -C "$CHART_DIR"
+            test -f "$CHART_DIR/Chart.yaml"
+            test -f "$CHART_DIR/templates/deployment.yaml"
             # Deploy secrets live in GitHub; write them to the k8s Secret the chart reads (envFrom gaia-cd-secrets)
             # before the upgrade. The value goes through stdin, never a command line, and is never echoed. A failed create
             # leaves apply with no input, which fails the step (no pipefail: the login shell may be dash).
@@ -86,4 +102,4 @@ jobs:
                   --from-env-file=/dev/stdin --dry-run=client -o yaml \
               | $KUBECTL --kubeconfig ${{ secrets.KUBECONFIG_PATH }} apply -f -
             cd ${{ secrets.OVH_GAIA_HELM_PATH }}
-            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade gaia-${{ env.TARGET_BRANCH }} . -f values-${{ env.TARGET_BRANCH }}.yaml
+            helm --kubeconfig ${{ secrets.KUBECONFIG_PATH }} upgrade gaia-${{ env.TARGET_BRANCH }} "$CHART_DIR" -f values-${{ env.TARGET_BRANCH }}.yaml

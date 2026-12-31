@@ -44,8 +44,11 @@ Platform doc section 5).
   `terminationGracePeriodSeconds` of 35. Like the web pods, the worker pods carry a `date` label that changes on
   every render, so each `helm upgrade` rolls them onto the newly pushed image: CD always deploys the same moving tag
   (`<env>-latest`), and without the label workers keep the image they started on and miss new job kinds ("No handler
-  runs the job kind"). CD deploys from the server's copy of the chart (`OVH_GAIA_HELM_PATH`), so copy chart changes
-  there.
+  runs the job kind"). CD (`cd-ovh.yml`, `rollback-ovh.yml`) packs `helm/Chart.yaml`,
+  `.helmignore` and `templates/` from its checkout and runs `helm upgrade` on them on the server, so a chart change
+  deploys with the merge that brings it in. Only the values files stay on the server (`values-<env>.yaml` in the folder of
+  the `OVH_GAIA_HELM_PATH` secret, with their secrets); `helm/values-*.y*ml` here mirror them without secrets. A key a
+  template reads must be added to the server's values file by hand.
 - **Stopping**: the worker stops gracefully on SIGTERM (it needs the `pcntl` extension, which both Dockerfiles add).
   The image's stop signal is SIGWINCH, Apache's graceful stop for the web tier, which the worker ignores, so the
   worker gets SIGTERM from a `preStop` hook in Helm and from `stop_signal` in compose.

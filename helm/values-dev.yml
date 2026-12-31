@@ -24,6 +24,15 @@ ingress:
 
 resources: {}
 
+# Host folders mounted into the web pod, so uploads and images outlive it (as the server's values-dev.yaml has them)
+hostVolumes:
+  - name: gaia-uploads
+    hostPath: /mnt/data/gaia-dev/uploads
+    mountPath: /var/www/html/filesystem/uploads
+  - name: gaia-img
+    hostPath: /mnt/data/gaia-dev/img
+    mountPath: /var/www/html/filesystem/img
+
 # Durable runtime workers (Runtime D-004): one Deployment per lane group, the Gaia image with the worker command.
 # connections is RUNTIME_WORKER_CONNECTIONS (database connections per worker process; see the README's budget).
 workerTerminationGracePeriodSeconds: 35
