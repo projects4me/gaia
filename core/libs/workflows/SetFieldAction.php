@@ -9,7 +9,10 @@ namespace Gaia\Libraries\Workflows;
 /**
  * The `set_field` action: sets one field of the record the event is about.
  * Identity, project, placement and bookkeeping fields cannot be set, nor
- * the fields the assign action and, on issues, set_status own.
+ * the fields the assign action and, on issues, set_status own. An issue's
+ * priority, typeId and milestoneId are checked by IssueLookupRules when the
+ * issue is saved: a refused value fails the step with its message, and a
+ * priority label is stored as its key (Workflows D-024).
  *
  * @author  Hammad Hassan <gollomer@gmail.com>
  * @package Gaia\Libraries\Workflows

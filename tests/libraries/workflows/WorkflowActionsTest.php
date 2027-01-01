@@ -142,7 +142,6 @@ class WorkflowActionsTest extends TestCase
             'subject' => 'Follow up Ship it',
             'description' => '',
             'typeId' => 'type-task',
-            'priority' => 'medium',
             'projectId' => 'project-1',
             'projectShortcode' => 'agaia',
             'owner' => 'user-ada',
@@ -173,14 +172,29 @@ class WorkflowActionsTest extends TestCase
         $action->run(['subject' => 'B', 'status' => '{event.missing}', 'priority' => '{event.missing}', 'typeId' => '{event.missing}', 'assigneeId' => '{event.missing}'], $context);
         $values = $this->records->writes[1][2];
         $this->assertArrayNotHasKey('statusId', $values);
-        $this->assertSame(['medium', 'type-task', $values['owner']], [$values['priority'], $values['typeId'], $values['assignee']]);
+        $this->assertArrayNotHasKey('priority', $values);
+        $this->assertSame(['type-task', $values['owner']], [$values['typeId'], $values['assignee']]);
     }
 
-    public function testACreatedIssueWithAnUnknownStatusFailsTheStep()
+    public function testACreatedIssueWithAnUnknownStatusLeavesTheRefusalToTheLookupRules()
     {
-        $this->expectException(WorkflowStepException::class);
-        $this->expectExceptionMessage('The project has no issue status Nope.');
         $this->actions->action('create_issue')->run(['subject' => 'A', 'status' => 'Nope'], $this->context('issue', 'issue-1'));
+        $this->assertSame('Nope', $this->records->writes[0][2]['statusId']);
+        $this->assertArrayNotHasKey('status', $this->records->writes[0][2]);
+    }
+
+    public function testACreatedIssuePassesItsPriorityAsResolved()
+    {
+        $this->actions->action('create_issue')->run(['subject' => 'A', 'priority' => 'Urgent'], $this->context('issue', 'issue-1'));
+        $this->assertSame('Urgent', $this->records->writes[0][2]['priority']);
+    }
+
+    public function testACreatedIssueWithStructuredTextFailsTheStep()
+    {
+        $context = $this->context('issue', 'issue-1');
+        $this->expectException(WorkflowStepException::class);
+        $this->expectExceptionMessage('The issue description must be text, not structured data.');
+        $this->actions->action('create_issue')->run(['subject' => 'A', 'description' => '{issue}'], $context);
     }
 
     public function testTheActingUserMustBeAProjectMemberToOwnACreatedRecord()
@@ -215,7 +229,6 @@ class WorkflowActionsTest extends TestCase
             'subject' => 'Jira JRA-7',
             'description' => '',
             'typeId' => 'type-task-2',
-            'priority' => 'medium',
             'projectId' => 'project-2',
             'projectShortcode' => 'jira',
             'owner' => 'user-service',

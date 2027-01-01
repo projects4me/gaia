@@ -239,6 +239,15 @@ records what the code does.
 | Why | Integration flows map Jira's priority, type, status and assignee with value maps; an unmapped value must not fail the run. `set_status` only acts on the run's subject, not on an issue an earlier step created. |
 | Consequences | No migration; `config` is JSON. A resolved value that is set but invalid (not a project member, not a project type, an unknown status) still fails the step. Editor fields: aprom-5965. |
 
+### D-024 — create_issue and set_field leave lookup values to IssueLookupRules and fail with its message
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5970) |
+| Decision | `create_issue` no longer defaults or casts the priority, and passes a status it cannot find as `statusId`: `IssueLookupRules` (`issueLookupBehavior`, Issues D-001) gives the default priority and the project's first status when they are unset, stores a priority label as its key, and refuses a bad priority, status, type or milestone. `WorkflowRecords::saveAs` fails the step with "Could not create the Issue: " (or "update the Issue") plus the model's messages, so the rule's message reaches the run and nothing is created. A `subject` or `description` that resolves to an array or object (such as a Jira ADF document) fails the step ("The issue description must be text, not structured data."). `set_field` on an issue's `priority`, `typeId` or `milestoneId` goes through the same rules on save. |
+| Why | One set of lookup rules for every writer; the action must not guess values or store "Array". |
+| Consequences | No migration. A preview of `create_issue` or `set_field` does not save, so it does not show a lookup refusal; the run does. An unknown status no longer fails with "The project has no issue status X." but with the rule's message. Publish-time checks: agaia-5972. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -249,6 +258,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2027-01-01 | D-024: `create_issue` and `set_field` leave issue lookup values to `IssueLookupRules` and fail the step with its message; a structured subject or description fails the step (agaia-5970) |
 | 2026-12-31 | D-023: `create_issue` takes `status` (id or name, `WorkflowRecords::issueStatus`; unknown fails the step); a mapped `typeId`, `priority`, `status` or `assigneeId` resolving to null or empty uses the unset default |
 | 2026-12-29 | D-022: `create_issue` takes `projectId` (`ref:Project`); required in integration flows, in the workflow's workspace, a fixed `typeId` of that project (`CreateIssueTargets`, on node save, publish and run); the type falls back to the project's `Task` type (`WorkflowRecords::defaultIssueTypeId`); `LiveRecords` reads `Issuetype.deleted` as a smallint |
 | 2026-12-28 | D-015: `linkRecord` (a new `boolean` config type): a connector action's call names its run's record (`RunContext::record`) so operations that create or target a linked remote record read and write its link (Integrations D-014) |
