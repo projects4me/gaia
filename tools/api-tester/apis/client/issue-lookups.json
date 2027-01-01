@@ -1,0 +1,412 @@
+{
+  "apis": [
+    {
+      "id": "issue-lookup-setup-other-project-status",
+      "method": "POST",
+      "path": "/api/v1/issuestatus",
+      "resource": "issuestatus",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issuestatus",
+          "attributes": {
+            "name": "api_test_lookup_first",
+            "description": "First status of the other project",
+            "sortOrder": -1000,
+            "done": 0,
+            "system": 0,
+            "projectId": "{otherProjectId}",
+            "translations": {
+              "en-us": "API Test Lookup First"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.lookupOtherStatusId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "issue-lookup-setup-other-project-type",
+      "method": "POST",
+      "path": "/api/v1/issuetype",
+      "resource": "issuetype",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issuetype",
+          "attributes": {
+            "name": "api_test_lookup_type",
+            "system": 0,
+            "projectId": "{otherProjectId}",
+            "description": "Type of the other project",
+            "translations": {
+              "en-us": "API Test Lookup Type"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.lookupOtherTypeId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "issue-lookup-setup-other-project-milestone",
+      "method": "POST",
+      "path": "/api/v1/milestone",
+      "resource": "milestone",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "milestone",
+          "attributes": {
+            "name": "API Tester Lookup Milestone",
+            "description": "Milestone of the other project",
+            "status": "planned",
+            "milestoneType": "sprint",
+            "projectId": "{otherProjectId}"
+          }
+        }
+      },
+      "store": {
+        "runtime.lookupOtherMilestoneId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "issue-lookup-create-unknown-priority-refused",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Rules Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "Urgent",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Priority \"Urgent\" is not one of blocker, critical, high, medium, low."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-create-priority-label-stored-as-key",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Rules Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "Medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "store": {
+        "runtime.lookupIssueId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "priority": "medium"
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-create-other-project-status-refused",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Rules Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{runtime.lookupOtherStatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Status \"{runtime.lookupOtherStatusId}\" is not a status of this project."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-create-other-project-type-refused",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Rules Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{runtime.lookupOtherTypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Type \"{runtime.lookupOtherTypeId}\" is not an issue type of this project."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-create-other-project-milestone-refused",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Rules Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "statusId": "{issuestatusId}",
+            "priority": "medium",
+            "projectId": "{projectId}",
+            "projectShortcode": "{projectShortcode}",
+            "isPlanned": 0,
+            "isReopened": 0,
+            "milestoneId": "{runtime.lookupOtherMilestoneId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Milestone \"{runtime.lookupOtherMilestoneId}\" is not a milestone of this project."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-create-defaults-priority-and-first-status",
+      "method": "POST",
+      "path": "/api/v1/issue",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "attributes": {
+            "subject": "Lookup Defaults Issue",
+            "owner": "{userId}",
+            "assignee": "{userId}",
+            "reportedUser": "{userId}",
+            "typeId": "{issuetypeId}",
+            "projectId": "{otherProjectId}",
+            "projectShortcode": "P4MM",
+            "isPlanned": 0,
+            "isReopened": 0
+          }
+        }
+      },
+      "store": {
+        "runtime.lookupDefaultIssueId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "priority": "medium",
+          "statusId": "{runtime.lookupOtherStatusId}",
+          "status": "api_test_lookup_first"
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-patch-unknown-priority-refused",
+      "method": "PATCH",
+      "path": "/api/v1/issue/{runtime.lookupIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "id": "{runtime.lookupIssueId}",
+          "attributes": {
+            "priority": "Urgent"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Priority \"Urgent\" is not one of blocker, critical, high, medium, low."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-patch-other-project-status-refused",
+      "method": "PATCH",
+      "path": "/api/v1/issue/{runtime.lookupIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "id": "{runtime.lookupIssueId}",
+          "attributes": {
+            "statusId": "{runtime.lookupOtherStatusId}"
+          }
+        }
+      },
+      "expects": {
+        "status": 422,
+        "shape": "json",
+        "jsonEqual": {
+          "messages.0": "Status \"{runtime.lookupOtherStatusId}\" is not a status of this project."
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-patch-keeps-a-legacy-priority",
+      "method": "PATCH",
+      "path": "/api/v1/issue/api-test-issue-legacyp",
+      "resource": "issue",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "issue",
+          "id": "api-test-issue-legacyp",
+          "attributes": {
+            "subject": "Legacy Priority Issue Edited"
+          }
+        }
+      },
+      "expects": {
+        "status": 200,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "priority": "Medium",
+          "subject": "Legacy Priority Issue Edited"
+        }
+      }
+    },
+    {
+      "id": "issue-lookup-cleanup-issue",
+      "method": "DELETE",
+      "path": "/api/v1/issue/{runtime.lookupIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "issue-lookup-cleanup-default-issue",
+      "method": "DELETE",
+      "path": "/api/v1/issue/{runtime.lookupDefaultIssueId}",
+      "resource": "issue",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "issue-lookup-cleanup-status",
+      "method": "DELETE",
+      "path": "/api/v1/issuestatus/{runtime.lookupOtherStatusId}",
+      "resource": "issuestatus",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "issue-lookup-cleanup-type",
+      "method": "DELETE",
+      "path": "/api/v1/issuetype/{runtime.lookupOtherTypeId}",
+      "resource": "issuetype",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    },
+    {
+      "id": "issue-lookup-cleanup-milestone",
+      "method": "DELETE",
+      "path": "/api/v1/milestone/{runtime.lookupOtherMilestoneId}",
+      "resource": "milestone",
+      "auth": true,
+      "expects": {
+        "status": 200,
+        "shape": "json"
+      }
+    }
+  ]
+}

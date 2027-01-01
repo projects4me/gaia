@@ -396,6 +396,7 @@ $models['Issue'] = array(
         'softDeleteBehavior',
         'mentionsBehavior',
         'issueAgentWorkspaceBehavior',
+        'issueLookupBehavior',
         'issueParentCycleBehavior',
         'issueBlockerReleaseBehavior'
     ),
