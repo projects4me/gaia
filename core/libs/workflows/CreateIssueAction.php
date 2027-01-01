@@ -14,7 +14,11 @@ namespace Gaia\Libraries\Workflows;
  * `assigneeId`, or else to its owner. Its type is `typeId`, else the type of
  * the issue the event is about, else the project's default type; it must be
  * a type of the project. Its `status` (id or name) is optional, else the
- * project's initial status. A mapped `typeId`, `priority`, `status` or
+ * project's first status; its `priority` is optional, else medium. The
+ * priority, status and type are checked by IssueLookupRules when the issue
+ * is saved, so a value it refuses fails the step with its message and creates
+ * nothing (Workflows D-024). A subject or description that resolves to an
+ * array or object fails the step. A mapped `typeId`, `priority`, `status` or
  * `assigneeId` that resolves to null or empty counts as unset (Workflows D-023).
  *
  * In an integration flow's run about a remote record (its `remote` input),
@@ -28,8 +32,6 @@ namespace Gaia\Libraries\Workflows;
  */
 class CreateIssueAction extends InternalWriteAction
 {
-    public const DEFAULT_PRIORITY = 'medium';
-
     /**
      * @var RunRemoteRecordLinks|null
      */
@@ -81,25 +83,25 @@ class CreateIssueAction extends InternalWriteAction
         $ownerId = $this->user($config, 'ownerId', $context, true, $projectId);
         $assigneeId = $this->assigneeId($config, $context, $projectId, $ownerId);
         $typeId = $this->typeId($config, $context, $projectId, $targets);
-        $priority = $this->setting($config, 'priority', $context);
-        if (!$this->isEmpty($priority) && !is_scalar($priority)) {
-            throw new WorkflowStepException('config.priority names no priority.');
-        }
         $values = [
-            'subject' => self::text($this->setting($config, 'subject', $context), 'subject'),
-            'description' => (string) $this->setting($config, 'description', $context, ''),
+            'subject' => $this->plainText($this->setting($config, 'subject', $context), 'subject'),
+            'description' => $this->plainText($this->setting($config, 'description', $context, ''), 'description', true),
             'typeId' => $typeId,
-            'priority' => $this->isEmpty($priority) ? self::DEFAULT_PRIORITY : (string) $priority,
             'projectId' => $projectId,
             'projectShortcode' => $project['shortCode'],
             'owner' => $ownerId,
             'reportedUser' => $ownerId,
             'assignee' => $assigneeId,
         ];
+        // Priority and status are left to IssueLookupRules: a value it refuses fails the save with its message, an
+        // unset one gets the default priority and the project's first status.
+        $priority = $this->setting($config, 'priority', $context);
+        if (!$this->isEmpty($priority)) {
+            $values['priority'] = is_scalar($priority) ? trim((string) $priority) : $priority;
+        }
         $status = $this->status($config, $context, $projectId);
         if ($status !== null) {
-            $values['statusId'] = $status['id'];
-            $values['status'] = $status['name'];
+            $values = array_merge($values, $status);
         }
 
         return $this->createPlan('Issue', $values, $ownerId);
@@ -136,14 +138,14 @@ class CreateIssueAction extends InternalWriteAction
     }
 
     /**
-     * The status `status` names (by id or name) in the project; null when unset or resolved to nothing, so the
-     * issue gets the project's initial status.
+     * The status fields `status` sets: the status it names (by id or name) in the project; a name the project has
+     * no status of goes as the status id, for IssueLookupRules to refuse with its message. Null when unset or
+     * resolved to nothing, so the issue gets the project's first status.
      *
      * @param  array      $config
      * @param  RunContext $context
      * @param  string     $projectId
-     * @return array|null {id, name}
-     * @throws WorkflowStepException When the project has no such status.
+     * @return array|null {statusId, status}, or {statusId} for an unknown one
      */
     private function status(array $config, RunContext $context, $projectId)
     {
@@ -156,11 +158,24 @@ class CreateIssueAction extends InternalWriteAction
         }
         $named = trim((string) $named);
         $row = $this->records->issueStatus($projectId, $named);
-        if ($row === null) {
-            throw new WorkflowStepException("The project has no issue status {$named}.");
+
+        return $row === null ? ['statusId' => $named] : ['statusId' => $row['id'], 'status' => $row['name']];
+    }
+
+    /**
+     * @param  mixed  $value A resolved setting.
+     * @param  string $field
+     * @param  bool   $mayBeEmpty
+     * @return string
+     * @throws WorkflowStepException When it is an array or object (such as a Jira ADF document).
+     */
+    private function plainText($value, $field, $mayBeEmpty = false)
+    {
+        if ($value !== null && !is_scalar($value)) {
+            throw new WorkflowStepException("The issue {$field} must be text, not structured data.");
         }
 
-        return $row;
+        return $mayBeEmpty ? (string) $value : self::text($value, $field);
     }
 
     /**
