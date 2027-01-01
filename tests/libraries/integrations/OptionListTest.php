@@ -58,6 +58,11 @@ class OptionListTest extends TestCase
         $this->assertNull($request->problem('fake-options', '1', 'file_item', 'project', []));
     }
 
+    public function testARequestMayLeaveOutTheFieldsTheChoicesDependOn()
+    {
+        $this->assertNull((new OptionListRequest($this->registry()))->problem('fake-options', '1', 'file_item', 'type', []));
+    }
+
     /**
      * @dataProvider refusals
      */

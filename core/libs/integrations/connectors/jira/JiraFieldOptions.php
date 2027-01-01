@@ -13,7 +13,8 @@ use Gaia\Libraries\Integrations\FieldOption;
 /**
  * Reads the values a Jira site accepts for the input fields the Jira operations mark with x-options (Integrations
  * D-020, D-025): the projects the account can create issues in (value: the project key), the issue types of a
- * project (value: the type name), the site's priorities and statuses (value: the name). The values are what the
+ * project (value: the type name; the site's issue types when there is no project, D-030), the site's priorities and
+ * statuses (value: the name). The values are what the
  * operations take, so a flow built before the choices existed keeps working. Reads only; each list is one or more GET
  * calls through JiraApi.
  *
@@ -40,7 +41,8 @@ class JiraFieldOptions
     /**
      * @param ConnectorConnection $connection
      * @param string $field project, issueType, priority or status
-     * @param array<string, mixed> $context The project, for issueType (the connection's default project when absent)
+     * @param array<string, mixed> $context The project, for issueType (the connection's default project when absent or
+     *                                      blank; the site's issue types without either)
      * @return FieldOption[] In the order Jira lists them, without repeats
      * @throws ConnectorError Non-retryable for a field the connector has no choices for; Jira's failure class otherwise
      */
@@ -50,7 +52,11 @@ class JiraFieldOptions
             case 'project':
                 return $this->projects($connection);
             case 'issueType':
-                return $this->issueTypes($connection, $context['project'] ?? $connection->config(JiraConnector::FIELD_PROJECT_KEY));
+                $project = self::blank($context['project'] ?? null) ? $connection->config(JiraConnector::FIELD_PROJECT_KEY) : $context['project'];
+
+                return self::blank($project)
+                    ? $this->named($connection, '/rest/api/3/issuetype', 'Reading the Jira issue types')
+                    : $this->issueTypes($connection, $project);
             case 'priority':
                 return $this->named($connection, '/rest/api/3/priority', 'Reading the Jira priorities');
             case 'status':
@@ -83,7 +89,7 @@ class JiraFieldOptions
     }
 
     /**
-     * @param mixed $project The project key; without one there is nothing to list
+     * @param mixed $project The project key; one that is not a valid key lists nothing
      * @return FieldOption[]
      * @throws ConnectorError
      */
@@ -107,6 +113,15 @@ class JiraFieldOptions
         }
 
         return self::build($items, false);
+    }
+
+    /**
+     * @param mixed $value
+     * @return bool Whether the value holds no project: absent, or a string of only white space
+     */
+    private static function blank($value): bool
+    {
+        return $value === null || (is_string($value) && trim($value) === '');
     }
 
     /**

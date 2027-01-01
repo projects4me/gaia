@@ -9,7 +9,8 @@ namespace Gaia\Libraries\Integrations;
 /**
  * Checks a request for a field's choices (Integrations D-026) against the connector's declaration, without calling the
  * remote: the connection's connector must declare the operation, the field must carry `x-options`, and the context may
- * only hold the fields that marker's `dependsOn` names.
+ * only hold the fields that marker's `dependsOn` names. It may leave any of them out, even all (an empty context, as
+ * the editor sends for a trigger's payload field, D-030): the connector decides what it lists without them.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations

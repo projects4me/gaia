@@ -8,6 +8,8 @@ namespace Gaia\Libraries\Integrations\Connectors\Jira;
 
 use Gaia\Libraries\Integrations\ConnectorConnection;
 use Gaia\Libraries\Integrations\ConnectorError;
+use Gaia\Libraries\Integrations\InputFieldOptions;
+use Gaia\Libraries\Integrations\PayloadFieldOptions;
 use Gaia\Libraries\Integrations\TriggerDescriptor;
 use Gaia\Libraries\Integrations\WebhookEvent;
 use Gaia\Libraries\Integrations\WebhookRequest;
@@ -28,6 +30,8 @@ use Gaia\Libraries\Integrations\WebhookRequest;
  * - Default mappings (D-028): an issue event pre-fills a create_issue step with the issue's summary, description and
  *   priority (Jira's priority names mapped to Gaia's with valueMap, medium otherwise). The project, issue type and
  *   people are site-specific and get no default.
+ * - Choices (D-030): the issue events' issuetype.name, priority.name and project.key take their values from the
+ *   choices of create_issue's issueType, priority and project, and status.name from transition_issue's status.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
  * @package Gaia\Libraries\Integrations\Connectors\Jira
@@ -68,11 +72,15 @@ final class JiraWebhooks
         // Jira sends a text field as wiki markup (a string) or as Atlassian Document Format (an object), or null;
         // parse() flattens the object to text, so the trigger offers it as text.
         $richText = ['type' => ['string', 'null']];
-        $named = function (string $title) use ($string): array {
+        // A marked field's values are one of the choices of an operation input (Integrations D-030).
+        $choices = function (string $operation, string $field) use ($string): array {
+            return $string + [InputFieldOptions::MARKER => [PayloadFieldOptions::OPERATION => $operation, PayloadFieldOptions::FIELD => $field]];
+        };
+        $named = function (string $title, array $name) use ($string): array {
             return [
                 'type' => ['object', 'null'],
                 'title' => $title,
-                'properties' => ['id' => $string, 'name' => $string],
+                'properties' => ['id' => $string, 'name' => $name],
             ];
         };
         $person = function (string $title) use ($string, $nullableString): array {
@@ -98,14 +106,14 @@ final class JiraWebhooks
                         'summary' => ['type' => 'string', 'title' => 'Summary'],
                         'description' => ['title' => 'Description'] + $richText,
                         'environment' => ['title' => 'Environment'] + $richText,
-                        'issuetype' => $named('Issue type'),
-                        'priority' => $named('Priority'),
-                        'status' => $named('Status'),
+                        'issuetype' => $named('Issue type', $choices(JiraConnector::OP_CREATE_ISSUE, 'issueType')),
+                        'priority' => $named('Priority', $choices(JiraConnector::OP_CREATE_ISSUE, 'priority')),
+                        'status' => $named('Status', $choices(JiraConnector::OP_TRANSITION_ISSUE, 'status')),
                         'labels' => ['type' => 'array', 'title' => 'Labels', 'items' => $string],
                         'project' => [
                             'type' => 'object',
                             'title' => 'Project',
-                            'properties' => ['id' => $string, 'key' => $string, 'name' => $string],
+                            'properties' => ['id' => $string, 'key' => $choices(JiraConnector::OP_CREATE_ISSUE, 'project'), 'name' => $string],
                         ],
                         'assignee' => $person('Assignee'),
                         'reporter' => $person('Reporter'),

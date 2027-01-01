@@ -30,4 +30,4 @@
 - controller: Gaia\MVC\REST\Controllers\IntegrationoptionlistController
 - routes: GET /api/v1/integrationoptionlist, GET /api/v1/integrationoptionlist/{id}, GET /api/v1/integrationoptionlist/{id}/{relation}, OPTIONS /api/v1/integrationoptionlist, POST /api/v1/integrationoptionlist
 - components: OptionListQueue
-- cases: 8 (acl 1, backend 2, client 5); gaia-dev cases integrationoptionlist
+- cases: 9 (acl 1, backend 2, client 6); gaia-dev cases integrationoptionlist
