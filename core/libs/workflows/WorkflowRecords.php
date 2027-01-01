@@ -6,7 +6,7 @@
 
 namespace Gaia\Libraries\Workflows;
 
-use Gaia\MVC\Models\Issuestatus;
+use Gaia\Libraries\Issues\IssueLookups;
 use Gaia\MVC\Models\Issuetype;
 use Gaia\MVC\Models\Project;
 use Gaia\MVC\Models\User;
@@ -132,19 +132,7 @@ class WorkflowRecords
      */
     public function issueStatus($projectId, $status)
     {
-        $conditions = '(id = :status: OR name = :status:) AND deleted = false AND ';
-        $row = Issuestatus::findFirst([
-            'conditions' => $conditions . 'projectId = :projectId:',
-            'bind' => ['projectId' => (string) $projectId, 'status' => (string) $status],
-        ]);
-        if (!$row) {
-            $row = Issuestatus::findFirst([
-                'conditions' => $conditions . "(projectId IS NULL OR projectId = '')",
-                'bind' => ['status' => (string) $status],
-            ]);
-        }
-
-        return $row ? ['id' => (string) $row->id, 'name' => (string) $row->name] : null;
+        return (new IssueLookups())->status((string) $projectId, (string) $status);
     }
 
     /**
@@ -177,11 +165,7 @@ class WorkflowRecords
      */
     public function issueTypeInProject($typeId, $projectId)
     {
-        // issue_types.deleted is a smallint column.
-        return (bool) Issuetype::findFirst([
-            'conditions' => "id = :id: AND deleted = 0 AND (projectId = :projectId: OR projectId IS NULL OR projectId = '')",
-            'bind' => ['id' => (string) $typeId, 'projectId' => (string) $projectId],
-        ]);
+        return (new IssueLookups())->typeInProject((string) $typeId, (string) $projectId);
     }
 
     /**

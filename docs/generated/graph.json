@@ -5903,6 +5903,18 @@
       }
     },
     {
+      "id": "behaviour:issueLookupBehavior",
+      "type": "behaviour",
+      "key": "issueLookupBehavior",
+      "attributes": {
+        "class": "Gaia\\MVC\\Models\\Behaviors\\issueLookupBehavior",
+        "file": "core/mvc/models/behaviors/issueLookupBehavior.php",
+        "hooks": [
+          "notify"
+        ]
+      }
+    },
+    {
       "id": "behaviour:issueParentCycleBehavior",
       "type": "behaviour",
       "key": "issueParentCycleBehavior",
@@ -31300,6 +31312,345 @@
         "source": null,
         "placeholders": [],
         "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "case",
+      "key": "client/issue-lookup-cleanup-default-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "DELETE",
+        "path": "/api/v1/issue/{runtime.lookupDefaultIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupDefaultIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-cleanup-issue",
+      "type": "case",
+      "key": "client/issue-lookup-cleanup-issue",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "DELETE",
+        "path": "/api/v1/issue/{runtime.lookupIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-cleanup-milestone",
+      "type": "case",
+      "key": "client/issue-lookup-cleanup-milestone",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "DELETE",
+        "path": "/api/v1/milestone/{runtime.lookupOtherMilestoneId}",
+        "resource": "milestone",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupOtherMilestoneId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-cleanup-status",
+      "type": "case",
+      "key": "client/issue-lookup-cleanup-status",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "DELETE",
+        "path": "/api/v1/issuestatus/{runtime.lookupOtherStatusId}",
+        "resource": "issuestatus",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupOtherStatusId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-cleanup-type",
+      "type": "case",
+      "key": "client/issue-lookup-cleanup-type",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "DELETE",
+        "path": "/api/v1/issuetype/{runtime.lookupOtherTypeId}",
+        "resource": "issuetype",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupOtherTypeId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "case",
+      "key": "client/issue-lookup-create-defaults-priority-and-first-status",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuetypeId",
+          "otherProjectId",
+          "runtime.lookupOtherStatusId",
+          "userId"
+        ],
+        "stores": [
+          "runtime.lookupDefaultIssueId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "case",
+      "key": "client/issue-lookup-create-other-project-milestone-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "projectId",
+          "projectShortcode",
+          "runtime.lookupOtherMilestoneId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "case",
+      "key": "client/issue-lookup-create-other-project-status-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuetypeId",
+          "projectId",
+          "projectShortcode",
+          "runtime.lookupOtherStatusId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "case",
+      "key": "client/issue-lookup-create-other-project-type-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "projectId",
+          "projectShortcode",
+          "runtime.lookupOtherTypeId",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "case",
+      "key": "client/issue-lookup-create-priority-label-stored-as-key",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "projectId",
+          "projectShortcode",
+          "userId"
+        ],
+        "stores": [
+          "runtime.lookupIssueId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "case",
+      "key": "client/issue-lookup-create-unknown-priority-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issue",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "issuestatusId",
+          "issuetypeId",
+          "projectId",
+          "projectShortcode",
+          "userId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "case",
+      "key": "client/issue-lookup-patch-keeps-a-legacy-priority",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "PATCH",
+        "path": "/api/v1/issue/api-test-issue-legacyp",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "case",
+      "key": "client/issue-lookup-patch-other-project-status-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "PATCH",
+        "path": "/api/v1/issue/{runtime.lookupIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupIssueId",
+          "runtime.lookupOtherStatusId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "case",
+      "key": "client/issue-lookup-patch-unknown-priority-refused",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "PATCH",
+        "path": "/api/v1/issue/{runtime.lookupIssueId}",
+        "resource": "issue",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.lookupIssueId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "case",
+      "key": "client/issue-lookup-setup-other-project-milestone",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/milestone",
+        "resource": "milestone",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectId"
+        ],
+        "stores": [
+          "runtime.lookupOtherMilestoneId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-setup-other-project-status",
+      "type": "case",
+      "key": "client/issue-lookup-setup-other-project-status",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issuestatus",
+        "resource": "issuestatus",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectId"
+        ],
+        "stores": [
+          "runtime.lookupOtherStatusId"
+        ]
+      }
+    },
+    {
+      "id": "case:client/issue-lookup-setup-other-project-type",
+      "type": "case",
+      "key": "client/issue-lookup-setup-other-project-type",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/issue-lookups.json",
+        "method": "POST",
+        "path": "/api/v1/issuetype",
+        "resource": "issuetype",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "otherProjectId"
+        ],
+        "stores": [
+          "runtime.lookupOtherTypeId"
+        ]
       }
     },
     {
@@ -136933,6 +137284,681 @@
       "to": "profile:default"
     },
     {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-create-defaults-priority-and-first-status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-default-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-create-priority-label-stored-as-key"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-issue",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "covers",
+      "to": "controller:milestone"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-milestone"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/milestone/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-milestone",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "covers",
+      "to": "controller:issuestatus"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/issuestatus/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-status",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "covers",
+      "to": "controller:issuetype"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-type"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "exercises",
+      "to": "route:DELETE /api/v1/issuetype/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-cleanup-type",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-defaults-priority-and-first-status",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-milestone"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-milestone-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-status-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-type"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/issue-lookup-create-other-project-type-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/issue-lookup-create-priority-label-stored-as-key",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issue"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuestatusId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "uses_fixture",
+      "to": "fixture:issuetypeId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectId"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "uses_fixture",
+      "to": "fixture:projectShortcode"
+    },
+    {
+      "from": "case:client/issue-lookup-create-unknown-priority-refused",
+      "type": "uses_fixture",
+      "to": "fixture:userId"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-keeps-a-legacy-priority",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-create-priority-label-stored-as-key"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-setup-other-project-status"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-other-project-status-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:jsonEqual"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "covers",
+      "to": "controller:issue"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "depends_on",
+      "to": "case:client/issue-lookup-create-priority-label-stored-as-key"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "exercises",
+      "to": "route:PATCH /api/v1/issue/{id}"
+    },
+    {
+      "from": "case:client/issue-lookup-patch-unknown-priority-refused",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "covers",
+      "to": "controller:milestone"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "exercises",
+      "to": "route:POST /api/v1/milestone"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-milestone",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "covers",
+      "to": "controller:issuestatus"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issuestatus"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-status",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "covers",
+      "to": "controller:issuetype"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "exercises",
+      "to": "route:POST /api/v1/issuetype"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/issue-lookup-setup-other-project-type",
+      "type": "uses_fixture",
+      "to": "fixture:otherProjectId"
+    },
+    {
       "from": "case:client/issue-on-30-char-status-name-has-status",
       "type": "asserts",
       "to": "assertion:attributesEqual"
@@ -177681,6 +178707,11 @@
       "from": "model:Issue",
       "type": "uses_behaviour",
       "to": "behaviour:issueBlockerReleaseBehavior"
+    },
+    {
+      "from": "model:Issue",
+      "type": "uses_behaviour",
+      "to": "behaviour:issueLookupBehavior"
     },
     {
       "from": "model:Issue",

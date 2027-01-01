@@ -9,6 +9,7 @@ namespace Gaia\Tests\Libraries\Workflows;
 use Gaia\Libraries\Workflows\WorkflowRecords;
 use Gaia\MVC\Models\Comment;
 use Gaia\MVC\Models\Issue;
+use Gaia\MVC\Models\Issuetype;
 use Gaia\MVC\Models\User;
 use Gaia\Tests\Libraries\Security\AgentTestFixtures;
 use PHPUnit\Framework\TestCase;
@@ -59,7 +60,7 @@ class WorkflowRecordsCreateTest extends TestCase
             'priority' => 'medium',
             'projectShortcode' => 'WFR',
             'projectId' => self::PROJECT_ID,
-            'typeId' => 'unit-wfrecords-type',
+            'typeId' => (string) Issuetype::findFirst("deleted = 0 AND (projectId IS NULL OR projectId = '')")->id,
             'assignee' => self::USER_ID,
             'owner' => self::USER_ID,
             'reportedUser' => self::USER_ID,

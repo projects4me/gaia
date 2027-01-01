@@ -2181,6 +2181,21 @@ FROM (VALUES
 ON CONFLICT (id) DO UPDATE SET deleted = EXCLUDED.deleted, assignee = EXCLUDED.assignee,
   "projectId" = EXCLUDED."projectId", "statusId" = EXCLUDED."statusId";
 
+-- An issue holding a priority label from before the lookup rules (Issues D-001): editing another field still works
+INSERT INTO issues (
+  id, subject, deleted, "createdUser", owner, assignee, "reportedUser", "modifiedUser",
+  priority, status, "projectId", "milestoneId", "typeId", "createdUserName", "modifiedUserName",
+  "statusId", "projectShortcode", "isPlanned", "isReopened", "issueNumber"
+) VALUES (
+  'api-test-issue-legacyp', 'Legacy Priority Issue', 0,
+  'api-test-user-0001', 'api-test-user-0001', 'api-test-user-0001', 'api-test-user-0001', 'api-test-user-0001',
+  'Medium', 'new', 'api-test-project-002', NULL,
+  (SELECT id FROM issue_types WHERE system = 1 AND deleted = 0 ORDER BY id LIMIT 1), 'API Tester', 'API Tester',
+  (SELECT id FROM issue_statuses WHERE system = 1 AND deleted = 0 AND done = 0 ORDER BY id LIMIT 1),
+  'P4MM', 0, 0, nextval('"issues_issueNumber_seq"')
+)
+ON CONFLICT (id) DO UPDATE SET subject = EXCLUDED.subject, deleted = 0, priority = EXCLUDED.priority;
+
 -- Workspace members ACL: the no-setting role reads members but not workspaces (group denial); the members
 -- role is refused workspacemember.get (module denial)
 INSERT INTO permissions (id, "roleId", "resourceName", allowed, "dateCreated", "dateModified")
