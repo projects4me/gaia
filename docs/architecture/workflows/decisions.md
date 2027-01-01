@@ -248,6 +248,15 @@ records what the code does.
 | Why | One set of lookup rules for every writer; the action must not guess values or store "Array". |
 | Consequences | No migration. A preview of `create_issue` or `set_field` does not save, so it does not show a lookup refusal; the run does. An unknown status no longer fails with "The project has no issue status X." but with the rule's message. Publish-time checks: agaia-5972. |
 
+### D-025 — Publish refuses literal lookup values that do not exist
+
+| | |
+|---|---|
+| Status | Accepted (agaia-5972) |
+| Decision | `LookupValueTargets` checks, at publish, the literal lookup values a step fixes: `create_issue` priority, status and typeId; `set_field` value when the field is priority, typeId or milestoneId; `set_status` status. Expressions, `{expr}` trees and any value with braces are skipped. A priority is always checked (`IssueLookupRules`). Status, type and milestone are checked against the step's project when known (`create_issue`'s literal `projectId`, else a workflow scoped to exactly one project); otherwise a status must exist in a project of the scope or globally, and type and milestone are skipped. Each refusal names the step and the value. |
+| Why | A value that fails on every run should fail at publish, not in the run (D-024). |
+| Consequences | No migration. Node save does not check these values. A `set_field` of priority, typeId or milestoneId is checked whatever the record's model. A status is looked up by name or id (`IssueLookups::status`, as the steps do), not through the ids-only `statusId` rule, and is not judged when no project is known and the scope is empty. |
+
 ## Open questions
 
 Track unsettled policy here. Do not generate tests from these until accepted.
@@ -258,6 +267,7 @@ Track unsettled policy here. Do not generate tests from these until accepted.
 
 | Date | Change |
 |------|--------|
+| 2027-01-01 | D-025: publish refuses literal lookup values that do not exist (`LookupValueTargets`; agaia-5972) |
 | 2027-01-01 | D-024: `create_issue` and `set_field` leave issue lookup values to `IssueLookupRules` and fail the step with its message; a structured subject or description fails the step (agaia-5970) |
 | 2026-12-31 | D-023: `create_issue` takes `status` (id or name, `WorkflowRecords::issueStatus`; unknown fails the step); a mapped `typeId`, `priority`, `status` or `assigneeId` resolving to null or empty uses the unset default |
 | 2026-12-29 | D-022: `create_issue` takes `projectId` (`ref:Project`); required in integration flows, in the workflow's workspace, a fixed `typeId` of that project (`CreateIssueTargets`, on node save, publish and run); the type falls back to the project's `Task` type (`WorkflowRecords::defaultIssueTypeId`); `LiveRecords` reads `Issuetype.deleted` as a smallint |
