@@ -30558,6 +30558,45 @@
       }
     },
     {
+      "id": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationoptionlist",
+        "resource": "integrationoptionlist",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runtime.optionsJiraConnectionId"
+        ],
+        "stores": []
+      }
+    },
+    {
+      "id": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "case",
+      "key": "client/integrationoptionlist-create-jira-connection-without-project",
+      "attributes": {
+        "catalog": "client",
+        "file": "tools/api-tester/apis/client/integrationoptionlist.json",
+        "method": "POST",
+        "path": "/api/v1/integrationconnection",
+        "resource": "integrationconnection",
+        "enabled": true,
+        "source": null,
+        "placeholders": [
+          "runId",
+          "workspaceId"
+        ],
+        "stores": [
+          "runtime.optionsJiraConnectionId"
+        ]
+      }
+    },
+    {
       "id": "case:client/integrationoptionlist-create-needs-connection",
       "type": "case",
       "key": "client/integrationoptionlist-create-needs-connection",
@@ -135937,6 +135976,71 @@
       "from": "case:client/integrationlink-list-by-connection",
       "type": "uses_fixture",
       "to": "fixture:integrationlinkId"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "asserts",
+      "to": "assertion:attributesEqual"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "covers",
+      "to": "controller:integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "depends_on",
+      "to": "case:client/integrationoptionlist-create-jira-connection-without-project"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationoptionlist"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "asserts",
+      "to": "assertion:shape"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "asserts",
+      "to": "assertion:status"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "covers",
+      "to": "controller:integrationconnection"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "exercises",
+      "to": "route:POST /api/v1/integrationconnection"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "runs_as",
+      "to": "profile:default"
+    },
+    {
+      "from": "case:client/integrationoptionlist-create-jira-connection-without-project",
+      "type": "uses_fixture",
+      "to": "fixture:workspaceId"
     },
     {
       "from": "case:client/integrationoptionlist-create-needs-connection",

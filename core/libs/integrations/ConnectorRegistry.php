@@ -12,7 +12,8 @@ namespace Gaia\Libraries\Integrations;
  * connector may be registered side by side. A connector is built once (no constructor arguments) and checked when it
  * is first resolved: it must implement Connector, describe itself with the key and version it is registered under and
  * declare each operation and trigger once, and implement ProvidesFieldOptions when an operation marks an input field
- * with x-options (D-025), and declare default mappings and inputs that ConnectorDefaults accepts (D-028). An unknown
+ * with x-options (D-025), mark a trigger's payload fields with x-options only to name an operation input so marked
+ * (D-030), and declare default mappings and inputs that ConnectorDefaults accepts (D-028). An unknown
  * key, version or operation is a ConnectorNotFound.
  *
  * @author Agent Odysseus <agent.odysseus@projects4.me>
@@ -251,7 +252,7 @@ class ConnectorRegistry
             if (!$trigger instanceof TriggerDescriptor || isset($triggers[$trigger->eventType()])) {
                 throw new \LogicException("Connector {$id} must declare each trigger once, as a TriggerDescriptor.");
             }
-            $problem = $this->defaults->triggerProblem($trigger);
+            $problem = $this->defaults->triggerProblem($trigger) ?? self::payloadOptionsProblem($trigger, $operations);
             if ($problem !== null) {
                 throw new \LogicException("Connector {$id}: {$problem}");
             }
@@ -260,5 +261,29 @@ class ConnectorRegistry
         $this->operations[$id] = $operations;
         $this->triggers[$id] = $triggers;
         $this->connectors[$id] = $connector;
+    }
+
+    /**
+     * The first payload field marked with x-options whose operation input the connector does not declare as listing
+     * choices.
+     *
+     * @param TriggerDescriptor $trigger
+     * @param array<string, OperationDescriptor> $operations The connector's operations by name
+     * @return string|null The problem, or null when every marker names a marked input
+     */
+    private static function payloadOptionsProblem(TriggerDescriptor $trigger, array $operations): ?string
+    {
+        foreach ($trigger->optionFields() as $path => $input) {
+            $where = "trigger {$trigger->eventType()} payload field {$path}: " . InputFieldOptions::MARKER;
+            $operation = $operations[$input[PayloadFieldOptions::OPERATION]] ?? null;
+            if ($operation === null) {
+                return "{$where} names the operation {$input[PayloadFieldOptions::OPERATION]}, which the connector does not declare.";
+            }
+            if (!array_key_exists($input[PayloadFieldOptions::FIELD], $operation->optionFields())) {
+                return "{$where} names the input {$input[PayloadFieldOptions::FIELD]} of the operation {$operation->name()}, which is not marked with " . InputFieldOptions::MARKER . '.';
+            }
+        }
+
+        return null;
     }
 }

@@ -102,6 +102,66 @@
         "status": 422,
         "shape": "error"
       }
+    },
+    {
+      "id": "integrationoptionlist-create-jira-connection-without-project",
+      "method": "POST",
+      "path": "/api/v1/integrationconnection",
+      "resource": "integrationconnection",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationconnection",
+          "attributes": {
+            "workspaceId": "{workspaceId}",
+            "connectorKey": "jira",
+            "connectorVersion": "1",
+            "name": "Jira choices {runId}",
+            "config": {
+              "siteUrl": "https://api-tester.atlassian.net"
+            },
+            "credentials": {
+              "email": "flows@example.com",
+              "apiToken": "not-a-real-token",
+              "webhookSecret": "api-tester-webhook-secret"
+            }
+          }
+        }
+      },
+      "store": {
+        "runtime.optionsJiraConnectionId": "data.id"
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource"
+      }
+    },
+    {
+      "id": "integrationoptionlist-create-accepts-empty-context-for-jira-issue-type",
+      "method": "POST",
+      "path": "/api/v1/integrationoptionlist",
+      "resource": "integrationoptionlist",
+      "auth": true,
+      "body": {
+        "data": {
+          "type": "integrationoptionlist",
+          "attributes": {
+            "connectionId": "{runtime.optionsJiraConnectionId}",
+            "operation": "create_issue",
+            "field": "issueType",
+            "context": {}
+          }
+        }
+      },
+      "expects": {
+        "status": 201,
+        "shape": "jsonapi.resource",
+        "attributesEqual": {
+          "operation": "create_issue",
+          "field": "issueType",
+          "status": "pending"
+        }
+      }
     }
   ]
 }

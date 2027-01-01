@@ -278,13 +278,48 @@ class JiraConnectorTest extends TestCase
         $this->assertArrayNotHasKey('priority', json_decode((string) $this->requests()[0]->getBody(), true)['fields']);
     }
 
-    public function testIssueTypesWithoutAProjectAreEmptyAndCallNothing()
+    public function testIssueTypesOfAnInvalidProjectAreEmptyAndCallNothing()
     {
         $connector = $this->connector([]);
 
-        $this->assertSame([], $connector->fieldOptions($this->connection(['projectKey' => '']), 'create_issue', 'issueType', []));
         $this->assertSame([], $connector->fieldOptions($this->connection(), 'create_issue', 'issueType', ['project' => 'not a key!']));
         $this->assertSame([], $this->requests());
+    }
+
+    public function testIssueTypesWithoutAnyProjectAreTheSitesTypesByDistinctName()
+    {
+        $connector = $this->connector([$this->recorded(200, 'issue_types_site'), $this->recorded(200, 'issue_types_site')]);
+
+        $options = $connector->fieldOptions($this->connection(['projectKey' => '']), 'create_issue', 'issueType', []);
+        $blank = $connector->fieldOptions($this->connection(['projectKey' => '']), 'create_issue', 'issueType', ['project' => ' ']);
+
+        $this->assertSame([['Task', 'Task'], ['Bug', 'Bug'], ['Epic', 'Epic']], $this->pairs($options));
+        $this->assertSame($this->pairs($options), $this->pairs($blank));
+        $this->assertSame(['/rest/api/3/issuetype', '/rest/api/3/issuetype'], array_map(function ($request) {
+            return $request->getUri()->getPath();
+        }, $this->requests()));
+    }
+
+    public function testABlankProjectInContextFallsBackToTheConnectionsProject()
+    {
+        $connector = $this->connector([$this->recorded(200, 'issue_types')]);
+
+        $connector->fieldOptions($this->connection(), 'create_issue', 'issueType', ['project' => '']);
+
+        $this->assertSame('/rest/api/3/issue/createmeta/PROJ/issuetypes', $this->requests()[0]->getUri()->getPath());
+    }
+
+    public function testTheIssueEventsMarkTheirIssueTypePriorityStatusAndProjectWithTheOperationInputs()
+    {
+        $expected = [
+            'issue.fields.issuetype.name' => ['operation' => 'create_issue', 'field' => 'issueType'],
+            'issue.fields.priority.name' => ['operation' => 'create_issue', 'field' => 'priority'],
+            'issue.fields.status.name' => ['operation' => 'transition_issue', 'field' => 'status'],
+            'issue.fields.project.key' => ['operation' => 'create_issue', 'field' => 'project'],
+        ];
+        foreach (ConnectorRegistry::fromFile()->get('jira', '1')->triggers() as $trigger) {
+            $this->assertSame($expected, $trigger->optionFields(), $trigger->eventType());
+        }
     }
 
     public function testListsThePrioritiesAndTheDistinctStatuses()

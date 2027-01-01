@@ -9,7 +9,9 @@ namespace Gaia\Libraries\Integrations;
 /**
  * Describes the registered connectors for the admin UI and the workflow editor: one entry per connector key and
  * version, with its configuration fields, auth types, scopes, operations (with their default inputs) and webhook
- * triggers (with their default mappings, Integrations D-028), and whether it lists custom fields (D-029). It reads the
+ * triggers (with their default mappings, Integrations D-028), and whether it lists custom fields (D-029). Schemas are
+ * sent as declared, so an input field's x-options marker (D-025) and a payload field's x-options marker naming the
+ * operation input that lists its choices (D-030) reach the editor. It reads the
  * ConnectorRegistry only; no connection data and no secret ever reaches it.
  *
  * @author  Agent Odysseus <agent.odysseus@projects4.me>

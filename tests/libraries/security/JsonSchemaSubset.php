@@ -11,6 +11,8 @@ namespace Gaia\Tests\Libraries\Security;
  * own schemas use: type (one or a list), const, required, properties,
  * additionalProperties (false), items, minimum and minLength. Any other
  * keyword is reported, so a schema can't silently rely on one this doesn't check.
+ * Annotations, which constrain nothing, are skipped: $schema, $id, title,
+ * description and x-options (the remote-choices marker, Integrations D-025, D-030).
  *
  * Gaia ships no JSON Schema library; this keeps the tests dependency-free.
  *
@@ -21,7 +23,7 @@ namespace Gaia\Tests\Libraries\Security;
  */
 class JsonSchemaSubset
 {
-    private const ANNOTATIONS = ['$schema', '$id', 'title', 'description'];
+    private const ANNOTATIONS = ['$schema', '$id', 'title', 'description', 'x-options'];
 
     private const KEYWORDS = [
         'type', 'const', 'required', 'properties', 'additionalProperties', 'items', 'minimum', 'minLength',
