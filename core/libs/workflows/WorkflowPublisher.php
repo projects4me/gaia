@@ -72,7 +72,8 @@ class WorkflowPublisher
                 $this->targetErrors($workflowId, $nodes),
                 $this->connectorErrors($workflowId, $nodes, $edges),
                 $this->webhookErrors($workflowId, $nodes),
-                $this->createIssueErrors($workflowId, $nodes)
+                $this->createIssueErrors($workflowId, $nodes),
+                $this->lookupErrors($workflowId, $nodes)
             ),
             $this->latest($workflowId),
             $this->currentVersion($workflowId)
@@ -227,6 +228,18 @@ class WorkflowPublisher
     protected function createIssueErrors(string $workflowId, array $nodes): array
     {
         return (new CreateIssueTargets())->errors($workflowId, $nodes);
+    }
+
+    /**
+     * The problems with the literal issue lookup values the draft's steps fix (LookupValueTargets, Workflows D-025).
+     *
+     * @param  string  $workflowId
+     * @param  array[] $nodes
+     * @return string[]
+     */
+    protected function lookupErrors(string $workflowId, array $nodes): array
+    {
+        return (new LookupValueTargets())->errors($workflowId, $nodes);
     }
 
     /**
